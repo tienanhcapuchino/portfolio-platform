@@ -161,12 +161,19 @@ function Test-ComposeModel {
     }
 }
 
-function Get-ComposeModel {
+function Get-ComposeConfigArguments {
     param([Parameter(Mandatory)][string[]]$Files)
 
     $arguments = @('compose')
     foreach ($file in $Files) { $arguments += @('--file', $file) }
-    $arguments += @('--profile', '*', 'config', '--no-interpolate', '--format', 'json')
+    # "--profile=*" as one argument: PowerShell on Linux expands a separate "*" into file names.
+    $arguments + @('--profile=*', 'config', '--no-interpolate', '--format', 'json')
+}
+
+function Get-ComposeModel {
+    param([Parameter(Mandatory)][string[]]$Files)
+
+    $arguments = Get-ComposeConfigArguments -Files $Files
     $json = & docker @arguments
     if ($LASTEXITCODE -ne 0) {
         throw "docker compose could not read $($Files -join ', ')."

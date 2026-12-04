@@ -73,6 +73,17 @@ Invoke-TestCase 'exactly three services have a path to the host and the addresse
     Assert-Equal -Expected '172.30.0.10' -Actual $model.services.api.environment.ClientAddress__TrustedProxies
 }
 
+Invoke-TestCase 'no compose argument can be expanded into file names' {
+    # PowerShell on Linux expands a splatted wildcard against the current folder before docker
+    # sees it, so no argument may be a pattern that matches a file of the repository root.
+    $names = @(Get-ChildItem -LiteralPath $root).Name
+    foreach ($argument in Get-ComposeConfigArguments -Files 'compose.yml') {
+        if (-not [System.Management.Automation.WildcardPattern]::ContainsWildcardCharacters($argument)) { continue }
+        $matched = @($names | Where-Object { $_ -like $argument })
+        Assert-Equal -Expected 0 -Actual $matched.Count -Because "'$argument' expands to $($matched -join ', ')"
+    }
+}
+
 Invoke-TestCase 'a memory size or duration that cannot be read is an error' {
     Assert-Equal -Expected 1536 -Actual (ConvertTo-Megabytes '1.5g')
     Assert-Equal -Expected 64 -Actual (ConvertTo-Megabytes '67108864')
