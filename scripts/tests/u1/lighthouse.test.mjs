@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { categories, findShortfalls, FLOOR } from '../../../deploy/lighthouse/run.mjs';
+import {
+  categories,
+  findShortfalls,
+  FLOOR,
+  measurePage,
+  median,
+  medianReport,
+  RUNS,
+} from '../../../deploy/lighthouse/run.mjs';
 
 const report = (scores) => ({
   categories: Object.fromEntries(
@@ -22,4 +30,59 @@ test('names every category below the floor or without a score', () => {
     'accessibility: 94',
     'seo: no score',
   ]);
+});
+
+test('judges every category on the median of its own scores', () => {
+  const result = medianReport([
+    report({ performance: 0.92, accessibility: 1, seo: 0.94 }),
+    report({ performance: 0.99, accessibility: 0.9, seo: 0.93 }),
+    report({ performance: 0.96, accessibility: 0.97, seo: 0.99 }),
+  ]);
+
+  assert.equal(result.categories.performance.score, 0.96);
+  assert.equal(result.categories.accessibility.score, 0.97);
+  assert.deepEqual(findShortfalls(result), ['seo: 94']);
+  assert.equal(median([0.9, 1]), 0.95);
+});
+
+test('a category one run could not score fails, and no run is an error', () => {
+  const result = medianReport([report({}), report({ seo: null }), report({})]);
+
+  assert.deepEqual(findShortfalls(result), ['seo: no score']);
+  assert.throws(() => median([]), /at least one value/);
+});
+
+test('warms the page up once, then measures it three times', async () => {
+  const calls = [];
+  const lines = [];
+
+  const { reports, result } = await measurePage({
+    warmUp: async () => calls.push('warm up'),
+    runOnce: (index) => {
+      calls.push(`run ${index}`);
+      return report({ performance: [0.9, 0.97, 0.96][index - 1] });
+    },
+    log: (line) => lines.push(line),
+  });
+
+  assert.equal(RUNS, 3);
+  assert.deepEqual(calls, ['warm up', 'run 1', 'run 2', 'run 3']);
+  assert.equal(reports.length, 3);
+  assert.equal(result.categories.performance.score, 0.96);
+  assert.match(lines.at(-1), /^median: performance=96 /);
+});
+
+test('measures nothing when the warm up fails', async () => {
+  let runs = 0;
+
+  await assert.rejects(
+    measurePage({
+      warmUp: async () => {
+        throw new Error('warming up answered 503');
+      },
+      runOnce: () => (runs += 1),
+    }),
+    /503/,
+  );
+  assert.equal(runs, 0);
 });

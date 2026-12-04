@@ -32,7 +32,7 @@ Các đường dẫn viết dạng `inception/...` hoặc `construction/...` tro
 - `inception/domain-design/components.md`
 - `inception/units-generation/` (ba file)
 - `inception/contract-design/contract-summary.md`
-- toàn bộ `construction/u1-skeleton/`
+- toàn bộ `construction/u1-skeleton/` (ba tài liệu `code-generation/` chép lại sau khi U1 được duyệt lại ngày 04/12/2026)
 
 Với các bản sao, khi hai bản khác nhau thì bản trong `aidlc/` là đúng. Đừng sửa bản sao; sau khi bản gốc đổi, chép lại.
 

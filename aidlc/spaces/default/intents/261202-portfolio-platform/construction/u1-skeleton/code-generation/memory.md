@@ -7,6 +7,8 @@
 
 ## Deviations
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
+- 2026-12-04T14:59:31Z — `source-manifest.json`: thay khai báo thư mục `deploy/` bằng từng file và thư mục con, vì `deploy/.env` (bị ignore) nay nằm trong đó; mọi đường dẫn cũ vẫn được bao phủ. Thêm `README.md` và `launchSettings.json`.
+- 2026-12-04T14:59:31Z — Step 28: `verify.ps1` xanh (backend 58 + 63, script 41, Vitest 58/28/22, coverage backend 89.27%, web 100%, admin 100%).
 
 - 2026-12-03T15:23:50Z — repository git dùng object format sha256; Source Link có sẵn trong SDK 10.0.404 từ chối commit id 64 ký tự nên build lỗi. Đặt `EnableSourceLink=false` trong `Directory.Build.props` (không đổi cấu hình git).
 - 2026-12-03T15:23:50Z — `verify.ps1` của lần dựng trước thiếu bước format dù plan Step 17 có; thêm bước `format` (`dotnet format --verify-no-changes`, `pnpm run format:check`) và một test script giữ danh sách bước.
@@ -21,12 +23,18 @@
 - 2026-12-03T16:20:00Z — Step 20: `verify.ps1` xanh. `skeleton-check.ps1` chưa chạy vì không có `deploy/.env`; smoke, phép thử cách ly, Lighthouse (97/96 ở hai lượt đầy đủ cuối) và E2E 5/5 đã chạy trên PostgreSQL dùng một lần, sau đó đã gỡ stack, volume `portfolio_seqdata`, mạng và file tạm. Step 21: chỉ làm phần `deploy/README.md`; để chưa tick vì còn phần của conductor.
 
 ## Tradeoffs
+- 2026-12-04T14:54:23Z — Step 27: kiểm trên Seq 2025.2 thật bật xác thực, volume tạm riêng; `seq-init` và smoke chạy đúng nên không sửa mã. Đổi mật khẩu lần đầu và tạo API key bằng script tạm gọi API của Seq (thay cho thao tác giao diện). Stack tạm, hai volume và mạng `portfolio` do lượt này tạo đã được gỡ.
+- 2026-12-04T14:54:23Z — giữa lượt, agent điều phối báo Step 26 chuyển cho phiên chính (tin nhắn 51fc3b82); developer không đọc/sửa `deploy/.env`, không đụng PostgreSQL của host, không tick Step 26.
+- 2026-12-04T14:51:15Z — Step 25: thử hai thay đổi trên trang, mỗi thay đổi 6 lượt đo: `experimental.inlineCss` (FCP 615 -> 776 ms, performance 92/96/99/93/98/99) và bỏ animation `.rise` (97/97/98/97/94/95) đều không tốt hơn bản gốc (96/96/99/97/96/98) nên hoàn lại. Audit dưới 0.9 còn lại thuộc runtime React/Next (unused-javascript, legacy-javascript, TBT lúc hydrate) và CSS 5 KB chặn render; không sửa bằng cách can thiệp file nội bộ của Next.
+- 2026-12-04T14:51:15Z — "làm nóng trang một lần" được làm bằng một lệnh GET trang (hâm server), không phải một lượt Lighthouse bỏ đi.
+- 2026-12-04T14:51:15Z — Context7 trả lỗi "Invalid API key"; tra tuỳ chọn Next từ file kiểu trong `node_modules`.
 - 2026-12-03T15:47:00Z — sửa lỗi migrator bằng cách đổi image nền sang `dotnet/aspnet` thay vì gỡ `Serilog.AspNetCore` khỏi Infrastructure: sửa một dòng, không đổi lock file; đổi lại image migrator lớn hơn một ít.
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
 - 2026-12-02T09:10:00Z — giữ EF migration bundle (NFR12.4) và thêm công cụ `Portfolio.DbTools` cho kiểm vai trò và phép thử cách ly, thay vì viết migrator console.
 - 2026-12-02T09:10:00Z — các finding hạ tầng còn mở được đưa vào checklist `deploy/README.md` (Step 21), không sửa tài liệu thiết kế đã review.
 
 ## Open questions
+- 2026-12-04T14:40:00Z — lượt trả nợ (Step 22–28): brief ban đầu giữ lại việc đổi cách đo Lighthouse; giữa lượt, agent điều phối báo chủ dự án đã đồng ý (tin nhắn 882ec731: "Đồng ý đổi"). Developer làm Step 25 đúng như plan đã duyệt, sàn giữ 95; developer không tự thấy được tin nhắn gốc của chủ dự án.
 - 2026-12-03T16:20:00Z — Lighthouse performance dao động do total blocking time trong container (sau khi sửa accordion/theme, năm lượt liên tiếp: 93 ngay sau khi tạo lại web, rồi 95, 99, 98, 96). Sàn 95 giữ nguyên; `test.yml` (stage CI Pipeline) nên làm nóng trang trước khi đo hoặc chủ dự án quyết định đo trung vị nhiều lượt.
 <!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->
 - 2026-12-02T09:40:00Z — phần dựng code bị chủ dự án dừng giữa chừng; Step 1–15 đã tick, Step 16–21 chưa (một số file đã có, có thể dang dở). Chưa có build/test/verify nào được kiểm chứng và chưa có báo cáo của developer; khi làm tiếp phải rà lại cả phần đã tick, rồi mới viết code-summary, source-manifest, traceability. Chủ dự án sẽ đẩy lên git trước khi tiếp tục ở session khác.

@@ -46,7 +46,7 @@ jobs:
             echo "backend=$(matches "$backend")"
             echo "web=$(matches "$shared|^(apps/web/|tests/e2e/|deploy/|scripts/)")"
             echo "admin=$(matches "$shared|^(apps/admin/|deploy/admin)")"
-            echo "contract=$(matches "$backend|^(packages/api-client/|scripts/(checks/contract|lib/contract|update-contract))")"
+            echo "contract=$(matches "$shared|$backend|^(packages/api-client/|scripts/(checks/contract|lib/contract|update-contract))")"
           } >> "$GITHUB_OUTPUT"
 
   guard:

@@ -73,6 +73,17 @@ Invoke-TestCase 'exactly three services have a path to the host and the addresse
     Assert-Equal -Expected '172.30.0.10' -Actual $model.services.api.environment.ClientAddress__TrustedProxies
 }
 
+Invoke-TestCase 'no compose argument can be expanded into file names' {
+    # PowerShell on Linux expands a splatted wildcard against the current folder before docker
+    # sees it, so no argument may be a pattern that matches a file of the repository root.
+    $names = @(Get-ChildItem -LiteralPath $root).Name
+    foreach ($argument in Get-ComposeConfigArguments -Files 'compose.yml') {
+        if (-not [System.Management.Automation.WildcardPattern]::ContainsWildcardCharacters($argument)) { continue }
+        $matched = @($names | Where-Object { $_ -like $argument })
+        Assert-Equal -Expected 0 -Actual $matched.Count -Because "'$argument' expands to $($matched -join ', ')"
+    }
+}
+
 Invoke-TestCase 'a memory size or duration that cannot be read is an error' {
     Assert-Equal -Expected 1536 -Actual (ConvertTo-Megabytes '1.5g')
     Assert-Equal -Expected 64 -Actual (ConvertTo-Megabytes '67108864')
@@ -221,6 +232,38 @@ Invoke-TestCase 'ci.yml has the agreed jobs behind one gate' {
         Assert-True ($ci -match "(?m)^  $($job):\s*$") "missing job $job"
     }
     Assert-True ($ci -match 'needs: \[changes, guard, backend, web, admin, contract\]') 'ci-gate must wait for every job'
+}
+
+# Rebuilds the regular expression the 'changes' job uses for one output, from ci.yml itself.
+function Get-CiFilterPattern {
+    param([Parameter(Mandatory)][string]$Output)
+
+    $line = [regex]::Match($ci, "(?m)^\s*echo `"$Output=\`$\(matches `"(.+)`"\)`"\r?$")
+    if (-not $line.Success) { throw "ci.yml has no filter for '$Output'" }
+    $pattern = $line.Groups[1].Value
+    foreach ($name in @('shared', 'backend')) {
+        $value = [regex]::Match($ci, "(?m)^\s*$name='([^']+)'\r?$")
+        if (-not $value.Success) { throw "ci.yml does not define `$$name" }
+        $pattern = $pattern.Replace("`$$name", $value.Groups[1].Value)
+    }
+    $pattern
+}
+
+Invoke-TestCase 'the contract job runs when a shared dependency file changes' {
+    $pattern = Get-CiFilterPattern -Output 'contract'
+    foreach ($file in @('pnpm-lock.yaml', 'package.json', 'pnpm-workspace.yaml', 'tsconfig.base.json', '.nvmrc')) {
+        Assert-True ($file -cmatch $pattern) "a change to $file skips the contract job"
+    }
+}
+
+Invoke-TestCase 'the contract job follows the contract sources and skips unrelated changes' {
+    $pattern = Get-CiFilterPattern -Output 'contract'
+    foreach ($file in @('src/Portfolio.Api/Program.cs', 'packages/api-client/src/index.ts', 'scripts/checks/contract.ps1')) {
+        Assert-True ($file -cmatch $pattern) "a change to $file skips the contract job"
+    }
+    foreach ($file in @('README.md', 'docs/README.md', 'apps/web/src/app/page.tsx', 'apps/admin/package.json', 'deploy/README.md')) {
+        Assert-True ($file -cnotmatch $pattern) "a change to $file should not start the contract job"
+    }
 }
 
 Invoke-TestCase 'ci.yml is read only, uses no secrets and no privileged trigger' {

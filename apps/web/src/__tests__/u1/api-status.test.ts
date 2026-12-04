@@ -30,6 +30,17 @@ describe('getApiStatus', () => {
     await expect(getApiStatus({}, base)).resolves.toBe('unavailable');
   });
 
+  it.each([
+    [503, { status: 'unhealthy', checks: [{ name: 'database', status: 'unhealthy' }] }],
+    [500, { type: 'about:blank', title: 'Internal Server Error', status: 500 }],
+  ])('logs the status code of a %i answer that carries a JSON body', async (status, body) => {
+    server.use(http.get(ready, () => HttpResponse.json(body, { status })));
+
+    await expect(getApiStatus({}, base)).resolves.toBe('unavailable');
+    expect(console.warn).toHaveBeenCalledTimes(1);
+    expect(console.warn).toHaveBeenCalledWith(`API readiness answered ${status}`);
+  });
+
   it('reports unavailable on a network error without throwing', async () => {
     server.use(http.get(ready, () => HttpResponse.error()));
 
