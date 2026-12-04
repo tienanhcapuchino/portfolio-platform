@@ -1236,3 +1236,241 @@
 **Message Id**: 131929d2
 
 ---
+
+## Session Resume
+**Timestamp**: 2026-12-04T13:50:15Z
+**Event**: SESSION_RESUMED
+**Source**: resume
+**Session**: e1e90723-e87b-44a2-96f3-30f6903fd099
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-04T13:51:39Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a46a5ba7670ac0435
+**Message**: Đã commit và push xong, mình đang tóm tắt kết quả.\n\nĐã commit và push toàn bộ lên `main` của repo mới (đang để private).\n\n- **Commit:** `b37f255`, `feat(u1-skeleton): khởi tạo dự án và walking skeleto
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-04T13:55:44Z
+**Event**: HUMAN_TURN
+**Session**: e1e90723-e87b-44a2-96f3-30f6903fd099
+**Origin**: person
+**Source**: typed
+**Message Id**: 170c70a5
+
+---
+
+## Session End
+**Timestamp**: 2026-12-04T13:56:30Z
+**Event**: SESSION_ENDED
+**Reason**: other
+**Session**: 441eaae5-a9d4-4fe8-bfe0-2ba7333e9b9a
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-04T13:57:46Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Bash
+**Details**: <project-dir>\aidlc\spaces\default\intents\261202-portfolio-platform\construction\u1-skeleton\functional-design\entities.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-04T13:59:32Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-portfolio-platform/inception/practices-discovery/MOVED.md
+**Context**: inception > practices-discovery > MOVED.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-04T13:59:33Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-portfolio-platform/inception/user-stories/MOVED.md
+**Context**: inception > user-stories > MOVED.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-04T13:59:34Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-portfolio-platform/inception/refined-mockups/MOVED.md
+**Context**: inception > refined-mockups > MOVED.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-04T13:59:35Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-portfolio-platform/inception/domain-design/MOVED.md
+**Context**: inception > domain-design > MOVED.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-04T13:59:37Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-portfolio-platform/inception/delivery-planning/MOVED.md
+**Context**: inception > delivery-planning > MOVED.md
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-04T14:00:30Z
+**Event**: HUMAN_TURN
+**Session**: e1e90723-e87b-44a2-96f3-30f6903fd099
+**Origin**: person
+**Source**: picker
+**Picked**: ["Sao chép sang docs (Recommended)"]
+**Message Id**: 4d1852e7
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-04T14:00:30Z
+**Event**: QUESTION_REPLIED
+**Session**: e1e90723-e87b-44a2-96f3-30f6903fd099
+**Question**: Đã chuyển 14 tài liệu inception sang docs/. Còn 28 tài liệu đã duyệt mà AI-DLC đang đọc tại aidlc/ (7 của inception như requirements, stories, unit-of-work, contract-summary; 21 của u1-skeleton). Tôi đã thử trên bản sao: chuyển chúng đi thì AI-DLC quay lại làm Functional Design của u1-skeleton từ đầu và bước đó không còn tài liệu đầu vào. Xử lý 28 file này thế nào?
+**Reply**: Sao chép sang docs (Recommended)
+**Options**: ["Sao chép sang docs (Recommended)","Chỉ để liên kết","Vẫn chuyển hết"]
+**Recommended**: ["Sao chép sang docs"]
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-04T14:00:46Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: functional-design
+**Tool**: Bash
+**Details**: <project-dir>\docs\construction\u1-skeleton\functional-design\entities.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-04T14:04:38Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ababb2d54e416f749
+**Message**: Đã bật Docker, chạy verify
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-04T14:06:37Z
+**Event**: HUMAN_TURN
+**Session**: e1e90723-e87b-44a2-96f3-30f6903fd099
+**Origin**: person
+**Source**: typed
+**Message Id**: a682c700
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-04T14:14:54Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a10527342cdc534ed
+**Message**: Review each checkpoint
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-04T14:20:55Z
+**Event**: HUMAN_TURN
+**Session**: e1e90723-e87b-44a2-96f3-30f6903fd099
+**Origin**: person
+**Source**: typed
+**Message Id**: c952ec51
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-04T14:22:11Z
+**Event**: HUMAN_TURN
+**Session**: e1e90723-e87b-44a2-96f3-30f6903fd099
+**Origin**: person
+**Source**: picker
+**Picked**: ["Move hoặc sao chép (Recommended)"]
+**Message Id**: 89c9fde5
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-04T14:22:12Z
+**Event**: QUESTION_REPLIED
+**Session**: e1e90723-e87b-44a2-96f3-30f6903fd099
+**Question**: Rule "luôn move tài liệu đã duyệt sang docs" vướng một giới hạn: AI-DLC đọc một số file (requirements, stories, unit-of-work, contract-summary, thiết kế của từng Unit) ngay tại aidlc/. Thử hôm trước cho thấy chuyển chúng đi thì AI-DLC làm lại thiết kế của Unit đã duyệt. Rule nên xử lý các file này thế nào?
+**Reply**: Move hoặc sao chép (Recommended)
+**Options**: ["Move hoặc sao chép (Recommended)","Luôn move, kể cả file đang đọc"]
+**Recommended**: ["Move hoặc sao chép"]
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-04T14:24:21Z
+**Event**: HOST_TURN
+**Session**: e1e90723-e87b-44a2-96f3-30f6903fd099
+**Origin**: host
+**Reason**: claude task notification
+**Source**: template
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-04T14:24:33Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261202-portfolio-platform/.aidlc-engine/learnings/functional-design-selections.json
+**Context**: .aidlc-engine > learnings > functional-design-selections.json
+
+---
+
+## Rule Learned
+**Timestamp**: 2026-12-04T14:24:35Z
+**Event**: RULE_LEARNED
+**Stage**: functional-design
+**Candidate-ID**: n1
+**Content-Hash**: a9bae50998a02acdc984cb113a1dd56eba394189bceefb0034f3b9d29b86e2ad
+**Destination**: <project-dir>\aidlc\spaces\default\memory\project.md
+**Heading**: ## Way of Working
+**Source**: user_addition
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-04T14:26:59Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a04a672dd4e7dd3d8
+**Message**: Review each checkpoint
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-04T14:27:17Z
+**Event**: HUMAN_TURN
+**Session**: e1e90723-e87b-44a2-96f3-30f6903fd099
+**Origin**: person
+**Source**: typed
+**Message Id**: 26cb18e0
+
+---

@@ -1,0 +1,41 @@
+# Mục lục tài liệu
+
+## Tài liệu nền
+
+- [vision.md](vision.md), [technical-environment.md](technical-environment.md): đầu vào của AI-DLC.
+- [01-guideline-ky-thuat.md](01-guideline-ky-thuat.md), [02-runbook-cloudflare-vps.md](02-runbook-cloudflare-vps.md), [03-quy-trinh-ai-dlc.md](03-quy-trinh-ai-dlc.md).
+
+## Tài liệu đã duyệt theo giai đoạn
+
+| Thư mục | Nội dung |
+| --- | --- |
+| [ideation/](ideation/) | Intent, nghiên cứu thị trường, khả thi, phạm vi, wireframe, bàn giao |
+| [inception/](inception/) | Practices, yêu cầu, user story, mockup, domain design, Unit, hợp đồng, kế hoạch bolt |
+| [construction/u1-skeleton/](construction/u1-skeleton/) | Functional design, NFR, hạ tầng, kế hoạch và tóm tắt code của U1 |
+
+## Bản gốc và bản sao
+
+Các đường dẫn viết dạng `inception/...` hoặc `construction/...` trong tài liệu tính từ thư mục `docs/`. File câu hỏi (`*-questions.md`), review, `memory.md` và `traceability.json` nằm trong `aidlc/spaces/default/intents/261202-portfolio-platform/`.
+
+**Tài liệu chỉ có ở `docs/`** (đã chuyển đi, thư mục cũ có `MOVED.md`): toàn bộ `ideation/`, và trong `inception/`:
+
+- `practices-discovery/`: cả ba file;
+- `refined-mockups/`: cả bốn file;
+- `delivery-planning/`: cả bốn file;
+- `user-stories/personas.md`, `user-stories/user-stories-assessment.md`;
+- `domain-design/decisions.md`.
+
+**Bản sao** (bản gốc vẫn ở `aidlc/` vì AI-DLC đọc tại đó; chép ngày 04/12/2026):
+
+- `inception/requirements-analysis/requirements.md`
+- `inception/user-stories/stories.md`
+- `inception/domain-design/components.md`
+- `inception/units-generation/` (ba file)
+- `inception/contract-design/contract-summary.md`
+- toàn bộ `construction/u1-skeleton/`
+
+Với các bản sao, khi hai bản khác nhau thì bản trong `aidlc/` là đúng. Đừng sửa bản sao; sau khi bản gốc đổi, chép lại.
+
+## Quy tắc khi tài liệu được duyệt
+
+Theo rule trong [project.md](../aidlc/spaces/default/memory/project.md): tài liệu được duyệt thì đưa sang `docs/` ngay (chuyển hẳn nếu AI-DLC không còn đọc nó tại `aidlc/`, nếu còn đọc thì sao chép và chép lại sau mỗi lần sửa được duyệt), rồi cập nhật mục lục này. Muốn xem tài liệu đã duyệt thì đọc ở `docs/`. `aidlc/` giữ trạng thái để làm tiếp.

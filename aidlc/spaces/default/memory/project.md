@@ -19,6 +19,8 @@
 
 - ALWAYS, khi một giai đoạn kết thúc và chủ dự án đã approve ở gate cuối giai đoạn, move (không copy) các tài liệu nội dung (deliverable) đã duyệt của giai đoạn đó từ bản ghi aidlc/ sang docs/<giai-đoạn>/<stage>/, để lại file MOVED.md trỏ tới vị trí mới trong thư mục stage cũ và cập nhật tham chiếu; aidlc/ chỉ giữ draft, file câu hỏi, reviews, memory.md, audit và file trạng thái engine; AI không tự commit. (learned 2026-12-02) <!-- cid:261202-portfolio-platform:refined-mockups:72456b6644aa4e45b4f00fb4ab72bef5edc8d6fa46d12b2548d9a410c3fd3b6a -->
 
+- ALWAYS, ngay khi một tài liệu được chủ dự án approve (gate của stage, checkpoint Unit/skeleton hoặc cuối giai đoạn), đưa nó sang docs/<giai-đoạn>/<stage>/ (Construction: docs/construction/<unit>/<stage>/) trong cùng lượt: move và để lại MOVED.md nếu không bước nào sau còn đọc nó tại aidlc/; nếu AI-DLC còn đọc nó tại aidlc/ (stage chưa chạy liệt kê nó trong consumes, Construction chưa kết thúc, hoặc unit-of-work-dependency.md; khi không chắc cũng tính là còn đọc) thì sao chép, giữ bản gốc và chép lại mỗi khi bản gốc được sửa và duyệt; rồi cập nhật docs/README.md. Khi cần tài liệu đã duyệt, ALWAYS kiểm tra và đọc ở docs/, kể cả khi engine nêu đường dẫn aidlc/; với bản sao khác bản gốc thì bản trong aidlc/ là đúng, phải đồng bộ lại và báo chủ dự án. aidlc/ dành cho trạng thái để làm tiếp về sau (engine state, audit, draft, file câu hỏi, reviews, memory.md) và các bản gốc AI-DLC còn đọc. AI không tự commit. Rule này thay thế rule ngày 2026-12-02 về thời điểm và cách chuyển tài liệu. (learned 2026-12-04) <!-- cid:261202-portfolio-platform:functional-design:a9bae50998a02acdc984cb113a1dd56eba394189bceefb0034f3b9d29b86e2ad -->
+
 ## Walking Skeleton
 
 <!-- Project-specific specialisation. Example: -->
