@@ -78,7 +78,7 @@ PostgreSQL mặc định cho mọi user `CONNECT` vào database khác, nên các
 pwsh -File scripts/skeleton-check.ps1
 ```
 
-Chạy `verify.ps1`, build image, `up` (migrator, seq, api, web, admin), đặt retention Seq 7 ngày, smoke test (health, readiness, trang chủ "operational", tìm log theo `traceId` trong Seq, p95), phép thử cách ly và Lighthouse (cả bốn hạng mục ≥ 95). Thêm `-SkipVerify` nếu vừa chạy `verify.ps1`. Stack tiếp tục chạy sau khi script xong.
+Chạy `verify.ps1`, build image, `up` (migrator, seq, api, web, admin), đặt retention Seq 7 ngày, smoke test (health, readiness, trang chủ "operational", tìm log theo `traceId` trong Seq, p95), phép thử cách ly và Lighthouse (làm nóng trang một lần, đo 3 lượt, trung vị của cả bốn hạng mục phải ≥ 95). Thêm `-SkipVerify` nếu vừa chạy `verify.ps1`. Stack tiếp tục chạy sau khi script xong.
 
 E2E (Playwright và axe, trên chính image đã build):
 
@@ -117,7 +117,7 @@ api nghe ở `http://localhost:5000` (mặc định mà web dùng khi không có
 
 ## 2. GitHub: branch protection
 
-> Repo cục bộ hiện dùng object format **sha256** (`git rev-parse --show-object-format`). Theo hiểu biết lúc viết, GitHub chưa nhận repository sha256; kiểm tra trước lần push đầu. Nếu cần chuyển sang sha1 thì đó là việc của chủ dự án.
+> Repo dùng object format **sha1** (`git rev-parse --show-object-format`), được chuyển từ sha256 ngày 03/12/2026. Hash commit ghi trong `aidlc/` trước lần chuyển không còn khớp với lịch sử hiện tại.
 
 Trước lần push đầu: rà `docs/` và `aidlc/` vì repo dự kiến công khai (runbook mô tả VPS).
 
@@ -186,7 +186,7 @@ Trong thư mục release, mọi lệnh theo dạng `docker compose --project-nam
 - [ ] Chạy phép thử cách ly (Compose tạo mạng): `... --profile checks run --rm --no-deps db-isolation-check`. Phải đạt. Chạy lại sau mỗi lần đổi cấu hình database và khi thêm database mới trên instance.
 - [ ] Khởi động riêng `seq` và `cloudflared`.
 - [ ] Tạo ứng dụng Cloudflare Access `portfolio-logs` (Include Emails = email chủ site), **sau đó** mới tạo route `portfolio-logs.tienanh2709.id.vn` → `http://seq:80`.
-- [ ] Trong giao diện Seq: đăng nhập, đổi mật khẩu lần đầu và cập nhật `SEQ_ADMIN_PASSWORD`; tạo khóa ghi (`SEQ_INGEST_API_KEY`) và khóa đọc (`SEQ_READ_API_KEY`) vào `shared/.env`.
+- [ ] Trong giao diện Seq: đăng nhập, đổi mật khẩu lần đầu và cập nhật `SEQ_ADMIN_PASSWORD`; tạo khóa ghi (`SEQ_INGEST_API_KEY`) và khóa đọc (`SEQ_READ_API_KEY`) vào `shared/.env`. Đã thử cục bộ ngày 04/12/2026 với Seq 2025.2 bật xác thực: trước khi đổi mật khẩu, `seq-init` thoát 1 và nêu đúng việc cần làm; sau khi đổi, `seq-init` thoát 0 (hai lần) và smoke đạt với khóa đọc, trượt khi thiếu khóa. Lần thử đó đổi mật khẩu và tạo khóa qua API của Seq, nên thao tác trên giao diện và qua Cloudflare Access vẫn cần kiểm ở lần deploy đầu.
 - [ ] Chạy `deploy.yml` bình thường cho cùng SHA: pull, migrator (thoát 0), `up -d --wait`, `seq-init` (thoát 0), smoke.
 - [ ] Tạo Access cho `portfolio-admin` và `portfolio-preview`, rồi mới tạo route.
 

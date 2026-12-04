@@ -36,7 +36,10 @@ export async function getApiStatus(
     });
     // Read the small body instead of cancelling it: the server runtime tees fetch responses, and
     // cancelling one branch does not settle until the timeout, which delayed every page.
-    await response.arrayBuffer();
+    // The client has already read the body of an error answer; reading it twice throws.
+    if (!response.bodyUsed) {
+      await response.arrayBuffer();
+    }
     if (response.status === 200) {
       return 'operational';
     }

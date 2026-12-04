@@ -223,6 +223,38 @@ Invoke-TestCase 'ci.yml has the agreed jobs behind one gate' {
     Assert-True ($ci -match 'needs: \[changes, guard, backend, web, admin, contract\]') 'ci-gate must wait for every job'
 }
 
+# Rebuilds the regular expression the 'changes' job uses for one output, from ci.yml itself.
+function Get-CiFilterPattern {
+    param([Parameter(Mandatory)][string]$Output)
+
+    $line = [regex]::Match($ci, "(?m)^\s*echo `"$Output=\`$\(matches `"(.+)`"\)`"\r?$")
+    if (-not $line.Success) { throw "ci.yml has no filter for '$Output'" }
+    $pattern = $line.Groups[1].Value
+    foreach ($name in @('shared', 'backend')) {
+        $value = [regex]::Match($ci, "(?m)^\s*$name='([^']+)'\r?$")
+        if (-not $value.Success) { throw "ci.yml does not define `$$name" }
+        $pattern = $pattern.Replace("`$$name", $value.Groups[1].Value)
+    }
+    $pattern
+}
+
+Invoke-TestCase 'the contract job runs when a shared dependency file changes' {
+    $pattern = Get-CiFilterPattern -Output 'contract'
+    foreach ($file in @('pnpm-lock.yaml', 'package.json', 'pnpm-workspace.yaml', 'tsconfig.base.json', '.nvmrc')) {
+        Assert-True ($file -cmatch $pattern) "a change to $file skips the contract job"
+    }
+}
+
+Invoke-TestCase 'the contract job follows the contract sources and skips unrelated changes' {
+    $pattern = Get-CiFilterPattern -Output 'contract'
+    foreach ($file in @('src/Portfolio.Api/Program.cs', 'packages/api-client/src/index.ts', 'scripts/checks/contract.ps1')) {
+        Assert-True ($file -cmatch $pattern) "a change to $file skips the contract job"
+    }
+    foreach ($file in @('README.md', 'docs/README.md', 'apps/web/src/app/page.tsx', 'apps/admin/package.json', 'deploy/README.md')) {
+        Assert-True ($file -cnotmatch $pattern) "a change to $file should not start the contract job"
+    }
+}
+
 Invoke-TestCase 'ci.yml is read only, uses no secrets and no privileged trigger' {
     Assert-True ($ci -match '(?m)^permissions:\r?\n  contents: read\r?$') 'permissions must be contents: read'
     Assert-True ($ci -notmatch 'pull_request_target') 'pull_request_target is not allowed'

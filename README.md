@@ -11,17 +11,15 @@ Dự án đi theo quy trình **AI-DLC** (plan `feature`). Ideation và Inception
 - `api` .NET: `/health`, `/health/ready`, định dạng lỗi chuẩn, log có cấu trúc gửi Seq, giới hạn tần suất, migrator.
 - `web` (Next.js) và `admin` (Vite + React) ở mức khung; gói design token dùng chung; client API sinh từ OpenAPI.
 - Docker Compose không publish port; `scripts/verify.ps1`; `ci.yml`; Dependabot.
+- Cả stack đã chạy trên PostgreSQL 17 của máy phát triển (04/12/2026): `skeleton-check.ps1` đạt, E2E 5/5, phép thử cách ly đạt.
 - `verify.ps1` đạt: coverage dòng backend 89.27%, web 100%, admin 100% (sàn 80%).
 
 **Chưa có:** nội dung, trang public song ngữ, đăng nhập admin, media, blog, liên hệ, thống kê; `test.yml`, `deploy.yml`, `rollback.yml`; chưa deploy lên VPS.
 
 **Còn nợ của U1:**
 
-- `scripts/skeleton-check.ps1` và `scripts/e2e.ps1` chưa được chạy trên PostgreSQL của máy phát triển (cần `deploy/.env`, xem [deploy/README.md](deploy/README.md) mục 1.3). Developer chỉ chạy thử trên một database dùng một lần.
-- Lighthouse performance đo được 93–99, trong khi sàn là 95.
-- Khi api trả 503 kèm nội dung, `web` ghi log sai và mất mã trạng thái.
-- `ci.yml` bỏ qua job kiểm hợp đồng API khi PR chỉ đổi lockfile hoặc `package.json`.
-- `traceability.json` của U1 thiếu một số mã NFR; đăng nhập Seq khi bật xác thực chưa được thử trên Seq thật.
+- Lighthouse nay làm nóng trang một lần rồi lấy trung vị 3 lượt (sàn vẫn 95). Trên máy phát triển, bốn lần chạy liên tiếp có trung vị performance 96–99, nhưng từng lượt vẫn có lúc xuống 91–94; chưa đo trên runner CI.
+- Seq bật xác thực đã thử cục bộ với `seq-init` và smoke; thao tác trên giao diện Seq và qua Cloudflare Access còn phải kiểm ở lần deploy đầu.
 
 ## Lộ trình
 

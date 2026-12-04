@@ -50,6 +50,14 @@ pwsh -File scripts/tests/u1-repo-rules.tests.ps1
 
 Mỗi nhóm có đường thành công và ít nhất hai trường hợp lỗi hoặc biên.
 
+## Test thêm khi trả nợ U1 (Step 22–28)
+
+| Phần | Số test khoảng | Chạy bằng |
+|---|---|---|
+| Log 503 có thân của web | 2 | `pnpm --filter ./apps/web exec vitest run src/__tests__/u1` |
+| Bộ lọc job `contract` | 2 | `pwsh -File scripts/tests/u1-repo-rules.tests.ps1` |
+| Trung vị Lighthouse | 2 | `pwsh -File scripts/tests/u1-repo-rules.tests.ps1` (gồm test Node) |
+
 ## Coverage
 
 Sàn 80% line coverage riêng cho backend, web và admin; `pwsh -File scripts/verify.ps1` và Build and Test đo trên toàn bộ test. Các lệnh theo Unit ở trên không bật ngưỡng coverage. Không hạ ngưỡng và không loại mã viết tay khỏi phép đo; chỉ loại mã sinh tự động và file cấu hình công cụ.
