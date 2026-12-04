@@ -1,0 +1,39 @@
+/** Security headers of the public web application (single place of definition). */
+export interface PolicyOptions {
+  readonly nonce: string;
+  readonly development: boolean;
+  /** Host header of the request, only used by the development server's websocket. */
+  readonly host?: string | null;
+}
+
+export function contentSecurityPolicy({ nonce, development, host }: PolicyOptions): string {
+  const script = ["'self'", `'nonce-${nonce}'`];
+  const connect = ["'self'"];
+  if (development) {
+    // The development server needs eval and a websocket; a production build never gets either.
+    script.push("'unsafe-eval'");
+    if (host && /^[a-z0-9.\-[\]:]+$/i.test(host)) {
+      connect.push(`ws://${host}`);
+    }
+  }
+  return [
+    "default-src 'self'",
+    `script-src ${script.join(' ')}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    `connect-src ${connect.join(' ')}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+}
+
+export const staticSecurityHeaders: Readonly<Record<string, string>> = {
+  'Strict-Transport-Security': 'max-age=31536000',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  'X-Frame-Options': 'DENY',
+};

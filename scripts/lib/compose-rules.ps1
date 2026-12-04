@@ -1,0 +1,175 @@
+# Rules every Compose file of the repository must satisfy. Works on the model printed by
+# "docker compose config --format json --no-interpolate", read as hashtables.
+
+$script:HostPathServices = @('api', 'migrator', 'db-isolation-check')
+$script:LongRunningWithHealthCheck = @('api', 'web', 'admin', 'seq')
+$script:OnDemandProfiles = @('checks', 'lighthouse', 'e2e')
+$script:SecretVariables = @{
+    PORTFOLIO_CONNECTION_STRING = @('api', 'migrator', 'db-isolation-check')
+    SEQ_INGEST_API_KEY          = @('api', 'migrator')
+    SEQ_READ_API_KEY            = @('smoke')
+    SEQ_ADMIN_PASSWORD          = @('seq', 'seq-init')
+    TUNNEL_TOKEN                = @()
+}
+$script:PlainVariables = @('GHCR_OWNER', 'TAG', 'ASPNETCORE_ENVIRONMENT', 'SEQ_NO_AUTH')
+$script:ReservedMemoryMb = 448      # kept free for Umami and RustFS of later Units
+$script:StackMemoryLimitMb = 2560   # 2.5 GB
+$script:MaxCpus = 2
+
+function ConvertTo-Megabytes {
+    param([Parameter(Mandatory)][AllowNull()]$Value)
+
+    $text = "$Value".Trim().ToLowerInvariant()
+    if ($text -match '^(\d+)$') { return [double]$text / 1MB }
+    if ($text -match '^(\d+(?:\.\d+)?)\s*([kmg])b?$') {
+        $factor = @{ k = 1 / 1024; m = 1; g = 1024 }[$Matches[2]]
+        return [double]$Matches[1] * $factor
+    }
+    throw "Unreadable memory size '$Value'."
+}
+
+function ConvertTo-Seconds {
+    param([Parameter(Mandatory)][string]$Value)
+
+    if ($Value -notmatch '^(?:(\d+)h)?(?:(\d+)m(?!s))?(?:(\d+(?:\.\d+)?)s)?$') {
+        throw "Unreadable duration '$Value'."
+    }
+    [double]$Matches[1] * 3600 + [double]$Matches[2] * 60 + [double]$Matches[3]
+}
+
+function Get-ReferencedVariables {
+    param([Parameter(Mandatory)][AllowNull()]$Node)
+
+    $json = ConvertTo-Json -InputObject $Node -Depth 20 -Compress
+    # "$$" is an escaped dollar sign, not a reference.
+    [regex]::Matches($json.Replace('$$', ''), '\$\{?([A-Za-z_][A-Za-z0-9_]*)') |
+        ForEach-Object { $_.Groups[1].Value } |
+        Sort-Object -Unique
+}
+
+function Test-ServiceVariables {
+    param([string]$Name, [System.Collections.IDictionary]$Service)
+
+    foreach ($variable in Get-ReferencedVariables -Node $Service) {
+        if ($script:SecretVariables.ContainsKey($variable)) {
+            if ($Name -notin $script:SecretVariables[$variable]) {
+                "service '$Name' must not receive the secret $variable"
+            }
+        }
+        elseif ($variable -notin $script:PlainVariables) {
+            "service '$Name' uses the unclassified variable $variable (add it to scripts/lib/compose-rules.ps1)"
+        }
+    }
+
+    if ($Service['environment'] -is [System.Collections.IDictionary]) {
+        foreach ($entry in $Service['environment'].GetEnumerator()) {
+            if ($null -eq $entry.Value) {
+                "service '$Name' passes $($entry.Key) through from the shell"
+            }
+            elseif ($entry.Key -match '(?i)password|token|secret|api_?key|connectionstring' -and
+                "$($entry.Value)" -ne '' -and "$($entry.Value)" -notmatch '^\$\{[^}]+\}$') {
+                "service '$Name' holds a literal value in the secret setting $($entry.Key)"
+            }
+        }
+    }
+
+    foreach ($file in @($Service['env_file'] | Where-Object { $_ })) {
+        $path = if ($file -is [System.Collections.IDictionary]) { $file['path'] } else { "$file" }
+        if (-not ($Name -eq 'cloudflared' -and (Split-Path -Leaf $path) -eq '.env.cloudflared')) {
+            "service '$Name' reads the env file '$(Split-Path -Leaf $path)'; variables are named per service"
+        }
+    }
+}
+
+function Test-ServiceIsolation {
+    param([string]$Name, [System.Collections.IDictionary]$Service)
+
+    if ($Service.Contains('ports')) { "service '$Name' declares ports; nothing may publish a port" }
+    if ($Service['privileged']) { "service '$Name' is privileged" }
+
+    $mode = $Service['network_mode']
+    if ($mode -and -not ($Name -eq 'lighthouse' -and $mode -eq 'service:web')) {
+        "service '$Name' uses network_mode '$mode'"
+    }
+    if ($Service['pid'] -eq 'host') { "service '$Name' shares the host process namespace" }
+
+    $volumes = ConvertTo-Json -InputObject @($Service['volumes']) -Depth 5 -Compress
+    if ($volumes -match 'docker\.sock|docker_engine') { "service '$Name' mounts the Docker socket" }
+
+    $hosts = ConvertTo-Json -InputObject $Service['extra_hosts'] -Depth 5 -Compress
+    if ($hosts -match 'host-gateway|host\.docker\.internal' -and $Name -notin $script:HostPathServices) {
+        "service '$Name' has a path to the host; only $($script:HostPathServices -join ', ') may"
+    }
+}
+
+function Test-ServiceOperation {
+    param([string]$Name, [System.Collections.IDictionary]$Service)
+
+    if (-not $Service['mem_limit']) { "service '$Name' has no memory limit" }
+    if (-not $Service['cpus']) { "service '$Name' has no CPU limit" }
+    elseif ([double]$Service['cpus'] -gt $script:MaxCpus) { "service '$Name' may use more than $($script:MaxCpus) CPUs" }
+
+    $logging = $Service['logging']
+    if (-not $logging -or $logging['driver'] -ne 'json-file' -or
+        -not $logging['options'] -or -not $logging['options']['max-size'] -or -not $logging['options']['max-file']) {
+        "service '$Name' does not limit its log files (json-file with max-size and max-file)"
+    }
+
+    $onDemand = @($Service['profiles'] | Where-Object { $_ -in $script:OnDemandProfiles }).Count -gt 0
+    if (-not $onDemand -and $Service['restart'] -notin @('unless-stopped', 'no')) {
+        "service '$Name' needs restart 'unless-stopped', or 'no' when it runs once"
+    }
+
+    $healthCheck = $Service['healthcheck']
+    if ($Name -in $script:LongRunningWithHealthCheck) {
+        if (-not $healthCheck -or -not $healthCheck['test']) { "service '$Name' has no health check" }
+        if ($Service['restart'] -ne 'unless-stopped') { "service '$Name' must restart unless stopped" }
+    }
+    if ($healthCheck -and $healthCheck['test']) {
+        if (-not $healthCheck['interval'] -or (ConvertTo-Seconds $healthCheck['interval']) -lt 30) {
+            "service '$Name' needs a health check interval of at least 30 seconds"
+        }
+    }
+}
+
+# Returns one message per violation; nothing when the model satisfies every rule.
+function Test-ComposeModel {
+    param([Parameter(Mandatory)][System.Collections.IDictionary]$Model)
+
+    $services = $Model['services']
+    if (-not $services -or $services.Count -eq 0) {
+        'the Compose model has no services'
+        return
+    }
+
+    $stackMemory = $script:ReservedMemoryMb
+    foreach ($entry in $services.GetEnumerator()) {
+        $name = $entry.Key
+        $service = $entry.Value
+        Test-ServiceIsolation -Name $name -Service $service
+        Test-ServiceVariables -Name $name -Service $service
+        Test-ServiceOperation -Name $name -Service $service
+
+        $onDemand = @($service['profiles'] | Where-Object { $_ -in $script:OnDemandProfiles }).Count -gt 0
+        if (-not $onDemand -and $service['mem_limit']) {
+            $stackMemory += ConvertTo-Megabytes $service['mem_limit']
+        }
+    }
+
+    if ($stackMemory -gt $script:StackMemoryLimitMb) {
+        "the deployed stack plus the $($script:ReservedMemoryMb) MB reserve needs $stackMemory MB, over $($script:StackMemoryLimitMb) MB"
+    }
+}
+
+function Get-ComposeModel {
+    param([Parameter(Mandatory)][string[]]$Files)
+
+    $arguments = @('compose')
+    foreach ($file in $Files) { $arguments += @('--file', $file) }
+    $arguments += @('--profile', '*', 'config', '--no-interpolate', '--format', 'json')
+    $json = & docker @arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "docker compose could not read $($Files -join ', ')."
+    }
+    $json -join "`n" | ConvertFrom-Json -AsHashtable
+}

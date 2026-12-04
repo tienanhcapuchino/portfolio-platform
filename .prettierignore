@@ -1,0 +1,11 @@
+**/node_modules/**
+**/.next/**
+**/dist/**
+**/coverage/**
+**/test-results/**
+**/playwright-report/**
+**/next-env.d.ts
+packages/api-client/openapi/**
+packages/api-client/src/schema.d.ts
+packages/design-tokens/css/**
+apps/web/LICENSE

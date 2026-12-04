@@ -1,0 +1,19 @@
+@import '@portfolio/design-tokens/tokens.css';
+
+body {
+  margin: 0;
+  background: var(--pf-background);
+  color: var(--pf-foreground);
+  font-family: var(--pf-font-sans);
+}
+
+.placeholder {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: var(--pf-space-xl) var(--pf-space-lg);
+  overflow-wrap: anywhere;
+}
+
+.problem {
+  color: var(--pf-danger);
+}

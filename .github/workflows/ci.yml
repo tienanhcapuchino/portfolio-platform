@@ -1,0 +1,152 @@
+name: ci
+
+# Pull requests into main. No tests and no secrets here: tests and coverage run in
+# scripts/verify.ps1 and test.yml. "ci-gate" is the only check branch protection requires.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      web: ${{ steps.filter.outputs.web }}
+      admin: ${{ steps.filter.outputs.admin }}
+      contract: ${{ steps.filter.outputs.contract }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: filter
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          files=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          shared='^(packages/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|tsconfig\.base\.json$|eslint[^/]*\.mjs$|\.prettier[^/]*$|\.nvmrc$|\.github/workflows/ci\.yml$)'
+          backend='^(src/|tests/Portfolio\.|tests/coverlet|Portfolio\.slnx$|Directory\.|global\.json$|\.editorconfig$|\.config/|\.github/workflows/ci\.yml$)'
+          matches() { if grep -qE "$1" <<<"$files"; then echo true; else echo false; fi; }
+          {
+            echo "backend=$(matches "$backend")"
+            echo "web=$(matches "$shared|^(apps/web/|tests/e2e/|deploy/|scripts/)")"
+            echo "admin=$(matches "$shared|^(apps/admin/|deploy/admin)")"
+            echo "contract=$(matches "$backend|^(packages/api-client/|scripts/(checks/contract|lib/contract|update-contract))")"
+          } >> "$GITHUB_OUTPUT"
+
+  guard:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compose rules
+        run: pwsh -NoProfile -File scripts/checks/compose-rules.ps1
+      - name: Secret scan of the pull request commits
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: pwsh -NoProfile -File scripts/checks/secret-scan.ps1 -CommitRange "$BASE_SHA..$HEAD_SHA"
+
+  backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Portfolio.slnx --locked-mode
+      - run: dotnet build Portfolio.slnx --no-restore -warnaserror
+      - run: dotnet format Portfolio.slnx --no-restore --verify-no-changes
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint web, shared packages, end to end tests and scripts
+        run: |
+          pnpm --filter "web..." --filter "./packages/*" --filter "./tests/e2e" run lint
+          pnpm exec eslint deploy scripts
+      - run: pnpm run format:check
+      - run: pnpm --filter "web..." --filter "./packages/*" --filter "./tests/e2e" run typecheck
+
+  admin:
+    needs: changes
+    if: needs.changes.outputs.admin == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter "admin..." --filter "./packages/*" run lint
+      - run: pnpm run format:check
+      - run: pnpm --filter "admin..." --filter "./packages/*" run typecheck
+
+  contract:
+    needs: changes
+    if: needs.changes.outputs.contract == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pwsh -NoProfile -File scripts/checks/contract.ps1
+
+  ci-gate:
+    needs: [changes, guard, backend, web, admin, contract]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          case " $RESULTS " in
+            *" failure "* | *" cancelled "*) exit 1 ;;
+          esac

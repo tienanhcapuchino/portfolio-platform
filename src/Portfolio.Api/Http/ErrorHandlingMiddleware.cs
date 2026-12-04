@@ -1,0 +1,64 @@
+namespace Portfolio.Api.Http;
+
+/// <summary>
+/// Single error handler: every 4xx or 5xx the framework or an exception produces leaves as one
+/// problem document. Exception details only reach the log. Endpoints that write their own body
+/// (health, endpoint specific problems) are left alone.
+/// </summary>
+public sealed partial class ErrorHandlingMiddleware(RequestDelegate next, ILogger<ErrorHandlingMiddleware> logger)
+{
+    private const int ClientClosedRequest = 499;
+
+    public async Task InvokeAsync(HttpContext context)
+    {
+        try
+        {
+            await next(context);
+        }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // The caller is gone; there is nobody to answer.
+            if (!context.Response.HasStarted)
+            {
+                context.Response.StatusCode = ClientClosedRequest;
+            }
+
+            return;
+        }
+        catch (BadHttpRequestException exception) when (!context.Response.HasStarted)
+        {
+            LogRejectedRequest(exception.StatusCode);
+            context.Response.Clear();
+            await ProblemWriter.WriteAsync(context, exception.StatusCode);
+            return;
+        }
+        catch (Exception exception)
+        {
+            LogUnhandled(exception);
+            if (context.Response.HasStarted)
+            {
+                context.Abort();
+                return;
+            }
+
+            context.Response.Clear();
+            await ProblemWriter.WriteAsync(context, StatusCodes.Status500InternalServerError);
+            return;
+        }
+
+        var response = context.Response;
+        if (!response.HasStarted
+            && response.StatusCode >= StatusCodes.Status400BadRequest
+            && response.ContentLength is null
+            && string.IsNullOrEmpty(response.ContentType))
+        {
+            await ProblemWriter.WriteAsync(context, response.StatusCode);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The server rejected a malformed request with status {Status}")]
+    private partial void LogRejectedRequest(int status);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception while processing a request")]
+    private partial void LogUnhandled(Exception exception);
+}

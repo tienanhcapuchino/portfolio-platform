@@ -1,0 +1,19 @@
+# Build context is the repository root. Keep secrets, local output and non-source out.
+.git
+.claude
+.verify-tmp
+aidlc
+docs
+extras
+**/node_modules
+**/bin
+**/obj
+**/.next
+**/dist
+**/coverage
+**/TestResults
+**/test-results
+**/playwright-report
+**/.env
+**/.env.*
+**/*.tsbuildinfo

@@ -1,0 +1,6 @@
+# Secret scan configuration (scripts/checks/secret-scan.ps1 and ci.yml).
+# Every exception below states why it is not a secret. Keep exceptions narrow.
+title = "portfolio-platform"
+
+[extend]
+useDefault = true

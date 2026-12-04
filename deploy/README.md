@@ -1,0 +1,236 @@
+# deploy/ – chạy cục bộ, PostgreSQL, branch protection và checklist VPS
+
+Mọi lệnh chạy từ gốc repo bằng PowerShell 7 (`pwsh`), trừ các khối `bash`/`sql` ghi rõ là chạy trên VPS.
+
+Quy tắc không đổi: không service nào publish port; không commit secret; mọi lệnh Compose dùng tên project `portfolio`; không chạy `docker system prune` hay prune không có bộ lọc; trên VPS chỉ thêm cấu hình cho portfolio, không sửa gì của `odoo-school` và site cũ.
+
+## Nội dung thư mục
+
+| File | Dùng để |
+| --- | --- |
+| `docker-compose.yml` | Stack `portfolio`; `cloudflared` thuộc profile `edge`; `db-isolation-check`, `smoke` (profile `checks`) và `lighthouse` chạy theo yêu cầu |
+| `docker-compose.e2e.yml` | Phần ghi đè cho E2E (Playwright chạy trong mạng Compose) |
+| `*.Dockerfile` | Image `web`, `admin`, `api`, `migrator`, và image công cụ (`tools`, `lighthouse`, `e2e`) |
+| `.env.example`, `.env.cloudflared.example` | File mẫu, chỉ có giá trị giữ chỗ |
+| `admin/` | Cấu hình nginx và script ghi `/config.js` lúc container khởi động |
+| `smoke/`, `seq/`, `lighthouse/` | Script chạy trong container kiểm chứng |
+
+## 1. Chạy cục bộ trên Windows
+
+### 1.1. Cần có
+
+- .NET SDK theo `global.json`, Node.js theo `.nvmrc`, pnpm theo `packageManager` trong `package.json`, PowerShell 7.
+- Docker Desktop đang chạy.
+- Gốc dự án là git repository (quét secret cần danh sách file của git).
+- PostgreSQL 17 cài trên Windows (chỉ cần cho Compose, smoke, E2E và phép thử cách ly; build và test không cần).
+
+### 1.2. Cổng chất lượng
+
+```powershell
+pwsh -File scripts/verify.ps1
+```
+
+Gồm: cài package theo lock file, luật Compose, quét secret, build `-warnaserror`, kiểm hợp đồng API, test backend (Testcontainers), test script, lint, format, typecheck, test UI và coverage ≥ 80% cho từng phần backend, web, admin. Dừng ở lỗi đầu tiên.
+
+Sau khi đổi API: `pwsh -File scripts/update-contract.ps1`, xem lại thay đổi trong `packages/api-client`.
+
+### 1.3. Chuẩn bị PostgreSQL (làm một lần)
+
+PostgreSQL mặc định cho mọi user `CONNECT` vào database khác, nên cách ly nằm ở `pg_hba.conf`. Chỉ thêm dòng khớp user `portfolio`; các database khác trên máy không bị sửa.
+
+1. Sao lưu `pg_hba.conf` (đường dẫn: `SHOW hba_file;`).
+2. Thêm **lên đầu** file, đúng thứ tự (cho phép trước, `reject` sau):
+
+   ```text
+   # portfolio: chỉ vào database portfolio
+   host    portfolio   portfolio   127.0.0.1/32   scram-sha-256
+   host    portfolio   portfolio   ::1/128        scram-sha-256
+   host    all         portfolio   0.0.0.0/0      reject
+   host    all         portfolio   ::/0           reject
+   ```
+
+   Địa chỉ nguồn mà PostgreSQL trên Windows nhìn thấy khi container nối tới `host.docker.internal` phụ thuộc Docker Desktop. Nếu phép thử cách ly hoặc migrator báo bị `reject`, đọc địa chỉ ghi trong log của PostgreSQL (`pg_hba.conf rejects connection for host "..."`) và thêm một dòng cho phép `/32` (hoặc `/128`) cho đúng địa chỉ đó, đặt trên các dòng `reject`.
+3. Kiểm file không có lỗi rồi nạp lại:
+
+   ```sql
+   SELECT line_number, error FROM pg_hba_file_rules WHERE error IS NOT NULL;  -- phải rỗng
+   SELECT pg_reload_conf();
+   ```
+
+4. Tạo role và database. Script chỉ tạo hoặc sửa role `portfolio` (không đặc quyền, `CONNECTION LIMIT 25`, `scram-sha-256`) và database `portfolio`; mật khẩu hỏi tương tác (hoặc đọc `PORTFOLIO_DB_PASSWORD`), `psql` tự hỏi mật khẩu quản trị. Mật khẩu ít nhất 12 ký tự; dùng chữ và số để không phải thoát ký tự trong chuỗi kết nối và trong Compose (tránh `;`, `'`, `"`, `$`, `\`).
+
+   ```powershell
+   pwsh -File scripts/db/prepare-database.ps1
+   ```
+
+   Lần đầu chưa có `deploy/.env` thì script thoát mã 2 và báo phép thử cách ly **chưa** chạy.
+5. Tạo `deploy/.env` từ file mẫu rồi điền mật khẩu vào `PORTFOLIO_CONNECTION_STRING`:
+
+   ```powershell
+   Copy-Item deploy/.env.example deploy/.env
+   ```
+
+6. Chạy lại script ở bước 4 để chạy phép thử cách ly từ container trong mạng `portfolio`. Phép thử chỉ đạt khi mọi database khác đều từ chối đăng nhập vì quy tắc xác thực; lỗi mạng hay quá giờ cũng tính là trượt.
+
+### 1.4. Kiểm tra walking skeleton
+
+```powershell
+pwsh -File scripts/skeleton-check.ps1
+```
+
+Chạy `verify.ps1`, build image, `up` (migrator, seq, api, web, admin), đặt retention Seq 7 ngày, smoke test (health, readiness, trang chủ "operational", tìm log theo `traceId` trong Seq, p95), phép thử cách ly và Lighthouse (cả bốn hạng mục ≥ 95). Thêm `-SkipVerify` nếu vừa chạy `verify.ps1`. Stack tiếp tục chạy sau khi script xong.
+
+E2E (Playwright và axe, trên chính image đã build):
+
+```powershell
+pwsh -File scripts/e2e.ps1
+```
+
+Báo cáo và trace nằm trong `test-results/e2e/`.
+
+Dừng stack (chỉ project `portfolio`, giữ volume log):
+
+```powershell
+docker compose --project-name portfolio down
+```
+
+Sau khi chạy E2E, `api` đang dùng môi trường `E2E`; chạy lại `skeleton-check.ps1` để tạo lại container với cấu hình của `deploy/.env`.
+
+### 1.5. Phát triển giao diện
+
+Không port nào được publish, nên trình duyệt trên Windows không mở được stack Compose (kể cả Seq). Khi phát triển:
+
+```powershell
+pnpm --filter ./apps/web dev
+pnpm --filter ./apps/admin dev
+```
+
+Muốn trang chủ báo "operational", chạy api ngoài Docker cùng database. Đặt biến trong phiên shell (không ghi vào file được commit):
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:ConnectionStrings__Portfolio = 'Host=localhost;Database=portfolio;Username=portfolio;Password=<mật khẩu>'
+dotnet run --project src/Portfolio.Api --no-launch-profile
+```
+
+api nghe ở `http://localhost:5000` (mặc định mà web dùng khi không có `API_INTERNAL_URL`). Database chưa có migration thì readiness là 503; chạy stack Compose một lần để `migrator` áp migration.
+
+## 2. GitHub: branch protection
+
+> Repo cục bộ hiện dùng object format **sha256** (`git rev-parse --show-object-format`). Theo hiểu biết lúc viết, GitHub chưa nhận repository sha256; kiểm tra trước lần push đầu. Nếu cần chuyển sang sha1 thì đó là việc của chủ dự án.
+
+Trước lần push đầu: rà `docs/` và `aidlc/` vì repo dự kiến công khai (runbook mô tả VPS).
+
+Trong **Settings** của repo:
+
+1. **Rules/Branches** cho `main`: bắt buộc Pull Request; bắt buộc status check **`ci-gate`** (đây là check bắt buộc duy nhất; job bị bỏ qua do lọc thay đổi được tính là đạt); cấm force push và xóa nhánh.
+2. **General → Pull Requests**: bật merge commit, tắt squash và rebase.
+3. **Code security**: bật secret scanning và push protection; bật Dependabot alerts.
+4. **Actions → General**: yêu cầu duyệt trước khi chạy workflow của PR từ fork; quyền mặc định của `GITHUB_TOKEN` là chỉ đọc. Không dùng `pull_request_target`.
+
+Check `ci-gate` chỉ xuất hiện để chọn sau khi `ci.yml` đã chạy ít nhất một lần.
+
+## 3. Checklist deploy lần đầu lên VPS (giai đoạn Operation)
+
+Chưa thực hiện ở U1. `deploy.yml`, `rollback.yml` và `test.yml` được dựng ở các stage sau. Nguồn: `infrastructure-specification.md`, `cicd-pipeline.md` và `security-design.md` của U1, cùng runbook `docs/02-runbook-cloudflare-vps.md`.
+
+Bố cục trên VPS, trong `/opt/portfolio`: `releases/<sha>/` (file Compose, file đi kèm, `release.env`), liên kết `current` và `previous`, `shared/` (`.env`, `.env.cloudflared`, quyền 600, chủ `deploy`).
+
+### 3.1. Chuẩn bị và phát hành ảnh
+
+- [ ] User `deploy`, SSH qua Cloudflare Access, secret trong GitHub Environment `production` (`SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`, `DEPLOY_HOST`, service token của Access). Không dùng `ssh-keyscan` trong CI; dùng `ControlMaster`.
+- [ ] Chạy `deploy.yml` chế độ `prepare`: test, build, push image, chép `releases/<sha>` lên VPS. Không khởi động gì.
+- [ ] **Trước mọi bước pull:** đặt các package GHCR `portfolio-platform-*` thành **công khai** (package mới thường là riêng tư và VPS không có thông tin đăng nhập registry), và tạo `shared/.env`. Nếu chế độ `prepare` có bước pull thì bước đó chỉ chạy sau hai việc này.
+- [ ] `shared/.env` từ `.env.example`: `ASPNETCORE_ENVIRONMENT=Production`, `PORTFOLIO_CONNECTION_STRING`, `SEQ_NO_AUTH=false`, `SEQ_ADMIN_PASSWORD` (đặt trước lần khởi động Seq đầu tiên), `COMPOSE_PROFILES=edge`, `GHCR_OWNER`, `TAG`. Quyền 600.
+- [ ] Tạo tunnel Cloudflare **mới** tên `portfolio`; token vào `shared/.env.cloudflared` (quyền 600). File Compose đọc `.env.cloudflared` nằm cạnh nó, nên release phải có liên kết tới file trong `shared/`. Không bao giờ dùng token của `vps-portfolio`.
+- [ ] Kiểm VPS pull được image mà không đăng nhập.
+
+### 3.2. PostgreSQL của host (dùng chung với Odoo)
+
+"Địa chỉ bridge" là IPv4 của `docker0` (`ip -4 addr show docker0`, thường `172.17.0.1`).
+
+- [ ] Sao lưu `postgresql.conf`, `pg_hba.conf`; kiểm Odoo đang chạy; kiểm `SELECT version();` là bản 17; kiểm subnet `172.30.0.0/24` chưa bị dùng; kiểm số kết nối còn trống lớn hơn 25 cộng dự phòng.
+- [ ] Rule rộng `172.16.0.0/12` trong `pg_hba.conf` và UFW: nếu chủ dự án xác nhận không gì dùng nó (Odoo chạy `--network host`) thì gỡ.
+- [ ] **Tạo role và database `portfolio` trước phép thử cách ly** (nếu thiếu, `db-isolation-check` không đăng nhập được). Trên VPS, trong `sudo -u postgres psql` (mật khẩu nhập qua `\password`, không nằm trong lịch sử lệnh):
+
+  ```sql
+  SET password_encryption = 'scram-sha-256';
+  CREATE ROLE portfolio LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 25;
+  \password portfolio
+  CREATE DATABASE portfolio OWNER portfolio;
+  REVOKE CONNECT, TEMPORARY ON DATABASE portfolio FROM PUBLIC;
+  ```
+
+- [ ] Thêm lên **đầu** `pg_hba.conf`, đúng thứ tự:
+
+  ```text
+  host    portfolio   portfolio   172.30.0.11/32   scram-sha-256
+  host    portfolio   portfolio   172.30.0.12/32   scram-sha-256
+  host    portfolio   portfolio   172.30.0.13/32   scram-sha-256
+  host    all         portfolio   0.0.0.0/0        reject
+  host    all         portfolio   ::/0             reject
+  local   all         portfolio                    reject
+  host    all         all         172.30.0.0/24    reject
+  ```
+
+- [ ] UFW: chỉ `.11`, `.12`, `.13` tới địa chỉ bridge, cổng 5432 (ví dụ `ufw allow from 172.30.0.11 to 172.17.0.1 port 5432 proto tcp`).
+- [ ] Trước khi áp: `SELECT * FROM pg_hba_file_rules WHERE error IS NOT NULL;` và `SELECT name, error, sourceline FROM pg_file_settings WHERE error IS NOT NULL;` phải rỗng. Reload.
+- [ ] Nếu PostgreSQL chưa nghe địa chỉ bridge: thêm vào `listen_addresses` (giữ giá trị đang có), thêm override khởi động sau Docker (runbook bước 5–6). Chạy lại hai truy vấn trên: **gate `pg_file_settings` chỉ chấp nhận riêng dòng `listen_addresses`** báo chưa áp được vì cần khởi động lại; mọi lỗi khác phải rỗng. Khởi động lại vào lúc chủ dự án chọn (Odoo gián đoạn ngắn), rồi kiểm lại: cột `error` rỗng hoàn toàn.
+- [ ] Kiểm Odoo trả lời.
+- Quay lại: chép lại hai file đã sao lưu, khôi phục rule UFW (kể cả rule đã gỡ), xóa override, reload hoặc khởi động lại, kiểm Odoo.
+
+### 3.3. Khởi động lần đầu
+
+Trong thư mục release, mọi lệnh theo dạng `docker compose --project-name portfolio --env-file /opt/portfolio/shared/.env ...`.
+
+- [ ] Chạy phép thử cách ly (Compose tạo mạng): `... --profile checks run --rm --no-deps db-isolation-check`. Phải đạt. Chạy lại sau mỗi lần đổi cấu hình database và khi thêm database mới trên instance.
+- [ ] Khởi động riêng `seq` và `cloudflared`.
+- [ ] Tạo ứng dụng Cloudflare Access `portfolio-logs` (Include Emails = email chủ site), **sau đó** mới tạo route `portfolio-logs.tienanh2709.id.vn` → `http://seq:80`.
+- [ ] Trong giao diện Seq: đăng nhập, đổi mật khẩu lần đầu và cập nhật `SEQ_ADMIN_PASSWORD`; tạo khóa ghi (`SEQ_INGEST_API_KEY`) và khóa đọc (`SEQ_READ_API_KEY`) vào `shared/.env`.
+- [ ] Chạy `deploy.yml` bình thường cho cùng SHA: pull, migrator (thoát 0), `up -d --wait`, `seq-init` (thoát 0), smoke.
+- [ ] Tạo Access cho `portfolio-admin` và `portfolio-preview`, rồi mới tạo route.
+
+### 3.4. Route của tunnel `portfolio` (đúng thứ tự)
+
+**Rule `^/internal/` trả `http_status:404` phải đứng trước mọi route tới `web`** (apex, `www`, `portfolio-preview`): `/internal/revalidate` của U3 chỉ được gọi trong mạng Compose.
+
+| Thứ tự | Hostname và đường dẫn | Đích | Khi nào |
+| --- | --- | --- | --- |
+| 1 | `portfolio-logs.tienanh2709.id.vn` | `http://seq:80` | Trước lần deploy đầu, sau Access |
+| 2 | `portfolio-preview.tienanh2709.id.vn` `^/internal/` | `http_status:404` | Sau Access |
+| 3 | `portfolio-preview.tienanh2709.id.vn` | `http://web:3000` | Sau Access; gỡ sau khi chuyển apex đạt |
+| 4 | `portfolio-admin.tienanh2709.id.vn` `^/api/admin/` | `http://api:8080` | Lần deploy đầu, sau Access |
+| 5 | `portfolio-admin.tienanh2709.id.vn` | `http://admin:8080` | Lần deploy đầu, sau Access |
+| 6 | `tienanh2709.id.vn` `^/internal/` | `http_status:404` | Chuyển apex |
+| 7 | `tienanh2709.id.vn` `^/health/ready$` | `http://api:8080` | Chuyển apex |
+| 8 | `tienanh2709.id.vn` `^/api/public/` | `http://api:8080` | Chuyển apex |
+| 9 | `tienanh2709.id.vn` | `http://web:3000` | Chuyển apex |
+| 10 | `www.tienanh2709.id.vn` `^/internal/` | `http_status:404` | Chuyển apex |
+| 11 | `www.tienanh2709.id.vn` | `http://web:3000`, kèm Redirect Rule 301 về apex | Chuyển apex |
+
+Route của `odoo-school` không bị đụng tới.
+
+Cloudflare: chỉ cache `/_next/static/*` và ảnh (không cache HTML vì mang nonce theo request, không cache `/api/*`, `/health/ready`); tắt tự chèn script Web Analytics; không bật HSTS cấp zone (sẽ áp cả `odoo-school`; ứng dụng tự đặt HSTS); kiểm script của Bot Fight Mode không vi phạm CSP và không chặn giám sát uptime.
+
+### 3.5. Chuyển apex và quay lại
+
+| Bước | Chuyển | Quay lại |
+| --- | --- | --- |
+| 1 | Kiểm qua `portfolio-preview`; ghi lại cấu hình route cũ | – |
+| 2 | Gỡ `tienanh2709.id.vn` và `www` khỏi `vps-portfolio`; CNAME cũ còn thì xóa | Gỡ hai hostname khỏi `portfolio`; xóa CNAME còn sót |
+| 3 | Thêm hai hostname vào `portfolio` theo bảng route (gồm rule `^/internal/`) | Thêm lại vào `vps-portfolio`: `https://localhost:443`, HTTP Host Header và Origin Server Name `tienanh2709.id.vn`, No TLS Verify bật (runbook bước 4) |
+| 4 | Redirect Rule `www` → apex giữ ở cả hai chiều | như bên trái |
+| 5 | Kiểm apex, `www`, `/health/ready`, `odoo-school`, và `/internal/revalidate` qua tên miền trả 404 | Kiểm apex, `www`, `odoo-school` |
+
+Nginx và site cũ không bị sửa. Bật giám sát uptime ngoài VPS khi chuyển apex.
+
+### 3.6. Rollback và dọn image
+
+- Lỗi ở `up` hoặc smoke: `up -d --wait` từ release `current` (chưa bị đổi), chạy lại `seq-init` và smoke. Migration phải tương thích ngược nên image cũ chạy được trên schema mới.
+- Lần deploy đầu lỗi: chưa chuyển apex, dừng stack `portfolio`. Nếu Odoo bị ảnh hưởng: dừng stack `portfolio` trước rồi mới điều tra.
+- Volume `portfolio_seqdata` không có hạn mức cứng; trần 2 GB được giữ bằng retention 7 ngày và cảnh báo ở Observability Setup.
+
+### 3.7. Ghi cho Deployment Pipeline (khi viết `deploy.yml`)
+
+- **Không ghi đè `releases/<sha>` đã có.** Deploy lại đúng SHA đang chạy phải dùng lại digest cũ (hoặc đặt tên thư mục theo SHA kèm số lần chạy), và `previous` không đổi khi SHA deploy trùng SHA đang chạy; nếu không thì rollback chạy đúng bản vừa lỗi.
+- **Không prune mất image của release được giữ.** Image pull theo digest có thể không mang tag, nên `docker image prune` lọc theo label vẫn có thể xóa image của `previous`. Gắn tag cục bộ theo SHA sau khi pull (hoặc chỉ xóa đích danh image ngoài 3 release gần nhất) và kiểm trên phiên bản Docker của VPS rằng image của `previous` còn sau khi dọn. Không prune không có bộ lọc, không prune volume hay network.

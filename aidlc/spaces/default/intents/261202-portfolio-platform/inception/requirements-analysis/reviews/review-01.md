@@ -1,0 +1,23 @@
+## Review
+
+**Verdict:** NOT-READY
+**Reviewer:** aidlc-product-lead-agent
+**Date:** 2026-12-02
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261202-portfolio-platform/inception/requirements-analysis/requirements.md > NFR9 | NFR9 ghi VPS 4 vCPU / 8 GB, nhưng intent-statement (Initial Scope Signal) ghi VPS 2 vCPU / 4 GB. Hai con số mâu thuẫn mà không có giải thích; đây là cơ sở để định cỡ tài nguyên cho NFR1, NFR3 và NFR9. | Xác nhận cấu hình VPS thật (docs/02-runbook) rồi thống nhất một con số, hoặc ghi rõ intent-statement đã lỗi thời. Thêm ngân sách tài nguyên đo được cho portfolio (ví dụ RAM/CPU tối đa của cả stack). | New |
+| R-02 | Major | aidlc/spaces/default/intents/261202-portfolio-platform/inception/requirements-analysis/requirements.md > FR1.3, FR1.4, FR2.1, FR2.6, FR10.1, NFR6, NFR10 | Nhiều yêu cầu không có tiêu chí pass/fail: "dùng tốt trên mọi thiết bị" (FR1.4), "chặt hơn ở form liên hệ" (FR10.1 không có ngưỡng nào), "header bảo mật cơ bản" (NFR6 không liệt kê header), "log có cấu trúc / lỗi chuẩn thống nhất" (NFR10), "hiển thị đúng khi chặn analytics" (FR2.6). QA không viết được test từ đây. | Bổ sung tiêu chí kiểm chứng được: danh sách breakpoint/trình duyệt, ngưỡng rate limit cụ thể (số request/phút cho từng endpoint), danh sách header bắt buộc (CSP, HSTS, X-Content-Type-Options...), định dạng lỗi chuẩn (ví dụ RFC 9457), điều kiện đạt cho FR2.6. | New |
+| R-03 | Major | aidlc/spaces/default/intents/261202-portfolio-platform/inception/requirements-analysis/requirements.md > FR5, FR4, FR6.2, FR7, FR11 | Các trường hợp biên chưa được chốt: (1) mất cả thiết bị 2FA lẫn 10 mã khôi phục, hoặc đã dùng hết mã, thì khôi phục thế nào; (2) đăng nhập sai nhiều lần có khóa không; (3) hai tab/hai lần sửa đồng thời cùng một bài (ghi đè hay cảnh báo xung đột); (4) xuất bản bài chỉ có một ngôn ngữ, hoặc slug trùng; (5) xóa tin nhắn sau 6 tháng có xóa cả trong bản backup không (FR4.4 với FR11); (6) backup-check lệch thì báo cho chủ site bằng kênh nào; (7) xóa media đang được dùng chỉ "cảnh báo", chưa nói có chặn hay không. | Với từng điểm, ghi thành yêu cầu, giả định có lý do, hoặc ngoài phạm vi. Ưu tiên (1) vì rủi ro khóa chính chủ site ra khỏi admin, và (3), (4) vì ảnh hưởng đến FR1.2/FR8.2. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261202-portfolio-platform/inception/requirements-analysis/requirements.md > Assumptions & Open Questions (Assumptions: None) | Mục Assumptions ghi "None." nhưng thực tế có giả định ngầm: FR6.6 mặc định giao diện admin tiếng Anh, "6 tháng" tính từ ngày nhận, "giờ Việt Nam" cho backup, 99.5% uptime theo cửa sổ 30 ngày. Giả định không được ghi thì không được xác nhận. | Chuyển các giả định này vào mục Assumptions kèm nguồn, hoặc xác nhận bằng câu hỏi. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261202-portfolio-platform/inception/requirements-analysis/requirements.md > OQ5, OQ6, FR6.6 | OQ6 (điểm khác biệt chính trên trang chủ) đã được scope-document yêu cầu chốt trước Rough Mockups nhưng vẫn mở; OQ5 làm FR6.6 thành điều kiện "nếu chưa quyết thì mặc định". Yêu cầu còn mở sẽ khiến User Stories phải đoán. | Chốt OQ6 và OQ5 hoặc gán chủ sở hữu và hạn rõ ràng (stage nào, trước khi nào), và viết FR6.6 thành một yêu cầu dứt khoát. | New |
+| R-06 | Minor | aidlc/spaces/default/intents/261202-portfolio-platform/inception/requirements-analysis/requirements.md > FR13.1 | Điều kiện ra mắt chỉ yêu cầu "ít nhất 3 case study và 2 bài blog" kèm cả hai ngôn ngữ; không nói rõ phải ở trạng thái đã xuất bản, và chưa rõ khóa kiểm tra tự động hay thủ công. FR13.2 chỉ nói "checklist do verify/test.yml và người duyệt xác nhận". | Nêu rõ "ở trạng thái đã xuất bản" và chỉ ra ai/cái gì thực thi kiểm tra này (script hay thủ công), kèm tiêu chí pass/fail. | New |
+| R-07 | Minor | aidlc/spaces/default/intents/261202-portfolio-platform/inception/requirements-analysis/requirements.md > FR9, NFR7 | UTM/analytics (Umami) và hash IP: chưa nêu có cần thông báo cookie/đồng ý hay không, và chính sách riêng tư (FR2.3) chỉ nêu thời gian lưu tin nhắn mà không nhắc dữ liệu analytics. | Xác nhận phạm vi nội dung chính sách riêng tư (gồm analytics và UTM) và có hay không banner cookie. | New |
+
+### Summary
+
+Yêu cầu bao phủ khá đầy đủ intent và scope, các quyết định Q1 đến Q8 được phản ánh đúng, và truy vết nguồn tốt. Tuy nhiên có một mâu thuẫn về cấu hình VPS, một số yêu cầu chưa đo được, và nhiều trường hợp biên (đặc biệt khôi phục 2FA và sửa đồng thời) chưa được chốt, nên kỹ sư và QA sẽ phải hỏi lại. Ba điểm Major này cần sửa trước khi chuyển sang User Stories.

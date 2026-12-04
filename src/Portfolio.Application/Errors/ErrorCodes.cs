@@ -1,0 +1,40 @@
+namespace Portfolio.Application.Errors;
+
+/// <summary>
+/// Stable error codes of contract C10. Adding a code is an additive change; clients treat an
+/// unknown code as a generic error.
+/// </summary>
+public static class ErrorCodes
+{
+    public const string ValidationFailed = "validation_failed";
+    public const string InvalidCredentials = "invalid_credentials";
+    public const string AccountLocked = "account_locked";
+    public const string InvalidCode = "invalid_code";
+    public const string SessionExpired = "session_expired";
+    public const string SlugTaken = "slug_taken";
+    public const string VersionConflict = "version_conflict";
+    public const string MediaInUse = "media_in_use";
+    public const string UnsupportedMediaType = "unsupported_media_type";
+    public const string FileTooLarge = "file_too_large";
+    public const string TurnstileFailed = "turnstile_failed";
+    public const string RateLimited = "rate_limited";
+    public const string CvUnavailable = "cv_unavailable";
+    public const string ChecklistIncomplete = "checklist_incomplete";
+    public const string NotFound = "not_found";
+    public const string InternalError = "internal_error";
+
+    // Added by U1 for errors the framework itself produces.
+    public const string BadRequest = "bad_request";
+    public const string Unauthenticated = "unauthenticated";
+    public const string Forbidden = "forbidden";
+    public const string MethodNotAllowed = "method_not_allowed";
+    public const string RequestTooLarge = "request_too_large";
+
+    public static IReadOnlyList<string> All { get; } =
+    [
+        ValidationFailed, InvalidCredentials, AccountLocked, InvalidCode, SessionExpired, SlugTaken,
+        VersionConflict, MediaInUse, UnsupportedMediaType, FileTooLarge, TurnstileFailed, RateLimited,
+        CvUnavailable, ChecklistIncomplete, NotFound, InternalError, BadRequest, Unauthenticated,
+        Forbidden, MethodNotAllowed, RequestTooLarge,
+    ];
+}

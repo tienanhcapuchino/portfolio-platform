@@ -1,0 +1,36 @@
+/* Generated from src/tokens.ts by `pnpm run build:css`. Do not edit. */
+
+@theme {
+  --breakpoint-sm: 30rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+}
+
+@theme inline {
+  --color-background: var(--pf-background);
+  --color-foreground: var(--pf-foreground);
+  --color-card: var(--pf-card);
+  --color-card-foreground: var(--pf-card-foreground);
+  --color-primary: var(--pf-primary);
+  --color-primary-foreground: var(--pf-primary-foreground);
+  --color-secondary: var(--pf-secondary);
+  --color-secondary-foreground: var(--pf-secondary-foreground);
+  --color-muted: var(--pf-muted);
+  --color-muted-foreground: var(--pf-muted-foreground);
+  --color-accent: var(--pf-accent);
+  --color-accent-foreground: var(--pf-accent-foreground);
+  --color-success: var(--pf-success);
+  --color-danger: var(--pf-danger);
+  --color-border: var(--pf-border);
+  --color-input: var(--pf-input);
+  --color-focus-ring: var(--pf-focus-ring);
+  --color-ring: var(--pf-focus-ring);
+  --font-sans: var(--pf-font-sans);
+  --font-mono: var(--pf-font-mono);
+  --radius-sm: var(--pf-radius-sm);
+  --radius-md: var(--pf-radius-md);
+  --radius-lg: var(--pf-radius-lg);
+  --shadow-sm: var(--pf-shadow-sm);
+  --shadow-md: var(--pf-shadow-md);
+}

@@ -1,0 +1,254 @@
+# Portfolio stack. No service publishes a port: traffic enters through cloudflared (profile
+# "edge", only on the VPS) and checks run in containers inside the network.
+# Variables come from the --env-file (deploy/.env locally, /opt/portfolio/shared/.env on the VPS);
+# every service names exactly the variables it receives.
+name: portfolio
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+x-host-database: &host-database
+  - host.docker.internal:host-gateway
+
+services:
+  migrator:
+    image: ghcr.io/${GHCR_OWNER:-local}/portfolio-platform-migrator:${TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/migrator.Dockerfile
+    environment:
+      ConnectionStrings__Portfolio: ${PORTFOLIO_CONNECTION_STRING:?set PORTFOLIO_CONNECTION_STRING}
+      Seq__Url: http://seq:5341
+      Seq__ApiKey: ${SEQ_INGEST_API_KEY:-}
+    extra_hosts: *host-database
+    networks:
+      portfolio:
+        ipv4_address: 172.30.0.12
+    restart: 'no'
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 256m
+    cpus: 1
+    logging: *logging
+
+  api:
+    image: ghcr.io/${GHCR_OWNER:-local}/portfolio-platform-api:${TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ConnectionStrings__Portfolio: ${PORTFOLIO_CONNECTION_STRING:?set PORTFOLIO_CONNECTION_STRING}
+      # Only cloudflared may tell the api who the visitor is.
+      ClientAddress__TrustedProxies: 172.30.0.10
+      Seq__Url: http://seq:5341
+      Seq__ApiKey: ${SEQ_INGEST_API_KEY:-}
+    extra_hosts: *host-database
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    networks:
+      portfolio:
+        ipv4_address: 172.30.0.11
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+      start_interval: 3s
+    mem_limit: 448m
+    cpus: 2
+    logging: *logging
+
+  web:
+    image: ghcr.io/${GHCR_OWNER:-local}/portfolio-platform-web:${TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    environment:
+      API_INTERNAL_URL: http://api:8080
+    networks:
+      - portfolio
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/apps/web/.next/cache:mode=1777
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:3000/api/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+      start_interval: 3s
+    mem_limit: 448m
+    cpus: 1.5
+    logging: *logging
+
+  admin:
+    image: ghcr.io/${GHCR_OWNER:-local}/portfolio-platform-admin:${TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/admin.Dockerfile
+    environment:
+      API_URL: /
+    networks:
+      - portfolio
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx:mode=1777
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/healthz']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+      start_interval: 3s
+    mem_limit: 64m
+    cpus: 0.25
+    logging: *logging
+
+  seq:
+    # Runs as root: accepted exception of the security requirements.
+    image: datalust/seq:2025.2@sha256:868a12e93ec0b8c993767a7dd4cd6c8ebc441511c79e4cfac66c911f62d4db65
+    environment:
+      ACCEPT_EULA: 'Y'
+      SEQ_FIRSTRUN_NOAUTHENTICATION: ${SEQ_NO_AUTH:-false}
+      SEQ_FIRSTRUN_ADMINPASSWORD: ${SEQ_ADMIN_PASSWORD:-}
+    volumes:
+      - seqdata:/data
+    networks:
+      - portfolio
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, curl, -fsS, -o, /dev/null, 'http://127.0.0.1/health']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+      start_interval: 3s
+    mem_limit: 704m
+    cpus: 1
+    logging: *logging
+
+  seq-init:
+    image: ghcr.io/${GHCR_OWNER:-local}/portfolio-platform-tools:${TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/tools.Dockerfile
+    command: [node, seq/init-retention.mjs]
+    environment:
+      SEQ_URL: http://seq:80
+      SEQ_ADMIN_PASSWORD: ${SEQ_ADMIN_PASSWORD:-}
+    depends_on:
+      seq:
+        condition: service_healthy
+    networks:
+      - portfolio
+    restart: 'no'
+    read_only: true
+    mem_limit: 64m
+    cpus: 0.25
+    logging: *logging
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
+    profiles: [edge]
+    command: [tunnel, --no-autoupdate, run]
+    # Holds TUNNEL_TOKEN of the tunnel "portfolio" only; no other service reads this file.
+    env_file:
+      - path: .env.cloudflared
+        required: false
+    networks:
+      portfolio:
+        ipv4_address: 172.30.0.10
+    restart: unless-stopped
+    read_only: true
+    mem_limit: 64m
+    cpus: 0.25
+    logging: *logging
+
+  # --- On demand services: started only with "run", never part of the running stack. ---
+
+  db-isolation-check:
+    image: ghcr.io/${GHCR_OWNER:-local}/portfolio-platform-migrator:${TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/migrator.Dockerfile
+    profiles: [checks]
+    command: [check-isolation]
+    environment:
+      ConnectionStrings__Portfolio: ${PORTFOLIO_CONNECTION_STRING:?set PORTFOLIO_CONNECTION_STRING}
+    extra_hosts: *host-database
+    networks:
+      portfolio:
+        ipv4_address: 172.30.0.13
+    restart: 'no'
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 128m
+    cpus: 0.5
+    logging: *logging
+
+  smoke:
+    image: ghcr.io/${GHCR_OWNER:-local}/portfolio-platform-tools:${TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/tools.Dockerfile
+    profiles: [checks]
+    command: [node, smoke/smoke.mjs]
+    environment:
+      API_URL: http://api:8080
+      WEB_URL: http://web:3000
+      SEQ_URL: http://seq:80
+      SEQ_READ_API_KEY: ${SEQ_READ_API_KEY:-}
+    networks:
+      - portfolio
+    restart: 'no'
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.5
+    logging: *logging
+
+  # Development machine and CI runner only. Shares the network namespace of web, so the page is
+  # measured on localhost.
+  lighthouse:
+    image: ghcr.io/${GHCR_OWNER:-local}/portfolio-platform-lighthouse:${TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/lighthouse.Dockerfile
+    profiles: [lighthouse]
+    environment:
+      LIGHTHOUSE_URL: http://localhost:3000/
+    network_mode: service:web
+    restart: 'no'
+    shm_size: 256m
+    mem_limit: 1536m
+    cpus: 2
+    logging: *logging
+
+networks:
+  portfolio:
+    name: portfolio
+    driver: bridge
+    ipam:
+      config:
+        # Dynamic addresses come from ip_range, so no other container can take a fixed one.
+        - subnet: 172.30.0.0/24
+          ip_range: 172.30.0.128/25
+
+volumes:
+  seqdata:
+    name: portfolio_seqdata

@@ -1,0 +1,26 @@
+{
+  "name": "portfolio-platform",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24.15.0"
+  },
+  "scripts": {
+    "lint": "pnpm -r run lint && eslint deploy scripts",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "test:coverage": "pnpm -r run test:coverage",
+    "format": "prettier --write --ignore-unknown \"apps/**\" \"packages/**\" \"tests/e2e/**\" \"deploy/**/*.{mjs,json}\" \"scripts/**/*.mjs\" \"*.mjs\"",
+    "format:check": "prettier --check --ignore-unknown \"apps/**\" \"packages/**\" \"tests/e2e/**\" \"deploy/**/*.{mjs,json}\" \"scripts/**/*.mjs\" \"*.mjs\""
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "eslint-config-prettier": "10.1.9",
+    "globals": "17.14.0",
+    "prettier": "3.10.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

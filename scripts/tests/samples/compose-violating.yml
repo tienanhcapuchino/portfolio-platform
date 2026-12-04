@@ -1,0 +1,52 @@
+# Sample for scripts/tests: breaks every Compose rule on purpose. Never deployed.
+name: sample
+services:
+  publisher:
+    image: sample/publisher
+    ports:
+      - '8080:8080'
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+  hostnet:
+    image: sample/hostnet
+    network_mode: host
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
+    logging: *logging
+  root:
+    image: sample/root
+    privileged: true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
+    logging: *logging
+  web:
+    image: sample/web
+    environment:
+      DATABASE: ${PORTFOLIO_CONNECTION_STRING}
+      ADMIN_PASSWORD: literal-value
+      PASSTHROUGH:
+      OTHER: ${SOMETHING_UNKNOWN}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, 'true']
+      interval: 5s
+    mem_limit: 3g
+    cpus: 4
+    logging: *logging
+  unbounded:
+    image: sample/unbounded

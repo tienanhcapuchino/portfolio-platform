@@ -1,0 +1,26 @@
+# Sample for scripts/tests: satisfies every Compose rule. Never deployed.
+name: sample
+services:
+  api:
+    image: sample/api
+    environment:
+      ConnectionStrings__Portfolio: ${PORTFOLIO_CONNECTION_STRING:?required}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, 'true']
+      interval: 30s
+    mem_limit: 448m
+    cpus: 2
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+  once:
+    image: sample/once
+    restart: 'no'
+    mem_limit: 64m
+    cpus: 0.25
+    logging: *logging

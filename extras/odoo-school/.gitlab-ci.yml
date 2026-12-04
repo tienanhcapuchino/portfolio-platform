@@ -1,0 +1,245 @@
+stages:
+  - build
+  - test
+  - deploy
+
+default:
+  tags:
+    - docker-linux
+
+variables:
+  IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+  DEPLOY_IMAGE_TAG: $CI_REGISTRY_IMAGE:latest
+
+# ---------------------------------------------------------------------------
+# Shared SSH setup for every job that talks to the VPS.
+# - Host key comes from the SSH_KNOWN_HOSTS CI variable (no ssh-keyscan:
+#   avoids UFW "limit" rejections and trusting whatever answers on port 22).
+# - ControlMaster reuses one TCP connection for all ssh/scp calls in a job.
+# ---------------------------------------------------------------------------
+.ssh_setup:
+  image: alpine:3.20
+  before_script:
+    - apk add --no-cache openssh-client
+    - eval "$(ssh-agent -s)"
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    - |
+      : "${SSH_KNOWN_HOSTS:?SSH_KNOWN_HOSTS is required (output of: ssh-keyscan -t ed25519 <host>)}"
+      printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      chmod 644 ~/.ssh/known_hosts
+      cat > ~/.ssh/config <<'EOF'
+      Host *
+        StrictHostKeyChecking yes
+        ControlMaster auto
+        ControlPath ~/.ssh/cm-%r@%h:%p
+        ControlPersist 120
+        ServerAliveInterval 30
+      EOF
+      chmod 600 ~/.ssh/config
+
+build:
+  stage: build
+  needs: []
+  image: docker:24.0.5-cli
+  services:
+    - name: docker:24.0.5-dind
+      alias: docker
+      variables:
+        HEALTHCHECK_TCP_PORT: "2375"
+  variables:
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+      when: manual
+  before_script:
+    - docker info
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - docker build -t "$IMAGE_TAG" -t "$DEPLOY_IMAGE_TAG" .
+    - docker push "$IMAGE_TAG"
+    - docker push "$DEPLOY_IMAGE_TAG"
+
+test:
+  stage: test
+  extends: .ssh_setup
+  needs: []
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+      when: manual
+  variables:
+    TEST_DB_PORT: "5432"
+  script:
+    - |
+      : "${TEST_DB_USER:?TEST_DB_USER is required}"
+      : "${TEST_DB_PASSWORD:?TEST_DB_PASSWORD is required}"
+      : "${TEST_DB_NAME:?TEST_DB_NAME is required}"
+
+      remote_dir="/tmp/odoo-school-ci-${CI_PIPELINE_ID}-${CI_JOB_ID}"
+      case "$remote_dir" in
+        /tmp/odoo-school-ci-[0-9]*-[0-9]*) ;;
+        *) echo "Unsafe remote test directory: $remote_dir" >&2; exit 1 ;;
+      esac
+
+      cleanup_remote() {
+        ssh "$DEPLOY_USER@$DEPLOY_HOST" "rm -rf -- '$remote_dir'" >/dev/null 2>&1 || true
+      }
+      trap cleanup_remote EXIT
+      trap 'exit 1' HUP INT TERM
+
+      ssh "$DEPLOY_USER@$DEPLOY_HOST" \
+        "test ! -e '$remote_dir' && install -d -m 700 '$remote_dir'"
+      tar -cf - school_management addons_custom1707/new_addons_1707 \
+        addons_custom1707/web_login_turnstile |
+        ssh "$DEPLOY_USER@$DEPLOY_HOST" "tar -xf - -C '$remote_dir'"
+
+      db_user_b64=$(printf '%s' "$TEST_DB_USER" | base64 | tr -d '\n')
+      db_password_b64=$(printf '%s' "$TEST_DB_PASSWORD" | base64 | tr -d '\n')
+      {
+        printf 'db_user_b64=%s\n' "$db_user_b64"
+        printf 'db_password_b64=%s\n' "$db_password_b64"
+        cat <<'REMOTE'
+      set -eu
+
+      workdir=$1
+      database=$2
+      port=$3
+      job_id=$4
+      modules=new_addons_1707,web_login_turnstile,school_management
+      db_user=$(printf '%s' "$db_user_b64" | base64 -d)
+      db_password=$(printf '%s' "$db_password_b64" | base64 -d)
+
+      case "$workdir" in
+        /tmp/odoo-school-ci-[0-9]*-[0-9]*) ;;
+        *) echo "Unsafe remote test directory: $workdir" >&2; exit 1 ;;
+      esac
+      case "$job_id" in
+        ''|*[!0-9]*) echo "Invalid CI job ID: $job_id" >&2; exit 1 ;;
+      esac
+
+      http_port=$((20000 + job_id % 20000))
+      gevent_port=$((40000 + job_id % 20000))
+      echo "Odoo test HTTP ports: $http_port (HTTP), $gevent_port (gevent)"
+
+      export HOST=127.0.0.1 PORT="$port" USER="$db_user" PASSWORD="$db_password"
+      run_odoo() {
+        docker run --rm --network host \
+          -e HOST -e PORT -e USER -e PASSWORD \
+          -v "$workdir/school_management:/mnt/extra-addons/school_management:ro" \
+          -v "$workdir/addons_custom1707/new_addons_1707:/mnt/extra-addons/new_addons_1707:ro" \
+          -v "$workdir/addons_custom1707/web_login_turnstile:/mnt/extra-addons/web_login_turnstile:ro" \
+          odoo:18.0 "$@"
+      }
+
+      run_odoo -d "$database" -i "$modules" --stop-after-init --no-http
+      run_odoo -d "$database" -u "$modules" --test-enable \
+        --test-tags /new_addons_1707,/web_login_turnstile,/school_management \
+        --http-interface=127.0.0.1 --http-port="$http_port" \
+        --gevent-port="$gevent_port" --stop-after-init
+      REMOTE
+      } | ssh "$DEPLOY_USER@$DEPLOY_HOST" sh -s -- \
+        "$remote_dir" "$TEST_DB_NAME" "$TEST_DB_PORT" "$CI_JOB_ID"
+
+deploy_staging:
+  stage: deploy
+  extends: .ssh_setup
+  needs: []
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+      when: manual
+  environment:
+    name: staging
+    url: https://odoo-school.tienanh2709.id.vn
+  script:
+    - |
+      set -eu
+
+      # Escape characters that are special in a sed replacement (\ & |),
+      # so passwords containing them do not break the rendered config.
+      sed_escape() { printf '%s' "$1" | sed -e 's/[\&|]/\\&/g'; }
+
+      rendered=odoo.conf.prod.rendered
+      trap 'rm -f "$rendered"' EXIT
+
+      sed \
+        -e "s|__ADMIN_PASSWD__|$(sed_escape "$PROD_ADMIN_PASSWD")|g" \
+        -e "s|__DB_HOST__|$(sed_escape "$PROD_DB_HOST")|g" \
+        -e "s|__DB_USER__|$(sed_escape "$PROD_DB_USER")|g" \
+        -e "s|__DB_PASSWORD__|$(sed_escape "$PROD_DB_PASSWORD")|g" \
+        -e "s|__DB_NAME__|$(sed_escape "$PROD_DB_NAME")|g" \
+        odoo.conf.prod.template > "$rendered"
+
+      scp "$rendered" "$DEPLOY_USER@$DEPLOY_HOST:/opt/odoo/odoo.conf.prod"
+
+      # Token goes through stdin, never on the remote command line.
+      printf '%s' "$REGISTRY_DEPLOY_TOKEN" |
+        ssh "$DEPLOY_USER@$DEPLOY_HOST" \
+          "docker login -u '$REGISTRY_DEPLOY_USER' --password-stdin '$CI_REGISTRY'"
+
+      ssh "$DEPLOY_USER@$DEPLOY_HOST" sh -s -- "$DEPLOY_IMAGE_TAG" <<'REMOTE'
+      set -eu
+
+      image=$1
+      container=odoo-school
+
+      # Pull first: if this fails, the running container is left untouched.
+      docker pull "$image"
+
+      docker rm -f "$container" >/dev/null 2>&1 || true
+      docker run -d --name "$container" --restart unless-stopped --network host \
+        -v /opt/odoo/odoo.conf.prod:/etc/odoo/odoo.conf:ro \
+        -v odoo_filestore:/var/lib/odoo \
+        "$image" -c /etc/odoo/odoo.conf
+
+      # Fail the job if the container exits right after start.
+      sleep 5
+      if [ "$(docker inspect --format '{{.State.Running}}' "$container")" != true ]; then
+        docker logs --tail 50 "$container" >&2
+        exit 1
+      fi
+      REMOTE
+
+seed_demo:
+  stage: deploy
+  extends: .ssh_setup
+  needs: []
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+      when: manual
+  script:
+    - |
+      ssh "$DEPLOY_USER@$DEPLOY_HOST" sh -s -- "$PROD_DB_NAME" <<'REMOTE'
+      set -eu
+
+      database=$1
+      container=odoo-school
+      modules=new_addons_1707,web_login_turnstile,school_management
+      image=$(docker inspect --format '{{.Config.Image}}' "$container")
+      was_running=$(docker inspect --format '{{.State.Running}}' "$container")
+
+      restore_container() {
+        if [ "$was_running" = true ]; then
+          docker start "$container" >/dev/null
+        fi
+      }
+      trap restore_container EXIT
+      trap 'exit 1' HUP INT TERM
+
+      if [ "$was_running" = true ]; then
+        docker stop "$container" >/dev/null
+      fi
+
+      run_odoo() {
+        docker run --rm --network host --volumes-from "$container" "$image" \
+          -c /etc/odoo/odoo.conf -d "$database" \
+          "$@" --stop-after-init --no-http
+      }
+      run_odoo -i "$modules"
+      run_odoo -u "$modules"
+
+      docker run --rm --network host --volumes-from "$container" \
+        -e SEED_DEMO_CONFIG=/etc/odoo/odoo.conf \
+        -e SEED_DEMO_DB="$database" \
+        "$image" python3 /mnt/extra-addons/school_management/scripts/seed_demo.py
+      REMOTE

@@ -1,0 +1,25 @@
+# syntax=docker/dockerfile:1
+# Build context: the repository root. One image for every environment: /config.js is written at
+# container start.
+FROM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS build
+WORKDIR /repo
+RUN npm install --global pnpm@12.23.0
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY apps/web/package.json apps/web/
+COPY apps/admin/package.json apps/admin/
+COPY packages/design-tokens/package.json packages/design-tokens/
+COPY packages/api-client/package.json packages/api-client/
+COPY tests/e2e/package.json tests/e2e/
+RUN pnpm install --frozen-lockfile --filter "admin..."
+COPY packages/design-tokens packages/design-tokens
+COPY packages/api-client packages/api-client
+COPY apps/admin apps/admin
+RUN pnpm --filter ./apps/admin run build
+
+FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+LABEL io.portfolio.project="portfolio"
+COPY deploy/admin/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chmod=755 deploy/admin/40-runtime-config.sh /docker-entrypoint.d/
+COPY --from=build /repo/apps/admin/dist /usr/share/nginx/html
+USER 101
+EXPOSE 8080

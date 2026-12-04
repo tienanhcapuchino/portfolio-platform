@@ -1,0 +1,34 @@
+@import 'tailwindcss';
+@import '@portfolio/design-tokens/tokens.css';
+@import '@portfolio/design-tokens/tailwind.css';
+
+@layer base {
+  * {
+    border-color: var(--pf-border);
+  }
+
+  body {
+    background-color: var(--pf-background);
+    color: var(--pf-foreground);
+    font-family: var(--pf-font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--pf-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Replaces the script based entrance animation of the template. Movement only, no fading, so
+   text keeps its full contrast at every moment. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 0.4s ease-out both;
+  }
+
+  @keyframes rise {
+    from {
+      transform: translateY(6px);
+    }
+  }
+}

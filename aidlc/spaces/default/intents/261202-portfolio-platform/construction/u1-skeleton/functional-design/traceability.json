@@ -1,0 +1,42 @@
+{
+  "stage": "functional-design",
+  "unit": "u1-skeleton",
+  "upstream_ids": ["AC1.4.1", "AC1.4.2", "AC1.10.1", "AC1.10.2", "AC4.5.1", "AC4.5.2", "AC4.5.3", "AC4.8.1", "AC4.8.2", "AC4.8.3", "AC4.9.1", "AC4.9.2", "AC4.9.3", "AC4.9.4", "AC4.10.1", "AC4.10.2", "AC4.10.3", "AC4.10.4"],
+  "coverage": [
+    { "id": "AC1.4.1", "status": "OK", "target": "BR9.1, BR9.3" },
+    { "id": "AC1.4.2", "status": "N/A", "target": "u3-public-site" },
+    { "id": "AC1.10.1", "status": "N/A", "target": "u3-public-site" },
+    { "id": "AC1.10.2", "status": "OK", "target": "BR4.1" },
+    { "id": "AC4.5.1", "status": "OK", "target": "BR6.1" },
+    { "id": "AC4.5.2", "status": "OK", "target": "BR5.1" },
+    { "id": "AC4.5.3", "status": "Deferred", "target": "deployment-execution" },
+    { "id": "AC4.8.1", "status": "OK", "target": "BR3.1" },
+    { "id": "AC4.8.2", "status": "OK", "target": "BR1.1, BR1.2, BR1.3" },
+    { "id": "AC4.8.3", "status": "OK", "target": "BR2.1" },
+    { "id": "AC4.9.1", "status": "OK", "target": "BR7.1" },
+    { "id": "AC4.9.2", "status": "OK", "target": "BR7.3" },
+    { "id": "AC4.9.3", "status": "OK", "target": "BR7.2" },
+    { "id": "AC4.9.4", "status": "OK", "target": "BR7.4" },
+    { "id": "AC4.10.1", "status": "Deferred", "target": "ci-pipeline" },
+    { "id": "AC4.10.2", "status": "OK", "target": "BR6.2" },
+    { "id": "AC4.10.3", "status": "OK", "target": "BR10.1" },
+    { "id": "AC4.10.4", "status": "N/A", "target": "U1 không có đường tải file lên; việc từ chối SVG thuộc U5 (US3.15)" }
+  ],
+  "reverse": [
+    { "id": "BR2.2", "status": "N/A", "target": "quy tắc bảo mật kỹ thuật của định dạng lỗi (NFR6)" },
+    { "id": "BR2.3", "status": "N/A", "target": "hợp đồng C10" },
+    { "id": "BR3.2", "status": "N/A", "target": "quyền riêng tư của log (NFR7)" },
+    { "id": "BR3.3", "status": "N/A", "target": "độ bền kỹ thuật (NFR3)" },
+    { "id": "BR4.2", "status": "N/A", "target": "quy tắc bảo mật kỹ thuật của khung giới hạn tần suất" },
+    { "id": "BR4.3", "status": "N/A", "target": "kiểm tra cấu hình kỹ thuật" },
+    { "id": "BR5.2", "status": "N/A", "target": "trách nhiệm migrator trong unit-of-work.md" },
+    { "id": "BR5.3", "status": "N/A", "target": "NFR12 và team practices" },
+    { "id": "BR5.4", "status": "N/A", "target": "quyết định Q2 và Q6" },
+    { "id": "BR6.3", "status": "N/A", "target": "NFR9" },
+    { "id": "BR7.5", "status": "N/A", "target": "checkpoint walking skeleton và quyết định Q1" },
+    { "id": "BR8.1", "status": "N/A", "target": "bolt-plan Bolt 1 và quyết định Q4" },
+    { "id": "BR8.2", "status": "N/A", "target": "quy tắc bảo mật kỹ thuật của trang chủ" },
+    { "id": "BR9.2", "status": "N/A", "target": "NFR8 và gói design token" },
+    { "id": "BR11.1", "status": "N/A", "target": "hợp đồng C8" }
+  ]
+}

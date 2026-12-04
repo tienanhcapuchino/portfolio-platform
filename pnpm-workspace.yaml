@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+  - tests/e2e
+
+# Packages allowed to run their install scripts.
+allowBuilds:
+  esbuild: true
+  msw: false
+  sharp: true
