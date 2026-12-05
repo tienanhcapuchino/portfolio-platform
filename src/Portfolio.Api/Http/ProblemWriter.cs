@@ -18,6 +18,9 @@ public static class ProblemWriter
             errors);
 
         context.Response.StatusCode = status;
+
+        // No cache may keep an error: the next request can succeed.
+        context.Response.Headers.CacheControl = "no-store";
         return context.Response.WriteAsJsonAsync(
             problem,
             options: null,

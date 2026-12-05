@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 using Portfolio.Infrastructure.Persistence;
 using Portfolio.IntegrationTests.Support;
@@ -18,8 +20,8 @@ public sealed class MigrationTests(PostgresFixture postgres)
         await context.Database.MigrateAsync();
 
         var applied = (await context.Database.GetAppliedMigrationsAsync()).ToList();
-        var migration = Assert.Single(applied);
-        Assert.EndsWith("_InitialBaseline", migration);
+        Assert.EndsWith("_InitialBaseline", applied[0]);
+        Assert.Equal(context.Database.GetMigrations(), applied);
         var columns = await postgres.ScalarAsync<string>(
             database.Name,
             "SELECT string_agg(column_name, ',' ORDER BY ordinal_position) FROM information_schema.columns "
@@ -33,7 +35,7 @@ public sealed class MigrationTests(PostgresFixture postgres)
         var database = await postgres.CreateDatabaseAsync();
         await using var context = CreateContext(database);
 
-        await context.Database.MigrateAsync();
+        await context.GetService<IMigrator>().MigrateAsync(context.Database.GetMigrations().First());
 
         var tables = await postgres.ScalarAsync<long>(
             database.Name,
@@ -50,7 +52,7 @@ public sealed class MigrationTests(PostgresFixture postgres)
 
         await context.Database.MigrateAsync();
 
-        Assert.Single(await context.Database.GetAppliedMigrationsAsync());
+        Assert.Equal(context.Database.GetMigrations(), await context.Database.GetAppliedMigrationsAsync());
         Assert.Empty(await context.Database.GetPendingMigrationsAsync());
     }
 

@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 
 $deploy = Join-Path (Get-RepoRoot) 'deploy'
 $base = Join-Path $deploy 'docker-compose.yml'
-$known = @('docker-compose.yml', 'docker-compose.e2e.yml')
+$known = @('docker-compose.yml', 'docker-compose.e2e.yml', 'docker-compose.load.yml')
 $unknown = Get-ChildItem -LiteralPath $deploy -Filter '*compose*.y*ml' | Where-Object { $_.Name -notin $known }
 if ($unknown) {
     Write-Host "FAIL unchecked Compose files: $($unknown.Name -join ', '). Add them to scripts/checks/compose-rules.ps1."
@@ -17,7 +17,12 @@ if ($unknown) {
 }
 
 $failed = $false
-foreach ($files in @(@($base), @($base, (Join-Path $deploy 'docker-compose.e2e.yml')))) {
+$combinations = @(
+    @($base),
+    @($base, (Join-Path $deploy 'docker-compose.e2e.yml')),
+    @($base, (Join-Path $deploy 'docker-compose.load.yml'))
+)
+foreach ($files in $combinations) {
     $label = ($files | Split-Path -Leaf) -join ' + '
     $violations = @(Test-ComposeModel -Model (Get-ComposeModel -Files $files))
     if ($violations.Count -eq 0) {

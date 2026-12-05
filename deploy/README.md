@@ -115,6 +115,20 @@ dotnet run --project src/Portfolio.Api --no-launch-profile
 
 api nghe ở `http://localhost:5000` (mặc định mà web dùng khi không có `API_INTERNAL_URL`). Database chưa có migration thì readiness là 503; chạy stack Compose một lần để `migrator` áp migration.
 
+### 1.6. Dữ liệu mẫu và đo độ trễ đọc (U2)
+
+Lệnh `seed-sample` của api nạp dữ liệu mẫu song ngữ vào database của stack. Nó chỉ chạy khi `ASPNETCORE_ENVIRONMENT` đúng bằng `Development`, `Testing` hoặc `E2E` (phân biệt hoa thường); môi trường khác thì từ chối với mã thoát 1. Chạy lại không tạo trùng (khóa là slug). `scripts/e2e.ps1` tự gọi lệnh này sau khi stack khỏe.
+
+Cả `scripts/e2e.ps1` và `scripts/measure-read-latency.ps1` chạy **vòng bảo vệ** (`scripts/lib/stack-guard.ps1`) trước mọi thao tác. Vòng bảo vệ từ chối khi: môi trường không phải ba giá trị trên (hoặc không khai báo); profile `edge` đang bật; có container `cloudflared` của project `portfolio` ở bất kỳ trạng thái nào; container `api` đang có là `Production`. Khi từ chối, không có container nào bị khởi động, dừng hay xóa. Đừng tìm cách vượt qua: sửa điều kiện rồi chạy lại.
+
+Đo độ trễ đọc của các API công khai (chỉ trên máy dev, không nằm trong `verify.ps1` vì số đo phụ thuộc máy):
+
+```powershell
+pwsh -File scripts/measure-read-latency.ps1
+```
+
+Script dựng một PostgreSQL tạm (service `loaddb`, dữ liệu trong bộ nhớ, không publish port, profile `load`) cùng migrator, seq và api, kiểm tra api thật sự trỏ vào `loaddb`, nạp bộ dữ liệu lớn (`seed-sample --scale`: 50 dự án, 200 bài viết, 50 kinh nghiệm, 200 kỹ năng), rồi bắn 50 yêu cầu/giây trong 60 giây sau 10 giây khởi động. p95 lấy từ nhật ký yêu cầu của api. Ngưỡng: p95 mỗi endpoint không quá 300 ms, danh sách lớn nhất không quá 1.000.000 byte, bộ nhớ đỉnh của api không quá 80% giới hạn, không khởi động lại, không có phản hồi ngoài 2xx. Không đạt thì thoát với mã 1; không hạ ngưỡng. Cuối cùng script chạy `down` (không bao giờ `-v`) và trả lại hai biến tiến trình đã đặt. Không bao giờ dùng `down -v` hay `prune` trên máy dev dùng chung.
+
 ## 2. GitHub: branch protection
 
 > Repo dùng object format **sha1** (`git rev-parse --show-object-format`), được chuyển từ sha256 ngày 03/12/2026. Hash commit ghi trong `aidlc/` trước lần chuyển không còn khớp với lịch sử hiện tại.

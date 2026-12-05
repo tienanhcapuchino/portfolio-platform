@@ -1,0 +1,67 @@
+# Read latency measurement stack for the development machine, used together with
+# docker-compose.yml (scripts/measure-read-latency.ps1 does this):
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.load.yml --profile load ...
+# A temporary PostgreSQL 17 holds the data, so the database of the machine is never touched. It
+# publishes no port, has no path to the host, keeps its data in memory and loses it when it stops.
+# Not part of the deployed stack and never used on the VPS.
+name: portfolio
+
+services:
+  loaddb:
+    # The image of the integration tests, so one version of PostgreSQL is tested everywhere.
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    profiles: [load]
+    environment:
+      POSTGRES_USER: loadadmin
+      POSTGRES_DB: postgres
+      # Reachable only from inside the Compose network; the data is throw away.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - ./load/init-loaddb.sql:/docker-entrypoint-initdb.d/init-loaddb.sql:ro
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks:
+      - portfolio
+    restart: 'no'
+    healthcheck:
+      # Over TCP: the temporary server of the first initialisation only listens on a socket.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, loadadmin, -d, portfolio]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+      start_interval: 2s
+    mem_limit: 512m
+    cpus: 1
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+  loadgen:
+    image: ghcr.io/${GHCR_OWNER:-local}/portfolio-platform-tools:${TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/tools.Dockerfile
+    profiles: [load]
+    command: [node, load/read-load.mjs]
+    environment:
+      # Straight to the api: the public read limit only counts calls that come through the proxy.
+      TARGET_URL: http://api:8080
+      RATE_PER_SECOND: '50'
+      WARMUP_SECONDS: '10'
+      DURATION_SECONDS: '60'
+      PROJECT_COUNT: '50'
+      POST_COUNT: '200'
+    networks:
+      - portfolio
+    restart: 'no'
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'

@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using Portfolio.Domain.Content;
+using Portfolio.Infrastructure.Content;
 
 namespace Portfolio.Infrastructure.Persistence;
 
 /// <summary>
-/// The portfolio database. U1 owns no business table; later Units add their entities and get
-/// the shared conventions from <see cref="ModelConventions"/>.
+/// The portfolio database. Units add their entities here and get the shared conventions from
+/// <see cref="ModelConventions"/>.
 /// </summary>
 public class PortfolioDbContext : DbContext
 {
@@ -20,9 +22,22 @@ public class PortfolioDbContext : DbContext
     {
     }
 
+    public DbSet<Profile> Profiles => Set<Profile>();
+
+    public DbSet<Experience> Experiences => Set<Experience>();
+
+    public DbSet<Skill> Skills => Set<Skill>();
+
+    public DbSet<Project> Projects => Set<Project>();
+
+    public DbSet<Post> Posts => Set<Post>();
+
+    public DbSet<SitePage> SitePages => Set<SitePage>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyContentModel();
         modelBuilder.ApplyPortfolioConventions();
     }
 }

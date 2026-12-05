@@ -33,9 +33,15 @@ public static class RateLimitingRegistration
             {
                 options.AddPolicy(policy.Name, context =>
                 {
+                    var key = PartitionKey(context, policy, settings.TrustedProxies);
+                    if (policy.Subjects == RateLimitSubjects.TrustedProxyOnly && !ComesThroughTrustedProxy(context, settings.TrustedProxies))
+                    {
+                        return RateLimitPartition.GetNoLimiter(key);
+                    }
+
                     var timeProvider = context.RequestServices.GetRequiredService<TimeProvider>();
                     return RateLimitPartition.Get(
-                        PartitionKey(context, policy.Name, settings.TrustedProxies),
+                        key,
                         _ => new AnchoredFixedWindowLimiter(policy.PermitLimit, policy.Window, timeProvider));
                 });
             }
@@ -60,13 +66,18 @@ public static class RateLimitingRegistration
         }
     }
 
+    private static bool ComesThroughTrustedProxy(HttpContext context, TrustedProxies trustedProxies) =>
+        context.Connection.RemoteIpAddress is { } remote && trustedProxies.Contains(remote);
+
     private static (string Policy, string Endpoint, string Client) PartitionKey(
         HttpContext context,
-        string policy,
+        RateLimitPolicy policy,
         TrustedProxies trustedProxies) =>
         (
-            policy,
-            context.GetEndpoint()?.DisplayName ?? context.Request.Path.Value ?? "/",
+            policy.Name,
+            policy.Scope == RateLimitScope.Shared
+                ? string.Empty
+                : context.GetEndpoint()?.DisplayName ?? context.Request.Path.Value ?? "/",
             ClientAddress.Resolve(
                 context.Connection.RemoteIpAddress,
                 context.Request.Headers[ClientAddress.CloudflareHeader].ToString(),

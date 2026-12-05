@@ -3,7 +3,7 @@
 
 $script:HostPathServices = @('api', 'migrator', 'db-isolation-check')
 $script:LongRunningWithHealthCheck = @('api', 'web', 'admin', 'seq')
-$script:OnDemandProfiles = @('checks', 'lighthouse', 'e2e')
+$script:OnDemandProfiles = @('checks', 'lighthouse', 'e2e', 'load')
 $script:SecretVariables = @{
     PORTFOLIO_CONNECTION_STRING = @('api', 'migrator', 'db-isolation-check')
     SEQ_INGEST_API_KEY          = @('api', 'migrator')
@@ -132,6 +132,54 @@ function Test-ServiceOperation {
     }
 }
 
+# The api only believes the client address header of the proxies it is configured with, so the
+# fixed address of cloudflared must be one of them (U1 and U2 rely on it for the rate limit).
+function Test-TrustedProxyAddress {
+    param([Parameter(Mandatory)][System.Collections.IDictionary]$Services)
+
+    if (-not $Services.Contains('cloudflared') -or -not $Services.Contains('api')) { return }
+
+    $address = $null
+    $networks = $Services['cloudflared']['networks']
+    if ($networks -is [System.Collections.IDictionary]) {
+        foreach ($network in $networks.Values) {
+            if ($network -is [System.Collections.IDictionary] -and $network['ipv4_address']) { $address = "$($network['ipv4_address'])" }
+        }
+    }
+    if (-not $address) {
+        'service ''cloudflared'' needs a fixed ipv4_address so the api can trust it'
+        return
+    }
+
+    # A merged model may hold the environment as a map or as a list of KEY=value entries.
+    $configured = $null
+    $environment = $Services['api']['environment']
+    if ($environment -is [System.Collections.IDictionary]) {
+        $configured = $environment['ClientAddress__TrustedProxies']
+    }
+    elseif ($environment -is [System.Collections.IEnumerable] -and $environment -isnot [string]) {
+        foreach ($item in $environment) {
+            if ("$item" -match '^ClientAddress__TrustedProxies=(.*)$') { $configured = $Matches[1] }
+        }
+    }
+    if (-not $configured -or "$configured" -match '\$') {
+        'service ''api'' must set ClientAddress__TrustedProxies to a literal list that holds the address of cloudflared'
+        return
+    }
+
+    $trusted = $false
+    foreach ($entry in ("$configured" -split '[,;]' | ForEach-Object { $_.Trim() } | Where-Object { $_ })) {
+        if ($entry -eq $address) { $trusted = $true }
+        elseif ($entry -like '*/*') {
+            $network = [System.Net.IPNetwork]::new([System.Net.IPAddress]::Any, 0)
+            if ([System.Net.IPNetwork]::TryParse($entry, [ref]$network) -and $network.Contains([System.Net.IPAddress]::Parse($address))) { $trusted = $true }
+        }
+    }
+    if (-not $trusted) {
+        "service 'api' does not trust cloudflared: $address is not in ClientAddress__TrustedProxies"
+    }
+}
+
 # Returns one message per violation; nothing when the model satisfies every rule.
 function Test-ComposeModel {
     param([Parameter(Mandatory)][System.Collections.IDictionary]$Model)
@@ -141,6 +189,8 @@ function Test-ComposeModel {
         'the Compose model has no services'
         return
     }
+
+    Test-TrustedProxyAddress -Services $services
 
     $stackMemory = $script:ReservedMemoryMb
     foreach ($entry in $services.GetEnumerator()) {
