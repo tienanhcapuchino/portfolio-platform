@@ -34,7 +34,10 @@ $steps = [ordered]@{
     'build'          = { Invoke-Native -Command 'dotnet' -Arguments @('build', 'Portfolio.slnx', '--nologo', '-warnaserror') }
     'api contract'   = { Invoke-Check 'checks/contract.ps1' }
     'backend tests'  = { Invoke-Check 'checks/backend-tests.ps1' }
-    'script tests'   = { Invoke-Check 'tests/u1-repo-rules.tests.ps1' }
+    'script tests'   = {
+        Invoke-Check 'tests/u1-repo-rules.tests.ps1'
+        Invoke-Check 'tests/u2-content-api.tests.ps1'
+    }
     'lint'           = { Invoke-Native -Command 'pnpm' -Arguments @('run', 'lint') }
     'format'         = {
         Invoke-Native -Command 'dotnet' -Arguments @('format', 'Portfolio.slnx', '--no-restore', '--verify-no-changes')

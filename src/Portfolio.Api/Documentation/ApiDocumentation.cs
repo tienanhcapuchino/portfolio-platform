@@ -35,6 +35,19 @@ public static class ApiDocumentation
             options.AddOperationTransformer((operation, context, _) =>
             {
                 operation.Responses ??= [];
+
+                // A declared error status without a body type carries the one error shape (C10).
+                foreach (var (status, response) in operation.Responses.ToList())
+                {
+                    if (int.TryParse(status, out var code) && code >= 400 && response is OpenApiResponse { Content: null or { Count: 0 } } declared)
+                    {
+                        declared.Content = new Dictionary<string, OpenApiMediaType>
+                        {
+                            [ProblemDocument.MediaType] = new() { Schema = new OpenApiSchemaReference(ProblemSchema, context.Document) },
+                        };
+                    }
+                }
+
                 operation.Responses["default"] = new OpenApiResponse
                 {
                     Description = "Error",

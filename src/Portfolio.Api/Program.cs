@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Portfolio.Api.Commands;
 using Portfolio.Api.Documentation;
 using Portfolio.Api.Endpoints;
 using Portfolio.Api.Http;
@@ -12,6 +13,23 @@ using Portfolio.Application.Revalidation;
 using Portfolio.Infrastructure.Logging;
 using Portfolio.Infrastructure.Persistence;
 using Serilog;
+using Serilog.Events;
+
+// A command line tool of the api image, run by hand: it never starts the web host.
+if (SeedSampleCommand.IsRequested(args))
+{
+    var commandConfiguration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
+    using var commandLogs = LoggerFactory.Create(logging => logging.AddSerilog(
+        new LoggerConfiguration().ConfigurePortfolioLogging("api", null, null).CreateLogger(),
+        dispose: true));
+    return await SeedSampleCommand.RunAsync(
+        args,
+        Environment.GetEnvironmentVariable(SeedSampleCommand.EnvironmentVariable),
+        commandConfiguration[ApiSettings.ConnectionStringKey],
+        TimeProvider.System,
+        commandLogs.CreateLogger("seed-sample"),
+        CancellationToken.None);
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,7 +44,7 @@ var settings = generatingDocument
         builder.Configuration.GetSection(ApiSettings.RateLimitPoliciesKey).GetChildren().Select(section => section.Key),
         builder.Environment.IsProduction());
 
-var connectionString = PortfolioConnectionString.Build(settings.ConnectionString, PortfolioConnectionString.ApiMaxPoolSize);
+var connectionString = PortfolioConnectionString.BuildForApi(settings.ConnectionString);
 
 builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
@@ -34,6 +52,10 @@ builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 builder.Host.UseSerilog(
     (_, services, configuration) => configuration
         .ConfigurePortfolioLogging("api", settings.SeqUrl, settings.SeqApiKey)
+        // A failed query is logged once, with its type and SQLSTATE, by the error handler. EF Core
+        // would log the same failure again with a message that can name the database host.
+        .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Query", LogEventLevel.Fatal)
+        .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Fatal)
         .ReadFrom.Services(services),
     preserveStaticLogger: true);
 
@@ -45,6 +67,7 @@ builder.Services.AddSingleton<IRevalidationNotifier, NoOpRevalidationNotifier>()
 builder.Services.AddPortfolioRateLimiting(settings);
 builder.Services.AddPortfolioOpenApi();
 builder.Services.AddSingleton<IEndpointModule, HealthEndpoints>();
+builder.Services.AddSingleton<IEndpointModule, ContentEndpoints>();
 
 var app = builder.Build();
 
@@ -67,8 +90,12 @@ foreach (var module in app.Services.GetServices<IEndpointModule>())
 }
 
 app.MapPortfolioApiDocumentation();
-app.EnsureEndpointPoliciesAreConfigured(settings);
+if (!generatingDocument)
+{
+    app.EnsureEndpointPoliciesAreConfigured(settings);
+}
 
 app.Run();
+return 0;
 
 public partial class Program;

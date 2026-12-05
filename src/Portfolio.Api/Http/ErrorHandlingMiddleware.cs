@@ -34,7 +34,16 @@ public sealed partial class ErrorHandlingMiddleware(RequestDelegate next, ILogge
         }
         catch (Exception exception)
         {
-            LogUnhandled(exception);
+            if (DatabaseFailure.TryDescribe(exception, out var errorType, out var sqlState))
+            {
+                // Only the type and SQLSTATE: the message of a provider error can name the database host.
+                LogDatabaseFailure(errorType, sqlState);
+            }
+            else
+            {
+                LogUnhandled(exception);
+            }
+
             if (context.Response.HasStarted)
             {
                 context.Abort();
@@ -58,6 +67,9 @@ public sealed partial class ErrorHandlingMiddleware(RequestDelegate next, ILogge
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The server rejected a malformed request with status {Status}")]
     private partial void LogRejectedRequest(int status);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "A database operation failed while processing a request: {ErrorType} {SqlState}")]
+    private partial void LogDatabaseFailure(string errorType, string sqlState);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception while processing a request")]
     private partial void LogUnhandled(Exception exception);

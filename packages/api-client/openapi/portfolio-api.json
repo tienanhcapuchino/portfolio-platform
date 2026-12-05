@@ -74,10 +74,488 @@
           }
         }
       }
+    },
+    "/api/public/profile": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "summary": "The profile with its experiences and skills",
+        "operationId": "getPublicProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilePageResponse"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/projects": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "summary": "The public projects, newest first",
+        "operationId": "listPublicProjects",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectSummary"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/projects/{slug}": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "summary": "A public project by slug",
+        "operationId": "getPublicProject",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetail"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/posts": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "summary": "The public posts, newest first",
+        "operationId": "listPublicPosts",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PostSummary"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/posts/{slug}": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "summary": "A public post by slug",
+        "operationId": "getPublicPost",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDetail"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/pages/{slug}": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "summary": "A public static page by slug",
+        "operationId": "getPublicPage",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SitePageDetail"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ExperienceResponse": {
+        "required": [
+          "kind",
+          "organization",
+          "role",
+          "startMonth",
+          "endMonth",
+          "description",
+          "achievements"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "organization": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "startMonth": {
+            "type": "string"
+          },
+          "endMonth": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "achievements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Localized"
+            }
+          }
+        }
+      },
+      "ImageResponse": {
+        "required": [
+          "publicPath",
+          "alt"
+        ],
+        "type": "object",
+        "properties": {
+          "publicPath": {
+            "type": "string"
+          },
+          "alt": {
+            "$ref": "#/components/schemas/Localized"
+          }
+        }
+      },
+      "LinkResponse": {
+        "required": [
+          "kind",
+          "label",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "LivenessResponse": {
         "required": [
           "status"
@@ -86,6 +564,130 @@
         "properties": {
           "status": {
             "type": "string"
+          }
+        }
+      },
+      "Localized": {
+        "required": [
+          "vi",
+          "en"
+        ],
+        "type": "object",
+        "properties": {
+          "vi": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "en": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MetricResponse": {
+        "required": [
+          "label",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "value": {
+            "type": "string"
+          }
+        }
+      },
+      "PostDetail": {
+        "required": [
+          "slug",
+          "publishedAt",
+          "title",
+          "excerpt",
+          "tags",
+          "cover",
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "excerpt": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ImageResponse"
+              }
+            ]
+          },
+          "body": {
+            "$ref": "#/components/schemas/Localized"
+          }
+        }
+      },
+      "PostSummary": {
+        "required": [
+          "slug",
+          "publishedAt",
+          "title",
+          "excerpt",
+          "tags",
+          "cover"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "excerpt": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ImageResponse"
+              }
+            ]
           }
         }
       },
@@ -161,6 +763,226 @@
           }
         }
       },
+      "ProductionSystemResponse": {
+        "required": [
+          "scale",
+          "architecture",
+          "tradeOffs",
+          "measuredResults"
+        ],
+        "type": "object",
+        "properties": {
+          "scale": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "architecture": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "tradeOffs": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "measuredResults": {
+            "$ref": "#/components/schemas/Localized"
+          }
+        }
+      },
+      "ProfilePageResponse": {
+        "required": [
+          "profile",
+          "experiences",
+          "skills"
+        ],
+        "type": "object",
+        "properties": {
+          "profile": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProfileResponse"
+              }
+            ]
+          },
+          "experiences": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExperienceResponse"
+            }
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillResponse"
+            }
+          }
+        }
+      },
+      "ProfileResponse": {
+        "required": [
+          "fullName",
+          "headline",
+          "summary",
+          "links",
+          "avatar"
+        ],
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "headline": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkResponse"
+            }
+          },
+          "avatar": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ImageResponse"
+              }
+            ]
+          }
+        }
+      },
+      "ProjectDetail": {
+        "required": [
+          "slug",
+          "publishedAt",
+          "title",
+          "summary",
+          "tags",
+          "metrics",
+          "featured",
+          "cover",
+          "body",
+          "productionSystemBlock",
+          "repositoryUrl",
+          "demoUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricResponse"
+            }
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ImageResponse"
+              }
+            ]
+          },
+          "body": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "productionSystemBlock": {
+            "$ref": "#/components/schemas/ProductionSystemResponse"
+          },
+          "repositoryUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "demoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProjectSummary": {
+        "required": [
+          "slug",
+          "publishedAt",
+          "title",
+          "summary",
+          "tags",
+          "metrics",
+          "featured",
+          "cover"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetricResponse"
+            }
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ImageResponse"
+              }
+            ]
+          }
+        }
+      },
       "ReadinessCheckResponse": {
         "required": [
           "name",
@@ -193,12 +1015,59 @@
             }
           }
         }
+      },
+      "SitePageDetail": {
+        "required": [
+          "slug",
+          "publishedAt",
+          "updatedAt",
+          "title",
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "body": {
+            "$ref": "#/components/schemas/Localized"
+          }
+        }
+      },
+      "SkillResponse": {
+        "required": [
+          "name",
+          "group"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/Localized"
+          },
+          "group": {
+            "$ref": "#/components/schemas/Localized"
+          }
+        }
       }
     }
   },
   "tags": [
     {
       "name": "Health"
+    },
+    {
+      "name": "Content"
     }
   ]
 }

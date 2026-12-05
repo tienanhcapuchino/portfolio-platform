@@ -1,0 +1,27 @@
+{
+  "stage": "functional-design",
+  "unit": "u2-content-api",
+  "upstream_ids": ["AC1.6.1", "AC1.6.2", "AC1.6.3", "AC3.13.1", "AC3.13.2"],
+  "coverage": [
+    { "id": "AC1.6.1", "status": "OK", "target": "BR1.1" },
+    { "id": "AC1.6.2", "status": "OK", "target": "BR2.1, BR2.2, BR2.5" },
+    { "id": "AC1.6.3", "status": "OK", "target": "BR1.2" },
+    { "id": "AC3.13.1", "status": "OK", "target": "BR1.2" },
+    { "id": "AC3.13.2", "status": "OK", "target": "BR1.1, BR1.3" }
+  ],
+  "reverse": [
+    { "id": "BR2.3", "status": "N/A", "target": "hình dạng danh sách theo hợp đồng C1 và FR1.2" },
+    { "id": "BR2.4", "status": "N/A", "target": "dữ liệu cho trang profile và CV (FR1.1)" },
+    { "id": "BR3.1", "status": "N/A", "target": "quy tắc slug dùng chung (FR1.2)" },
+    { "id": "BR3.2", "status": "N/A", "target": "chốt OQ-DD2 theo câu hỏi Q1" },
+    { "id": "BR4.1", "status": "N/A", "target": "thứ tự danh sách (FR2.1)" },
+    { "id": "BR4.2", "status": "N/A", "target": "dự án nổi bật và liên kết theo câu hỏi Q4" },
+    { "id": "BR4.3", "status": "N/A", "target": "phản hồi profile (FR2.1)" },
+    { "id": "BR4.4", "status": "N/A", "target": "hình dạng phản hồi và không lộ trường quản trị" },
+    { "id": "BR4.5", "status": "N/A", "target": "ETag theo hợp đồng C1" },
+    { "id": "BR5.1", "status": "N/A", "target": "kiểm tra dữ liệu kỹ thuật" },
+    { "id": "BR6.1", "status": "N/A", "target": "dữ liệu mẫu theo trách nhiệm U2 và câu hỏi Q5" },
+    { "id": "BR6.2", "status": "N/A", "target": "nạp dữ liệu mẫu an toàn" },
+    { "id": "BR6.3", "status": "N/A", "target": "bộ dữ liệu mẫu cho U3 và kiểm thử" }
+  ]
+}

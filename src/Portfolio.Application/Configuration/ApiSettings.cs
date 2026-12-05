@@ -89,7 +89,34 @@ public sealed record ApiSettings(
             return null;
         }
 
-        return new RateLimitPolicy(name, limit, window);
+        var scope = ReadChoice(read, name, "Scope", RateLimitScope.PerEndpoint, problems);
+        var subjects = ReadChoice(read, name, "Subjects", RateLimitSubjects.All, problems);
+        if (scope is null || subjects is null)
+        {
+            return null;
+        }
+
+        return new RateLimitPolicy(name, limit, window, scope.Value, subjects.Value);
+    }
+
+    /// <summary>An absent value is the default; a value that is not one of the names is a start-up error.</summary>
+    private static T? ReadChoice<T>(Func<string, string?> read, string policy, string setting, T fallback, List<string> problems)
+        where T : struct, Enum
+    {
+        var text = read($"{RateLimitPoliciesKey}:{policy}:{setting}");
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return fallback;
+        }
+
+        // Enum.TryParse alone would also take a number or a list of names.
+        if (Enum.GetNames<T>().Contains(text, StringComparer.Ordinal) && Enum.TryParse<T>(text, out var value))
+        {
+            return value;
+        }
+
+        problems.Add($"rate limit policy '{policy}' has a {setting} that is not one of: {string.Join(", ", Enum.GetNames<T>())}");
+        return null;
     }
 
     private static bool IsHttpUrl(string value) =>

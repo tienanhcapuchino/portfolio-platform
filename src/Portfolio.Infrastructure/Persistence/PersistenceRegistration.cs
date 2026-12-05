@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using Portfolio.Application.Content;
 using Portfolio.Application.Health;
+using Portfolio.Infrastructure.Content;
 
 namespace Portfolio.Infrastructure.Persistence;
 
@@ -16,6 +18,7 @@ public static class PersistenceRegistration
             provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IReadinessProbe, DatabaseReadinessProbe>();
         services.AddSingleton(provider => new ReadRetryPolicy(provider.GetRequiredService<TimeProvider>()));
+        services.AddScoped<IPublicContentReader, PublicContentReader>();
         return services;
     }
 }
