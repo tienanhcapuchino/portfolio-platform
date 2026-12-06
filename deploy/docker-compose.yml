@@ -47,6 +47,9 @@ services:
       ClientAddress__TrustedProxies: 172.30.0.10
       Seq__Url: http://seq:5341
       Seq__ApiKey: ${SEQ_INGEST_API_KEY:-}
+      # The api tells the web which content changed; both sides share one secret (32+ characters).
+      WEB_REVALIDATE_URL: http://web:3000/internal/revalidate
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?set REVALIDATE_SECRET (32 or more characters)}
     extra_hosts: *host-database
     depends_on:
       migrator:
@@ -76,13 +79,28 @@ services:
       dockerfile: deploy/web.Dockerfile
     environment:
       API_INTERNAL_URL: http://api:8080
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+      SITE_NAME: ${SITE_NAME:-Portfolio}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?set REVALIDATE_SECRET (32 or more characters)}
+      # Names that may reach /internal/*; the tunnel and any other host get a 404.
+      INTERNAL_HOSTS: web,localhost,127.0.0.1
+      SEQ_URL: http://seq:5341
+      SEQ_API_KEY: ${SEQ_INGEST_API_KEY:-}
+      UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
+      UMAMI_SCRIPT_ORIGIN: ${UMAMI_SCRIPT_ORIGIN:-}
+      PRODUCTION_CASE_STUDY_SLUG: ${PRODUCTION_CASE_STUDY_SLUG:-portfolio-platform}
+      # Blog, contact and the feed are switched on by their own Units.
+      FEATURE_BLOG: ${FEATURE_BLOG:-false}
+      FEATURE_CONTACT: ${FEATURE_CONTACT:-false}
+      FEATURE_RSS: ${FEATURE_RSS:-false}
+      NODE_OPTIONS: --max-old-space-size=224
     networks:
       - portfolio
     restart: unless-stopped
     read_only: true
     tmpfs:
-      - /tmp
-      - /app/apps/web/.next/cache:mode=1777
+      - /tmp:size=16m
+      - /app/apps/web/.next/cache:mode=1777,size=64m
     healthcheck:
       test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:3000/api/health']
       interval: 30s
@@ -231,7 +249,13 @@ services:
       dockerfile: deploy/lighthouse.Dockerfile
     profiles: [lighthouse]
     environment:
-      LIGHTHOUSE_URL: http://localhost:3000/
+      # Five pages of the public site, measured one after the other (sample data of the e2e stack).
+      LIGHTHOUSE_URLS: >-
+        http://localhost:3000/,
+        http://localhost:3000/vi,
+        http://localhost:3000/projects,
+        http://localhost:3000/projects/sample-full,
+        http://localhost:3000/cv
     network_mode: service:web
     restart: 'no'
     shm_size: 256m

@@ -71,8 +71,8 @@ describe('security headers', () => {
     expect(policy).not.toContain('*');
   });
 
-  it('covers every path', () => {
-    expect(config.matcher).toBe('/:path*');
+  it('covers every path but the static files of the framework', () => {
+    expect(config.matcher).toEqual(['/((?!_next/static|_next/image).*)']);
   });
 });
 
@@ -86,6 +86,11 @@ describe('web endpoints', () => {
   });
 
   it('allows crawlers', () => {
-    expect(robots()).toEqual({ rules: { userAgent: '*', allow: '/' } });
+    expect(robots().rules).toEqual({
+      userAgent: '*',
+      allow: '/',
+      disallow: ['/internal/', '/api/'],
+    });
+    expect(robots().sitemap).toMatch(/\/sitemap\.xml$/);
   });
 });

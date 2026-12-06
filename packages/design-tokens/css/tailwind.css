@@ -28,9 +28,11 @@
   --color-ring: var(--pf-focus-ring);
   --font-sans: var(--pf-font-sans);
   --font-mono: var(--pf-font-mono);
+  --font-serif: var(--pf-font-serif);
   --radius-sm: var(--pf-radius-sm);
   --radius-md: var(--pf-radius-md);
   --radius-lg: var(--pf-radius-lg);
+  --radius-xl: var(--pf-radius-xl);
   --shadow-sm: var(--pf-shadow-sm);
   --shadow-md: var(--pf-shadow-md);
 }

@@ -7,13 +7,15 @@
 .DESCRIPTION
   The safety guard runs first. When the stack is healthy the small sample data set is loaded into
   the database of the stack, through the seed command of the api image (it only runs in the
-  Development, Testing and E2E environments).
+  Development, Testing and E2E environments). The stack has no tunnel, so the web hands the public
+  API (the CV download) on to the api, and the shared refresh secret is a test constant.
 #>
 param([string]$EnvFile)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib' 'compose.ps1')
 . (Join-Path $PSScriptRoot 'lib' 'stack-guard.ps1')
+. (Join-Path $PSScriptRoot 'lib' 'test-secret.ps1')
 if (-not $EnvFile) { $EnvFile = Join-Path (Get-RepoRoot) 'deploy' '.env' }
 
 # Before anything that changes a container. A refusal stops the script here.
@@ -22,6 +24,12 @@ Assert-PortfolioStackGuard -EnvFile $EnvFile | Out-Null
 $files = @('--file', (Join-Path (Get-RepoRoot) 'deploy' 'docker-compose.e2e.yml'))
 New-Item -ItemType Directory -Force -Path (Join-Path (Get-RepoRoot) 'test-results' 'e2e') | Out-Null
 
-Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('up', '--detach', '--build', '--wait', '--wait-timeout', '180', 'migrator', 'seq', 'api', 'web', 'admin'))
-Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('exec', '-T', 'api', 'dotnet', 'Portfolio.Api.dll', 'seed-sample'))
-Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('--profile', 'e2e', 'run', '--rm', '--no-deps', '--build', 'e2e'))
+$setSecret = Use-TestRevalidateSecret
+try {
+    Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('up', '--detach', '--build', '--wait', '--wait-timeout', '180', 'migrator', 'seq', 'api', 'web', 'admin'))
+    Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('exec', '-T', 'api', 'dotnet', 'Portfolio.Api.dll', 'seed-sample'))
+    Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('--profile', 'e2e', 'run', '--rm', '--no-deps', '--build', 'e2e'))
+}
+finally {
+    Clear-TestRevalidateSecret -Set $setSecret
+}

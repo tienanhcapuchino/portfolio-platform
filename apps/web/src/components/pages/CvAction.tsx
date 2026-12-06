@@ -1,0 +1,57 @@
+import type { CvAvailability } from '@portfolio/api-client';
+import { CvDownloadButton } from '@/components/pages/CvDownloadButton';
+import type { Locale } from '@/lib/config';
+import { languageName, translator } from '@/lib/i18n';
+import { otherLocale } from '@/lib/locale-path';
+
+export interface CvActionProps {
+  readonly locale: Locale;
+  /** Null when the API did not say: the button is shown and the download answers for itself. */
+  readonly availability: CvAvailability | null;
+  readonly variant?: 'primary' | 'secondary';
+  readonly testId?: string;
+}
+
+/**
+ * The CV button of a page (PS14): the PDF in the language of the page; when only the other
+ * language can be built, that one, said openly; when none can, a message and no button.
+ */
+export function CvAction({ locale, availability, variant, testId }: CvActionProps) {
+  const t = translator(locale);
+  const other = otherLocale(locale);
+  const has = (language: Locale) => availability === null || availability[language];
+  const shared = {
+    loadingLabel: t('cv.loading'),
+    rateLimitedText: t('cv.rateLimited'),
+    errorText: t('cv.error'),
+    retryLabel: t('cv.retry'),
+    variant,
+    testId,
+  };
+
+  if (has(locale)) {
+    return (
+      <CvDownloadButton
+        {...shared}
+        lang={locale}
+        label={t('cv.download', { language: languageName(locale, locale) })}
+        unavailableText={t('cv.unavailable', { language: languageName(locale, locale) })}
+      />
+    );
+  }
+  if (has(other)) {
+    return (
+      <CvDownloadButton
+        {...shared}
+        lang={other}
+        label={t('cv.downloadOther', { language: languageName(other, locale) })}
+        unavailableText={t('cv.unavailable', { language: languageName(other, locale) })}
+      />
+    );
+  }
+  return (
+    <p className="cv-message" data-testid={`${testId ?? 'cv-download'}-none`}>
+      {t('cv.noneAvailable')}
+    </p>
+  );
+}

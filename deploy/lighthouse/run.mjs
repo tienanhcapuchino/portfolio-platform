@@ -66,7 +66,12 @@ export async function measurePage({ warmUp, runOnce, runs = RUNS, log = console.
 }
 
 async function requestPage(url) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(WARM_UP_TIMEOUT_MS) });
+  // A new connection every time: the runs of the previous page block this process for a long
+  // while, long enough for the server to close a connection kept alive from the earlier warm up.
+  const response = await fetch(url, {
+    headers: { connection: 'close' },
+    signal: AbortSignal.timeout(WARM_UP_TIMEOUT_MS),
+  });
   await response.arrayBuffer();
   if (!response.ok) {
     throw new Error(`warming up ${url} answered ${response.status}`);
@@ -114,16 +119,31 @@ function printWeakAudits(reports) {
   });
 }
 
+/** The pages to measure: LIGHTHOUSE_URLS (comma separated) or the single LIGHTHOUSE_URL. */
+export function urlsFromEnv(env) {
+  const list = (env.LIGHTHOUSE_URLS ?? '')
+    .split(',')
+    .map((url) => url.trim())
+    .filter(Boolean);
+  return list.length > 0 ? list : [env.LIGHTHOUSE_URL ?? 'http://localhost:3000/'];
+}
+
 async function main() {
-  const url = process.env.LIGHTHOUSE_URL ?? 'http://localhost:3000/';
-  const { reports, result } = await measurePage({
-    warmUp: () => requestPage(url),
-    runOnce: (index) => runLighthouse(url, `/tmp/lighthouse-${index}.json`),
-  });
-  const shortfalls = findShortfalls(result);
-  if (shortfalls.length > 0) {
-    printWeakAudits(reports);
-    throw new Error(`median below ${FLOOR * 100}: ${shortfalls.join(', ')}`);
+  const failures = [];
+  for (const [page, url] of urlsFromEnv(process.env).entries()) {
+    console.log(`page: ${url}`);
+    const { reports, result } = await measurePage({
+      warmUp: () => requestPage(url),
+      runOnce: (index) => runLighthouse(url, `/tmp/lighthouse-${page}-${index}.json`),
+    });
+    const shortfalls = findShortfalls(result);
+    if (shortfalls.length > 0) {
+      printWeakAudits(reports);
+      failures.push(`${url} median below ${FLOOR * 100}: ${shortfalls.join(', ')}`);
+    }
+  }
+  if (failures.length > 0) {
+    throw new Error(failures.join('; '));
   }
 }
 

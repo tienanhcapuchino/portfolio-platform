@@ -13,6 +13,7 @@
 | [inception/](inception/) | Practices, yêu cầu, user story, mockup, domain design, Unit, hợp đồng, kế hoạch bolt |
 | [construction/u1-skeleton/](construction/u1-skeleton/) | Functional design, NFR, hạ tầng, kế hoạch và tóm tắt code của U1 |
 | [construction/u2-content-api/](construction/u2-content-api/) | Functional design, NFR, hạ tầng, kế hoạch và tóm tắt code của U2 |
+| [construction/u3-public-site/](construction/u3-public-site/) | Functional design, NFR, hạ tầng, kế hoạch và tóm tắt code của U3 |
 
 ## Bản gốc và bản sao
 
@@ -35,6 +36,7 @@ Các đường dẫn viết dạng `inception/...` hoặc `construction/...` tro
 - `inception/contract-design/contract-summary.md`
 - toàn bộ `construction/u1-skeleton/` (ba tài liệu `code-generation/` chép lại sau khi U1 được duyệt lại ngày 04/12/2026)
 - toàn bộ `construction/u2-content-api/` (chép ngày 05/12/2026, sau khi checkpoint U2 được duyệt)
+- toàn bộ `construction/u3-public-site/` (chép ngày 06/12/2026, sau khi checkpoint U3 được duyệt)
 
 Với các bản sao, khi hai bản khác nhau thì bản trong `aidlc/` là đúng. Đừng sửa bản sao; sau khi bản gốc đổi, chép lại.
 

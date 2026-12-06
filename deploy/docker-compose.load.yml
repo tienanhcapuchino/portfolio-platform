@@ -65,3 +65,29 @@ services:
       options:
         max-size: 10m
         max-file: '3'
+
+  webload:
+    image: ghcr.io/${GHCR_OWNER:-local}/portfolio-platform-tools:${TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/tools.Dockerfile
+    profiles: [load]
+    command: [node, load/web-load.mjs]
+    environment:
+      # Pages of the public site, in both languages, through the web (scripts/measure-web.ps1).
+      TARGET_URL: http://web:3000
+      RATE_PER_SECOND: '50'
+      WARMUP_SECONDS: '10'
+      DURATION_SECONDS: '60'
+      PROJECT_COUNT: '50'
+    networks:
+      - portfolio
+    restart: 'no'
+    read_only: true
+    mem_limit: 128m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'

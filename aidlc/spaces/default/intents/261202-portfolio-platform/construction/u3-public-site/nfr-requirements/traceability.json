@@ -1,0 +1,19 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u3-public-site",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11", "NFR12"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.11, NFR1.12, NFR1.13, NFR1.14, NFR1.15, NFR1.16, NFR1.17, NFR1.18" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.2, NFR2.3" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.10, NFR3.11, NFR3.12" },
+    { "id": "NFR4", "status": "N/A", "target": "U3 không thêm dữ liệu cần sao lưu: bộ nhớ giữ PDF sinh lại được từ dữ liệu của U2" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.5, NFR5.6" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.25, NFR6.26, NFR6.27, NFR6.28, NFR6.29, NFR6.30, NFR6.31, NFR6.32" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.4, NFR7.5" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.4, NFR8.5" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.15, NFR9.16, NFR9.17" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.12" },
+    { "id": "NFR11", "status": "OK", "target": "NFR11.3" },
+    { "id": "NFR12", "status": "OK", "target": "NFR12.13, NFR12.14, NFR12.15, NFR12.16" }
+  ]
+}

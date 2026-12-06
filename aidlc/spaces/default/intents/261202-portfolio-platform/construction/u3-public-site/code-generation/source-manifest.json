@@ -1,0 +1,304 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-public-site",
+  "version": 1,
+  "writes": [
+    {
+      "path": ".gitattributes"
+    },
+    {
+      "path": ".gitleaks.toml"
+    },
+    {
+      "path": "Directory.Packages.props"
+    },
+    {
+      "path": "apps/web/package.json"
+    },
+    {
+      "path": "apps/web/src/__tests__/setup.ts"
+    },
+    {
+      "path": "apps/web/src/__tests__/u1/api-status.test.ts"
+    },
+    {
+      "path": "apps/web/src/__tests__/u1/headers.test.ts"
+    },
+    {
+      "path": "apps/web/src/__tests__/u1/layout.test.tsx"
+    },
+    {
+      "path": "apps/web/src/__tests__/u1/pages.test.tsx"
+    },
+    {
+      "path": "apps/web/src/__tests__/u3/"
+    },
+    {
+      "path": "apps/web/src/app/[locale]/"
+    },
+    {
+      "path": "apps/web/src/app/globals.css"
+    },
+    {
+      "path": "apps/web/src/app/internal/"
+    },
+    {
+      "path": "apps/web/src/app/layout.tsx"
+    },
+    {
+      "path": "apps/web/src/app/not-found.tsx"
+    },
+    {
+      "path": "apps/web/src/app/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/robots.ts"
+    },
+    {
+      "path": "apps/web/src/app/sitemap.xml/"
+    },
+    {
+      "path": "apps/web/src/components/api-status.tsx"
+    },
+    {
+      "path": "apps/web/src/components/layout/"
+    },
+    {
+      "path": "apps/web/src/components/markdown/"
+    },
+    {
+      "path": "apps/web/src/components/navbar.tsx"
+    },
+    {
+      "path": "apps/web/src/components/pages/"
+    },
+    {
+      "path": "apps/web/src/components/section/about-section.tsx"
+    },
+    {
+      "path": "apps/web/src/components/section/contact-section.tsx"
+    },
+    {
+      "path": "apps/web/src/components/section/education-section.tsx"
+    },
+    {
+      "path": "apps/web/src/components/section/hero-section.tsx"
+    },
+    {
+      "path": "apps/web/src/components/section/projects-section.tsx"
+    },
+    {
+      "path": "apps/web/src/components/section/section.tsx"
+    },
+    {
+      "path": "apps/web/src/components/section/skills-section.tsx"
+    },
+    {
+      "path": "apps/web/src/components/section/work-section.tsx"
+    },
+    {
+      "path": "apps/web/src/components/ui/badge.tsx"
+    },
+    {
+      "path": "apps/web/src/data/profile.ts"
+    },
+    {
+      "path": "apps/web/src/instrumentation.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api-status.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/"
+    },
+    {
+      "path": "apps/web/src/lib/config.ts"
+    },
+    {
+      "path": "apps/web/src/lib/content/"
+    },
+    {
+      "path": "apps/web/src/lib/i18n/"
+    },
+    {
+      "path": "apps/web/src/lib/locale-path.ts"
+    },
+    {
+      "path": "apps/web/src/lib/logger.ts"
+    },
+    {
+      "path": "apps/web/src/lib/page-data.ts"
+    },
+    {
+      "path": "apps/web/src/lib/revalidation.ts"
+    },
+    {
+      "path": "apps/web/src/lib/security-headers.ts"
+    },
+    {
+      "path": "apps/web/src/lib/seo.ts"
+    },
+    {
+      "path": "apps/web/src/lib/sitemap.ts"
+    },
+    {
+      "path": "apps/web/src/lib/startup.ts"
+    },
+    {
+      "path": "apps/web/src/lib/utils.ts"
+    },
+    {
+      "path": "apps/web/src/proxy.ts"
+    },
+    {
+      "path": "deploy/.env.example"
+    },
+    {
+      "path": "deploy/README.md"
+    },
+    {
+      "path": "deploy/api.Dockerfile"
+    },
+    {
+      "path": "deploy/docker-compose.e2e.yml"
+    },
+    {
+      "path": "deploy/docker-compose.load.yml"
+    },
+    {
+      "path": "deploy/docker-compose.yml"
+    },
+    {
+      "path": "deploy/lighthouse/run.mjs"
+    },
+    {
+      "path": "deploy/load/web-load.mjs"
+    },
+    {
+      "path": "deploy/smoke/smoke.mjs"
+    },
+    {
+      "path": "deploy/tools.Dockerfile"
+    },
+    {
+      "path": "packages/api-client/openapi/portfolio-api.json"
+    },
+    {
+      "path": "packages/api-client/src/index.ts"
+    },
+    {
+      "path": "packages/api-client/src/schema.d.ts"
+    },
+    {
+      "path": "pnpm-lock.yaml"
+    },
+    {
+      "path": "scripts/check-bundle-size.ps1"
+    },
+    {
+      "path": "scripts/e2e.ps1"
+    },
+    {
+      "path": "scripts/lib/bundle-size.mjs"
+    },
+    {
+      "path": "scripts/lib/compose-rules.ps1"
+    },
+    {
+      "path": "scripts/lib/test-secret.ps1"
+    },
+    {
+      "path": "scripts/lib/web-budget.ps1"
+    },
+    {
+      "path": "scripts/lighthouse.ps1"
+    },
+    {
+      "path": "scripts/measure-web.ps1"
+    },
+    {
+      "path": "scripts/tests/u1/lighthouse.test.mjs"
+    },
+    {
+      "path": "scripts/tests/u1/smoke.test.mjs"
+    },
+    {
+      "path": "scripts/tests/u3-public-site.tests.ps1"
+    },
+    {
+      "path": "scripts/tests/u3/"
+    },
+    {
+      "path": "scripts/verify.ps1"
+    },
+    {
+      "path": "src/Portfolio.Api/Endpoints/CvEndpoints.cs"
+    },
+    {
+      "path": "src/Portfolio.Api/Program.cs"
+    },
+    {
+      "path": "src/Portfolio.Api/appsettings.json"
+    },
+    {
+      "path": "src/Portfolio.Api/packages.lock.json"
+    },
+    {
+      "path": "src/Portfolio.Application/Cv/"
+    },
+    {
+      "path": "src/Portfolio.Application/Revalidation/RevalidationSettings.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Revalidation/RevalidationSignature.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Revalidation/RevalidationTags.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/packages.lock.json"
+    },
+    {
+      "path": "src/Portfolio.DbTools/packages.lock.json"
+    },
+    {
+      "path": "src/Portfolio.Domain/packages.lock.json"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Cv/"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Cv/Fonts/"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Portfolio.Infrastructure.csproj"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Revalidation/"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/packages.lock.json"
+    },
+    {
+      "path": "tests/Portfolio.IntegrationTests/PublicSite/"
+    },
+    {
+      "path": "tests/Portfolio.IntegrationTests/Support/PostgresFixture.cs"
+    },
+    {
+      "path": "tests/Portfolio.IntegrationTests/packages.lock.json"
+    },
+    {
+      "path": "tests/Portfolio.UnitTests/PublicSite/"
+    },
+    {
+      "path": "tests/Portfolio.UnitTests/packages.lock.json"
+    },
+    {
+      "path": "tests/e2e/specs/skeleton.spec.ts"
+    },
+    {
+      "path": "tests/e2e/specs/u3-public-site.spec.ts"
+    }
+  ]
+}

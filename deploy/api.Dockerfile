@@ -15,7 +15,9 @@ RUN dotnet publish src/Portfolio.Api/Portfolio.Api.csproj -c Release -o /out --n
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:21c3f9798416cba4c0576a947c286231cb71ea2884896cb968253f5c9668f930
 LABEL io.portfolio.project="portfolio"
 WORKDIR /app
-ENV ASPNETCORE_HTTP_PORTS=8080 DOTNET_EnableDiagnostics=0
+# The CV is drawn by QuestPDF with its own native library for musl and the font files in /app/fonts
+# (they come with the publish output). The image is read only, so the cache of the library goes to /tmp.
+ENV ASPNETCORE_HTTP_PORTS=8080 DOTNET_EnableDiagnostics=0 XDG_CACHE_HOME=/tmp
 COPY --from=build /out .
 USER $APP_UID
 EXPOSE 8080

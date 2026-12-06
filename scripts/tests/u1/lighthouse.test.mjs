@@ -8,6 +8,7 @@ import {
   median,
   medianReport,
   RUNS,
+  urlsFromEnv,
 } from '../../../deploy/lighthouse/run.mjs';
 
 const report = (scores) => ({
@@ -85,4 +86,13 @@ test('measures nothing when the warm up fails', async () => {
     /503/,
   );
   assert.equal(runs, 0);
+});
+
+test('measures the pages of LIGHTHOUSE_URLS, or the one of LIGHTHOUSE_URL', () => {
+  assert.deepEqual(
+    urlsFromEnv({ LIGHTHOUSE_URLS: 'http://a/, http://a/vi ,', LIGHTHOUSE_URL: 'http://x/' }),
+    ['http://a/', 'http://a/vi'],
+  );
+  assert.deepEqual(urlsFromEnv({ LIGHTHOUSE_URL: 'http://x/' }), ['http://x/']);
+  assert.deepEqual(urlsFromEnv({}), ['http://localhost:3000/']);
 });

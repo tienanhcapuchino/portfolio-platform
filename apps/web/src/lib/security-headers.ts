@@ -4,11 +4,22 @@ export interface PolicyOptions {
   readonly development: boolean;
   /** Host header of the request, only used by the development server's websocket. */
   readonly host?: string | null;
+  /** Origin of the Umami script, when it is switched on (PS27); it is also where the counts go. */
+  readonly umamiOrigin?: string | null;
 }
 
-export function contentSecurityPolicy({ nonce, development, host }: PolicyOptions): string {
+export function contentSecurityPolicy({
+  nonce,
+  development,
+  host,
+  umamiOrigin,
+}: PolicyOptions): string {
   const script = ["'self'", `'nonce-${nonce}'`];
   const connect = ["'self'"];
+  if (umamiOrigin) {
+    script.push(umamiOrigin);
+    connect.push(umamiOrigin);
+  }
   if (development) {
     // The development server needs eval and a websocket; a production build never gets either.
     script.push("'unsafe-eval'");
