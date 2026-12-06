@@ -1,0 +1,11 @@
+# Code owners: PR vào main cần owner duyệt (bật "Require review from Code Owners").
+# Quy tắc sau thắng quy tắc trước.
+
+# Mặc định: mọi file
+*                       @tienanhcapuchino
+
+# Vùng nhạy cảm: CI/CD, hạ tầng, quy trình AI-DLC
+/.github/               @tienanhcapuchino
+/docker-compose*.yml    @tienanhcapuchino
+/aidlc/                 @tienanhcapuchino
+/scripts/               @tienanhcapuchino
