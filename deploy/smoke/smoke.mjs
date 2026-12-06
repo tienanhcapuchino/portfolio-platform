@@ -68,10 +68,10 @@ export async function runSmoke({
   const html = await home.text();
   check(home.status === 200, `home page answered ${home.status}`);
   check(
-    html.includes('data-status="operational"'),
-    'home page does not report the API as operational',
+    /<h1[ >]/.test(html),
+    'home page has no main heading (the page did not render its content)',
   );
-  log('ok  home page 200, API operational');
+  log('ok  home page 200 with its content');
 
   const probe = await get(`${apiUrl}/smoke-probe-${Date.now()}`);
   check(probe.status === 404, `probe path answered ${probe.status}, expected 404`);

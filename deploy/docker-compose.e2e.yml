@@ -10,6 +10,12 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: E2E
 
+  web:
+    environment:
+      # No tunnel here: the web hands /api/public/* (the CV download) on to the api.
+      PROXY_PUBLIC_API: '1'
+      PRODUCTION_CASE_STUDY_SLUG: sample-full
+
   seq:
     environment:
       SEQ_FIRSTRUN_NOAUTHENTICATION: 'true'

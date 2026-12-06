@@ -1,0 +1,530 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-public-site",
+  "upstream_ids": [
+    "AC1.1.1",
+    "AC1.1.2",
+    "AC1.1.3",
+    "AC1.2.1",
+    "AC1.2.2",
+    "AC1.2.3",
+    "AC1.3.1",
+    "AC1.3.2",
+    "AC1.3.3",
+    "AC1.4.1",
+    "AC1.4.2",
+    "AC1.5.1",
+    "AC1.5.2",
+    "AC1.5.3",
+    "AC1.6.1",
+    "AC1.6.2",
+    "AC1.6.3",
+    "AC1.7.1",
+    "AC1.7.2",
+    "AC1.9.1",
+    "AC1.9.2",
+    "AC1.9.3",
+    "AC1.10.1",
+    "AC1.10.2",
+    "AC1.13.1",
+    "AC1.13.2",
+    "AC1.14.1",
+    "AC1.14.2",
+    "AC1.14.3",
+    "AC1.15.1",
+    "AC1.15.2",
+    "AC1.17.1",
+    "AC1.17.2",
+    "AC1.17.3",
+    "AC2.2.1",
+    "AC2.2.2",
+    "AC3.12.1",
+    "AC3.12.2",
+    "AC4.10.1",
+    "AC4.10.2",
+    "AC4.10.3",
+    "AC4.10.4",
+    "NFR1.1",
+    "NFR1.10",
+    "NFR2.1",
+    "NFR3.1",
+    "NFR3.9",
+    "NFR9.1",
+    "NFR9.14",
+    "NFR1.11",
+    "NFR1.12",
+    "NFR1.13",
+    "NFR9.3",
+    "NFR1.14",
+    "NFR1.15",
+    "NFR1.18",
+    "NFR1.16",
+    "NFR1.2",
+    "NFR1.17",
+    "NFR2.2",
+    "NFR3.11",
+    "NFR2.3",
+    "NFR3.10",
+    "NFR3.6",
+    "NFR1.4",
+    "NFR3.3",
+    "NFR3.12",
+    "NFR9.15",
+    "NFR9.17",
+    "NFR9.16",
+    "NFR6.1",
+    "NFR6.24",
+    "NFR7.1",
+    "NFR7.3",
+    "NFR6.25",
+    "NFR6.15",
+    "NFR6.8",
+    "NFR6.26",
+    "NFR6.27",
+    "NFR6.28",
+    "NFR6.2",
+    "NFR6.29",
+    "NFR6.30",
+    "NFR6.31",
+    "NFR6.32",
+    "NFR7.4",
+    "NFR7.5"
+  ],
+  "coverage": [
+    {
+      "id": "AC1.1.1",
+      "status": "OK",
+      "target": "apps/web/src/lib/i18n/index.ts"
+    },
+    {
+      "id": "AC1.1.2",
+      "status": "OK",
+      "target": "apps/web/src/lib/i18n/index.ts"
+    },
+    {
+      "id": "AC1.1.3",
+      "status": "OK",
+      "target": "apps/web/src/components/layout/LanguageNotice.tsx"
+    },
+    {
+      "id": "AC1.2.1",
+      "status": "OK",
+      "target": "apps/web/src/components/layout/LanguageSwitch.tsx"
+    },
+    {
+      "id": "AC1.2.2",
+      "status": "OK",
+      "target": "apps/web/src/components/layout/LanguageNotice.tsx"
+    },
+    {
+      "id": "AC1.2.3",
+      "status": "OK",
+      "target": "apps/web/src/lib/sitemap.ts"
+    },
+    {
+      "id": "AC1.3.1",
+      "status": "OK",
+      "target": "apps/web/src/app/globals.css"
+    },
+    {
+      "id": "AC1.3.2",
+      "status": "OK",
+      "target": "apps/web/src/components/layout/ThemeToggle.tsx"
+    },
+    {
+      "id": "AC1.3.3",
+      "status": "OK",
+      "target": "tests/e2e/specs/u3-public-site.spec.ts"
+    },
+    {
+      "id": "AC1.4.1",
+      "status": "OK",
+      "target": "tests/e2e/specs/u3-public-site.spec.ts"
+    },
+    {
+      "id": "AC1.4.2",
+      "status": "OK",
+      "target": "apps/web/src/components/layout/SiteNav.tsx"
+    },
+    {
+      "id": "AC1.5.1",
+      "status": "OK",
+      "target": "apps/web/src/app/[locale]/page.tsx"
+    },
+    {
+      "id": "AC1.5.2",
+      "status": "OK",
+      "target": "apps/web/src/components/pages/HomeSections.tsx"
+    },
+    {
+      "id": "AC1.5.3",
+      "status": "OK",
+      "target": "apps/web/src/lib/revalidation.ts"
+    },
+    {
+      "id": "AC1.6.1",
+      "status": "OK",
+      "target": "apps/web/src/app/[locale]/projects/page.tsx"
+    },
+    {
+      "id": "AC1.6.2",
+      "status": "OK",
+      "target": "apps/web/src/app/[locale]/projects/[slug]/page.tsx"
+    },
+    {
+      "id": "AC1.6.3",
+      "status": "OK",
+      "target": "apps/web/src/lib/api/content.ts"
+    },
+    {
+      "id": "AC1.7.1",
+      "status": "OK",
+      "target": "apps/web/src/app/[locale]/projects/[slug]/page.tsx"
+    },
+    {
+      "id": "AC1.7.2",
+      "status": "OK",
+      "target": "apps/web/src/app/[locale]/projects/[slug]/page.tsx"
+    },
+    {
+      "id": "AC1.9.1",
+      "status": "OK",
+      "target": "apps/web/src/app/[locale]/cv/page.tsx"
+    },
+    {
+      "id": "AC1.9.2",
+      "status": "OK",
+      "target": "apps/web/src/app/[locale]/cv/page.tsx"
+    },
+    {
+      "id": "AC1.9.3",
+      "status": "OK",
+      "target": "apps/web/src/components/pages/CvAction.tsx"
+    },
+    {
+      "id": "AC1.10.1",
+      "status": "OK",
+      "target": "apps/web/src/components/pages/CvDownloadButton.tsx"
+    },
+    {
+      "id": "AC1.10.2",
+      "status": "OK",
+      "target": "apps/web/src/components/pages/CvDownloadButton.tsx"
+    },
+    {
+      "id": "AC1.13.1",
+      "status": "OK",
+      "target": "apps/web/src/app/[locale]/privacy/page.tsx"
+    },
+    {
+      "id": "AC1.13.2",
+      "status": "OK",
+      "target": "apps/web/src/app/[locale]/privacy/page.tsx"
+    },
+    {
+      "id": "AC1.14.1",
+      "status": "N/A",
+      "target": "RSS nằm ngoài phạm vi của đơn vị này (FEATURE_RSS tắt); đơn vị này chỉ làm sitemap, không có mã RSS để trỏ tới."
+    },
+    {
+      "id": "AC1.14.2",
+      "status": "OK",
+      "target": "apps/web/src/lib/sitemap.ts"
+    },
+    {
+      "id": "AC1.14.3",
+      "status": "OK",
+      "target": "apps/web/src/lib/sitemap.ts"
+    },
+    {
+      "id": "AC1.15.1",
+      "status": "OK",
+      "target": "apps/web/src/app/layout.tsx"
+    },
+    {
+      "id": "AC1.15.2",
+      "status": "N/A",
+      "target": "Giới hạn đã chấp nhận (chặn analytics thì không đếm lượt xem); không có mã cần viết."
+    },
+    {
+      "id": "AC1.17.1",
+      "status": "OK",
+      "target": "scripts/lighthouse.ps1"
+    },
+    {
+      "id": "AC1.17.2",
+      "status": "OK",
+      "target": "tests/e2e/specs/u3-public-site.spec.ts"
+    },
+    {
+      "id": "AC1.17.3",
+      "status": "OK",
+      "target": "tests/e2e/specs/u3-public-site.spec.ts"
+    },
+    {
+      "id": "AC2.2.1",
+      "status": "OK",
+      "target": "src/Portfolio.Application/Cv/CvDownloaded.cs"
+    },
+    {
+      "id": "AC2.2.2",
+      "status": "OK",
+      "target": "src/Portfolio.Api/Endpoints/CvEndpoints.cs"
+    },
+    {
+      "id": "AC3.12.1",
+      "status": "OK",
+      "target": "apps/web/src/app/internal/revalidate/route.ts"
+    },
+    {
+      "id": "AC3.12.2",
+      "status": "OK",
+      "target": "apps/web/src/lib/api/api-fetch.ts"
+    },
+    {
+      "id": "AC4.10.1",
+      "status": "N/A",
+      "target": "Quét Trivy chạy trong test.yml/pipeline, chưa có trong repo ở bước này; không có mã nào của đơn vị này để trỏ tới."
+    },
+    {
+      "id": "AC4.10.2",
+      "status": "OK",
+      "target": ".gitleaks.toml"
+    },
+    {
+      "id": "AC4.10.3",
+      "status": "OK",
+      "target": "apps/web/src/lib/security-headers.ts"
+    },
+    {
+      "id": "AC4.10.4",
+      "status": "N/A",
+      "target": "Từ chối upload SVG thuộc luồng upload của admin; đơn vị này không có upload."
+    },
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "scripts/lighthouse.ps1"
+    },
+    {
+      "id": "NFR1.10",
+      "status": "OK",
+      "target": "apps/web/src/lib/api/api-fetch.ts"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "N/A",
+      "target": "API không cache nội dung là hành vi đã có từ trước và không bị đổi ở đây."
+    },
+    {
+      "id": "NFR3.1",
+      "status": "N/A",
+      "target": "/health và health từng service đã có từ trước và không bị đổi ở đây."
+    },
+    {
+      "id": "NFR3.9",
+      "status": "N/A",
+      "target": "API đọc chỉ phụ thuộc database là hành vi đã có từ trước và không bị đổi ở đây."
+    },
+    {
+      "id": "NFR9.1",
+      "status": "OK",
+      "target": "deploy/docker-compose.yml"
+    },
+    {
+      "id": "NFR9.14",
+      "status": "OK",
+      "target": "src/Portfolio.Api/Program.cs"
+    },
+    {
+      "id": "NFR1.11",
+      "status": "OK",
+      "target": "scripts/lighthouse.ps1"
+    },
+    {
+      "id": "NFR1.12",
+      "status": "OK",
+      "target": "scripts/check-bundle-size.ps1"
+    },
+    {
+      "id": "NFR1.13",
+      "status": "OK",
+      "target": "scripts/measure-web.ps1"
+    },
+    {
+      "id": "NFR9.3",
+      "status": "OK",
+      "target": "deploy/load/web-load.mjs"
+    },
+    {
+      "id": "NFR1.14",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Cv/CvPdfService.cs"
+    },
+    {
+      "id": "NFR1.15",
+      "status": "OK",
+      "target": "src/Portfolio.Application/Cv/CvContentFingerprint.cs"
+    },
+    {
+      "id": "NFR1.18",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Cv/CvPdfService.cs"
+    },
+    {
+      "id": "NFR1.16",
+      "status": "OK",
+      "target": "src/Portfolio.Api/Endpoints/CvEndpoints.cs"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "N/A",
+      "target": "p95 đọc của API là yêu cầu đã có từ trước; endpoint availability mới được phủ ở NFR1.16."
+    },
+    {
+      "id": "NFR1.17",
+      "status": "OK",
+      "target": "src/Portfolio.Api/Endpoints/CvEndpoints.cs"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Revalidation/HttpRevalidationNotifier.cs"
+    },
+    {
+      "id": "NFR3.11",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Revalidation/HttpRevalidationNotifier.cs"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "apps/web/src/lib/api/content.ts"
+    },
+    {
+      "id": "NFR3.10",
+      "status": "OK",
+      "target": "apps/web/src/lib/api/api-fetch.ts"
+    },
+    {
+      "id": "NFR3.6",
+      "status": "OK",
+      "target": "apps/web/src/lib/api/api-fetch.ts"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "apps/web/src/lib/api/api-fetch.ts"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "apps/web/src/lib/api/api-fetch.ts"
+    },
+    {
+      "id": "NFR3.12",
+      "status": "OK",
+      "target": "apps/web/src/lib/api/api-fetch.ts"
+    },
+    {
+      "id": "NFR9.15",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Cv/QuestPdfCvRenderer.cs"
+    },
+    {
+      "id": "NFR9.17",
+      "status": "OK",
+      "target": "deploy/docker-compose.yml"
+    },
+    {
+      "id": "NFR9.16",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Cv/CvPdfService.cs"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": ".gitleaks.toml"
+    },
+    {
+      "id": "NFR6.24",
+      "status": "N/A",
+      "target": "Lệnh nạp dữ liệu mẫu đã có từ trước và không bị đổi ở đây."
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "apps/web/src/lib/logger.ts"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "N/A",
+      "target": "Câu khẳng định không thu thập dữ liệu khách đã có từ trước, vẫn giữ nguyên; phần log mới phủ ở NFR7.4."
+    },
+    {
+      "id": "NFR6.25",
+      "status": "OK",
+      "target": "src/Portfolio.Api/Program.cs"
+    },
+    {
+      "id": "NFR6.15",
+      "status": "OK",
+      "target": "src/Portfolio.Api/Endpoints/CvEndpoints.cs"
+    },
+    {
+      "id": "NFR6.8",
+      "status": "N/A",
+      "target": "ClientAddress giữ nguyên theo quyết định của chủ dự án (tải CV đi thẳng qua tunnel), không có thay đổi mã."
+    },
+    {
+      "id": "NFR6.26",
+      "status": "OK",
+      "target": "apps/web/src/lib/security-headers.ts"
+    },
+    {
+      "id": "NFR6.27",
+      "status": "OK",
+      "target": "apps/web/src/components/markdown/safe-url.ts"
+    },
+    {
+      "id": "NFR6.28",
+      "status": "OK",
+      "target": "src/Portfolio.Application/Revalidation/RevalidationSignature.cs"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "OK",
+      "target": "apps/web/src/lib/startup.ts"
+    },
+    {
+      "id": "NFR6.29",
+      "status": "OK",
+      "target": "apps/web/src/proxy.ts"
+    },
+    {
+      "id": "NFR6.30",
+      "status": "OK",
+      "target": "src/Portfolio.Application/Cv/UtmCampaign.cs"
+    },
+    {
+      "id": "NFR6.31",
+      "status": "OK",
+      "target": "apps/web/src/lib/security-headers.ts"
+    },
+    {
+      "id": "NFR6.32",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Cv/CvPdfService.cs"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "apps/web/src/lib/logger.ts"
+    },
+    {
+      "id": "NFR7.5",
+      "status": "OK",
+      "target": "apps/web/src/components/pages/CvDownloadButton.tsx"
+    }
+  ]
+}

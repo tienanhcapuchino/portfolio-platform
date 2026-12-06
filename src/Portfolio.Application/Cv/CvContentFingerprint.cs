@@ -1,0 +1,72 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Portfolio.Application.Cv;
+
+/// <summary>
+/// A SHA-256 of everything the PDF is made from, counts and order included, so editing, deleting
+/// or reordering an entry all change it (PD4). It does not use <c>updated_at</c>.
+/// </summary>
+public static class CvContentFingerprint
+{
+    public static string Compute(CvData data)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+
+        var canonical = new StringBuilder();
+        Field(canonical, CvLanguages.Code(data.Language));
+        Field(canonical, data.FullName);
+        Field(canonical, data.Headline);
+        Field(canonical, data.Summary);
+        Count(canonical, data.Links.Count);
+        foreach (var link in data.Links)
+        {
+            Field(canonical, link.Kind.ToString());
+            Field(canonical, link.Label);
+            Field(canonical, link.Url);
+        }
+
+        Experiences(canonical, data.Work);
+        Experiences(canonical, data.Education);
+
+        Count(canonical, data.SkillGroups.Count);
+        foreach (var group in data.SkillGroups)
+        {
+            Field(canonical, group.Group);
+            Count(canonical, group.Skills.Count);
+            foreach (var skill in group.Skills)
+            {
+                Field(canonical, skill);
+            }
+        }
+
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical.ToString())));
+    }
+
+    private static void Experiences(StringBuilder canonical, IReadOnlyList<CvExperience> items)
+    {
+        Count(canonical, items.Count);
+        foreach (var item in items)
+        {
+            Field(canonical, item.Organization);
+            Field(canonical, item.Role);
+            Field(canonical, item.StartMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture));
+            Field(canonical, item.EndMonth?.ToString("yyyy-MM", CultureInfo.InvariantCulture));
+            Field(canonical, item.Description);
+            Count(canonical, item.Achievements.Count);
+            foreach (var achievement in item.Achievements)
+            {
+                Field(canonical, achievement);
+            }
+        }
+    }
+
+    // Each field is length prefixed, so two different lists can never give the same text; null
+    // and empty differ.
+    private static void Field(StringBuilder canonical, string? value) =>
+        canonical.Append(value is null ? "~" : value.Length.ToString(CultureInfo.InvariantCulture) + ":" + value).Append('|');
+
+    private static void Count(StringBuilder canonical, int count) =>
+        canonical.Append('#').Append(count.ToString(CultureInfo.InvariantCulture)).Append('|');
+}

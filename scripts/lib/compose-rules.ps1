@@ -6,12 +6,13 @@ $script:LongRunningWithHealthCheck = @('api', 'web', 'admin', 'seq')
 $script:OnDemandProfiles = @('checks', 'lighthouse', 'e2e', 'load')
 $script:SecretVariables = @{
     PORTFOLIO_CONNECTION_STRING = @('api', 'migrator', 'db-isolation-check')
-    SEQ_INGEST_API_KEY          = @('api', 'migrator')
+    SEQ_INGEST_API_KEY          = @('api', 'migrator', 'web')
+    REVALIDATE_SECRET           = @('api', 'web')
     SEQ_READ_API_KEY            = @('smoke')
     SEQ_ADMIN_PASSWORD          = @('seq', 'seq-init')
     TUNNEL_TOKEN                = @()
 }
-$script:PlainVariables = @('GHCR_OWNER', 'TAG', 'ASPNETCORE_ENVIRONMENT', 'SEQ_NO_AUTH')
+$script:PlainVariables = @('GHCR_OWNER', 'TAG', 'ASPNETCORE_ENVIRONMENT', 'SEQ_NO_AUTH', 'SITE_URL', 'SITE_NAME', 'UMAMI_WEBSITE_ID', 'UMAMI_SCRIPT_ORIGIN', 'PRODUCTION_CASE_STUDY_SLUG', 'FEATURE_BLOG', 'FEATURE_CONTACT', 'FEATURE_RSS')
 $script:ReservedMemoryMb = 448      # kept free for Umami and RustFS of later Units
 $script:StackMemoryLimitMb = 2560   # 2.5 GB
 $script:MaxCpus = 2

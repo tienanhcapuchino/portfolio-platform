@@ -19,7 +19,7 @@ async function fakeStack(faults = {}) {
       return { body: {} };
     }
     if (url.pathname === '/') {
-      return { body: `<p data-status="${faults.webStatus ?? 'operational'}">API status</p>` };
+      return { body: faults.emptyHome ? '<p>error</p>' : '<h1>Tien Anh</h1>' };
     }
     if (url.pathname.startsWith('/smoke-probe-')) {
       return { status: 404, body: { traceId: faults.traceId ?? traceId } };
@@ -86,7 +86,7 @@ test('a healthy stack passes and the log is searched by trace id with the read k
 for (const [name, faults, expected] of [
   ['a stack that never becomes ready', { ready: 503 }, /did not become ready/],
   ['a failing liveness endpoint', { health: 500 }, /\/health did not answer 200/],
-  ['a page that reports the API as down', { webStatus: 'unavailable' }, /operational/],
+  ['a home page without its content', { emptyHome: true }, /main heading/],
   ['a problem without a trace id', { traceId: 'nope' }, /no trace id/],
   ['a request that never reaches Seq', { logMissing: true }, /not found in Seq/],
   ['a refused log query', { seqStatus: 401 }, /SEQ_READ_API_KEY/],

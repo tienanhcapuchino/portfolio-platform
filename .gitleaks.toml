@@ -4,3 +4,16 @@ title = "portfolio-platform"
 
 [extend]
 useDefault = true
+
+# Test constant, not a secret: the shared revalidation secret of the unit and integration tests.
+# It protects nothing and exists only in these three test files.
+[[allowlists]]
+description = "Revalidation secret constant of the U3 tests"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = [
+  '''apps/web/src/__tests__/u3/revalidation\.test\.ts''',
+  '''tests/Portfolio\.IntegrationTests/PublicSite/RevalidationStartupTests\.cs''',
+  '''tests/Portfolio\.UnitTests/PublicSite/RevalidationNotifierTests\.cs''',
+]
+regexes = ['''test-secret-0123456789abcdef0123456789''']

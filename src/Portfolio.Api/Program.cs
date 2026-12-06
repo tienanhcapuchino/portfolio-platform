@@ -10,8 +10,10 @@ using Portfolio.Application.Configuration;
 using Portfolio.Application.Health;
 using Portfolio.Application.Network;
 using Portfolio.Application.Revalidation;
+using Portfolio.Infrastructure.Cv;
 using Portfolio.Infrastructure.Logging;
 using Portfolio.Infrastructure.Persistence;
+using Portfolio.Infrastructure.Revalidation;
 using Serilog;
 using Serilog.Events;
 
@@ -63,11 +65,16 @@ builder.Services.TryAddSingleton(TimeProvider.System);
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 builder.Services.AddPortfolioPersistence(connectionString);
 builder.Services.AddSingleton<ReadinessService>();
-builder.Services.AddSingleton<IRevalidationNotifier, NoOpRevalidationNotifier>();
+// The real call to the web exists only when its address is configured; a wrong setting stops the start.
+builder.Services.AddPortfolioRevalidation(generatingDocument
+    ? null
+    : RevalidationSettings.Load(key => builder.Configuration[key], builder.Environment.IsProduction()));
+builder.Services.AddPortfolioCv();
 builder.Services.AddPortfolioRateLimiting(settings);
 builder.Services.AddPortfolioOpenApi();
 builder.Services.AddSingleton<IEndpointModule, HealthEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, ContentEndpoints>();
+builder.Services.AddSingleton<IEndpointModule, CvEndpoints>();
 
 var app = builder.Build();
 

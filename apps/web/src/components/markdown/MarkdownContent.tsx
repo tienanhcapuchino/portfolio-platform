@@ -1,0 +1,143 @@
+import { createHash } from 'node:crypto';
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import Markdown, { type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { isExternal, safeUrl } from '@/components/markdown/safe-url';
+
+/** The elements the site draws from Markdown; everything else is left out (SD2). */
+export const ALLOWED_ELEMENTS = [
+  'p',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'ul',
+  'ol',
+  'li',
+  'blockquote',
+  'code',
+  'pre',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
+  'a',
+  'img',
+  'em',
+  'strong',
+  'del',
+  'hr',
+  'br',
+];
+
+const CACHE_LIMIT = 100;
+const compiled = new Map<string, ReactElement>();
+
+function heading(level: number, offset: number) {
+  const shown = Math.min(level + offset, 6);
+  const Tag = `h${shown}` as 'h2';
+  const Heading = ({ children }: { children?: ReactNode }) => <Tag>{children}</Tag>;
+  return Heading;
+}
+
+function languageOf(children: ReactNode): string | null {
+  const child = Array.isArray(children) ? children[0] : children;
+  const className = (child as ReactElement<{ className?: string }> | undefined)?.props?.className;
+  return /language-([\w+#-]+)/.exec(className ?? '')?.[1] ?? null;
+}
+
+function componentsFor(offset: number): Components {
+  return {
+    h1: heading(1, offset),
+    h2: heading(2, offset),
+    h3: heading(3, offset),
+    h4: heading(4, offset),
+    h5: heading(5, offset),
+    h6: heading(6, offset),
+    a: ({ href, children }: ComponentProps<'a'>) =>
+      href ? (
+        <a href={href} rel={isExternal(href) ? 'noopener noreferrer nofollow' : undefined}>
+          {children}
+        </a>
+      ) : (
+        <span>{children}</span>
+      ),
+    img: ({ src, alt }: ComponentProps<'img'>) =>
+      typeof src === 'string' && src !== '' ? (
+        // The address is a path of the media library (safeUrl); next/image would add nothing here.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt={alt ?? ''} loading="lazy" decoding="async" />
+      ) : null,
+    pre: ({ children }: ComponentProps<'pre'>) => {
+      const language = languageOf(children);
+      return (
+        <div className="code-block">
+          {language ? <span className="code-language">{language}</span> : null}
+          {/* The block scrolls by itself, so the keyboard must be able to reach it. */}
+          <pre tabIndex={0}>{children}</pre>
+        </div>
+      );
+    },
+    table: ({ children }: ComponentProps<'table'>) => (
+      <div className="table-scroll" tabIndex={0}>
+        <table>{children}</table>
+      </div>
+    ),
+  };
+}
+
+/**
+ * The tree of a Markdown text. Parsing is done once per text: the result is kept in a small
+ * least recently used store keyed by the text (PD2), so a changed text is a new key.
+ */
+function compile(source: string, offset: number): ReactElement {
+  const key = `${offset}|${createHash('sha256').update(source).digest('hex')}`;
+  const cached = compiled.get(key);
+  if (cached) {
+    compiled.delete(key);
+    compiled.set(key, cached);
+    return cached;
+  }
+  const tree = Markdown({
+    children: source,
+    remarkPlugins: [remarkGfm],
+    allowedElements: ALLOWED_ELEMENTS,
+    unwrapDisallowed: true,
+    urlTransform: safeUrl,
+    components: componentsFor(offset),
+  });
+  compiled.set(key, tree);
+  if (compiled.size > CACHE_LIMIT) {
+    const oldest = compiled.keys().next().value;
+    if (oldest !== undefined) {
+      compiled.delete(oldest);
+    }
+  }
+  return tree;
+}
+
+/** For tests. */
+export function markdownCacheSize(): number {
+  return compiled.size;
+}
+
+export interface MarkdownContentProps {
+  readonly source: string | null | undefined;
+  /** How many levels the headings go down; the default makes `#` an `h2`, so the page has one `h1` (PS11). */
+  readonly headingOffset?: number;
+}
+
+/**
+ * Markdown with tables, lists, code blocks, images and links (D1, PS11). Raw HTML and MDX are
+ * shown as plain text and never run. An empty text draws nothing.
+ */
+export function MarkdownContent({ source, headingOffset = 1 }: MarkdownContentProps) {
+  if (!source || source.trim() === '') {
+    return null;
+  }
+  return <div className="markdown">{compile(source, headingOffset)}</div>;
+}

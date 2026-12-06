@@ -12,6 +12,9 @@ public class PostgresFixture : IAsyncLifetime
 
     public PostgreSqlContainer Container { get; } = new PostgreSqlBuilder(Image)
         .WithPassword(NewPassword())
+        // Every test database has its own role and so its own Npgsql pool; idle connections stay
+        // until the container ends. The default of 100 runs out part way through the suite.
+        .WithCommand("-c", "max_connections=500")
         .Build();
 
     public string AdminConnectionString => Container.GetConnectionString();

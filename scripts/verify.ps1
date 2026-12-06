@@ -37,6 +37,7 @@ $steps = [ordered]@{
     'script tests'   = {
         Invoke-Check 'tests/u1-repo-rules.tests.ps1'
         Invoke-Check 'tests/u2-content-api.tests.ps1'
+        Invoke-Check 'tests/u3-public-site.tests.ps1'
     }
     'lint'           = { Invoke-Native -Command 'pnpm' -Arguments @('run', 'lint') }
     'format'         = {
@@ -46,6 +47,7 @@ $steps = [ordered]@{
     'typecheck'      = {Invoke-Native -Command 'pnpm' -Arguments @('run', 'typecheck') }
     'ui tests'       = { Invoke-Native -Command 'pnpm' -Arguments @('run', 'test:coverage') }
     'coverage floor' = { Invoke-Check 'checks/coverage.ps1' }
+    'bundle size'    = { Invoke-Check 'check-bundle-size.ps1' }
 }
 
 foreach ($step in $steps.GetEnumerator()) {

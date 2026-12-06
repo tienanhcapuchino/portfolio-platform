@@ -129,6 +129,30 @@ pwsh -File scripts/measure-read-latency.ps1
 
 Script dựng một PostgreSQL tạm (service `loaddb`, dữ liệu trong bộ nhớ, không publish port, profile `load`) cùng migrator, seq và api, kiểm tra api thật sự trỏ vào `loaddb`, nạp bộ dữ liệu lớn (`seed-sample --scale`: 50 dự án, 200 bài viết, 50 kinh nghiệm, 200 kỹ năng), rồi bắn 50 yêu cầu/giây trong 60 giây sau 10 giây khởi động. p95 lấy từ nhật ký yêu cầu của api. Ngưỡng: p95 mỗi endpoint không quá 300 ms, danh sách lớn nhất không quá 1.000.000 byte, bộ nhớ đỉnh của api không quá 80% giới hạn, không khởi động lại, không có phản hồi ngoài 2xx. Không đạt thì thoát với mã 1; không hạ ngưỡng. Cuối cùng script chạy `down` (không bao giờ `-v`) và trả lại hai biến tiến trình đã đặt. Không bao giờ dùng `down -v` hay `prune` trên máy dev dùng chung.
 
+### 1.7. Trang công khai (U3): biến môi trường, e2e, Lighthouse và đo tải
+
+Biến mới của `deploy/.env` (xem `.env.example`):
+
+| Biến | Dùng bởi | Ghi chú |
+|---|---|---|
+| `REVALIDATE_SECRET` | api, web | Bắt buộc, từ 32 ký tự, ngẫu nhiên (`openssl rand -hex 32`). Api ký thông báo "nội dung đã đổi", web kiểm tra. Production không khởi động nếu thiếu. Không đưa vào repo. |
+| `SITE_URL`, `SITE_NAME` | web | Địa chỉ công khai (canonical, sitemap) và tên dự phòng. |
+| `UMAMI_WEBSITE_ID`, `UMAMI_SCRIPT_ORIGIN` | web | Bật Umami chỉ khi có cả hai; mặc định tắt. |
+| `PRODUCTION_CASE_STUDY_SLUG` | web | Slug case study "trang này là một hệ thống production". |
+| `FEATURE_BLOG`, `FEATURE_CONTACT`, `FEATURE_RSS` | web | Mặc định `false`; U7 và U8 bật. |
+
+Tải CV đi thẳng từ trình duyệt tới api qua route tunnel hiện có `^/api/public/` (không có route `/cv.pdf` trong web). Stack e2e, Lighthouse và đo tải không có tunnel, nên `docker-compose.e2e.yml` đặt `PROXY_PUBLIC_API=1` cho web để nó chuyển `/api/public/*` sang api; production không đặt biến này. Route `/internal/revalidate` của web chỉ nhận từ mạng Compose (host nằm trong `INTERNAL_HOSTS`, không có header `CF-*`), mọi truy cập qua tunnel nhận 404.
+
+`scripts/e2e.ps1` và `scripts/lighthouse.ps1` tự đặt một **hằng số kiểm thử** cho `REVALIDATE_SECRET` khi shell chưa có (không phải bí mật, chỉ cho stack không có dữ liệu thật) rồi gỡ đi sau khi chạy. Lighthouse đo 5 trang (trang chủ en và vi, danh sách dự án, một case study, CV), mỗi hạng mục trung vị phải ≥ 95.
+
+Đo tải trang công khai (chỉ máy dev):
+
+```powershell
+pwsh -File scripts/measure-web.ps1
+```
+
+Cùng vòng bảo vệ và cách dọn dẹp như `measure-read-latency.ps1`: 50 yêu cầu/giây trong 60 giây vào các trang song ngữ, p95 không quá 200 ms, chỉ 200, bộ nhớ đỉnh của web không quá 80% giới hạn, không khởi động lại. `scripts/check-bundle-size.ps1` (nằm trong `verify.ps1`) build web và yêu cầu JavaScript mỗi trang không quá 150 KB gzip.
+
 ## 2. GitHub: branch protection
 
 > Repo dùng object format **sha1** (`git rev-parse --show-object-format`), được chuyển từ sha256 ngày 03/12/2026. Hash commit ghi trong `aidlc/` trước lần chuyển không còn khớp với lịch sử hiện tại.

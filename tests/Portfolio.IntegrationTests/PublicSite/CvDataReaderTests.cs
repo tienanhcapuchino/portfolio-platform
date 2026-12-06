@@ -1,0 +1,117 @@
+using Portfolio.Application.Cv;
+using Portfolio.Domain.Content;
+using Portfolio.Infrastructure.Cv;
+using Portfolio.Infrastructure.Persistence;
+using Portfolio.IntegrationTests.Content;
+using Portfolio.IntegrationTests.Support;
+
+namespace Portfolio.IntegrationTests.PublicSite;
+
+/// <summary>The CV read against a real PostgreSQL: the columns, the order and the empty cases.</summary>
+[Trait("Unit", "u3-public-site")]
+[Collection(PostgresCollection.Name)]
+public sealed class CvDataReaderTests(PostgresFixture postgres)
+{
+    private static CvDataReader NewReader(ContentDb db) =>
+        new(db.NewContext(), new ReadRetryPolicy(TimeProvider.System));
+
+    [Fact]
+    public async Task An_empty_database_gives_no_profile_and_no_entries()
+    {
+        var db = await ContentDb.CreateAsync(postgres);
+
+        var source = await NewReader(db).ReadAsync(CancellationToken.None);
+
+        Assert.Null(source.Profile);
+        Assert.Empty(source.Experiences);
+        Assert.Empty(source.Skills);
+        Assert.False(CvAvailability.IsAvailable(source, CvLanguage.En));
+    }
+
+    [Fact]
+    public async Task The_profile_links_experiences_and_skills_are_read_in_display_order()
+    {
+        var db = await ContentDb.CreateAsync(postgres);
+        await db.SaveAllAsync(
+            Profile.Create(new ProfileDraft(ContentDb.Both("Nguyễn Văn A", "Nguyen Van A"))
+            {
+                Summary = ContentDb.Both("Tóm tắt", "Summary"),
+                Headline = ContentDb.Both("Kỹ sư", "Engineer"),
+                Links = [new ProfileLink(ProfileLinkKind.Github, null, "https://github.com/example", 0)],
+            }),
+            Experience.Create(new ExperienceDraft(
+                ExperienceKind.Work, ContentDb.Both("Công ty B", "Company B"), ContentDb.Both("Kỹ sư", "Engineer"), new DateOnly(2021, 1, 1), 2)),
+            Experience.Create(new ExperienceDraft(
+                ExperienceKind.Work, ContentDb.Both("Công ty A", "Company A"), ContentDb.Both("Kỹ sư", "Engineer"), new DateOnly(2018, 1, 1), 1)
+            {
+                Achievements = [ContentDb.Both("Thành tựu", "Achievement")],
+            }),
+            Skill.Create(new SkillDraft(ContentDb.Both("Hai", "Two"), ContentDb.Both("Nhóm", "Group"), 2)),
+            Skill.Create(new SkillDraft(ContentDb.Both("Một", "One"), ContentDb.Both("Nhóm", "Group"), 1)));
+
+        var source = await NewReader(db).ReadAsync(CancellationToken.None);
+
+        Assert.Equal("Nguyễn Văn A", source.Profile!.FullName.Vi);
+        Assert.Equal("https://github.com/example", Assert.Single(source.Profile.Links).Url);
+        Assert.Equal(["Company A", "Company B"], source.Experiences.Select(item => item.Organization.En));
+        Assert.Equal("Achievement", source.Experiences[0].Achievements.Single().En);
+        Assert.Equal(["One", "Two"], source.Skills.Select(item => item.Name.En));
+    }
+
+    [Fact]
+    public async Task A_language_missing_in_the_database_stays_null_and_makes_the_cv_unavailable_in_it()
+    {
+        var db = await ContentDb.CreateAsync(postgres);
+        await db.SaveAllAsync(
+            Profile.Create(new ProfileDraft(ContentDb.Both("Nguyễn Văn A", "Nguyen Van A"))
+            {
+                Summary = new LocalizedText("Tóm tắt", null),
+            }),
+            Experience.Create(ContentDb.ExperienceDraft()));
+
+        var source = await NewReader(db).ReadAsync(CancellationToken.None);
+
+        Assert.True(CvAvailability.IsAvailable(source, CvLanguage.Vi));
+        Assert.False(CvAvailability.IsAvailable(source, CvLanguage.En));
+    }
+
+    [Fact]
+    public async Task Education_is_separate_from_work()
+    {
+        var db = await ContentDb.CreateAsync(postgres);
+        await db.SaveAllAsync(
+            Profile.Create(new ProfileDraft(ContentDb.Both("Nguyễn Văn A", "Nguyen Van A"))
+            {
+                Summary = ContentDb.Both("Tóm tắt", "Summary"),
+            }),
+            Experience.Create(new ExperienceDraft(
+                ExperienceKind.Education, ContentDb.Both("Đại học", "University"), ContentDb.Both("Cử nhân", "Bachelor"), new DateOnly(2012, 9, 1), 0)));
+
+        var source = await NewReader(db).ReadAsync(CancellationToken.None);
+
+        // Only education: no work entry, so no CV (PS14).
+        Assert.Single(source.Experiences);
+        Assert.False(CvAvailability.IsAvailable(source, CvLanguage.En));
+    }
+
+    [Fact]
+    public async Task The_fingerprint_follows_a_change_in_the_database()
+    {
+        var db = await ContentDb.CreateAsync(postgres);
+        await db.SaveAllAsync(
+            Profile.Create(new ProfileDraft(ContentDb.Both("Nguyễn Văn A", "Nguyen Van A"))
+            {
+                Summary = ContentDb.Both("Tóm tắt", "Summary"),
+            }),
+            Experience.Create(ContentDb.ExperienceDraft()));
+        var before = CvContentFingerprint.Compute(
+            CvAvailability.Build(await NewReader(db).ReadAsync(CancellationToken.None), CvLanguage.En)!);
+
+        await db.SaveAsync(Experience.Create(new ExperienceDraft(
+            ExperienceKind.Work, ContentDb.Both("Công ty mới", "New company"), ContentDb.Both("Kỹ sư", "Engineer"), new DateOnly(2022, 1, 1), 5)));
+        var after = CvContentFingerprint.Compute(
+            CvAvailability.Build(await NewReader(db).ReadAsync(CancellationToken.None), CvLanguage.En)!);
+
+        Assert.NotEqual(before, after);
+    }
+}

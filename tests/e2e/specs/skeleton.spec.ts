@@ -18,24 +18,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`home page, ${colorScheme}`, () => {
     test.use({ colorScheme });
 
-    test('shows the API as operational without accessibility or policy violations', async ({
-      page,
-    }) => {
+    test('shows the home page without accessibility or policy violations', async ({ page }) => {
       const violations = await watchPolicyViolations(page);
 
       const response = await page.goto('/');
 
       expect(response?.status()).toBe(200);
-      await expect(page.getByTestId('api-status')).toHaveAttribute('data-status', 'operational');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       // The page follows the operating system through the tokens, so look at what is painted.
       await expect(page.locator('body')).toHaveCSS(
         'background-color',
         cssColor(colors.background[colorScheme]),
       );
-      const entry = page.locator('details', { has: page.getByTestId('work-toggle-0') });
-      await expect(entry.locator('p')).toBeHidden();
-      await page.getByTestId('work-toggle-0').click();
-      await expect(entry.locator('p')).toBeVisible();
       await expectNoSeriousAccessibilityViolations(page);
       await expectNoHorizontalOverflow(page);
       expect(violations).toEqual([]);
@@ -53,7 +47,7 @@ test('an unknown path shows the 404 page', async ({ page }) => {
   await expectNoSeriousAccessibilityViolations(page);
   await expectNoHorizontalOverflow(page);
   await page.getByTestId('not-found-home').click();
-  await expect(page.getByTestId('api-status')).toBeVisible();
+  await expect(page.getByTestId('hero')).toBeVisible();
   expect(violations).toEqual([]);
 });
 

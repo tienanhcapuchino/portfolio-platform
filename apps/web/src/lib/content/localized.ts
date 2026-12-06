@@ -1,0 +1,175 @@
+import type {
+  ExperienceResponse,
+  LinkResponse,
+  Localized,
+  MetricResponse,
+  ProjectSummary,
+  SkillResponse,
+} from '@portfolio/api-client';
+import type { Locale } from '@/lib/config';
+
+/**
+ * The text of a bilingual value in the language, or null when it has none or only blanks (PS2).
+ * It never falls back to the other language inside one block.
+ */
+export function pick(text: Localized | null | undefined, locale: Locale): string | null {
+  const value = text?.[locale];
+  return typeof value === 'string' && value.trim() !== '' ? value : null;
+}
+
+/** An item "has" a language when its title has (PS3). */
+export function hasLocale(item: { readonly title: Localized }, locale: Locale): boolean {
+  return pick(item.title, locale) !== null;
+}
+
+/** The list of a language keeps only the items that have it, in the order of the API (PS5). */
+export function projectsFor<T extends { readonly title: Localized }>(
+  projects: readonly T[],
+  locale: Locale,
+): T[] {
+  return projects.filter((project) => hasLocale(project, locale));
+}
+
+export const FEATURED_LIMIT = 3;
+export const METRICS_LIMIT = 3;
+
+/** The featured projects of the home page: flagged, in the language, the first three (PS13). */
+export function featuredProjects(
+  projects: readonly ProjectSummary[],
+  locale: Locale,
+): ProjectSummary[] {
+  return projectsFor(projects, locale)
+    .filter((project) => project.featured)
+    .slice(0, FEATURED_LIMIT);
+}
+
+export interface ShownMetric {
+  readonly label: string;
+  readonly value: string;
+  readonly slug: string;
+  readonly projectTitle: string;
+}
+
+/** The metrics that have a label in the language. */
+export function labelledMetrics(
+  metrics: readonly MetricResponse[],
+  locale: Locale,
+): { label: string; value: string }[] {
+  const shown: { label: string; value: string }[] = [];
+  for (const metric of metrics) {
+    const label = pick(metric.label, locale);
+    if (label !== null && metric.value.trim() !== '') {
+      shown.push({ label, value: metric.value });
+    }
+  }
+  return shown;
+}
+
+/** The metrics of the project's card: at most three (PS13). */
+export function cardMetrics(
+  metrics: readonly MetricResponse[],
+  locale: Locale,
+): { label: string; value: string }[] {
+  return labelledMetrics(metrics, locale).slice(0, METRICS_LIMIT);
+}
+
+/** The strip of real numbers: from the featured projects, in order, at most three (PS18). */
+export function stripMetrics(featured: readonly ProjectSummary[], locale: Locale): ShownMetric[] {
+  const shown: ShownMetric[] = [];
+  for (const project of featured) {
+    const projectTitle = pick(project.title, locale);
+    if (projectTitle === null) {
+      continue;
+    }
+    for (const metric of labelledMetrics(project.metrics, locale)) {
+      shown.push({ ...metric, slug: project.slug, projectTitle });
+    }
+  }
+  return shown.slice(0, METRICS_LIMIT);
+}
+
+export interface ShownExperience {
+  readonly organization: string;
+  readonly role: string;
+  readonly startMonth: string;
+  readonly endMonth: string | null;
+  readonly description: string | null;
+  readonly achievements: string[];
+}
+
+/** Entries of one kind in the language; one that misses organization or role in it is left out (PS14). */
+export function experiencesOf(
+  experiences: readonly ExperienceResponse[],
+  kind: 'work' | 'education',
+  locale: Locale,
+): ShownExperience[] {
+  const shown: ShownExperience[] = [];
+  for (const item of experiences) {
+    if (item.kind !== kind) {
+      continue;
+    }
+    const organization = pick(item.organization, locale);
+    const role = pick(item.role, locale);
+    if (organization === null || role === null) {
+      continue;
+    }
+    shown.push({
+      organization,
+      role,
+      startMonth: item.startMonth,
+      endMonth: item.endMonth,
+      description: pick(item.description, locale),
+      achievements: item.achievements
+        .map((achievement) => pick(achievement, locale))
+        .filter((text): text is string => text !== null),
+    });
+  }
+  return shown;
+}
+
+export interface ShownSkillGroup {
+  readonly group: string | null;
+  readonly skills: string[];
+}
+
+/** Skills grouped in the order the groups first appear; a skill without a name in the language is left out. */
+export function skillGroupsOf(skills: readonly SkillResponse[], locale: Locale): ShownSkillGroup[] {
+  const groups: { group: string | null; skills: string[] }[] = [];
+  for (const skill of skills) {
+    const name = pick(skill.name, locale);
+    if (name === null) {
+      continue;
+    }
+    const group = pick(skill.group, locale);
+    const existing = groups.find((entry) => entry.group === group);
+    if (existing) {
+      existing.skills.push(name);
+    } else {
+      groups.push({ group, skills: [name] });
+    }
+  }
+  return groups;
+}
+
+export function linkOfKind(links: readonly LinkResponse[], kind: string): LinkResponse | undefined {
+  return links.find((link) => link.kind === kind);
+}
+
+/** "2020-03" (or "2020-03-01") shown as "03/2020". */
+export function formatMonth(value: string | null): string {
+  const match = value ? /^(\d{4})-(\d{2})/.exec(value) : null;
+  return match ? `${match[2]}/${match[1]}` : (value ?? '');
+}
+
+/** The distinct tags of the projects, in the order they first appear (PS-TagFilter). */
+export function distinctTags(projects: readonly ProjectSummary[]): string[] {
+  const tags: string[] = [];
+  for (const project of projects) {
+    for (const tag of project.tags) {
+      if (!tags.includes(tag)) {
+        tags.push(tag);
+      }
+    }
+  }
+  return tags;
+}

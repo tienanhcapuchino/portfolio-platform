@@ -24,6 +24,7 @@ export function renderTokensCss(): string {
     ...scale('pf-shadow', shadow),
     ['pf-font-sans', typography.fontSans] as const,
     ['pf-font-mono', typography.fontMono] as const,
+    ['pf-font-serif', typography.fontSerif] as const,
   ];
   return `${header}
 :root {
@@ -54,6 +55,7 @@ export function renderTailwindCss(): string {
     ['color-ring', 'var(--pf-focus-ring)'] as const,
     ['font-sans', 'var(--pf-font-sans)'] as const,
     ['font-mono', 'var(--pf-font-mono)'] as const,
+    ['font-serif', 'var(--pf-font-serif)'] as const,
     ...Object.keys(radius).map((name) => [`radius-${name}`, `var(--pf-radius-${name})`] as const),
     ...Object.keys(shadow).map((name) => [`shadow-${name}`, `var(--pf-shadow-${name})`] as const),
   ];
