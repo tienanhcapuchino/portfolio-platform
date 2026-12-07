@@ -10,8 +10,6 @@ export const vi: Record<MessageKey, string> = {
   'nav.cv': 'CV',
   'nav.blog': 'Blog',
   'nav.contact': 'Liên hệ',
-  'nav.menu': 'Menu',
-  'nav.closeMenu': 'Đóng menu',
   'lang.en': 'English',
   'lang.vi': 'Tiếng Việt',
   'lang.switchTo': 'Chuyển ngôn ngữ sang {language}',

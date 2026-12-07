@@ -11,8 +11,6 @@ export const en = {
   'nav.cv': 'CV',
   'nav.blog': 'Blog',
   'nav.contact': 'Contact',
-  'nav.menu': 'Menu',
-  'nav.closeMenu': 'Close menu',
   'lang.en': 'English',
   'lang.vi': 'Tiếng Việt',
   'lang.switchTo': 'Switch language to {language}',

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CvAction } from '@/components/pages/CvAction';
 import { CvDownloadButton, cvUrl, fileNameOf } from '@/components/pages/CvDownloadButton';
@@ -7,7 +7,7 @@ import { LanguageNotice } from '@/components/layout/LanguageNotice';
 import { LanguageSwitch } from '@/components/layout/LanguageSwitch';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader, SkipLink, navItems } from '@/components/layout/SiteHeader';
-import { SiteNav } from '@/components/layout/SiteNav';
+import { DockNav } from '@/components/layout/DockNav';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { TagFilter } from '@/components/pages/TagFilter';
 
@@ -30,83 +30,62 @@ const items = [
 const nav = () => (
   <>
     <button type="button">before</button>
-    <SiteNav items={items} navLabel="Main" menuLabel="Menu" closeLabel="Close" />
+    <DockNav items={items} siteName="Tien Anh" homeAriaLabel="Tien Anh - Home page" />
   </>
 );
 
-describe('SiteNav', () => {
+describe('DockNav', () => {
   it('marks the current page', () => {
     pathname = '/projects/x';
     render(nav());
 
     expect(screen.getByTestId('nav-projects')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByTestId('nav-home')).not.toHaveAttribute('aria-current');
+    // The Home entry is the brand link: `brand` instead of `nav-home`.
+    expect(screen.getByTestId('brand')).not.toHaveAttribute('aria-current');
   });
 
-  it('opens and closes with the button, holding the page still while open', async () => {
-    const user = userEvent.setup();
+  it('makes the Home entry the brand link: the name of the site, with its own accessible name', () => {
     render(nav());
-    const button = screen.getByTestId('menu-button');
 
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-    await user.click(button);
-    expect(button).toHaveAttribute('aria-expanded', 'true');
-    expect(button).toHaveAccessibleName('Close');
-    expect(document.body.style.overflow).toBe('hidden');
-    expect(screen.getByTestId('nav-home')).toHaveFocus();
-
-    await user.click(button);
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(document.body.style.overflow).toBe('');
+    const brand = screen.getByTestId('brand');
+    expect(brand).toHaveTextContent('Tien Anh');
+    expect(brand).toHaveAttribute('aria-label', 'Tien Anh - Home page');
+    expect(brand).toHaveAttribute('href', '/');
+    expect(screen.queryByTestId('nav-home')).toBeNull();
   });
 
-  it('closes on Escape and gives the focus back to the button', async () => {
-    const user = userEvent.setup();
+  // The menu button, the drawer and their tests are gone with the dock (u1-theme-dock-hero):
+  // the entries are a plain list of links, so there is nothing to open, close or trap.
+  it('lists every entry as a link, in order, with no button', () => {
     render(nav());
-    await user.click(screen.getByTestId('menu-button'));
 
-    await user.keyboard('{Escape}');
-
-    expect(screen.getByTestId('menu-button')).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByTestId('menu-button')).toHaveFocus();
+    const links = within(screen.getByRole('list')).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/', '/projects']);
+    expect(screen.queryByRole('button', { name: /menu/i })).toBeNull();
   });
 
-  it('closes on a click outside and on a link', async () => {
+  it('keeps the Tab order of the links and gives each a keyboard focus stop', async () => {
     const user = userEvent.setup();
     render(nav());
-    await user.click(screen.getByTestId('menu-button'));
-    fireEvent.mouseDown(screen.getByText('before'));
-    expect(screen.getByTestId('menu-button')).toHaveAttribute('aria-expanded', 'false');
 
-    await user.click(screen.getByTestId('menu-button'));
-    fireEvent.mouseDown(screen.getByTestId('nav-home'));
-    expect(screen.getByTestId('menu-button')).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.click(screen.getByTestId('nav-home'));
-    expect(screen.getByTestId('menu-button')).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('keeps the focus inside while open', async () => {
-    const user = userEvent.setup();
-    render(nav());
-    await user.click(screen.getByTestId('menu-button'));
-
-    await user.tab({ shift: true });
-    expect(screen.getByTestId('menu-button')).toHaveFocus();
-    await user.tab({ shift: true });
-    expect(screen.getByTestId('nav-projects')).toHaveFocus();
     await user.tab();
-    expect(screen.getByTestId('menu-button')).toHaveFocus();
+    expect(screen.getByText('before')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByTestId('brand')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByTestId('nav-projects')).toHaveFocus();
   });
 
-  it('closes when the page changes', async () => {
-    const user = userEvent.setup();
+  it('marks the page below an entry as current, and Home only for the home page', () => {
+    pathname = '/';
     const view = render(nav());
-    await user.click(screen.getByTestId('menu-button'));
+    expect(screen.getByTestId('brand')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('nav-projects')).not.toHaveAttribute('aria-current');
 
     pathname = '/projects';
     view.rerender(nav());
-
-    expect(screen.getByTestId('menu-button')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('nav-projects')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('brand')).not.toHaveAttribute('aria-current');
   });
 });
 

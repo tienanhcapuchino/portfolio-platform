@@ -2,9 +2,11 @@ import type { Locale } from '@/lib/config';
 import { features } from '@/lib/config';
 import { languageName, translator } from '@/lib/i18n';
 import { localizedPath, otherLocale } from '@/lib/locale-path';
+import { DockNav, type NavItem } from '@/components/layout/DockNav';
 import { LanguageSwitch } from '@/components/layout/LanguageSwitch';
-import { SiteNav, type NavItem } from '@/components/layout/SiteNav';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
+
+export type { NavItem } from '@/components/layout/DockNav';
 
 export function SkipLink({ locale }: { readonly locale: Locale }) {
   const t = translator(locale);
@@ -38,27 +40,29 @@ export interface SiteHeaderProps {
   readonly siteName: string;
 }
 
+/**
+ * The floating dock, fixed at the bottom of the screen: the links, the language link and the
+ * colour mode button. It is the last element of the page in the DOM. `DOCK_SCRIPT` hides it
+ * while the visitor scrolls down by setting `data-hidden` and `inert` on this element, which is
+ * why the element has `suppressHydrationWarning` and why neither attribute appears here: without
+ * scripts the dock is always shown.
+ *
+ * Blog is left out of the dock until the route exists, even when `FEATURE_BLOG` is on; `navItems`
+ * itself still lists it.
+ */
 export function SiteHeader({ locale, siteName }: SiteHeaderProps) {
   const t = translator(locale);
   const other = otherLocale(locale);
+  const items = navItems(locale).filter((item) => item.id !== 'blog');
   return (
-    <header className="site-header" data-testid="site-header">
-      <div className="site-header-inner">
-        <a
-          className="brand"
-          href={localizedPath(locale, '/')}
-          aria-label={`${siteName} - ${t('site.homeLink')}`}
-          data-testid="brand"
-        >
-          {siteName}
-        </a>
-        <SiteNav
-          items={navItems(locale)}
-          navLabel={t('nav.label')}
-          menuLabel={t('nav.menu')}
-          closeLabel={t('nav.closeMenu')}
+    <header className="site-dock" data-testid="site-header" suppressHydrationWarning>
+      <nav className="dock-inner" aria-label={t('nav.label')}>
+        <DockNav
+          items={items}
+          siteName={siteName}
+          homeAriaLabel={`${siteName} - ${t('site.homeLink')}`}
         />
-        <div className="header-tools">
+        <div className="dock-tools">
           <LanguageSwitch
             locale={locale}
             otherName={languageName(other, other)}
@@ -70,7 +74,7 @@ export function SiteHeader({ locale, siteName }: SiteHeaderProps) {
             toLight={t('theme.toLight')}
           />
         </div>
-      </div>
+      </nav>
     </header>
   );
 }

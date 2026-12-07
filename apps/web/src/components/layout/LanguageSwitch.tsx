@@ -25,10 +25,13 @@ export function LanguageSwitch({ locale, otherName, label }: LanguageSwitchProps
       href={localizedPath(target, path)}
       hrefLang={target}
       lang={target}
-      aria-label={label}
+      aria-label={`${label}: ${target.toUpperCase()}`}
       data-testid="language-switch"
     >
-      {otherName}
+      {/* A narrow dock shows the code, a wide one the name. The accessible name is `label` and the
+          code, so the visible text is always part of it (WCAG 2.5.3 Label in Name). */}
+      <span className="lang-code">{target.toUpperCase()}</span>
+      <span className="lang-name">{otherName}</span>
     </a>
   );
 }

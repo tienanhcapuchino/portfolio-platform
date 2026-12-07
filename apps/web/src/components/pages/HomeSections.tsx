@@ -1,5 +1,6 @@
 import type { CvAvailability, ProfilePage, ProjectSummary } from '@portfolio/api-client';
 import { CvAction } from '@/components/pages/CvAction';
+import { MediaPlaceholder } from '@/components/pages/MediaPlaceholder';
 import { ProjectCard } from '@/components/pages/ProjectCard';
 import { features, productionCaseStudySlug, type Locale } from '@/lib/config';
 import {
@@ -22,21 +23,43 @@ export interface HomeData {
   readonly availability: CvAvailability | null;
 }
 
+/**
+ * The first block of the home page. The name is the h1; when there is no profile, or the profile
+ * has no name in this language, the name of the site takes its place, so the page always has one
+ * h1 and it is never empty. The picture is the avatar of the profile or, without one, a circle with
+ * the first letter. Lines and buttons without data are left out. The hero has no `.reveal`: it
+ * shows at once (LCP).
+ */
 export function Hero({
   locale,
   page,
   availability,
-}: Pick<HomeData, 'locale' | 'page' | 'availability'>) {
+  siteName,
+}: Pick<HomeData, 'locale' | 'page' | 'availability'> & { readonly siteName: string }) {
   const t = translator(locale);
   const profile = page.profile;
   const links = profile?.links ?? [];
   const github = linkOfKind(links, 'github');
   const linkedin = linkOfKind(links, 'linkedin');
+  const name = pick(profile?.fullName, locale) ?? siteName;
+  const headline = pick(profile?.headline, locale);
+  const summary = pick(profile?.summary, locale);
+  const avatar = profile?.avatar;
   return (
     <section className="hero" aria-labelledby="hero-title" data-testid="hero">
-      <h1 id="hero-title">{pick(profile?.fullName, locale) ?? ''}</h1>
-      <p className="hero-headline">{pick(profile?.headline, locale)}</p>
-      <p>{pick(profile?.summary, locale)}</p>
+      {profile ? (
+        <MediaPlaceholder
+          variant="avatar"
+          name={name}
+          fallbackName={siteName}
+          image={
+            avatar ? { publicPath: avatar.publicPath, alt: pick(avatar.alt, locale) ?? '' } : null
+          }
+        />
+      ) : null}
+      <h1 id="hero-title">{name}</h1>
+      {headline ? <p className="hero-headline">{headline}</p> : null}
+      {summary ? <p className="hero-summary">{summary}</p> : null}
       <div className="hero-actions">
         <CvAction locale={locale} availability={availability} />
         {features().contact ? (
