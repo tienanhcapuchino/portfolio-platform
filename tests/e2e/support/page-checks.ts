@@ -27,10 +27,10 @@ export async function watchPolicyViolations(page: Page): Promise<string[]> {
 }
 
 export async function expectNoSeriousAccessibilityViolations(page: Page): Promise<void> {
-  // Entry animations change opacity and would distort the contrast measurement.
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => null))),
-  );
+  // Entry animations (`.reveal`, driven by the scroll position) change opacity and would distort
+  // the contrast measurement, and their promise `finished` never settles without scrolling. Asking
+  // for reduced motion turns them off, so every block is fully visible when axe reads the page.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const result = await new AxeBuilder({ page }).analyze();
   const serious = result.violations
     .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')

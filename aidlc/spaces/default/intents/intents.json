@@ -6,5 +6,13 @@
     "scope": "feature",
     "status": "in-flight",
     "request": "7252c7f2"
+  },
+  {
+    "uuid": "01a24e6a-375f-742d-a941-95290c49d836",
+    "slug": "public-site-redesign",
+    "dirName": "261207-public-site-redesign",
+    "scope": "feature",
+    "status": "complete",
+    "request": "ff85af77"
   }
 ]

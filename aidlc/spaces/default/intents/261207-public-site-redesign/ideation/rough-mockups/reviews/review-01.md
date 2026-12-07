@@ -1,0 +1,21 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-product-lead-agent
+**Date:** 2026-12-07T03:08:06Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261207-public-site-redesign/ideation/rough-mockups/wireframes.md > Màn hình 1 - Trang chủ; Information architecture; Assumptions & Open Questions | The scope document asks for the dock-replaces-header decision to be confirmed at the mockup step, and the wireframes never close that. The dock replaces the header (Q4 A) and no screen draws a header, so the site name or brand mark has no place on screens 2-5. The existing header also shows Contact (and Blog) links when those features are on, and the dock does not list them. Contact becomes reachable only through the Hero button on the home page. | Record in Assumptions that the dock replacing the header is a restyle of existing navigation, not a new feature, and ask the owner to confirm it at the gate. State where the site name sits on inner pages. State how Contact and Blog entries appear in the dock when their feature flags are on. | New |
+| R-02 | Major | aidlc/spaces/default/intents/261207-public-site-redesign/ideation/rough-mockups/user-flow.md > Assumptions & Open Questions; wireframes.md > Màn hình 1 (nút Liên hệ) | The flow ends at "Liên hệ chủ site" and relies on "the existing contact form". In the code, the Contact link and the Hero Contact button render only when `FEATURE_CONTACT` is on. I found no `/contact` route under `apps/web/src/app/[locale]`. The Liên hệ button's destination and its behaviour when the flag is off are undefined. A contact page would also be a new page, which scope excludes. | Say what Liên hệ does when the flag is on and when it is off (hidden, or mailto). State that the mockups do not add a contact page. Correct the "existing form" claim, or mark it unverified. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261207-public-site-redesign/ideation/rough-mockups/wireframes.md > accessibility notes, Màn hình 1-5 | The notes do not consistently list the landmarks the stage requires. The `header` landmark is absent everywhere, which fits the dock decision but is not stated. `footer` is missing on screens 2-5, although the privacy link lives in the footer. Project card titles on screens 1-2 have no heading level. Only screens 1 and 5 mention a skip link. | Add header/footer landmarks (or state they are intentionally absent) to each note. Give card titles a heading level (h3 under h2). Say whether the skip link is global. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261207-public-site-redesign/ideation/rough-mockups/wireframes.md > Màn hình 2 | Cards on the project list leave out tags, although Q5 A specifies cover image, name, short description, tags and 3 metrics for both the home page and the list. A tag filter is drawn, but nothing confirms it exists today (`TagFilter.tsx` suggests it does). | Add tags to the list card, and note that the filter is restyle only. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261207-public-site-redesign/ideation/rough-mockups/wireframes.md > Màn hình 1 (dock, mobile note); Nguyên tắc chung | The dock is drawn after the footer, so it is unclear whether it is fixed or sits at the end of the page. Nothing says content and the footer privacy link stay clear of a fixed dock. Five items at 360 px are not checked for touch-target size, and nothing sets the dock's position in the focus order or gives it a label. Q6 requires keyboard use and `prefers-reduced-motion`. | Note that the dock is fixed and the page has bottom padding. Note touch-target and focus-order expectations, plus a `nav` aria-label, for Refined Mockups. | New |
+
+### Summary
+
+The wireframes follow Q1-Q6 and stay within the existing pages. Every screen has an accessibility note, though the landmark coverage is incomplete. The user flow matches the recruiter and tech lead personas. Two open points should be settled at the gate. One is the dock-replaces-header assumption that scope deferred to this step. The other is the Contact destination, which depends on a feature flag and has no contact route.

@@ -23,12 +23,20 @@ export function ErrorPage({ locale, kind }: ErrorPageProps) {
       {missing ? (
         <ul>
           <li>
-            <a href={localizedPath(locale, '/')} data-testid="not-found-home">
+            <a
+              className="button button-primary"
+              href={localizedPath(locale, '/')}
+              data-testid="not-found-home"
+            >
               {t('error.notFound.home')}
             </a>
           </li>
           <li>
-            <a href={localizedPath(locale, '/projects')} data-testid="not-found-projects">
+            <a
+              className="button button-secondary"
+              href={localizedPath(locale, '/projects')}
+              data-testid="not-found-projects"
+            >
               {t('error.notFound.projects')}
             </a>
           </li>

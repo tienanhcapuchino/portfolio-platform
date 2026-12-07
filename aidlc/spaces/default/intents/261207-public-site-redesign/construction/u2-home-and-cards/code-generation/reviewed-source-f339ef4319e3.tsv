@@ -1,0 +1,9 @@
+manifest	f035cf4a27a515ae07589ad76da3bbd7ef65425d5183fed858e683ea97029d81	-
+	apps/web/src/__tests__/u2/css.test.ts	100644	0d62e9c2ad183a246b6767476386998fa541a8711a63fe3f9a1271d1bc4a483a
+	apps/web/src/__tests__/u2/diagram.test.tsx	100644	99bfc4fa166f3c420e77803db36f4046019d10544fa7edfb6333f65be009b769
+	apps/web/src/__tests__/u2/home-sections.test.tsx	100644	316ec49eed0eda1ad4c61aeb647fe8382ea363d6c5fd2e9c9aeea512b098c087
+	apps/web/src/__tests__/u2/project-card.test.tsx	100644	41f7b08da9fa1154c62b528c74d9335562a965daabd8605652c6f34530e97637
+	apps/web/src/app/globals.css	100644	8b44ef4c82c39616743e46e1981fb51d44059801be007b0d95b2adaaa25a2a0f
+	apps/web/src/components/pages/HomeSections.tsx	100644	1e8a834c029853f63147872a9d586c7210f4af9074cc40129eddf93afbeddecf
+	apps/web/src/components/pages/ProjectCard.tsx	100644	c4e24cc04506f960a9dffdbb8f38eecf49d8e6105cda27dbbb1286ef0839d41b
+	tests/e2e/specs/u2-home-and-cards.spec.ts	100644	c1ed22e6f99a6db23beeaac1d2b53717521521e2c6e0d6733f26486a7fb5e7ad

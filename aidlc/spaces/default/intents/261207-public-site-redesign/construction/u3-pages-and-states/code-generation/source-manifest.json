@@ -1,0 +1,17 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-pages-and-states",
+  "version": 1,
+  "writes": [
+    { "path": "apps/web/src/app/globals.css" },
+    { "path": "apps/web/src/app/[locale]/cv/page.tsx" },
+    { "path": "apps/web/src/app/[locale]/privacy/page.tsx" },
+    { "path": "apps/web/src/app/[locale]/projects/page.tsx" },
+    { "path": "apps/web/src/app/[locale]/projects/[slug]/page.tsx" },
+    { "path": "apps/web/src/components/layout/ErrorPage.tsx" },
+    { "path": "apps/web/src/lib/i18n/en.ts" },
+    { "path": "apps/web/src/lib/i18n/vi.ts" },
+    { "path": "apps/web/src/__tests__/u3-pages/" },
+    { "path": "tests/e2e/specs/u3-pages-and-states.spec.ts" }
+  ]
+}

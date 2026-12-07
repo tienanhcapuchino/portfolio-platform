@@ -93,20 +93,20 @@ for (const [language, path, home] of [
 }
 
 test.describe('navigation and colour mode', () => {
-  test('the menu works from the keyboard on a narrow screen', async ({ page }) => {
+  test('the dock works from the keyboard on a narrow screen', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto('/');
-    const button = page.getByTestId('menu-button');
+    const link = page.getByTestId('nav-projects');
 
-    await button.focus();
+    // The dock comes after the content and the footer in the Tab order; focusing a link of it
+    // directly does not depend on how many stops the page has before it.
+    await link.focus();
+    await expect(link).toBeFocused();
+    await expect(link).toBeVisible();
     await page.keyboard.press('Enter');
-    await expect(button).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.getByTestId('nav-projects')).toBeVisible();
-    await page.keyboard.press('Escape');
 
-    await expect(button).toHaveAttribute('aria-expanded', 'false');
-    await expect(button).toBeFocused();
-    await expect(page.getByTestId('nav-projects')).toBeHidden();
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect(page.getByTestId('site-header')).toBeVisible();
   });
 
   test('the skip link moves the focus to the content', async ({ page }) => {
@@ -132,7 +132,7 @@ test.describe('navigation and colour mode', () => {
     await expect(page.locator('html')).toHaveClass(/dark/);
   });
 
-  test('without scripts the links are a list in the header', async ({ browser }) => {
+  test('without scripts the dock and all its links are shown in full', async ({ browser }) => {
     const context = await browser.newContext({
       javaScriptEnabled: false,
       viewport: { width: 375, height: 800 },
@@ -140,8 +140,11 @@ test.describe('navigation and colour mode', () => {
     const page = await context.newPage();
     await page.goto('/');
 
-    await expect(page.getByTestId('nav-projects')).toBeVisible();
-    await expect(page.getByTestId('menu-button')).toBeHidden();
+    await expect(page.getByTestId('site-header')).toBeVisible();
+    for (const id of ['brand', 'nav-projects', 'nav-cv', 'language-switch', 'theme-toggle']) {
+      await expect(page.getByTestId(id)).toBeVisible();
+    }
+    await expect(page.getByTestId('site-header')).not.toHaveAttribute('data-hidden');
     await context.close();
   });
 });

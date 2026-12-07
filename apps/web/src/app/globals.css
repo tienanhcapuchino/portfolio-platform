@@ -1,6 +1,19 @@
 @import 'tailwindcss';
 @import '@portfolio/design-tokens/tokens.css';
 @import '@portfolio/design-tokens/tailwind.css';
+/* Web only: overrides the `--pf-*` values after the token package (the admin app is untouched). */
+@import './web-theme.css';
+
+:root {
+  /* The space the dock needs below the page: its height, the gap under it, 24px of air and the
+     safe area of the device. The footer and `scroll-padding-bottom` use this one value, so the last
+     link of the footer is visible and a focused element is never hidden behind the dock. */
+  --dock-clearance: calc(var(--dock-height) + 1rem + 1.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+html {
+  scroll-padding-bottom: var(--dock-clearance);
+}
 
 @layer base {
   * {
@@ -33,7 +46,43 @@
   }
 }
 
-/* ---- Public site (U3). Colours come from the design tokens only; light and dark are in the tokens. ---- */
+/* Blur-fade on entry (FR5.1), with CSS only. A browser without scroll driven animations, and a
+   visitor who asks for less motion, get the content at once with no animation. The range is a fixed
+   length rather than a percentage so a block taller than the screen still finishes once its first
+   240px are in view. The hero does not use this class (it is shown at once for LCP). */
+@keyframes reveal-blur-fade {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    /* `none`, not a zero blur: any filter left on the element keeps a stacking context for good. */
+    filter: none;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: reveal-blur-fade linear both;
+    animation-timeline: view();
+    animation-range: entry 0px entry 240px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation: none;
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* ---- Public site. Colours come from the design tokens and `web-theme.css`; light and dark are in them. ---- */
 
 .skip-link {
   position: absolute;
@@ -50,124 +99,185 @@
   top: 0.5rem;
 }
 
-.site-header {
-  position: sticky;
-  top: 0;
+/* ---- The dock: a pill fixed at the bottom of the screen. Without scripts it is always shown;
+   `DOCK_SCRIPT` adds `data-hidden` while the visitor scrolls down. ---- */
+
+.site-dock {
+  position: fixed;
+  right: 0;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  left: 0;
   z-index: 40;
-  border-bottom: 1px solid var(--pf-border);
-  background: var(--pf-background);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  height: var(--dock-height);
+  margin-inline: auto;
+  padding: 0 0.5rem;
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-pill);
+  background: var(--pf-card);
+  color: var(--pf-card-foreground);
+  box-shadow: var(--pf-shadow-md);
+  transition:
+    transform 0.25s ease,
+    visibility 0s;
 }
 
-.site-header-inner {
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .site-dock {
+    background: color-mix(in srgb, var(--pf-card) 82%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+}
+
+/* Slides down, then leaves the tab order and the accessibility tree once the slide is over. */
+.site-dock[data-hidden] {
+  transform: translateY(calc(100% + 2rem + env(safe-area-inset-bottom, 0px)));
+  visibility: hidden;
+  transition:
+    transform 0.25s ease,
+    visibility 0s linear 0.25s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-dock,
+  .site-dock[data-hidden] {
+    transition: none;
+  }
+}
+
+.dock-inner {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem 1.5rem;
-  margin: 0 auto;
-  max-width: 64rem;
-  padding: 0.75rem 1.5rem;
+  gap: 0.25rem;
+  height: 100%;
+  min-width: 0;
 }
 
-.brand {
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.site-nav {
-  flex: 1 1 auto;
-}
-
-.nav-panel ul {
+.dock-list {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  align-items: center;
+  gap: 0.125rem;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.nav-panel a,
-.lang-switch {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 0.5rem;
-  text-decoration: none;
-}
-
-.nav-panel a:hover,
-.lang-switch:hover {
-  text-decoration: underline;
-}
-
-.nav-panel a[aria-current='page'] {
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.35em;
-}
-
-.menu-button {
-  display: none;
-}
-
-.header-tools {
+.dock-tools {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.125rem;
 }
 
-.theme-toggle,
-.menu-button {
+.dock-link,
+.lang-switch,
+.theme-toggle {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  box-sizing: border-box;
   min-width: 2.75rem;
   min-height: 2.75rem;
-  border: 1px solid var(--pf-input);
-  border-radius: var(--pf-radius-md);
+  padding: 0.25rem;
+  border: 0;
+  border-radius: var(--pf-radius-xl);
   background: transparent;
   color: inherit;
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-/* Below the medium breakpoint, and only with scripts, the links move into a drawer. */
-@media (max-width: 47.99rem) {
-  .js .menu-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+.dock-link:hover,
+.lang-switch:hover,
+.theme-toggle:hover {
+  background: var(--pf-muted);
+}
+
+.dock-link[aria-current='page'] {
+  background: var(--pf-primary-soft);
+  color: var(--pf-primary);
+}
+
+.dock-icon {
+  flex: none;
+}
+
+.dock-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The language link shows its code on a narrow dock and its name on a wide one. */
+.lang-switch {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.lang-name {
+  display: none;
+}
+
+/* Under 640px the Home entry is only its icon; the name stays in the page for screen readers. */
+@media (max-width: 39.99rem) {
+  .dock-home .dock-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 40rem) {
+  .dock-inner {
+    gap: 0.5rem;
   }
 
-  .js .nav-panel {
-    position: fixed;
-    inset: 0 0 0 auto;
-    z-index: 50;
-    width: min(20rem, 85vw);
-    padding: 4.5rem 1.5rem 1.5rem;
-    border-left: 1px solid var(--pf-border);
-    background: var(--pf-background);
-    box-shadow: var(--pf-shadow-md);
-    transform: translateX(100%);
-    visibility: hidden;
+  .dock-list,
+  .dock-tools {
+    gap: 0.25rem;
   }
 
-  .js .nav-panel[data-open='true'] {
-    transform: none;
-    visibility: visible;
+  .dock-link {
+    flex-direction: row;
+    gap: 0.5rem;
+    padding: 0 0.75rem;
+    font-size: 0.875rem;
   }
 
-  .js .nav-panel ul {
-    flex-direction: column;
+  .dock-home .dock-label {
+    max-width: 20ch;
+  }
+}
+
+@media (min-width: 64.01rem) {
+  .dock-inner {
+    gap: 0.75rem;
   }
 
-  .js .site-nav .menu-button {
-    position: relative;
-    z-index: 60;
+  .lang-code {
+    display: none;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .js .nav-panel {
-      transition:
-        transform 0.2s ease-out,
-        visibility 0.2s;
-    }
+  .lang-name {
+    display: inline;
+  }
+
+  .lang-switch {
+    padding: 0 0.75rem;
+    font-size: 0.875rem;
   }
 }
 
@@ -186,19 +296,20 @@
   margin-top: 2.5rem;
 }
 
-/* Claude design: serif display at weight 400 with negative tracking; sans for everything else. */
 .page h1,
 .page h2,
 .home h1,
 .home h2 {
-  font-family: var(--pf-font-serif);
-  font-weight: 400;
+  font-family: var(--pf-font-sans);
+  font-weight: 600;
 }
 
 .page h1 {
   font-size: 2.25rem;
   line-height: 1.1;
   letter-spacing: -0.03em;
+  /* A long title wraps instead of widening the page (FR6.2). */
+  overflow-wrap: anywhere;
 }
 
 .page h2 {
@@ -247,6 +358,7 @@
   border-radius: var(--pf-radius-md);
   font-weight: 500;
   text-decoration: none;
+  transition: background-color 0.15s ease;
 }
 
 .button-primary {
@@ -254,32 +366,117 @@
   color: var(--pf-primary-foreground);
 }
 
+.button-primary:hover {
+  background: var(--pf-accent);
+  color: var(--pf-accent-foreground);
+}
+
 .button-primary:active {
   background: color-mix(in srgb, var(--pf-primary) 82%, #000);
 }
 
 .button-secondary {
-  border-color: var(--pf-border);
-  background: var(--pf-background);
+  border-color: var(--pf-input);
+  background: var(--pf-card);
+  color: var(--pf-card-foreground);
+}
+
+.button-secondary:hover {
+  background: var(--pf-muted);
 }
 
 .button-ghost {
+  color: var(--pf-primary);
   text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.button-ghost:hover {
+  background: var(--pf-primary-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
+  }
+}
+
+/* ---- Hero. The dotted grid is a repeated radial gradient on a pseudo element, faded out
+   downwards with a mask; no image is loaded (FR5.3). ---- */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2.5rem 0 3rem;
+  text-align: center;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 -1.5rem;
+  z-index: -1;
+  background-image: radial-gradient(circle at center, var(--pf-input) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  opacity: 0.5;
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
+  pointer-events: none;
 }
 
 .hero h1 {
-  font-size: clamp(2.25rem, 6vw, 4rem);
+  max-width: 100%;
+  margin-top: 1.25rem;
+  font-size: clamp(2rem, 1.2rem + 3.5vw, 3.5rem);
   line-height: 1.05;
   letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
 }
 
 .hero-headline {
-  margin-top: 0.5rem;
+  margin-top: 0.75rem;
   font-size: 1.25rem;
   color: var(--pf-muted-foreground);
+  overflow-wrap: anywhere;
 }
 
-.hero-actions,
+.hero-summary {
+  max-width: 60ch;
+  margin-top: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.hero-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 1.75rem;
+}
+
+.hero-actions .cv-download {
+  justify-content: center;
+  margin-top: 0;
+}
+
+/* On a narrow screen the buttons are stacked and as wide as each other. */
+.hero-actions .cv-download .button {
+  flex: 1 1 auto;
+}
+
+@media (min-width: 40rem) {
+  .hero-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}
+
 .project-links,
 .cv-download {
   display: flex;
@@ -293,38 +490,188 @@
   color: var(--pf-muted-foreground);
 }
 
-.metrics-strip,
+/* Avatar and cover of `MediaPlaceholder`, a picture or the stand-in that takes its place. */
+.media-avatar {
+  flex: none;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+@media (min-width: 40rem) {
+  .media-avatar {
+    width: 8rem;
+    height: 8rem;
+  }
+}
+
+.media-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--pf-radius-md);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.media-placeholder {
+  background: linear-gradient(135deg, var(--pf-primary-soft), var(--pf-muted));
+  border: 1px solid var(--pf-border);
+}
+
+.media-avatar.media-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--pf-primary);
+  font-size: 2.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* The strip of numbers. 9rem columns give 2 columns at 360px (2 x 144 + 16 = 304 <= 312px of
+   content, the page pads 1.5rem each side); 10rem would need 336px. */
+.metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.metrics-strip > div {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-lg);
+  background: var(--pf-card);
+  color: var(--pf-card-foreground);
+  overflow-wrap: anywhere;
+}
+
+.metrics-strip dt {
+  font-size: 0.875rem;
+  color: var(--pf-muted-foreground);
+}
+
+.metrics-strip dd:first-of-type {
+  margin-top: 0.25rem;
+  font-family: var(--pf-font-mono);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
 .metrics {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: 1rem;
+  margin: 0;
 }
 
-.metrics-strip dd:first-of-type,
 .metrics dd {
   font-size: 1.5rem;
   font-weight: 600;
 }
 
 .metric-source {
+  margin-top: 0.5rem;
   font-size: 0.875rem;
 }
 
-.project-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  gap: 1.5rem;
+.metric-source a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--pf-primary);
+  text-underline-offset: 0.2em;
 }
 
-.project-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+/* Block "this site is a production system": a thin frame on a card, a static dot by the title. */
+.production {
   padding: 1.5rem;
   border: 1px solid var(--pf-border);
   border-radius: var(--pf-radius-lg);
   background: var(--pf-card);
   color: var(--pf-card-foreground);
+  overflow-wrap: anywhere;
+}
+
+.production > * + * {
+  margin-top: 1rem;
+}
+
+.production-dot {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.625rem;
+  border-radius: 50%;
+  background: var(--pf-primary);
+  vertical-align: middle;
+}
+
+.production .button {
+  margin-top: 1.5rem;
+}
+
+/* 1 column on a phone, 2 on a tablet, 3 from 1024px. */
+.project-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+@media (min-width: 48rem) {
+  .project-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .project-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* No `overflow: hidden` on the card: it would cut the focus ring of the title link. The lift uses
+   the separate `translate` property because `.reveal` (animation fill `both`) owns `transform`. */
+.project-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1.5rem;
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-lg);
+  background: var(--pf-card);
+  color: var(--pf-card-foreground);
+  overflow-wrap: anywhere;
+  transition:
+    translate 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.project-card:hover {
+  translate: 0 -2px;
+  border-color: var(--pf-primary);
+  box-shadow: var(--pf-shadow-md);
+}
+
+.project-card:focus-within {
+  border-color: var(--pf-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-card {
+    transition: none;
+  }
+
+  /* The border colour still changes; only the lift is dropped. */
+  .project-card:hover {
+    translate: none;
+  }
 }
 
 .project-cover {
@@ -352,32 +699,216 @@
   font-size: 0.875rem;
 }
 
+/* A long tag wraps inside its chip; `min-width: 0` lets the chip shrink in the flex row. */
+.tags li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* "See all projects": the full width of a phone, to the right from 640px. */
+.featured-all {
+  display: flex;
+  width: 100%;
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+  .featured-all {
+    width: fit-content;
+    margin-left: auto;
+  }
+}
+
+/* Groups of skills as small cards: 1 column, then 2 and 3. The title spans the whole row. */
+.skills {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.skills > h2 {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+@media (min-width: 48rem) {
+  .skills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .skills {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.skill-group {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-lg);
+  background: var(--pf-card);
+  color: var(--pf-card-foreground);
+  overflow-wrap: anywhere;
+}
+
+.skill-group h3 {
+  margin-bottom: 0.75rem;
+}
+
+/* The filter chips: plain links. The "Clear filter" link (`a` straight under the nav) is drawn as one more
+   outline chip after the list. */
+.tag-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .tag-filter a {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
   min-height: 2.75rem;
+  background: transparent;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.tag-filter a:hover {
+  border-color: var(--pf-accent);
+}
+
+/* The selected chip: a light accent background, an accent border and a tick before the text. The tick
+   is decoration; the state is read from `aria-current` and the hidden "selected" text. */
+.tag-filter a[data-active='true'] {
+  border-color: var(--pf-primary);
+  background: color-mix(in srgb, var(--pf-primary) 14%, var(--pf-background));
+  color: var(--pf-foreground);
+  font-weight: 600;
+}
+
+.tag-filter a[data-active='true']::before {
+  content: '\2713';
+  margin-right: 0.375rem;
+  color: var(--pf-primary);
+}
+
+/* Link back to the project list, the first element of a project page. The arrow is a decoration
+   on a pseudo element, so the link text stays "Projects". */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--pf-accent);
   text-decoration: none;
 }
 
-.tag-filter a[data-active='true'] {
-  background: var(--pf-primary);
-  color: var(--pf-primary-foreground);
+.back-link::before {
+  content: '\2190';
+  margin-right: 0.5rem;
 }
 
+.back-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* The title follows the link closely; the generic `.page > * + *` gap would push it far down. */
+.back-link + h1 {
+  margin-top: 0.5rem;
+}
+
+/* The narrow reading column (about 70 characters) of the long Markdown text of a project and of the
+   privacy page. It is a class on the Markdown sections, so the first row of the page keeps the full width.
+   Code blocks and tables scroll inside their own box (`.code-block pre`, `.table-scroll`). */
+.reading {
+  max-width: 44rem;
+}
+
+/* Head of the CV page: title, name and the download. Stacked on a phone with a full-width button; from
+   640px two columns, the title and the name on the left, the download on the right, centred on them. */
+.page-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0.75rem;
+}
+
+.page-header .cv-download {
+  margin-top: 0;
+}
+
+.page-header .cv-download .button {
+  width: 100%;
+}
+
+.page-header .cv-message {
+  margin-top: 0.5rem;
+}
+
+@media (min-width: 40rem) {
+  .page-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1.5rem;
+    row-gap: 0;
+    align-items: center;
+  }
+
+  .page-header > .cv-download,
+  .page-header > .cv-message {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+
+  .page-header .cv-download .button {
+    width: auto;
+  }
+}
+
+/* The line and the dots are decoration on pseudo elements: the list stays a plain `ol > li`. The dot
+   is centred on the 2px line (1.25rem of padding + the line, then half the dot back). */
 .timeline {
   margin: 0;
   padding: 0 0 0 1.25rem;
   border-left: 2px solid var(--pf-border);
   list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.timeline > li {
+  position: relative;
+}
+
+.timeline > li::before {
+  content: '';
+  position: absolute;
+  top: 0.4rem;
+  left: calc(-1.25rem - 7px);
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--pf-card);
+  border-radius: 50%;
+  background: var(--pf-primary);
+  box-sizing: border-box;
 }
 
 .timeline > li + li {
   margin-top: 1.5rem;
 }
 
+.timeline ul {
+  margin-top: 0.5rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+/* The diagram of the production block: at most 20rem, so it never needs to scroll sideways. */
 .diagram {
+  display: block;
   width: 100%;
-  max-width: 35rem;
+  max-width: 20rem;
   height: auto;
   color: var(--pf-foreground);
 }
@@ -392,12 +923,45 @@
   text-align: center;
 }
 
+/* The error code is decoration (`aria-hidden`): large, monospace, in the accent colour. */
 .error-code {
   font-family: var(--pf-font-mono);
-  font-size: 3.5rem;
+  font-size: 4.5rem;
   font-weight: 600;
+  line-height: 1;
+  color: var(--pf-accent);
 }
 
+.error-page > * + * {
+  margin-top: 1rem;
+}
+
+/* The 404 actions are buttons: a column that fills the width on a phone, a centred row from 640px. */
+.error-page ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.error-page ul a {
+  width: 100%;
+}
+
+@media (min-width: 40rem) {
+  .error-page ul {
+    flex-flow: row wrap;
+    justify-content: center;
+  }
+
+  .error-page ul a {
+    width: auto;
+  }
+}
+
+/* The bottom padding keeps the last link of the footer above the dock at the end of the page. */
 .site-footer {
   display: flex;
   flex-wrap: wrap;
@@ -405,7 +969,7 @@
   gap: 1rem;
   margin: 0 auto;
   max-width: 64rem;
-  padding: 1.5rem;
+  padding: 1.5rem 1.5rem var(--dock-clearance);
   border-top: 1px solid var(--pf-border);
   color: var(--pf-muted-foreground);
 }

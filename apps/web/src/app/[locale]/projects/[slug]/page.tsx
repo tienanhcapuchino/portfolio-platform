@@ -7,6 +7,7 @@ import { getProject } from '@/lib/api/content';
 import { LOCALES, type Locale } from '@/lib/config';
 import { labelledMetrics, pick } from '@/lib/content/localized';
 import { translator, type MessageKey } from '@/lib/i18n';
+import { localizedPath } from '@/lib/locale-path';
 import { resolveLocale } from '@/lib/page-data';
 import { buildMetadata, firstParagraph } from '@/lib/seo';
 
@@ -87,15 +88,20 @@ export default async function ProjectPage(props: Props) {
 
   return (
     <article className="page project" data-testid="project-page">
+      <a className="back-link" href={localizedPath(locale, '/projects')} data-testid="project-back">
+        {t('project.back')}
+      </a>
       <h1>{title}</h1>
       {pick(project.summary, locale) ? (
         <p className="lead">{pick(project.summary, locale)}</p>
       ) : null}
-      <ul className="tags">
-        {project.tags.map((tag) => (
-          <li key={tag}>{tag}</li>
-        ))}
-      </ul>
+      {project.tags.length > 0 ? (
+        <ul className="tags">
+          {project.tags.map((tag) => (
+            <li key={tag}>{tag}</li>
+          ))}
+        </ul>
+      ) : null}
       {cover ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -138,7 +144,13 @@ export default async function ProjectPage(props: Props) {
         </nav>
       ) : null}
       {present.map((section) => (
-        <section key={section.id} id={section.id} aria-labelledby={`${section.id}-heading`}>
+        // `reading`: the narrow reading column of the long Markdown text (44rem).
+        <section
+          key={section.id}
+          id={section.id}
+          className="reading"
+          aria-labelledby={`${section.id}-heading`}
+        >
           <h2 id={`${section.id}-heading`}>{t(section.key)}</h2>
           <MarkdownContent source={bodies[section.id]} headingOffset={2} />
         </section>

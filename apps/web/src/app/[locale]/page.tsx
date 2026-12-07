@@ -52,7 +52,12 @@ export default async function HomePage(props: LocaleParams) {
   const cv = availability?.kind === 'ok' ? availability.data : null;
   return (
     <div className="page home" data-testid="home-page">
-      <Hero locale={locale} page={page.data} availability={cv} />
+      <Hero
+        locale={locale}
+        page={page.data}
+        availability={cv}
+        siteName={siteNameOf(page.data, locale)}
+      />
       <MetricsStrip locale={locale} projects={projectList} />
       <ProductionSystem locale={locale} projects={projectList} />
       <FeaturedProjects locale={locale} projects={projectList} />

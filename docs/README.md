@@ -14,6 +14,7 @@
 | [construction/u1-skeleton/](construction/u1-skeleton/) | Functional design, NFR, hạ tầng, kế hoạch và tóm tắt code của U1 |
 | [construction/u2-content-api/](construction/u2-content-api/) | Functional design, NFR, hạ tầng, kế hoạch và tóm tắt code của U2 |
 | [construction/u3-public-site/](construction/u3-public-site/) | Functional design, NFR, hạ tầng, kế hoạch và tóm tắt code của U3 |
+| [public-site-redesign/](public-site-redesign/) | Công việc "làm lại giao diện public site kiểu Magic UI" (intent `261207-public-site-redesign`): tài liệu đã duyệt theo giai đoạn |
 
 ## Bản gốc và bản sao
 

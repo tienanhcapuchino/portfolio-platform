@@ -1,0 +1,23 @@
+{
+  "stage": "functional-design",
+  "unit": "u1-theme-dock-hero",
+  "upstream_ids": [
+    "FR1.1", "FR3.1", "FR3.2", "FR3.3", "FR3.4", "FR3.5",
+    "FR5.1", "FR5.2", "FR5.3", "FR6.1", "FR6.2", "FR7.1", "FR7.2"
+  ],
+  "coverage": [
+    { "id": "FR1.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "FR3.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "FR3.2", "status": "OK", "target": "functional-spec.md" },
+    { "id": "FR3.3", "status": "OK", "target": "functional-spec.md" },
+    { "id": "FR3.4", "status": "OK", "target": "functional-spec.md" },
+    { "id": "FR3.5", "status": "OK", "target": "functional-spec.md" },
+    { "id": "FR5.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "FR5.2", "status": "OK", "target": "functional-spec.md" },
+    { "id": "FR5.3", "status": "OK", "target": "functional-spec.md" },
+    { "id": "FR6.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "FR6.2", "status": "OK", "target": "functional-spec.md" },
+    { "id": "FR7.1", "status": "OK", "target": "functional-spec.md" },
+    { "id": "FR7.2", "status": "OK", "target": "functional-spec.md" }
+  ]
+}
