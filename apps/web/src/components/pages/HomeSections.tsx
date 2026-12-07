@@ -103,7 +103,7 @@ export function MetricsStrip({ locale, projects }: Pick<HomeData, 'locale' | 'pr
     return null;
   }
   return (
-    <section aria-labelledby="metrics-title" data-testid="metrics-strip">
+    <section className="reveal" aria-labelledby="metrics-title" data-testid="metrics-strip">
       <h2 id="metrics-title" className="sr-only">
         {t('home.metrics.title')}
       </h2>
@@ -122,42 +122,97 @@ export function MetricsStrip({ locale, projects }: Pick<HomeData, 'locale' | 'pr
   );
 }
 
+/**
+ * The diagram of the production block, a 2x2 grid in a 300 x 130 box so that the text stays above
+ * 11px on a 360px screen (the old single row of 560 units shrank 14px text to about 8px):
+ *
+ *   Cloudflare -> Web
+ *                  |
+ *   PostgreSQL <- API
+ *
+ * Boxes are 120 x 44; the arrows are plain strokes (no markers, so no ids to clash). Colours come
+ * from `currentColor`, so the diagram is right in light and dark.
+ */
+const DIAGRAM_BOXES = [
+  { name: 'Cloudflare', x: 10, y: 10 },
+  { name: 'Web', x: 170, y: 10 },
+  { name: 'API', x: 170, y: 76 },
+  { name: 'PostgreSQL', x: 10, y: 76 },
+] as const;
+
+const DIAGRAM_ARROWS = [
+  // Cloudflare -> Web
+  'M130 32 H166 M160 27 L166 32 L160 37',
+  // Web -> API (down)
+  'M230 54 V72 M225 66 L230 72 L235 66',
+  // API -> PostgreSQL (to the left)
+  'M170 98 H134 M140 93 L134 98 L140 103',
+];
+
 /** Block "this site is a production system" (PS19): text, a simple diagram and a link to the case study. */
 export function ProductionSystem({ locale, projects }: Pick<HomeData, 'locale' | 'projects'>) {
   const t = translator(locale);
   const slug = productionCaseStudySlug();
   const study = projectsFor(projects, locale).find((project) => project.slug === slug);
   return (
-    <section aria-labelledby="production-title" data-testid="production-system">
-      <h2 id="production-title">{t('home.production.title')}</h2>
+    <section
+      className="production reveal"
+      aria-labelledby="production-title"
+      data-testid="production-system"
+    >
+      <h2 id="production-title">
+        {/* A static dot, only for decoration: it does not claim that anything is running. */}
+        <span className="production-dot" aria-hidden="true" />
+        {t('home.production.title')}
+      </h2>
       <p>{t('home.production.body')}</p>
       <svg
         role="img"
         aria-label={t('home.production.diagram')}
-        viewBox="0 0 560 80"
+        viewBox="0 0 300 130"
         className="diagram"
         focusable="false"
       >
-        {['Cloudflare', 'Web', 'API', 'PostgreSQL'].map((name, index) => (
-          <g key={name} transform={`translate(${index * 145 + 5} 15)`}>
+        {DIAGRAM_BOXES.map(({ name, x, y }) => (
+          <g key={name}>
             <rect
+              x={x}
+              y={y}
               width="120"
-              height="50"
+              height="44"
               rx="8"
-              fill="none"
+              fill="var(--pf-card)"
               stroke="currentColor"
               strokeWidth="2"
             />
-            <text x="60" y="30" textAnchor="middle" fill="currentColor" fontSize="14">
+            <text
+              x={x + 60}
+              y={y + 27}
+              textAnchor="middle"
+              fill="currentColor"
+              fontSize="15"
+              fontWeight="500"
+            >
               {name}
             </text>
-            {index < 3 ? <path d="M122 25 H143" stroke="currentColor" strokeWidth="2" /> : null}
           </g>
+        ))}
+        {DIAGRAM_ARROWS.map((path) => (
+          <path
+            key={path}
+            d={path}
+            fill="none"
+            stroke="var(--pf-primary)"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         ))}
       </svg>
       <p className="muted">{t('home.production.uptime')}</p>
       {study ? (
         <a
+          className="button button-primary"
           href={localizedPath(locale, `/projects/${study.slug}`)}
           data-testid="production-case-study"
         >
@@ -175,19 +230,20 @@ export function FeaturedProjects({ locale, projects }: Pick<HomeData, 'locale' |
     return null;
   }
   return (
-    <section aria-labelledby="featured-title" data-testid="featured-projects">
+    <section className="reveal" aria-labelledby="featured-title" data-testid="featured-projects">
       <h2 id="featured-title">{t('home.featured.title')}</h2>
+      {/* The section already has `.reveal`, so the cards do not (nested ones blur twice). The
+          block is below the hero, so its first picture is not loaded with priority either. */}
       <div className="project-grid">
-        {featured.map((project, index) => (
-          <ProjectCard
-            key={project.slug}
-            project={project}
-            locale={locale}
-            priority={index === 0}
-          />
+        {featured.map((project) => (
+          <ProjectCard key={project.slug} project={project} locale={locale} reveal={false} />
         ))}
       </div>
-      <a href={localizedPath(locale, '/projects')} data-testid="all-projects">
+      <a
+        className="button button-secondary featured-all"
+        href={localizedPath(locale, '/projects')}
+        data-testid="all-projects"
+      >
         {t('home.featured.all')}
       </a>
     </section>
@@ -201,7 +257,7 @@ export function ExperienceTimeline({ locale, page }: Pick<HomeData, 'locale' | '
     return null;
   }
   return (
-    <section aria-labelledby="experience-title" data-testid="experience">
+    <section className="reveal" aria-labelledby="experience-title" data-testid="experience">
       <h2 id="experience-title">{t('home.experience.title')}</h2>
       <ol className="timeline">
         {work.map((item) => (
@@ -235,10 +291,10 @@ export function SkillGroups({ locale, page }: Pick<HomeData, 'locale' | 'page'>)
     return null;
   }
   return (
-    <section aria-labelledby="skills-title" data-testid="skills">
+    <section className="skills reveal" aria-labelledby="skills-title" data-testid="skills">
       <h2 id="skills-title">{t('home.skills.title')}</h2>
       {groups.map((group) => (
-        <div key={group.group ?? ''}>
+        <div className="skill-group" key={group.group ?? ''}>
           {group.group ? <h3>{group.group}</h3> : null}
           <ul className="tags">
             {group.skills.map((skill) => (

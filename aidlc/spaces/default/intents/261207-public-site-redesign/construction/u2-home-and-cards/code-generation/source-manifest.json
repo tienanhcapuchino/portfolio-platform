@@ -1,0 +1,12 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-home-and-cards",
+  "version": 1,
+  "writes": [
+    { "path": "apps/web/src/app/globals.css" },
+    { "path": "apps/web/src/components/pages/HomeSections.tsx" },
+    { "path": "apps/web/src/components/pages/ProjectCard.tsx" },
+    { "path": "apps/web/src/__tests__/u2/" },
+    { "path": "tests/e2e/specs/u2-home-and-cards.spec.ts" }
+  ]
+}

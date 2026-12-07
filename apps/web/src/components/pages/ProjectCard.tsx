@@ -1,4 +1,5 @@
 import type { ProjectSummary } from '@portfolio/api-client';
+import { MediaPlaceholder } from '@/components/pages/MediaPlaceholder';
 import type { Locale } from '@/lib/config';
 import { cardMetrics, pick } from '@/lib/content/localized';
 import { localizedPath } from '@/lib/locale-path';
@@ -8,10 +9,20 @@ export interface ProjectCardProps {
   readonly locale: Locale;
   /** True for the first card of a page: its image is not loaded lazily. */
   readonly priority?: boolean;
+  /**
+   * Whether the card takes the `.reveal` entrance. A block that already sits inside a `.reveal`
+   * section passes `false`: nested `.reveal` would blur twice and leave a `filter` behind.
+   */
+  readonly reveal?: boolean;
 }
 
-/** A card of a project: cover, title, summary, tags and up to three numbers (PS13). */
-export function ProjectCard({ project, locale, priority = false }: ProjectCardProps) {
+/** A card of a project: cover (or 16:9 stand-in), title, summary, up to three numbers and tags (PS13). */
+export function ProjectCard({
+  project,
+  locale,
+  priority = false,
+  reveal = true,
+}: ProjectCardProps) {
   const title = pick(project.title, locale);
   if (title === null) {
     return null;
@@ -20,19 +31,15 @@ export function ProjectCard({ project, locale, priority = false }: ProjectCardPr
   const metrics = cardMetrics(project.metrics, locale);
   const cover = project.cover;
   return (
-    <article className="project-card" data-testid={`project-card-${project.slug}`}>
-      {cover ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={cover.publicPath}
-          alt={pick(cover.alt, locale) ?? ''}
-          loading={priority ? 'eager' : 'lazy'}
-          decoding="async"
-          width={640}
-          height={360}
-          className="project-cover"
-        />
-      ) : null}
+    <article
+      className={reveal ? 'project-card reveal' : 'project-card'}
+      data-testid={`project-card-${project.slug}`}
+    >
+      <MediaPlaceholder
+        variant="cover"
+        priority={priority}
+        image={cover ? { publicPath: cover.publicPath, alt: pick(cover.alt, locale) ?? '' } : null}
+      />
       <h3>
         <a
           href={localizedPath(locale, `/projects/${project.slug}`)}
