@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { colors } from '../../../packages/design-tokens/src/tokens';
 import {
   expectNoHorizontalOverflow,
   expectNoSeriousAccessibilityViolations,
@@ -14,6 +13,9 @@ function cssColor(hex: string): string {
   return `rgb(${channels.join(', ')})`;
 }
 
+/** `--pf-background` of the public site (`web-theme.css`), light and dark. */
+const webBackground = { light: '#fafafa', dark: '#0a0a0a' } as const;
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`home page, ${colorScheme}`, () => {
     test.use({ colorScheme });
@@ -25,10 +27,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
       expect(response?.status()).toBe(200);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      // The page follows the operating system through the tokens, so look at what is painted.
+      // The page follows the operating system, so look at what is painted. The public site has its
+      // own neutral palette (`apps/web/src/app/web-theme.css`, `--pf-background`); the shared
+      // design tokens keep the admin colours.
       await expect(page.locator('body')).toHaveCSS(
         'background-color',
-        cssColor(colors.background[colorScheme]),
+        cssColor(webBackground[colorScheme]),
       );
       await expectNoSeriousAccessibilityViolations(page);
       await expectNoHorizontalOverflow(page);
