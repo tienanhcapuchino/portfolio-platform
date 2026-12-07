@@ -56,7 +56,10 @@ export default async function PrivacyPage(props: LocaleParams) {
     <article className="page" data-testid="privacy-page">
       <h1>{title}</h1>
       <p className="muted">{t('privacy.updated', { date: page.updatedAt.slice(0, 10) })}</p>
-      <MarkdownContent source={pick(page.body, locale)} headingOffset={1} />
+      {/* `reading`: the narrow reading column; `MarkdownContent` takes no class, so it gets a wrapper. */}
+      <div className="reading">
+        <MarkdownContent source={pick(page.body, locale)} headingOffset={1} />
+      </div>
     </article>
   );
 }

@@ -38,9 +38,13 @@ export default async function ProjectsPage(props: Props) {
       <h1>{t('projects.title')}</h1>
       <TagFilter locale={locale} tags={distinctTags(all)} selected={selected} />
       {all.length === 0 ? (
-        <p data-testid="projects-empty">{t('projects.empty')}</p>
+        <p className="muted" data-testid="projects-empty">
+          {t('projects.empty')}
+        </p>
       ) : shown.length === 0 ? (
-        <p data-testid="projects-none">{t('projects.filter.none')}</p>
+        <p className="muted" data-testid="projects-none">
+          {t('projects.filter.none')}
+        </p>
       ) : (
         <div className="project-grid">
           {shown.map((project, index) => (

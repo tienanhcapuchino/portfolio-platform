@@ -74,32 +74,36 @@ export default async function CvPage(props: LocaleParams) {
   const skills = skillGroupsOf(page.data.skills, locale);
   const summary = pick(page.data.profile?.summary, locale);
   const cv = availability?.kind === 'ok' ? availability.data : null;
+  const fullName = pick(page.data.profile?.fullName, locale);
 
   return (
     <div className="page" data-testid="cv-page">
-      <h1>{t('cv.title')}</h1>
-      <p className="muted">{pick(page.data.profile?.fullName, locale)}</p>
-      <CvAction locale={locale} availability={cv} testId="cv-page-download" />
+      {/* `page-header`: title and name on the left, the download on the right from 640px. */}
+      <header className="page-header">
+        <h1>{t('cv.title')}</h1>
+        {fullName ? <p className="muted">{fullName}</p> : null}
+        <CvAction locale={locale} availability={cv} testId="cv-page-download" />
+      </header>
       {summary ? (
-        <section aria-labelledby="cv-summary">
+        <section className="reveal" aria-labelledby="cv-summary">
           <h2 id="cv-summary">{t('cv.summary')}</h2>
           <p>{summary}</p>
         </section>
       ) : null}
       {work.length > 0 ? (
-        <section aria-labelledby="cv-experience">
+        <section className="reveal" aria-labelledby="cv-experience">
           <h2 id="cv-experience">{t('cv.experience')}</h2>
           <Entries locale={locale} items={work} />
         </section>
       ) : null}
       {education.length > 0 ? (
-        <section aria-labelledby="cv-education">
+        <section className="reveal" aria-labelledby="cv-education">
           <h2 id="cv-education">{t('cv.education')}</h2>
           <Entries locale={locale} items={education} />
         </section>
       ) : null}
       {skills.length > 0 ? (
-        <section aria-labelledby="cv-skills">
+        <section className="reveal" aria-labelledby="cv-skills">
           <h2 id="cv-skills">{t('cv.skills')}</h2>
           {skills.map((group) => (
             <div key={group.group ?? ''}>

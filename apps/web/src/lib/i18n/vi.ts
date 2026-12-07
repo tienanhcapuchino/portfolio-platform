@@ -41,6 +41,7 @@ export const vi: Record<MessageKey, string> = {
   'projects.filter.clear': 'Bỏ lọc',
   'projects.filter.none': 'Không có dự án với tag này.',
   'projects.filter.selected': 'đã chọn',
+  'project.back': 'Dự án',
   'project.metrics': 'Số liệu chính',
   'project.context': 'Bối cảnh',
   'project.scale': 'Quy mô',

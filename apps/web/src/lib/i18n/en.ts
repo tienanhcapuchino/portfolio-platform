@@ -42,6 +42,7 @@ export const en = {
   'projects.filter.clear': 'Clear filter',
   'projects.filter.none': 'No projects with this tag.',
   'projects.filter.selected': 'selected',
+  'project.back': 'Projects',
   'project.metrics': 'Key numbers',
   'project.context': 'Context',
   'project.scale': 'Scale',
