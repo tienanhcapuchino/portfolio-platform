@@ -203,6 +203,21 @@ Invoke-Git @('commit', '--quiet', '--allow-empty', '-m', 'side only')
 $sideCommit = (& git -C $repo rev-parse HEAD).Trim()
 Invoke-Git @('checkout', '--quiet', 'main')
 
+# PowerShell names are not case sensitive: a script that says $remoteScript changes
+# $script:RemoteScript of the library it loaded (the path on the server became a path on the runner).
+Invoke-TestCase 'the deploy scripts never reuse a script variable name of remote.ps1' {
+    $deployDir = Join-Path $PSScriptRoot '..' 'deploy'
+    $names = [regex]::Matches((Get-Content -Raw (Join-Path $deployDir 'lib' 'remote.ps1')), '(?m)^\$script:(\w+)\s*=') |
+        ForEach-Object { $_.Groups[1].Value }
+    Assert-True ($names.Count -ge 3) 'the script variables of remote.ps1 were not found'
+    foreach ($file in 'invoke-release.ps1', 'invoke-rollback.ps1', 'resolve-ref.ps1') {
+        $text = Get-Content -Raw (Join-Path $deployDir $file)
+        foreach ($name in $names) {
+            Assert-True ($text -notmatch ('(?im)^\s*\$' + $name + '\s*=')) "$file assigns `$$name, the script variable of remote.ps1"
+        }
+    }
+}
+
 Invoke-TestCase 'a branch name and a SHA of main resolve to the full SHA' {
     Assert-Equal -Expected $mainCommit -Actual (Resolve-DeployRef -Ref 'main' -MainRef 'main' -Repository $repo)
     Assert-Equal -Expected $mainCommit -Actual (Resolve-DeployRef -Ref $mainCommit -MainRef 'main' -Repository $repo)
