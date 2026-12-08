@@ -125,6 +125,10 @@ cmd_pull() {
     # A local tag with the SHA keeps the image findable and protected from the cleanup.
     "$DOCKER" tag "$ref" "$(image_ref "$name")"
   done
+  # seq and cloudflared come from public registries (pinned by digest in docker-compose.yml) and "up"
+  # runs with --pull never, so they are fetched here, in the same step as the images of the project.
+  log 'pull seq and cloudflared'
+  compose pull --quiet seq cloudflared
 }
 
 cmd_preflight() {
@@ -134,7 +138,10 @@ cmd_preflight() {
   [[ -f "$env_file" ]] || die "$env_file is missing (see deploy/README.md section 3.1)"
   mode="$(stat -c '%a' "$env_file")"
   [[ "$mode" == '600' ]] || die "$env_file must have mode 600 (it has $mode)"
+  # Compose reads both files as this user; a file that belongs to root (edited with sudo) fails late.
+  [[ -r "$env_file" ]] || die "$env_file is not readable by $(id -un) (chown it to this user, mode 600)"
   [[ -f "$ROOT/shared/.env.cloudflared" ]] || die "$ROOT/shared/.env.cloudflared is missing"
+  [[ -r "$ROOT/shared/.env.cloudflared" ]] || die "$ROOT/shared/.env.cloudflared is not readable by $(id -un) (chown it to this user, mode 600)"
   free_kb="$(df --output=avail -k "$ROOT" | tail -n 1 | tr -d ' ')"
   (( free_kb > 3 * 1024 * 1024 )) || die "less than 3 GB free under $ROOT"
   log 'preflight passed'

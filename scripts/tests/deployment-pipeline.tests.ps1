@@ -419,6 +419,9 @@ Invoke-TestCase 'pull fetches every image by digest and tags it with the SHA' {
         Assert-Contains -Items $calls -Pattern "^pull --quiet ghcr\.io/$owner/portfolio-platform-$name@sha256:"
         Assert-Contains -Items $calls -Pattern "^tag ghcr\.io/$owner/portfolio-platform-$name@sha256:\w+ ghcr\.io/$owner/portfolio-platform-$name`:$sha$"
     }
+
+    # The two third-party images (pinned by digest in the compose file) are fetched too, because up never pulls.
+    Assert-Contains -Items $calls -Pattern ' pull --quiet seq cloudflared$'
 }
 
 Invoke-TestCase 'every compose call is bound to the project portfolio and never publishes or prunes' {
