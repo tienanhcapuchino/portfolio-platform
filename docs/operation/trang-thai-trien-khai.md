@@ -1,0 +1,85 @@
+# Trạng thái triển khai production (cập nhật 08/12/2026)
+
+Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. Cách cài từng bước: [huong-dan-cai-dat-production.md](huong-dan-cai-dat-production.md). Nguồn chuẩn về cấu hình: `deploy/README.md` mục 3.
+
+## Tóm tắt
+
+**Website portfolio đang chạy production tại `https://tienanh2709.id.vn`** (đã thay site cũ; `www` chuyển hướng 301 về apex). Chạy trên VPS dùng chung với Odoo `odoo-school`, bằng Docker Compose project `portfolio` tại `/opt/portfolio`, ra internet qua Cloudflare Tunnel `portfolio`. Odoo và các route khác không bị ảnh hưởng.
+
+| Hạng mục | Trạng thái |
+| --- | --- |
+| Pipeline `test.yml`, `deploy.yml`, `rollback.yml` (chỉ chạy tay) | Xong, đã chạy thật (prepare và deploy) |
+| User `deploy`, SSH qua Cloudflare Access cho CI | Xong |
+| GitHub Environment `production` (5 secret, người duyệt) | Xong |
+| PostgreSQL: role và database `portfolio`, `pg_hba.conf`, phép thử cách ly | Xong, đạt (5 database khác bị từ chối) |
+| Tunnel `portfolio`, `seq`, `cloudflared` | Xong, Healthy |
+| Seq (Access `portfolio-logs`, đổi mật khẩu, khóa ingest và read, `seq-init`) | Xong |
+| Deploy bình thường (migrator, api, web, admin, smoke, promote) | Xong |
+| Chuyển apex và `www` sang tunnel `portfolio` | Xong |
+| Redirect Rule `www` → apex | Xong (điều kiện Hostname = `www.tienanh2709.id.vn`) |
+| Biến `PUBLIC_BASE_URL` trong Environment `production` | **Chưa đặt** (xem "Việc còn lại") |
+| Trang admin (`portfolio-admin`) | **Chưa làm** |
+| Nội dung site (database chỉ có bảng) | **Chưa có** |
+| Giám sát uptime ngoài VPS | **Chưa làm** |
+| AI-DLC: giai đoạn Deployment Execution | Đang "parked"; chưa ghi kết quả vào workflow |
+
+## Cấu hình đang chạy
+
+**Cloudflare, tunnel `portfolio`** (container `cloudflared`, mạng Compose; thứ tự route quan trọng, route có Path đứng trước route chung):
+
+| # | Hostname và Path | Đích |
+| --- | --- | --- |
+| 1 | `portfolio-logs.tienanh2709.id.vn` (có Access, chỉ email chủ site) | `http://seq:80` |
+| 2 | `tienanh2709.id.vn` `^/internal/` | `http_status:404` |
+| 3 | `tienanh2709.id.vn` `^/health/ready$` | `http://api:8080` |
+| 4 | `tienanh2709.id.vn` `^/api/public/` | `http://api:8080` |
+| 5 | `tienanh2709.id.vn` | `http://web:3000` |
+| 6 | `www.tienanh2709.id.vn` `^/internal/` | `http_status:404` |
+| 7 | `www.tienanh2709.id.vn` | `http://web:3000` |
+
+**Cloudflare, tunnel `vps-portfolio`** (cloudflared cài trên VPS, **giữ nguyên, không xóa**): `ssh.tienanh2709.id.vn` (SSH, dùng cho CI và chủ dự án, có Access với service token), `odoo-platform.tienanh2709.id.vn` (Odoo; tên thật, các tài liệu cũ ghi `odoo-school.`), `portfolio-admin.tienanh2709.id.vn` (route cũ, **chưa chuyển**).
+
+**VPS** (`/opt/portfolio`, chủ `deploy`):
+- `shared/.env` và `shared/.env.cloudflared`: quyền `600`, **chủ phải là `deploy`** (file ẩn: dùng `ls -la`).
+- `bin/release.sh`, `incoming/`, `releases/<sha>/`, `current` và `previous` (file chứa SHA). Xem bản đang chạy: `/opt/portfolio/bin/release.sh status`.
+- Không container nào publish cổng.
+
+**Thay đổi đã làm trên VPS dùng chung** (để biết khi cần quay lại hoặc kiểm tra):
+- User `deploy` (nhóm `docker`), thư mục `/opt/portfolio`.
+- PostgreSQL 17: role `portfolio` (không quyền đặc biệt, giới hạn 25 kết nối) và database `portfolio`; `pg_hba.conf` có thêm khối 7 dòng giữa `# >>> portfolio` và `# <<< portfolio` đặt trên mọi luật khác; bản sao lưu ở `/root/pg-backup-2026-12-08/` (`pg_hba.conf`, `postgresql.conf`); file nguồn `/root/portfolio-hba.txt`. `listen_addresses` đã có sẵn `172.17.0.1`; không khởi động lại PostgreSQL.
+- UFW: **không đổi gì** (rule có sẵn `5432/tcp` từ `172.16.0.0/12` đã bao gồm `172.30.0.0/24`).
+- Mạng Docker `portfolio` (172.30.0.0/24), volume `portfolio_seqdata`.
+
+**GitHub:** Environment `production` (người duyệt = chủ dự án, nhánh `main`), secret `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`, `DEPLOY_HOST`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET`. Service token Cloudflare `portfolio-ci-deploy` hết hạn sau 1 năm: **gia hạn trước 12/2027**.
+
+## Việc còn lại (theo thứ tự gợi ý)
+
+1. Đặt biến `PUBLIC_BASE_URL` = `https://tienanh2709.id.vn` trong Environment `production` (GitHub → Settings → Environments → production → Variables). Sau đó mỗi lần deploy tự kiểm trang công khai.
+2. Trang admin: gỡ route `portfolio-admin` cũ khỏi tunnel `vps-portfolio` (và CNAME còn sót), tạo ứng dụng Access `portfolio-admin`, thêm hai route ở tunnel `portfolio` (`^/api/admin/` → `http://api:8080`, rồi chung → `http://admin:8080`). Làm Access **trước** route. Cũng có thể làm `portfolio-preview` theo `deploy/README.md` mục 3.4 nếu cần xem thử.
+3. Nhập nội dung site qua admin (database `portfolio` chỉ có bảng).
+4. Giám sát uptime ngoài VPS cho `https://tienanh2709.id.vn/health/ready`.
+5. Dọn khóa riêng SSH còn trên VPS (`/root/.ssh/portfolio_deploy`) và trên máy chủ dự án.
+6. **Trước 22/12/2026:** ảnh admin dùng nginx 1.30.6 có 4 CVE CRITICAL chưa có bản vá trong ảnh nền; `.trivyignore` cho phép đến 22/12. Cập nhật digest `nginxinc/nginx-unprivileged:stable-alpine` trong `deploy/admin.Dockerfile` khi có nginx 1.30.7, rồi xóa 4 dòng trong `.trivyignore`.
+7. Chưa trả lời: pipeline GitLab của `odoo-school` còn chạy sau khi `authorized_keys` của user `deploy` bị ghi đè ở bước 1 không? Nếu hỏng, thêm lại khóa công khai cũ vào file đó bằng `>>`.
+8. Tùy chọn: nâng ảnh `cloudflared` trong `docker-compose.yml` (đang `2026.11.2`; trình cài ở CI là `2026.12.0`).
+9. Đóng giai đoạn: chạy `/aidlc --resume` để hoàn tất Deployment Execution trong AI-DLC (ghi kết quả triển khai thật), rồi chuyển tài liệu đã duyệt sang `docs/` theo quy tắc dự án.
+10. Sửa tài liệu cũ: các chỗ ghi hostname Odoo là `odoo-school.tienanh2709.id.vn` (`docs/02-runbook-cloudflare-vps.md`, `rollback-runbook.md`, `validation-report.md`) nên đọc là `odoo-platform.tienanh2709.id.vn`; sửa khi có dịp, bản gốc ở `aidlc/` là bản đúng nếu hai bản khác nhau.
+
+## Cách vận hành thường ngày
+
+- **Deploy:** GitHub → Actions → **deploy** → Run workflow: `ref` = `main`, mode `deploy`, `skip_tests` tắt. Chờ test và build (khoảng 20 phút), rồi duyệt ở **Review deployments → production**. Bước `release` tự khôi phục nếu lỗi.
+- **Rollback:** workflow **rollback** với SHA cũ còn trên VPS.
+- **Chỉ gửi release lên VPS, chưa chạy:** deploy mode `prepare`.
+- **Tạo lại ảnh chuẩn chụp màn hình (khi giao diện đổi có chủ ý):** workflow **test** với `update_snapshots` bật, tải artifact `e2e-baselines`, chép vào `tests/e2e/specs/`, commit.
+- **Kiểm trên VPS:** `/opt/portfolio/bin/release.sh status`, `docker ps`, `docker logs portfolio-cloudflared-1`.
+
+## Bài học đã rút ra (đã sửa trong code)
+
+- `release.sh pull` phải tải cả `seq` và `cloudflared` (ảnh của bên thứ ba), vì `up` chạy `--pull never`.
+- `release.sh preflight` kiểm tra quyền đọc của `.env` và `.env.cloudflared`; chỉnh bằng `nano` dưới user `deploy`, không dùng `sudo`.
+- PowerShell không phân biệt hoa thường: biến `$remoteScript` đã ghi đè `$script:RemoteScript`. Có test chặn tái diễn.
+- Log của API không được chứa địa chỉ máy chủ database: đã tắt nguồn log `Microsoft.EntityFrameworkCore.Database.Connection`.
+- CI tạo role PostgreSQL không có quyền đặc biệt (migrator từ chối superuser) và có `REVALIDATE_SECRET` trong `.env` của stack.
+- Ảnh chuẩn của test chụp màn hình phải tạo trên runner (tham số `update_snapshots`), không tạo trên máy Windows.
+- Redirect Rule `www` → apex phải có điều kiện Hostname; để "All incoming requests" sẽ gây vòng lặp ở apex.
+- Sau khi gỡ route, DNS máy cá nhân có thể giữ kết quả "không có bản ghi" vài phút; kiểm bằng `curl --resolve`.
