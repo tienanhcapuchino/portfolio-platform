@@ -1,0 +1,10 @@
+# Writes the reference screenshots of the end to end tests. Used together with docker-compose.yml
+# and docker-compose.e2e.yml by scripts/e2e.ps1 -UpdateSnapshots: the specs folder of the
+# repository is mounted so the new images land next to the specs, and Playwright rewrites them.
+name: portfolio
+
+services:
+  e2e:
+    command: ["node_modules/.bin/playwright", "test", "--update-snapshots"]
+    volumes:
+      - ../tests/e2e/specs:/repo/tests/e2e/specs

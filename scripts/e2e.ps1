@@ -9,10 +9,13 @@
   the database of the stack, through the seed command of the api image (it only runs in the
   Development, Testing and E2E environments). The stack has no tunnel, so the web hands the public
   API (the CV download) on to the api, and the shared refresh secret is a test constant.
+  -UpdateSnapshots: writes the reference screenshots (tests/e2e/specs/*-snapshots) instead of
+  comparing with them; run it on the CI runner (tests workflow, update_snapshots) so they match the
+  browser image and fonts of every later run, then commit them.
   -NoBuild (the tests workflow): the images of the stack were loaded from the build of the run and
   are used as they are; only the browser image of this test is built.
 #>
-param([string]$EnvFile, [switch]$NoBuild)
+param([string]$EnvFile, [switch]$NoBuild, [switch]$UpdateSnapshots)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib' 'compose.ps1')
@@ -24,6 +27,8 @@ if (-not $EnvFile) { $EnvFile = Join-Path (Get-RepoRoot) 'deploy' '.env' }
 Assert-PortfolioStackGuard -EnvFile $EnvFile | Out-Null
 
 $files = @('--file', (Join-Path (Get-RepoRoot) 'deploy' 'docker-compose.e2e.yml'))
+# -UpdateSnapshots: write the reference screenshots into tests/e2e/specs instead of comparing.
+if ($UpdateSnapshots) { $files += @('--file', (Join-Path (Get-RepoRoot) 'deploy' 'docker-compose.e2e-baselines.yml')) }
 $stackBuild = if ($NoBuild) { @() } else { @('--build') }
 New-Item -ItemType Directory -Force -Path (Join-Path (Get-RepoRoot) 'test-results' 'e2e') | Out-Null
 

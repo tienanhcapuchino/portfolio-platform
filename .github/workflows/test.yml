@@ -49,6 +49,10 @@ on:
         description: Run the quality gate and the stack tests.
         type: boolean
         default: true
+      update_snapshots:
+        description: Write the reference screenshots of the end to end tests (artifact e2e-baselines) instead of comparing with them.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -218,7 +222,20 @@ jobs:
             echo "TAG=$TAG"
           } > deploy/.env
       - name: End to end tests and axe
+        if: ${{ !inputs.update_snapshots }}
         run: pwsh -NoProfile -File scripts/e2e.ps1 -NoBuild
+      # Only when asked: the screenshots made here (the browser image and fonts of every run) become
+      # the reference. Download the artifact and commit the files under tests/e2e/specs.
+      - name: Reference screenshots
+        if: ${{ inputs.update_snapshots }}
+        run: pwsh -NoProfile -File scripts/e2e.ps1 -NoBuild -UpdateSnapshots
+      - if: ${{ inputs.update_snapshots }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-baselines
+          path: tests/e2e/specs/**/*-snapshots/*.png
+          if-no-files-found: error
+          retention-days: 14
       - name: Lighthouse (every category at least 95)
         run: pwsh -NoProfile -File scripts/lighthouse.ps1 -NoBuild
       - name: Smoke test and p95 of the health endpoint
