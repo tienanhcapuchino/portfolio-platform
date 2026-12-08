@@ -18,6 +18,9 @@ RUN pnpm --filter ./apps/admin run build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
 LABEL io.portfolio.project="portfolio"
+# The base image is a few days behind the Alpine security fixes; take the one that exists now.
+USER root
+RUN apk upgrade --no-cache brotli-libs
 COPY deploy/admin/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chmod=755 deploy/admin/40-runtime-config.sh /docker-entrypoint.d/
 COPY --from=build /repo/apps/admin/dist /usr/share/nginx/html

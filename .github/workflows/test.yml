@@ -130,13 +130,18 @@ jobs:
           compression-level: 0
 
   scan:
-    needs: images
+    needs: [prepare, images]
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         image: [web, admin, api, migrator, tools]
     steps:
+      # The accepted findings (.trivyignore) live in the repository.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: image-${{ matrix.image }}
@@ -148,6 +153,7 @@ jobs:
           scanners: vuln
           severity: CRITICAL
           ignore-unfixed: true
+          trivyignores: .trivyignore
           exit-code: '1'
           format: table
 
@@ -177,19 +183,33 @@ jobs:
           for tar in "$RUNNER_TEMP"/images/image-*/*.tar; do docker load --input "$tar"; done
           docker image ls --filter "reference=ghcr.io/*/portfolio-platform-*"
       # PostgreSQL 17 on the runner; the containers of the stack reach it through host.docker.internal.
-      # The password is made here, masked in the log, and lives only as long as this job.
+      # The role is made as on the VPS (login only, no powerful attribute): the migrator and the
+      # readiness check refuse a superuser, and the image makes POSTGRES_USER one. Both passwords are
+      # made here, masked in the log, and live only as long as this job.
       - name: Database and environment of the stack
         shell: bash
         run: |
           set -euo pipefail
+          admin_password="$(openssl rand -hex 16)"
           password="$(openssl rand -hex 16)"
+          echo "::add-mask::$admin_password"
           echo "::add-mask::$password"
-          docker run --detach --name ci-postgres             --env POSTGRES_USER=portfolio --env POSTGRES_DB=portfolio --env POSTGRES_PASSWORD="$password"             --publish 5432:5432             postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+          docker run --detach --name ci-postgres \
+            --env POSTGRES_PASSWORD="$admin_password" \
+            --publish 5432:5432 \
+            postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+          # The image starts a temporary server first that has no TCP socket; wait for the real one.
           for _ in $(seq 1 30); do
-            docker exec ci-postgres pg_isready --username portfolio --dbname portfolio && break
+            docker exec ci-postgres pg_isready --host 127.0.0.1 --username postgres && break
             sleep 2
           done
-          docker exec ci-postgres pg_isready --username portfolio --dbname portfolio
+          docker exec ci-postgres pg_isready --host 127.0.0.1 --username postgres
+          docker exec --interactive ci-postgres psql --username postgres --set ON_ERROR_STOP=1 --set pw="$password" <<'SQL'
+          SET password_encryption = 'scram-sha-256';
+          CREATE ROLE portfolio LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 25 PASSWORD :'pw';
+          CREATE DATABASE portfolio OWNER portfolio;
+          REVOKE CONNECT, TEMPORARY ON DATABASE portfolio FROM PUBLIC;
+          SQL
           {
             echo 'ASPNETCORE_ENVIRONMENT=E2E'
             echo "PORTFOLIO_CONNECTION_STRING=Host=host.docker.internal;Port=5432;Database=portfolio;Username=portfolio;Password=$password"
@@ -206,6 +226,11 @@ jobs:
           docker compose --project-name portfolio --env-file deploy/.env
           --file deploy/docker-compose.yml --file deploy/docker-compose.e2e.yml
           --profile checks run --rm --no-deps -T smoke
+      - if: ${{ failure() }}
+        name: Logs of the stack
+        run: |
+          docker compose --project-name portfolio --env-file deploy/.env --file deploy/docker-compose.yml --file deploy/docker-compose.e2e.yml ps --all || true
+          docker compose --project-name portfolio --env-file deploy/.env --file deploy/docker-compose.yml --file deploy/docker-compose.e2e.yml logs --no-color --tail 80 migrator api || true
       - if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

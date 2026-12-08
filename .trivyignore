@@ -1,0 +1,13 @@
+# Findings accepted for a limited time. Trivy ignores an entry only until its exp date; after that
+# the scan fails again. Review before each date.
+#
+# nginx 1.30.6 in the admin image (nginxinc/nginx-unprivileged:stable-alpine). The fixed version
+# 1.30.7-r0 is not yet in that image nor in the Alpine repository (checked 2026-12-08). The admin
+# serves static files only, over plain HTTP on port 8080 behind Cloudflare Tunnel and Access
+# (deploy/admin/nginx.conf): no mail proxy, no HTTP/3 and no HTTP/2 listener is configured, which
+# are the features these four findings need.
+# Remove these lines when the base image has nginx 1.30.7 and update its digest in deploy/admin.Dockerfile.
+CVE-2026-113425 exp:2026-12-22
+CVE-2026-121810 exp:2026-12-22
+CVE-2026-123007 exp:2026-12-22
+CVE-2026-123633 exp:2026-12-22
