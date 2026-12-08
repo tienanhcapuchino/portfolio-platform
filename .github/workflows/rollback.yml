@@ -1,0 +1,58 @@
+name: rollback
+
+# Manual only. Starts an older release that is still on the VPS (the last 3 are kept) and makes
+# it current. No tests and no migration: migrations are backward compatible, so the old images
+# run on the newer schema. When the release was cleaned up, the run says so; deploy that SHA
+# again with deploy.yml (skip_tests) instead.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit of the release to start. It must be in the history of main.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: sha
+        env:
+          REF_INPUT: ${{ inputs.sha }}
+        run: pwsh -NoProfile -File scripts/deploy/resolve-ref.ps1
+
+  rollback:
+    needs: resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    steps:
+      # main as it is now: the newest deploy scripts start the older release. The release itself
+      # (Compose file and digests) already sits on the server.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-cloudflared
+      - name: Roll back to ${{ needs.resolve.outputs.sha }}
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          RELEASE_SHA: ${{ needs.resolve.outputs.sha }}
+          PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+        run: pwsh -NoProfile -File scripts/deploy/invoke-rollback.ps1

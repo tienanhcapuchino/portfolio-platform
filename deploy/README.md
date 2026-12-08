@@ -14,6 +14,7 @@ Quy tắc không đổi: không service nào publish port; không commit secret;
 | `.env.example`, `.env.cloudflared.example` | File mẫu, chỉ có giá trị giữ chỗ |
 | `admin/` | Cấu hình nginx và script ghi `/config.js` lúc container khởi động |
 | `smoke/`, `seq/`, `lighthouse/` | Script chạy trong container kiểm chứng |
+| `remote/release.sh` | Script `bash` chạy trên VPS (nhận release, pull, migrate, up, smoke, promote, restore, prune); `deploy.yml` và `rollback.yml` chép nó lên `/opt/portfolio/bin/` |
 
 ## 1. Chạy cục bộ trên Windows
 
@@ -170,18 +171,19 @@ Check `ci-gate` chỉ xuất hiện để chọn sau khi `ci.yml` đã chạy í
 
 ## 3. Checklist deploy lần đầu lên VPS (giai đoạn Operation)
 
-Chưa thực hiện ở U1. `deploy.yml`, `rollback.yml` và `test.yml` được dựng ở các stage sau. Nguồn: `infrastructure-specification.md`, `cicd-pipeline.md` và `security-design.md` của U1, cùng runbook `docs/02-runbook-cloudflare-vps.md`.
+Chưa chạy thật lần nào. `test.yml`, `deploy.yml`, `rollback.yml` (và action `install-cloudflared`) được dựng ở stage Deployment Pipeline; script runner nằm ở `scripts/deploy/`, script chạy trên VPS là `deploy/remote/release.sh`. Nguồn: `infrastructure-specification.md`, `cicd-pipeline.md` và `security-design.md` của U1, runbook `docs/02-runbook-cloudflare-vps.md` và `docs/operation/deployment-pipeline/`.
 
-Bố cục trên VPS, trong `/opt/portfolio`: `releases/<sha>/` (file Compose, file đi kèm, `release.env`), liên kết `current` và `previous`, `shared/` (`.env`, `.env.cloudflared`, quyền 600, chủ `deploy`).
+Bố cục trên VPS, trong `/opt/portfolio` (chủ `deploy`): `bin/release.sh` (workflow chép lên mỗi lần chạy), `incoming/` (gói release đang chép), `releases/<sha>/` (file Compose, `release.env`, bản sao `release.sh`, liên kết `.env.cloudflared` tới `shared/`), hai tệp văn bản `current` và `previous` (mỗi tệp một SHA), `shared/` (`.env`, `.env.cloudflared`, quyền 600, chủ `deploy`).
 
 ### 3.1. Chuẩn bị và phát hành ảnh
 
-- [ ] User `deploy`, SSH qua Cloudflare Access, secret trong GitHub Environment `production` (`SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS`, `DEPLOY_HOST`, service token của Access). Không dùng `ssh-keyscan` trong CI; dùng `ControlMaster`.
-- [ ] Chạy `deploy.yml` chế độ `prepare`: test, build, push image, chép `releases/<sha>` lên VPS. Không khởi động gì.
-- [ ] **Trước mọi bước pull:** đặt các package GHCR `portfolio-platform-*` thành **công khai** (package mới thường là riêng tư và VPS không có thông tin đăng nhập registry), và tạo `shared/.env`. Nếu chế độ `prepare` có bước pull thì bước đó chỉ chạy sau hai việc này.
-- [ ] `shared/.env` từ `.env.example`: `ASPNETCORE_ENVIRONMENT=Production`, `PORTFOLIO_CONNECTION_STRING`, `SEQ_NO_AUTH=false`, `SEQ_ADMIN_PASSWORD` (đặt trước lần khởi động Seq đầu tiên), `COMPOSE_PROFILES=edge`, `GHCR_OWNER`, `TAG`. Quyền 600.
-- [ ] Tạo tunnel Cloudflare **mới** tên `portfolio`; token vào `shared/.env.cloudflared` (quyền 600). File Compose đọc `.env.cloudflared` nằm cạnh nó, nên release phải có liên kết tới file trong `shared/`. Không bao giờ dùng token của `vps-portfolio`.
-- [ ] Kiểm VPS pull được image mà không đăng nhập.
+- [ ] User `deploy`, SSH qua Cloudflare Access (service token), `/opt/portfolio` thuộc user `deploy`. Workflow tự tạo `bin`, `incoming`, `releases`; bạn tạo `shared`.
+- [ ] GitHub Environment `production`: **Required reviewers** = chủ dự án; **Deployment branches** = chỉ `main`. Secret: `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` (đúng một dòng `<DEPLOY_HOST> ssh-ed25519 AAAA...`, phần đầu dòng trùng `DEPLOY_HOST`; không dùng `ssh-keyscan`), `DEPLOY_HOST` (tên máy của route SSH qua Access), `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (service token của Access). Biến `PUBLIC_BASE_URL`: để trống; đặt `https://tienanh2709.id.vn` **sau khi chuyển apex** để mỗi lần deploy kiểm thêm `/` và `/health/ready` qua tên miền (nếu Bot Fight Mode chặn runner thì gỡ biến).
+- [ ] Chạy `deploy.yml` chế độ `prepare` (chọn `main`): test, build, quét Trivy, đẩy ảnh lên GHCR, chép `releases/<sha>` lên VPS. Không pull, không khởi động gì.
+- [ ] **Trước lần pull đầu:** đặt các package GHCR `portfolio-platform-*` thành **công khai** (package mới tạo là riêng tư; chúng chỉ xuất hiện sau lần đẩy ảnh đầu ở bước trên) và tạo `shared/.env`.
+- [ ] `shared/.env` từ `.env.example`: `ASPNETCORE_ENVIRONMENT=Production`, `PORTFOLIO_CONNECTION_STRING`, `SEQ_NO_AUTH=false`, `SEQ_ADMIN_PASSWORD` (đặt trước lần khởi động Seq đầu tiên), `REVALIDATE_SECRET`, `SITE_URL`, `COMPOSE_PROFILES=edge`. `GHCR_OWNER` và `TAG` do `release.env` đặt cho từng release (có trong `.env` cũng không sao). Quyền 600.
+- [ ] Tạo tunnel Cloudflare **mới** tên `portfolio`; token vào `shared/.env.cloudflared` (quyền 600). Không bao giờ dùng token của `vps-portfolio`.
+- [ ] Kiểm VPS pull được ảnh mà không đăng nhập: `docker pull` một dòng `IMAGE_*` trong `releases/<sha>/release.env`.
 
 ### 3.2. PostgreSQL của host (dùng chung với Odoo)
 
@@ -268,7 +270,8 @@ Nginx và site cũ không bị sửa. Bật giám sát uptime ngoài VPS khi chu
 - Lần deploy đầu lỗi: chưa chuyển apex, dừng stack `portfolio`. Nếu Odoo bị ảnh hưởng: dừng stack `portfolio` trước rồi mới điều tra.
 - Volume `portfolio_seqdata` không có hạn mức cứng; trần 2 GB được giữ bằng retention 7 ngày và cảnh báo ở Observability Setup.
 
-### 3.7. Ghi cho Deployment Pipeline (khi viết `deploy.yml`)
+### 3.7. Các điều `deploy.yml` đã làm theo (kiểm ở lần deploy đầu)
 
-- **Không ghi đè `releases/<sha>` đã có.** Deploy lại đúng SHA đang chạy phải dùng lại digest cũ (hoặc đặt tên thư mục theo SHA kèm số lần chạy), và `previous` không đổi khi SHA deploy trùng SHA đang chạy; nếu không thì rollback chạy đúng bản vừa lỗi.
-- **Không prune mất image của release được giữ.** Image pull theo digest có thể không mang tag, nên `docker image prune` lọc theo label vẫn có thể xóa image của `previous`. Gắn tag cục bộ theo SHA sau khi pull (hoặc chỉ xóa đích danh image ngoài 3 release gần nhất) và kiểm trên phiên bản Docker của VPS rằng image của `previous` còn sau khi dọn. Không prune không có bộ lọc, không prune volume hay network.
+- **Không ghi đè `releases/<sha>` đã có.** Chạy lại đúng SHA thì dùng lại `release.env` đầu tiên (digest cũ); `previous` không đổi khi SHA deploy trùng SHA đang chạy. `release.sh promote` kiểm cả hai điều này (`scripts/tests/deployment-pipeline.tests.ps1`).
+- **Không prune mất ảnh của release được giữ.** Sau khi pull theo digest, ảnh được gắn tag cục bộ `<sha>`; `release.sh prune` giữ `current`, `previous` và 3 release mới nhất, chỉ gỡ đích danh tag `ghcr.io/*/portfolio-platform-*:<sha>` ngoài các release đó, rồi `docker image prune` **có bộ lọc label** `io.portfolio.project=portfolio`; cuối cùng kiểm ảnh của mọi release được giữ còn tồn tại, nếu mất thì job lỗi. Việc kiểm trên Docker thật của VPS vẫn làm ở lần deploy đầu (xem `docs/operation/deployment-pipeline/rollback-runbook.md`).
+- Rollback bằng `rollback.yml` (nhập SHA): chạy script mới nhất của `main` để khởi động release cũ còn trên VPS; hết ảnh thì pull lại theo digest; release đã bị dọn thì workflow báo cách deploy lại SHA đó.

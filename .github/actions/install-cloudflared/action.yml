@@ -1,0 +1,22 @@
+name: Install cloudflared
+description: >-
+  Installs the cloudflared connector at a pinned version, after checking the SHA-256 of the file.
+  The deploy and rollback workflows use it as the SSH proxy to the VPS (Cloudflare Access).
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        # Same version as the connector in deploy/docker-compose.yml. The checksum is the digest
+        # GitHub publishes for the asset cloudflared-linux-amd64 of this release.
+        CLOUDFLARED_VERSION: '2026.11.2'
+        CLOUDFLARED_SHA256: '56f13335143ec0e22772963290683a84a04114a35ec64cbc794a4d39ff9bb8cf'
+      run: |
+        set -euo pipefail
+        file="$RUNNER_TEMP/cloudflared"
+        curl --fail --silent --show-error --location --output "$file" \
+          "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-amd64"
+        echo "${CLOUDFLARED_SHA256}  ${file}" | sha256sum --check --strict
+        sudo install -m 0755 "$file" /usr/local/bin/cloudflared
+        cloudflared --version

@@ -1,0 +1,295 @@
+#!/usr/bin/env bash
+# Runs on the VPS as the user "deploy". The deploy and rollback workflows copy this file to
+# /opt/portfolio/bin/release.sh and call one command per SSH call (stdin stays free).
+#
+#   release.sh receive <sha>     unpack the bundle copied to incoming/ into releases/<sha>
+#   release.sh pull <sha>        pull the images of the release by digest, tag them <sha> locally
+#   release.sh preflight <sha>   check that shared/.env, Docker and the disk are in order
+#   release.sh migrate <sha>     run the migrator of the release (exit 0 or the deploy stops)
+#   release.sh up <sha>          start the stack from the release and wait until it is healthy
+#   release.sh seq-init <sha>    set the Seq retention
+#   release.sh smoke <sha>       smoke test inside the Compose network
+#   release.sh promote <sha>     make the release current (and the old current the previous one)
+#   release.sh restore <sha>     after a failed deploy of <sha>: bring "current" back
+#   release.sh check <sha>       the release directory exists and holds the files it needs
+#   release.sh prune             remove old releases and their images (portfolio only)
+#   release.sh status            print current and previous
+#
+# Everything is bound to the Compose project "portfolio": no command touches another container,
+# volume or network, and nothing prunes without a filter. Nothing here edits Nginx, PostgreSQL or
+# anything that belongs to odoo-school.
+#
+# PORTFOLIO_ROOT and DOCKER can be overridden (tests only).
+set -euo pipefail
+umask 022
+
+ROOT="${PORTFOLIO_ROOT:-/opt/portfolio}"
+DOCKER="${DOCKER:-docker}"
+PROJECT='portfolio'
+KEEP_RELEASES=3
+IMAGE_NAMES=(web admin api migrator tools)
+PROJECT_LABEL='io.portfolio.project=portfolio'
+
+log() { printf '[release] %s\n' "$*"; }
+die() { printf '[release] ERROR: %s\n' "$*" >&2; exit 1; }
+
+require_sha() {
+  [[ "${1:-}" =~ ^[0-9a-f]{40}$ ]] || die "'${1:-}' is not a full commit SHA"
+}
+
+release_dir() { printf '%s/releases/%s' "$ROOT" "$1"; }
+
+# release.env is written by the workflow, but it is still checked line by line before it is read.
+load_release() {
+  local sha="$1" file line
+  file="$(release_dir "$sha")/release.env"
+  [[ -f "$file" ]] || die "release $sha has no release.env (run the deploy workflow for this SHA)"
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    [[ "$line" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9./:@_-]*$ ]] || die "release.env of $sha has an unexpected line"
+  done <"$file"
+  set -a
+  # shellcheck disable=SC1090
+  . "$file"
+  set +a
+  [[ "${TAG:-}" == "$sha" ]] || die "release.env of $sha carries TAG='${TAG:-}'"
+  [[ "${GHCR_OWNER:-}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "release.env of $sha has no valid GHCR_OWNER"
+}
+
+# The tag of a release, read without sourcing the file; a bad value stops the cleanup, so an image
+# of a kept release can never be removed because its tag was not read.
+release_tag() {
+  local tag
+  tag="$(sed -n 's/^TAG=//p' "$(release_dir "$1")/release.env" | head -n 1)"
+  [[ "$tag" == "$1" ]] || die "release.env of $1 carries TAG='$tag'"
+  printf '%s' "$tag"
+}
+
+compose() {
+  "$DOCKER" compose --project-name "$PROJECT" \
+    --env-file "$ROOT/shared/.env" \
+    --file "$(release_dir "$SHA")/docker-compose.yml" "$@"
+}
+
+image_ref() { printf 'ghcr.io/%s/portfolio-platform-%s:%s' "$GHCR_OWNER" "$1" "$TAG"; }
+
+# "current" and "previous" are small text files that hold one SHA each; they are replaced with a
+# rename, so a reader sees the old or the new value and never a half written one.
+read_pointer() {
+  local value=''
+  [[ -f "$ROOT/$1" ]] && value="$(head -n 1 "$ROOT/$1" | tr -d '[:space:]')"
+  [[ -z "$value" || "$value" =~ ^[0-9a-f]{40}$ ]] || die "$ROOT/$1 does not hold a commit SHA"
+  printf '%s' "$value"
+}
+
+write_pointer() {
+  printf '%s
+' "$2" >"$ROOT/$1.tmp"
+  mv -T "$ROOT/$1.tmp" "$ROOT/$1"
+}
+
+current_sha() { read_pointer current; }
+previous_sha() { read_pointer previous; }
+
+cmd_receive() {
+  local tarball="$ROOT/incoming/$SHA.tar" dir tmp listing
+  [[ -f "$tarball" ]] || die "no bundle at $tarball"
+  dir="$(release_dir "$SHA")"
+  mkdir -p "$ROOT/releases"
+  listing="$(tar -tf "$tarball" | sort | tr '\n' ' ')"
+  [[ "$listing" == 'docker-compose.yml release.env release.sh ' ]] || die "the bundle holds unexpected files: $listing"
+  if [[ -d "$dir" ]]; then
+    # Never overwrite a release that exists: a redeploy of the same SHA must reuse its digests,
+    # or "previous" could end up pointing at the build that just failed.
+    log "release $SHA exists; its files and digests are kept"
+    rm -f "$tarball"
+    return
+  fi
+  tmp="$(mktemp -d "$ROOT/releases/.tmp.XXXXXX")"
+  tar -xf "$tarball" -C "$tmp" --no-same-owner
+  ln -s ../../shared/.env.cloudflared "$tmp/.env.cloudflared"
+  mv -T "$tmp" "$dir"
+  rm -f "$tarball"
+  log "release $SHA unpacked"
+}
+
+cmd_pull() {
+  load_release "$SHA"
+  local name var ref
+  for name in "${IMAGE_NAMES[@]}"; do
+    var="IMAGE_${name^^}"
+    ref="${!var:-}"
+    [[ "$ref" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]] || die "release.env has no valid digest for $var"
+    log "pull $ref"
+    "$DOCKER" pull --quiet "$ref" >/dev/null
+    # A local tag with the SHA keeps the image findable and protected from the cleanup.
+    "$DOCKER" tag "$ref" "$(image_ref "$name")"
+  done
+}
+
+cmd_preflight() {
+  load_release "$SHA"
+  "$DOCKER" info --format '{{.ServerVersion}}' >/dev/null || die 'Docker is not reachable'
+  local env_file="$ROOT/shared/.env" mode free_kb
+  [[ -f "$env_file" ]] || die "$env_file is missing (see deploy/README.md section 3.1)"
+  mode="$(stat -c '%a' "$env_file")"
+  [[ "$mode" == '600' ]] || die "$env_file must have mode 600 (it has $mode)"
+  [[ -f "$ROOT/shared/.env.cloudflared" ]] || die "$ROOT/shared/.env.cloudflared is missing"
+  free_kb="$(df --output=avail -k "$ROOT" | tail -n 1 | tr -d ' ')"
+  (( free_kb > 3 * 1024 * 1024 )) || die "less than 3 GB free under $ROOT"
+  log 'preflight passed'
+}
+
+cmd_migrate() {
+  load_release "$SHA"
+  compose run --rm --no-deps -T migrator
+}
+
+cmd_up() {
+  load_release "$SHA"
+  compose up --detach --wait --wait-timeout 240 --pull never migrator seq api web admin cloudflared
+}
+
+cmd_seq_init() {
+  load_release "$SHA"
+  compose run --rm --no-deps -T seq-init
+}
+
+cmd_smoke() {
+  load_release "$SHA"
+  compose --profile checks run --rm --no-deps -T smoke
+}
+
+cmd_check() {
+  local dir
+  dir="$(release_dir "$SHA")"
+  [[ -f "$dir/docker-compose.yml" && -f "$dir/release.env" ]] ||
+    die "release $SHA is not on this server (it may have been cleaned up). Run the deploy workflow for this SHA with skip_tests."
+  log "release $SHA is on this server"
+}
+
+# "previous" only changes when the SHA really changes: promoting the SHA that already runs must
+# not push it into "previous", or a rollback would start the very build that just failed.
+cmd_promote() {
+  local cur
+  cur="$(current_sha)"
+  if [[ "$cur" == "$SHA" ]]; then
+    log "release $SHA is already current; previous stays $(previous_sha)"
+    return
+  fi
+  [[ -n "$cur" ]] && write_pointer previous "$cur"
+  write_pointer current "$SHA"
+  log "current is $SHA, previous is ${cur:-none}"
+}
+
+# After a failed start or smoke test of $SHA: put the stack of "current" back, or stop the stack
+# when no release has ever been promoted (the first deploy).
+cmd_restore() {
+  local cur
+  cur="$(current_sha)"
+  if [[ -z "$cur" ]]; then
+    log 'no release was ever promoted: stopping the portfolio stack'
+    load_release "$SHA"
+    compose down --remove-orphans
+    return
+  fi
+  log "bringing back release $cur"
+  SHA="$cur"
+  cmd_up
+  cmd_seq_init
+  cmd_smoke
+}
+
+list_releases_newest_first() {
+  local entry
+  for entry in $(ls -1t "$ROOT/releases" 2>/dev/null || true); do
+    [[ "$entry" =~ ^[0-9a-f]{40}$ ]] && printf '%s\n' "$entry"
+  done
+}
+
+cmd_prune() {
+  local -a keep=()
+  local entry count=0 sha name keep_tags=' ' ref remove_failed=0
+
+  [[ -n "$(current_sha)" ]] && keep+=("$(current_sha)")
+  [[ -n "$(previous_sha)" ]] && keep+=("$(previous_sha)")
+  while IFS= read -r entry; do
+    [[ -z "$entry" ]] && continue
+    count=$((count + 1))
+    (( count <= KEEP_RELEASES )) && keep+=("$entry")
+  done < <(list_releases_newest_first)
+
+  local keep_list=" ${keep[*]} "
+  # Release directories first, then the images no kept release uses.
+  while IFS= read -r entry; do
+    [[ -z "$entry" ]] && continue
+    if [[ "$keep_list" != *" $entry "* ]]; then
+      log "remove release $entry"
+      rm -rf -- "${ROOT:?}/releases/$entry"
+    fi
+  done < <(list_releases_newest_first)
+
+  for sha in "${keep[@]}"; do
+    [[ -f "$(release_dir "$sha")/release.env" ]] || continue
+    keep_tags+="$(release_tag "$sha") "
+  done
+
+  while IFS= read -r ref; do
+    [[ -z "$ref" ]] && continue
+    local tag="${ref##*:}"
+    [[ "$tag" =~ ^[0-9a-f]{40}$ ]] || continue
+    if [[ "$keep_tags" != *" $tag "* ]]; then
+      log "remove image $ref"
+      "$DOCKER" image rm "$ref" >/dev/null || remove_failed=1
+    fi
+  done < <("$DOCKER" image ls --filter 'reference=ghcr.io/*/portfolio-platform-*' --format '{{.Repository}}:{{.Tag}}')
+
+  # Dangling leftovers of portfolio builds only. Never a prune without the label filter.
+  "$DOCKER" image prune --force --filter "label=$PROJECT_LABEL" >/dev/null || true
+
+  # The images of the kept releases must have survived the cleanup (rollback depends on them).
+  for sha in "${keep[@]}"; do
+    [[ -f "$(release_dir "$sha")/release.env" ]] || continue
+    (
+      load_release "$sha"
+      for name in "${IMAGE_NAMES[@]}"; do
+        "$DOCKER" image inspect "$(image_ref "$name")" >/dev/null 2>&1 ||
+          die "the image of $name for kept release $sha is gone"
+      done
+    )
+  done
+  (( remove_failed == 0 )) || log 'some old images could not be removed; they are left in place'
+  log 'prune finished'
+}
+
+cmd_status() {
+  log "current:  $(current_sha || true)"
+  log "previous: $(previous_sha || true)"
+}
+
+main() {
+  local command="${1:-}"
+  case "$command" in
+    receive | pull | preflight | migrate | up | seq-init | smoke | promote | restore | check)
+      SHA="${2:-}"
+      require_sha "$SHA"
+      case "$command" in
+        receive) cmd_receive ;;
+        pull) cmd_pull ;;
+        preflight) cmd_preflight ;;
+        migrate) cmd_migrate ;;
+        up) cmd_up ;;
+        seq-init) cmd_seq_init ;;
+        smoke) cmd_smoke ;;
+        promote) cmd_promote ;;
+        restore) cmd_restore ;;
+        check) cmd_check ;;
+      esac
+      ;;
+    prune) cmd_prune ;;
+    status) cmd_status ;;
+    *) die "unknown command '$command' (see the header of this file)" ;;
+  esac
+}
+
+main "$@"
