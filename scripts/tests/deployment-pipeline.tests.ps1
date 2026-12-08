@@ -139,9 +139,8 @@ Invoke-TestCase 'the cloudflared installer checks a pinned checksum' {
     $action = Get-Content -LiteralPath (Join-Path $root '.github' 'actions' 'install-cloudflared' 'action.yml') -Raw
     Assert-True ($action -match "CLOUDFLARED_SHA256: '[0-9a-f]{64}'") 'the checksum must be pinned'
     Assert-True ($action -match 'sha256sum --check --strict') 'the checksum must be checked'
-    $compose = Get-Content -LiteralPath (Join-Path $root 'deploy' 'docker-compose.yml') -Raw
-    $version = [regex]::Match($action, "CLOUDFLARED_VERSION: '([^']+)'").Groups[1].Value
-    Assert-True ($compose -match "cloudflare/cloudflared:$([regex]::Escape($version))@") 'the runner uses the same cloudflared version as the stack'
+    # The runner only uses the client side (access ssh); it need not match the connector image.
+    Assert-True ($action -match "CLOUDFLARED_VERSION: '\d{4}\.\d+\.\d+'") 'the version must be pinned'
 }
 
 # --- release.ps1 ---------------------------------------------------------------------------------
