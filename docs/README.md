@@ -15,7 +15,9 @@
 | [construction/u2-content-api/](construction/u2-content-api/) | Functional design, NFR, hạ tầng, kế hoạch và tóm tắt code của U2 |
 | [construction/u3-public-site/](construction/u3-public-site/) | Functional design, NFR, hạ tầng, kế hoạch và tóm tắt code của U3 |
 | [operation/deployment-pipeline/](operation/deployment-pipeline/) | Cấu hình CD, chiến lược triển khai và runbook rollback (workflow `test.yml`, `deploy.yml`, `rollback.yml`); bản gốc còn ở `aidlc/` vì các stage Operation sau còn đọc |
-| [operation/environment-provisioning/](operation/environment-provisioning/) | Danh mục môi trường production và báo cáo kiểm chứng (chưa provision; chờ chủ dự án chạy các lệnh kiểm); bản gốc còn ở `aidlc/` |
+| [operation/environment-provisioning/](operation/environment-provisioning/) | Danh mục môi trường production và báo cáo kiểm chứng (nay đã provision, xem trạng thái ở dưới); bản gốc còn ở `aidlc/` |
+| [operation/trang-thai-trien-khai.md](operation/trang-thai-trien-khai.md) | **Trạng thái triển khai production hiện tại** (đã chạy ngày 08/12/2026), cấu hình đang chạy, việc còn lại, cách vận hành; điểm vào để làm tiếp |
+| [operation/huong-dan-cai-dat-production.md](operation/huong-dan-cai-dat-production.md) | Quy trình cài VPS, Cloudflare và GitHub từng bước, đã sửa theo lần chạy thật |
 | [public-site-redesign/](public-site-redesign/) | Công việc "làm lại giao diện public site kiểu Magic UI" (intent `261207-public-site-redesign`): tài liệu đã duyệt theo giai đoạn |
 
 ## Bản gốc và bản sao
