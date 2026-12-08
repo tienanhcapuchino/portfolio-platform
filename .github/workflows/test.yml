@@ -188,16 +188,20 @@ jobs:
           docker image ls --filter "reference=ghcr.io/*/portfolio-platform-*"
       # PostgreSQL 17 on the runner; the containers of the stack reach it through host.docker.internal.
       # The role is made as on the VPS (login only, no powerful attribute): the migrator and the
-      # readiness check refuse a superuser, and the image makes POSTGRES_USER one. Both passwords are
-      # made here, masked in the log, and live only as long as this job.
+      # readiness check refuse a superuser, and the image makes POSTGRES_USER one. The two passwords and
+      # the secret the api and the web share (compose needs it for every call; e2e.ps1 and lighthouse.ps1
+      # only set their own while they run) are made here, masked in the log, and live only as long as
+      # this job.
       - name: Database and environment of the stack
         shell: bash
         run: |
           set -euo pipefail
           admin_password="$(openssl rand -hex 16)"
           password="$(openssl rand -hex 16)"
+          revalidate_secret="$(openssl rand -hex 32)"
           echo "::add-mask::$admin_password"
           echo "::add-mask::$password"
+          echo "::add-mask::$revalidate_secret"
           docker run --detach --name ci-postgres \
             --env POSTGRES_PASSWORD="$admin_password" \
             --publish 5432:5432 \
@@ -218,6 +222,7 @@ jobs:
             echo 'ASPNETCORE_ENVIRONMENT=E2E'
             echo "PORTFOLIO_CONNECTION_STRING=Host=host.docker.internal;Port=5432;Database=portfolio;Username=portfolio;Password=$password"
             echo 'SEQ_NO_AUTH=true'
+            echo "REVALIDATE_SECRET=$revalidate_secret"
             echo "GHCR_OWNER=$GHCR_OWNER"
             echo "TAG=$TAG"
           } > deploy/.env
