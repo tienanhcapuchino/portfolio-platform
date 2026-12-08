@@ -1,0 +1,94 @@
+name: deploy
+
+# Manual only: there is one environment (production) and nothing deploys on merge.
+#
+#   1. resolve   the ref becomes a commit SHA that is in the history of main; every later step
+#                uses this SHA, never the SHA of the run trigger
+#   2. tests     test.yml: quality gate, build once, Trivy, end to end, Lighthouse, smoke; then it
+#                pushes those images to GHCR (tag = SHA). skip_tests (hotfix only) skips the
+#                tests, never the build, the scan or the push
+#   3. release   Environment "production" (the owner approves here); SSH as "deploy" through
+#                Cloudflare Access; copy the release and, in mode deploy: pull by digest, migrate,
+#                start, seq-init, smoke, [public check], promote, clean up
+#
+# mode prepare copies the release to the server and stops: no pull, nothing started (first
+# deployment, deploy/README.md 3.1: the packages must be made public before the first pull).
+# A failure from the start of the stack on brings the previous release back.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit, branch or tag to deploy. It must be in the history of main.
+        type: string
+        default: main
+      mode:
+        description: deploy (full), or prepare (copy the release to the server, pull and start nothing).
+        type: choice
+        options:
+          - deploy
+          - prepare
+        default: deploy
+      skip_tests:
+        description: Hotfix only. Skips the quality gate and the stack tests; the scan still runs.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: sha
+        env:
+          REF_INPUT: ${{ inputs.ref }}
+        run: pwsh -NoProfile -File scripts/deploy/resolve-ref.ps1
+
+  tests:
+    needs: resolve
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/test.yml
+    with:
+      ref: ${{ needs.resolve.outputs.sha }}
+      publish: true
+      run_tests: ${{ !inputs.skip_tests }}
+
+  release:
+    needs: [resolve, tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    # Shared with rollback.yml; a run waits for the one in progress and never cancels it.
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/install-cloudflared
+      - name: Release ${{ needs.resolve.outputs.sha }} (${{ inputs.mode }})
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          RELEASE_SHA: ${{ needs.resolve.outputs.sha }}
+          RELEASE_OWNER: ${{ needs.tests.outputs.owner }}
+          RELEASE_IMAGES: ${{ needs.tests.outputs.digests }}
+          # Empty until the apex moved to the portfolio; then https://tienanh2709.id.vn.
+          PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+          DEPLOY_MODE: ${{ inputs.mode }}
+        run: pwsh -NoProfile -File scripts/deploy/invoke-release.ps1 -Mode "$DEPLOY_MODE"

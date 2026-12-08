@@ -272,10 +272,12 @@ Invoke-TestCase 'ci.yml is read only, uses no secrets and no privileged trigger'
     Assert-True ($ci -notmatch 'secrets\.|: write') 'no secrets and no write permission'
 }
 
+# Actions of other repositories are pinned to a commit; a workflow or action of this repository
+# ("./...") is already part of the commit that runs.
 Invoke-TestCase 'every action is pinned to a commit' {
-    foreach ($workflow in Get-ChildItem -LiteralPath (Join-Path $root '.github' 'workflows') -Filter '*.yml') {
+    foreach ($workflow in @(Get-ChildItem -LiteralPath (Join-Path $root '.github' 'workflows') -Filter '*.yml') + @(Get-ChildItem -LiteralPath (Join-Path $root '.github' 'actions') -Filter 'action.yml' -Recurse)) {
         foreach ($use in [regex]::Matches((Get-Content -LiteralPath $workflow.FullName -Raw), '(?m)^\s*(?:-\s+)?uses:\s*(\S+)')) {
-            Assert-True ($use.Groups[1].Value -match '@[0-9a-f]{40}$') "$($workflow.Name): $($use.Groups[1].Value) is not pinned"
+            Assert-True ($use.Groups[1].Value -match '^\./|@[0-9a-f]{40}$') "$($workflow.Name): $($use.Groups[1].Value) is not pinned"
         }
     }
 }

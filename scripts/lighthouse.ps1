@@ -6,8 +6,10 @@
 .DESCRIPTION
   Uses the e2e stack (sample data, no tunnel), so the safety guard runs first and the sample data
   is loaded before the measurement.
+  -NoBuild (the tests workflow): the images of the stack were loaded from the build of the run and
+  are used as they are; only the browser image of this test is built.
 #>
-param([string]$EnvFile)
+param([string]$EnvFile, [switch]$NoBuild)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib' 'compose.ps1')
@@ -18,9 +20,10 @@ if (-not $EnvFile) { $EnvFile = Join-Path (Get-RepoRoot) 'deploy' '.env' }
 Assert-PortfolioStackGuard -EnvFile $EnvFile | Out-Null
 
 $files = @('--file', (Join-Path (Get-RepoRoot) 'deploy' 'docker-compose.e2e.yml'))
+$stackBuild = if ($NoBuild) { @() } else { @('--build') }
 $setSecret = Use-TestRevalidateSecret
 try {
-    Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('up', '--detach', '--build', '--wait', '--wait-timeout', '180', 'migrator', 'seq', 'api', 'web'))
+    Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('up', '--detach') + $stackBuild + @('--wait', '--wait-timeout', '180', 'migrator', 'seq', 'api', 'web'))
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('exec', '-T', 'api', 'dotnet', 'Portfolio.Api.dll', 'seed-sample'))
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('--profile', 'lighthouse', 'run', '--rm', '--no-deps', '--build', 'lighthouse'))
 }
