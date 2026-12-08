@@ -19,10 +19,10 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib' 'remote.ps1')
 
 if (-not (Test-FullSha $Sha)) { throw 'RELEASE_SHA is not a full commit SHA.' }
-$remoteScript = Join-Path (Get-RepoRoot) 'deploy' 'remote' 'release.sh'
+$releaseScriptFile = Join-Path (Get-RepoRoot) 'deploy' 'remote' 'release.sh'
 
 Initialize-RemoteAccess
-Install-RemoteScript -LocalScript $remoteScript
+Install-RemoteScript -LocalScript $releaseScriptFile
 
 Invoke-RemoteStep 'check' @($Sha)
 Invoke-RemoteStep 'pull' @($Sha)

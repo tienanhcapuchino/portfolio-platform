@@ -37,15 +37,15 @@ $bundle = Join-Path ([System.IO.Path]::GetTempPath()) "portfolio-release-$Sha"
 if (Test-Path -LiteralPath $bundle) { Remove-Item -LiteralPath $bundle -Recurse -Force }
 New-Item -ItemType Directory -Path $bundle | Out-Null
 Copy-Item -LiteralPath (Join-Path $root 'deploy' 'docker-compose.yml') -Destination $bundle
-$remoteScript = Join-Path $root 'deploy' 'remote' 'release.sh'
-Copy-Item -LiteralPath $remoteScript -Destination $bundle
+$releaseScriptFile = Join-Path $root 'deploy' 'remote' 'release.sh'
+Copy-Item -LiteralPath $releaseScriptFile -Destination $bundle
 [System.IO.File]::WriteAllText((Join-Path $bundle 'release.env'), (ConvertTo-ReleaseEnv -Sha $Sha -Owner $Owner -Images $images), [System.Text.UTF8Encoding]::new($false))
 $tarball = Join-Path ([System.IO.Path]::GetTempPath()) "portfolio-release-$Sha.tar"
 & tar -cf $tarball -C $bundle docker-compose.yml release.env release.sh
 if ($LASTEXITCODE -ne 0) { throw 'Building the release bundle failed.' }
 
 Initialize-RemoteAccess
-Install-RemoteScript -LocalScript $remoteScript
+Install-RemoteScript -LocalScript $releaseScriptFile
 Send-ReleaseBundle -Sha $Sha -BundleFile $tarball
 
 Invoke-RemoteStep 'receive' @($Sha)
