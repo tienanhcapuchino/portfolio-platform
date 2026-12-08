@@ -58,6 +58,9 @@ builder.Host.UseSerilog(
         // would log the same failure again with a message that can name the database host.
         .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Query", LogEventLevel.Fatal)
         .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Fatal)
+        // The connection category logs "An error occurred using the connection to database ... on
+        // server ..." with the exception, which names the database host.
+        .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Connection", LogEventLevel.Fatal)
         .ReadFrom.Services(services),
     preserveStaticLogger: true);
 
