@@ -53,7 +53,7 @@
 - **FR6.6** Khi đang bị khóa, mọi lần thử đăng nhập (kể cả mật khẩu đúng) bị từ chối với `account_locked` và không làm thay đổi thời điểm mở khóa. [assumption]
 - **FR6.7** Sau khi hết 60 phút, bộ đếm lỗi đặt lại về 0. [assumption]
 - **FR6.8** Mã TOTP sai ở bước xác nhận của thiết lập 2FA cũng tính vào bộ đếm dùng chung; email không tồn tại không tạo bộ đếm riêng (chỉ có một tài khoản) và trả cùng `invalid_credentials`. [assumption]
-- **FR6.9** Giữa bước 1 và bước 2 (hoặc thiết lập 2FA), trạng thái chờ có hiệu lực tối đa 5 phút và chỉ dùng cho một lần đăng nhập; hết hạn thì quay về bước 1. [assumption]
+- **FR6.9** Giữa bước 1 và bước 2 (hoặc thiết lập 2FA), trạng thái chờ có hiệu lực tối đa 5 phút cho bước 2 đăng nhập và 15 phút cho thiết lập 2FA (hạn tuyệt đối từ lúc qua bước 1) và chỉ dùng cho một lần đăng nhập; hết hạn thì quay về bước 1. Hạn 15 phút do chủ site chọn ở Domain Design [Q4].
 - **FR6.4** Mỗi lần khóa ghi một SecurityEvent (không kèm mật khẩu hay mã). [assumption]
 - **FR6.5** Quyết định này thay phần ADR-004 cũ (khóa lũy tiến, không lộ trạng thái khóa); ADR-004 được sửa ở Domain Design. [Q1]
 
@@ -113,7 +113,7 @@ Các mục dưới đây là mặc định thiết kế của AI, chưa hỏi ch
 
 - [assumption] FR1.2: mật khẩu băm có salt bằng thuật toán chuẩn (chọn ở Domain Design).
 - [assumption] FR3.1, FR3.2: TOTP 6 chữ số, 30 giây, ±1 chu kỳ, chống phát lại.
-- [assumption] FR6.4, FR6.6–FR6.9: SecurityEvent khi khóa; xử lý khi đang khóa; đặt lại bộ đếm; chờ giữa các bước 5 phút.
+- [assumption] FR6.4, FR6.6–FR6.9: SecurityEvent khi khóa; xử lý khi đang khóa; đặt lại bộ đếm; chờ giữa các bước 5 phút (bước 2) và 15 phút (thiết lập 2FA).
 - [assumption] FR7.2: cookie `HttpOnly`/`Secure`/`SameSite`, chống CSRF; giá trị `SameSite` và việc tạo phiên mới sau đăng nhập (chống session fixation) chốt ở Domain Design.
 - [assumption] FR11.1: ngưỡng 10 request/phút/IP.
 - Một tài khoản chỉ có một phiên hoạt động hay nhiều phiên đồng thời: chưa chốt, mặc định cho phép nhiều phiên. [assumption]

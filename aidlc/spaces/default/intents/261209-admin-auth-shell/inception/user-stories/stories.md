@@ -18,7 +18,7 @@ As a chủ site, I want nhập email và mật khẩu ở bước 1, so that h�
 - **AC1.1.2** Given tôi nhập sai email hoặc sai mật khẩu, When tôi gửi, Then API trả `invalid_credentials`, thẻ hiện một thông báo chung không nói trường nào sai, giữ email đã gõ và xóa mật khẩu.
 - **AC1.1.3** Given một trường để trống, When tôi gửi, Then lỗi hiện ngay dưới ô và không gửi request.
 - **AC1.1.4** Given đang gửi, When tôi bấm Tiếp tục lần nữa, Then nút bị khóa với chỉ báo đang xử lý nên không gửi hai lần; lỗi mạng hiện "không kết nối được" kèm nút thử lại.
-- **AC1.1.5** Given tôi đã qua bước 1, When đã quá 5 phút kể từ lúc qua bước 1 (hạn tuyệt đối, không gia hạn khi thao tác), và tôi gửi mã ở bước 2 hoặc ở bất kỳ bước nào của thiết lập 2FA (kể cả bước 3), Then trạng thái chờ đã hết hạn, tôi quay về bước 1 và phải nhập lại mật khẩu. [assumption FR6.9]
+- **AC1.1.5** Given tôi đã qua bước 1, When đã quá hạn tuyệt đối kể từ lúc qua bước 1 (5 phút cho bước 2 đăng nhập, 15 phút cho thiết lập 2FA, không gia hạn khi thao tác) và tôi gửi mã hoặc bấm tiếp ở bước đó, Then trạng thái chờ đã hết hạn, tôi quay về bước 1 và phải nhập lại mật khẩu. [FR6.9; Domain Design Q4]
 - **AC1.1.6** Given tôi đã qua bước 1, When tôi nhập sai mã ở bước 2, Then tôi được thử lại trong cùng trạng thái chờ cho tới hết hạn hoặc bị khóa (US3.1); khi đăng nhập thành công, trạng thái chờ bị hủy và không dùng lại được. [assumption FR6.9]
 
 ### US1.2 Đăng nhập bước 2: mã TOTP (Must, P1)
@@ -144,7 +144,7 @@ As a chủ site, I want các endpoint đăng nhập bị giới hạn tần su�
 
 ### Assumptions
 
-- Các giá trị đánh dấu [assumption] ở requirements.md (băm mật khẩu, TOTP ±1 chu kỳ, chống phát lại, cookie/CSRF, chờ giữa các bước 5 phút, 10 request/phút/IP, nhiều phiên đồng thời) được dùng nguyên trong các AC trên; xác nhận lại ở Domain Design.
+- Các giá trị đánh dấu [assumption] ở requirements.md (băm mật khẩu, TOTP ±1 chu kỳ, chống phát lại, cookie/CSRF, chờ giữa các bước 5 phút (bước 2) và 15 phút (thiết lập 2FA), 10 request/phút/IP, nhiều phiên đồng thời) được dùng nguyên trong các AC trên; xác nhận lại ở Domain Design.
 - Các AC7.1.5, AC7.1.6, AC7.2.4, AC7.2.5 và AC1.1.5–AC1.1.6 là mặc định thiết kế của AI để lấp các góc reviewer nêu; chưa hỏi chủ site, xác nhận ở Domain Design.
 - Email không tồn tại không tạo bộ đếm riêng (chỉ có một tài khoản) và request vượt giới hạn tần suất (429) được xét trước khi tính lần sai; giờ mở khóa HH:mm theo múi giờ của trình duyệt; danh sách endpoint bị giới hạn tần suất, mã lỗi CSRF, nơi nhớ thông báo đã đóng chốt ở Contract Design/Functional Design.
 - Mã nào trả khi phiên hết hạn (`session_expired` hay `unauthenticated`) chốt ở Contract Design (AC4.1.2).
