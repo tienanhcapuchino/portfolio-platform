@@ -120,6 +120,15 @@ api nghe ở `http://localhost:5000` (mặc định mà web dùng khi không có
 
 Lệnh `seed-sample` của api nạp dữ liệu mẫu song ngữ vào database của stack. Nó chỉ chạy khi `ASPNETCORE_ENVIRONMENT` đúng bằng `Development`, `Testing` hoặc `E2E` (phân biệt hoa thường); môi trường khác thì từ chối với mã thoát 1. Chạy lại không tạo trùng (khóa là slug). `scripts/e2e.ps1` tự gọi lệnh này sau khi stack khỏe.
 
+Lệnh `seed-cv` của api nạp nội dung thật từ CV của chủ site (hồ sơ, kinh nghiệm, kỹ năng, 3 dự án; nguồn: `src/Portfolio.Infrastructure/Content/Seeding/CvContent.cs`). Khác `seed-sample`, nó dùng được trên production và chỉ chạy khi người dùng gọi tay (api, migrator và deploy không bao giờ gọi). Nó chỉ tạo mới: bản ghi đã tồn tại (khóa là slug hoặc id cố định) được giữ nguyên, nên chạy lại hoặc chạy sau khi đã sửa trong admin không ghi đè gì. Hồ sơ chỉ được tạo khi bảng `profile` còn trống. Trên VPS, dưới user `deploy`:
+
+```bash
+docker exec portfolio-api-1 dotnet Portfolio.Api.dll seed-cv
+```
+
+Lệnh chạy trong container `api` đang chạy (đã có sẵn chuỗi kết nối database), nên không cần đường dẫn release hay file compose. Kiểm tên container bằng `docker ps`. Thành công thì log in `CV content written: N created, M skipped`; mã thoát 0.
+Sau khi nạp, web đọc dữ liệu qua API công khai; nếu trang chưa đổi, chờ hết thời gian cache hoặc kích hoạt revalidate như khi sửa nội dung.
+
 Cả `scripts/e2e.ps1` và `scripts/measure-read-latency.ps1` chạy **vòng bảo vệ** (`scripts/lib/stack-guard.ps1`) trước mọi thao tác. Vòng bảo vệ từ chối khi: môi trường không phải ba giá trị trên (hoặc không khai báo); profile `edge` đang bật; có container `cloudflared` của project `portfolio` ở bất kỳ trạng thái nào; container `api` đang có là `Production`. Khi từ chối, không có container nào bị khởi động, dừng hay xóa. Đừng tìm cách vượt qua: sửa điều kiện rồi chạy lại.
 
 Đo độ trễ đọc của các API công khai (chỉ trên máy dev, không nằm trong `verify.ps1` vì số đo phụ thuộc máy):
