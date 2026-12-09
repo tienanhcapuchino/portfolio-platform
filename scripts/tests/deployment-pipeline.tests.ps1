@@ -255,6 +255,11 @@ case "$1 $2" in
     if [[ -f "$SHIM_MISSING" ]] && grep -qxF "$ref" "$SHIM_MISSING"; then exit 1; fi
     exit 0 ;;
 esac
+if [[ "$1" == exec ]]; then
+  # What seed-admin hands to the container: the values arrive as environment variables.
+  [[ -n "${SHIM_SEED_LOG:-}" ]] && printf 'email=%s password=%s\n' "${ADMIN_SEED_EMAIL-unset}" "${ADMIN_SEED_PASSWORD-unset}" >>"$SHIM_SEED_LOG"
+  exit "${SHIM_EXEC_EXIT:-0}"
+fi
 [[ "$1" == info ]] && echo 29.0.0
 exit 0
 '@
@@ -335,6 +340,85 @@ Invoke-TestCase 'release.sh is valid bash, has Unix line endings and no stray pr
     $text = Get-Content -LiteralPath $releaseScript -Raw
     Assert-True ($text -notmatch 'system prune|volume prune|network prune|down -v|--volumes') 'release.sh must not prune volumes, networks or everything'
     Assert-True ($text -notmatch 'image prune(?![^\n]*--filter)') 'every image prune carries the label filter'
+}
+
+# seed-admin reads its answers from stdin (a terminal on the VPS); the tests give it a file with LF.
+function Invoke-SeedAdmin {
+    param($Server, [string[]]$Lines, [int]$ExecExit = 0, [string[]]$Arguments = @())
+    $inputFile = Join-Path $Server.Dir 'answers.txt'
+    Write-LfFile -Path $inputFile -Lines $Lines
+    $seedLog = Join-Path $Server.Dir 'seed.log'
+    Remove-Item -LiteralPath $seedLog -ErrorAction SilentlyContinue
+    $env:PORTFOLIO_ROOT = ConvertTo-BashPath $Server.Dir
+    $env:DOCKER = ConvertTo-BashPath (Join-Path $shim 'docker')
+    $env:SHIM_LOG = ConvertTo-BashPath $Server.Log
+    $env:SHIM_SEED_LOG = ConvertTo-BashPath $seedLog
+    $env:SHIM_EXEC_EXIT = "$ExecExit"
+    try {
+        $output = & $bash -c 'bash "$1" seed-admin "${@:3}" < "$2"' _ (ConvertTo-BashPath $releaseScript) (ConvertTo-BashPath $inputFile) @Arguments 2>&1
+        [pscustomobject]@{
+            Code   = $LASTEXITCODE
+            Output = ($output -join "`n")
+            Seed   = @(if (Test-Path -LiteralPath $seedLog) { Get-Content -LiteralPath $seedLog })
+        }
+    }
+    finally {
+        foreach ($name in @('PORTFOLIO_ROOT', 'DOCKER', 'SHIM_LOG', 'SHIM_SEED_LOG', 'SHIM_EXEC_EXIT')) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
+    }
+}
+
+# Made up values for this test, not a real account.
+$seedEmail = 'owner@example.test'
+$seedPassword = 'fake-seed-password-4417'
+
+Invoke-TestCase 'release.sh seed-admin hands the account to the api container as variables, never as arguments' {
+    $server = New-Server 'seed-ok'
+    $result = Invoke-SeedAdmin $server @($seedEmail, $seedPassword, $seedPassword)
+    Assert-Equal -Expected 0 -Actual $result.Code -Because $result.Output
+    Assert-Equal -Expected 1 -Actual @($result.Seed).Count
+    Assert-Equal -Expected "email=$seedEmail password=$seedPassword" -Actual $result.Seed[0]
+    $calls = (Get-DockerCalls $server) -join "`n"
+    Assert-True ($calls -match 'exec -e ADMIN_SEED_EMAIL -e ADMIN_SEED_PASSWORD portfolio-api-1 dotnet Portfolio\.Api\.dll seed-admin') 'the exec call is not the agreed one'
+    Assert-True ($calls -notmatch 'fake-seed-password|owner@example\.test') 'a value was on the docker command line'
+    Assert-True ($result.Output -notmatch 'fake-seed-password') 'the password was printed'
+    $text = Get-Content -LiteralPath $releaseScript -Raw
+    Assert-True ($text -notmatch 'ADMIN_SEED_PASSWORD=[^"$\s]') 'the script must not carry a literal password value'
+}
+
+Invoke-TestCase 'release.sh seed-admin passes the exit code of the command on' {
+    $server = New-Server 'seed-exit'
+    foreach ($code in 2, 3, 1) {
+        $result = Invoke-SeedAdmin $server @($seedEmail, $seedPassword, $seedPassword) -ExecExit $code
+        Assert-Equal -Expected $code -Actual $result.Code -Because $result.Output
+    }
+}
+
+Invoke-TestCase 'release.sh seed-admin writes nothing when the input is wrong or an argument is given' {
+    $server = New-Server 'seed-refused'
+    foreach ($case in @(
+            @{ Lines = @($seedEmail, $seedPassword, 'another-password'); Pattern = 'two passwords differ' }
+            @{ Lines = @('', $seedPassword, $seedPassword); Pattern = 'email is empty' }
+            @{ Lines = @($seedEmail, '', ''); Pattern = 'password is empty' }
+            @{ Lines = @($seedEmail); Pattern = 'password' })) {
+        $result = Invoke-SeedAdmin $server $case.Lines
+        Assert-Equal -Expected 1 -Actual $result.Code -Because $result.Output
+        Assert-True ($result.Output -match $case.Pattern) "expected '$($case.Pattern)' in: $($result.Output)"
+    }
+    $withArgument = Invoke-SeedAdmin $server @($seedEmail, $seedPassword, $seedPassword) -Arguments @('hunter2')
+    Assert-Equal -Expected 1 -Actual $withArgument.Code
+    Assert-True ($withArgument.Output -match 'takes no argument') 'an argument must be refused'
+    Assert-True ($withArgument.Output -notmatch 'hunter2') 'the refused argument must not be echoed'
+    Assert-True (-not ((Get-DockerCalls $server) -match ' exec ')) 'docker exec must not run for refused input'
+}
+
+Invoke-TestCase 'release.sh lists seed-admin among its commands and leaves the other commands as they were' {
+    $text = Get-Content -LiteralPath $releaseScript -Raw
+    Assert-True ($text -match '(?m)^#   release\.sh seed-admin\s') 'the header does not list seed-admin'
+    foreach ($command in 'receive', 'pull', 'preflight', 'migrate', 'up', 'seq-init', 'smoke', 'promote', 'restore', 'check', 'prune', 'status') {
+        Assert-True ($text -match "(?m)^#   release\.sh $command[ \s]") "the header lost $command"
+    }
+    $server = New-Server 'seed-unknown'
+    Assert-Equal -Expected 1 -Actual (Invoke-Release $server @('seed-admins')).Code
 }
 
 Invoke-TestCase 'an unknown command and a bad SHA are refused' {

@@ -14,6 +14,8 @@
 #   release.sh check <sha>       the release directory exists and holds the files it needs
 #   release.sh prune             remove old releases and their images (portfolio only)
 #   release.sh status            print current and previous
+#   release.sh seed-admin        by hand, in a terminal: ask for the admin email and password and
+#                                create the admin account (or change its password) in the running api
 #
 # Everything is bound to the Compose project "portfolio": no command touches another container,
 # volume or network, and nothing prunes without a filter. Nothing here edits Nginx, PostgreSQL or
@@ -274,6 +276,33 @@ cmd_status() {
   log "previous: $(previous_sha || true)"
 }
 
+# Creates the admin account, or changes its password, with the seed-admin command of the running api
+# container. The email and the password are read here, never taken from the command line, and they
+# reach the container only as environment variables: "docker exec -e NAME" without a value copies the
+# variable from this process, so neither value appears in an argument, in the process list or in the
+# shell history. Nothing is printed, and the exit code of the command (0 done, 1 failure, 2 wrong
+# input, 3 another account exists) is the exit code of this command.
+cmd_seed_admin() {
+  local container="${PROJECT}-api-1" email password again code=0
+  printf 'Admin email: ' >&2
+  IFS= read -r email || die 'no email was entered'
+  printf 'Admin password (not shown): ' >&2
+  IFS= read -r -s password || die 'no password was entered'
+  printf '\nRepeat the password: ' >&2
+  IFS= read -r -s again || die 'the password was not repeated'
+  printf '\n' >&2
+  [[ -n "$email" ]] || die 'the email is empty'
+  [[ -n "$password" ]] || die 'the password is empty'
+  [[ "$password" == "$again" ]] || die 'the two passwords differ; nothing was written'
+  "$DOCKER" container inspect "$container" >/dev/null 2>&1 || die "the container $container is not running"
+
+  export ADMIN_SEED_EMAIL="$email" ADMIN_SEED_PASSWORD="$password"
+  unset email password again
+  "$DOCKER" exec -e ADMIN_SEED_EMAIL -e ADMIN_SEED_PASSWORD "$container" dotnet Portfolio.Api.dll seed-admin || code=$?
+  unset ADMIN_SEED_EMAIL ADMIN_SEED_PASSWORD
+  return "$code"
+}
+
 main() {
   local command="${1:-}"
   case "$command" in
@@ -295,6 +324,11 @@ main() {
       ;;
     prune) cmd_prune ;;
     status) cmd_status ;;
+    seed-admin)
+      # No argument: a password given on the command line would be in the process list and the history.
+      (( $# == 1 )) || die 'seed-admin takes no argument; it asks for the email and password'
+      cmd_seed_admin
+      ;;
     *) die "unknown command '$command' (see the header of this file)" ;;
   esac
 }

@@ -17,7 +17,11 @@ export default defineConfig({
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/__tests__/**', 'src/**/*.d.ts'],
       reporter: ['text', 'json-summary'],
-      thresholds: { lines: 80 },
+      thresholds: {
+        lines: 80,
+        // The login modules need more than the floor (NFR4.4).
+        'src/features/auth/**': { lines: 90 },
+      },
     },
   },
 });

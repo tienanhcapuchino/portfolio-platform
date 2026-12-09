@@ -63,6 +63,23 @@ Invoke-TestCase 'the repository Compose files satisfy every rule' {
     }
 }
 
+Invoke-TestCase 'the admin login settings are plain variables, default to off and reach only the api' {
+    foreach ($name in 'ADMIN_AUTH_ENABLED', 'ADMIN_TWO_FACTOR_REQUIRED', 'ADMIN_ALLOWED_ORIGIN', 'ADMIN_PASSWORD_ITERATIONS', 'ADMIN_SECURE_COOKIE') {
+        Assert-True ($name -in $script:PlainVariables) "$name is not classified as a plain variable"
+        Assert-True (-not $script:SecretVariables.ContainsKey($name)) "$name must not be a secret variable"
+    }
+    $services = (Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml'))['services']
+    $api = $services['api']['environment']
+    Assert-Equal -Expected '${ADMIN_AUTH_ENABLED:-false}' -Actual $api['AdminAuth__Enabled'] -Because 'the login must be off unless switched on'
+    Assert-Equal -Expected '${ADMIN_SECURE_COOKIE:-true}' -Actual $api['AdminAuth__SecureCookie'] -Because 'the cookie must be Secure unless switched off'
+    Assert-Equal -Expected '${ADMIN_PASSWORD_ITERATIONS:-210000}' -Actual $api['AdminAuth__PasswordIterations']
+    foreach ($name in 'web', 'admin', 'migrator') {
+        $others = @($services[$name]['environment'].Keys | Where-Object { $_ -like 'AdminAuth__*' -or $_ -like 'ADMIN_SEED_*' })
+        Assert-Equal -Expected 0 -Actual $others.Count -Because "$name must not receive the admin login settings"
+    }
+    Assert-True ((ConvertTo-Json -InputObject $services -Depth 20 -Compress) -notmatch 'ADMIN_SEED_') 'the seed account is never part of the Compose model'
+}
+
 Invoke-TestCase 'exactly three services have a path to the host and the addresses are fixed' {
     $model = Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml')
     $withHost = @($model.services.Keys | Where-Object { $model.services[$_]['extra_hosts'] } | Sort-Object)

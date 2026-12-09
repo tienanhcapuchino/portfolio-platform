@@ -2,15 +2,19 @@
 # line covered by either project counts once.
 
 $script:CoverageFloor = 80
+# The admin login code (account, session, password, seed command) holds the higher floor.
+$script:LoginCoverageFloor = 90
+$script:LoginClassPattern = '^Portfolio\.[A-Za-z]+\.Admin(\.|$)|^Portfolio\.Api\.Commands\.SeedAdminCommand'
 
 function Get-CoberturaLineCoverage {
-    param([Parameter(Mandatory)][string[]]$ReportPaths)
+    param([Parameter(Mandatory)][string[]]$ReportPaths, [string]$ClassNamePattern)
 
     $lines = @{}
     foreach ($path in $ReportPaths) {
         [xml]$report = Get-Content -LiteralPath $path -Raw
         $sources = @($report.SelectNodes('/coverage/sources/source') | ForEach-Object { $_.InnerText })
         foreach ($class in $report.SelectNodes('//class')) {
+            if ($ClassNamePattern -and $class.name -notmatch $ClassNamePattern) { continue }
             $file = $class.filename -replace '\\', '/'
             if (-not [System.IO.Path]::IsPathRooted($file) -and $sources.Count -gt 0) {
                 $file = "$($sources[0] -replace '\\', '/')".TrimEnd('/') + "/$file"
@@ -21,7 +25,7 @@ function Get-CoberturaLineCoverage {
             }
         }
     }
-    if ($lines.Count -eq 0) { throw 'The coverage reports contain no lines.' }
+    if ($lines.Count -eq 0) { throw ($ClassNamePattern ? "The coverage reports contain no line of the classes matching '$ClassNamePattern'." : 'The coverage reports contain no lines.') }
     $covered = @($lines.Values | Where-Object { $_ }).Count
     [pscustomobject]@{ Covered = $covered; Total = $lines.Count; Percent = 100.0 * $covered / $lines.Count }
 }
@@ -37,11 +41,11 @@ function Get-SummaryLineCoverage {
 
 # Prints the figure and returns $true when it reaches the floor.
 function Test-CoverageFloor {
-    param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)]$Coverage)
+    param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)]$Coverage, [int]$Floor = $script:CoverageFloor)
 
-    $passed = $Coverage.Percent -ge $script:CoverageFloor
+    $passed = $Coverage.Percent -ge $Floor
     $text = '{0} {1} line coverage {2:N2}% ({3}/{4}), floor {5}%' -f `
-        ($passed ? 'ok  ' : 'FAIL'), $Name, $Coverage.Percent, $Coverage.Covered, $Coverage.Total, $script:CoverageFloor
+        ($passed ? 'ok  ' : 'FAIL'), $Name, $Coverage.Percent, $Coverage.Covered, $Coverage.Total, $Floor
     Write-Host $text
     $passed
 }

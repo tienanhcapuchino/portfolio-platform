@@ -1,0 +1,158 @@
+import { useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import { Navigate } from 'react-router';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { LanguageSwitch } from '@/features/shell/LanguageSwitch';
+import { useI18n } from '@/i18n/I18nProvider';
+import { useAuth } from './AuthProvider';
+
+type Failure = { kind: 'rejected'; code: string } | { kind: 'network' } | null;
+
+/**
+ * L1: email and password. The password lives only in this component's state: it is never put in
+ * storage, a URL or the log (BR5.3).
+ */
+export function LoginPage() {
+  const { state, login } = useAuth();
+  const { t, errorText } = useI18n();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [emailError, setEmailError] = useState(false);
+  const [passwordError, setPasswordError] = useState(false);
+  const [failure, setFailure] = useState<Failure>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  if (state.status === 'authenticated') {
+    // After a login the visitor always lands on the home page (BR6.1).
+    return <Navigate to="/" replace />;
+  }
+
+  async function submit(event?: FormEvent) {
+    event?.preventDefault();
+    if (submitting) {
+      return;
+    }
+
+    // Empty fields stop here, with the focus on the first one that is empty (BR5.1).
+    const missingEmail = email.trim() === '';
+    const missingPassword = password === '';
+    setEmailError(missingEmail);
+    setPasswordError(missingPassword);
+    if (missingEmail || missingPassword) {
+      (missingEmail ? emailRef : passwordRef).current?.focus();
+      return;
+    }
+
+    setFailure(null);
+    setSubmitting(true);
+    const result = await login(email.trim(), password);
+    setSubmitting(false);
+
+    if (result.kind === 'rejected') {
+      setFailure(result);
+      if (result.code === 'invalid_credentials') {
+        // The email stays, the password goes, and the focus is where the owner types next (BR5.3).
+        setPassword('');
+        passwordRef.current?.focus();
+      }
+    } else if (result.kind === 'unreachable') {
+      // No automatic retry: the owner decides (BR5.2).
+      setFailure({ kind: 'network' });
+    }
+  }
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
+      <div className="self-end">
+        <LanguageSwitch />
+      </div>
+      <form
+        noValidate
+        onSubmit={(event) => void submit(event)}
+        className="flex flex-col gap-4 rounded-lg border border-border bg-card p-6 text-card-foreground"
+        data-testid="login-form"
+        aria-busy={submitting}
+      >
+        <h1 className="text-xl font-semibold">{t('login.title')}</h1>
+
+        {state.status === 'anonymous' && state.signedOut && (
+          <p role="status" className="text-sm text-muted-foreground" data-testid="login-notice">
+            {t('login.loggedOut')}
+          </p>
+        )}
+
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="login-email">{t('login.email')}</Label>
+          <Input
+            id="login-email"
+            ref={emailRef}
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            aria-invalid={emailError}
+            aria-describedby={emailError ? 'login-email-error' : undefined}
+            data-testid="login-email"
+          />
+          <p
+            id="login-email-error"
+            role="alert"
+            className="text-sm text-danger"
+            data-testid="login-email-error"
+            hidden={!emailError}
+          >
+            {emailError ? t('login.emailRequired') : ''}
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="login-password">{t('login.password')}</Label>
+          <Input
+            id="login-password"
+            ref={passwordRef}
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            aria-invalid={passwordError}
+            aria-describedby={passwordError ? 'login-password-error' : undefined}
+            data-testid="login-password"
+          />
+          <p
+            id="login-password-error"
+            role="alert"
+            className="text-sm text-danger"
+            data-testid="login-password-error"
+            hidden={!passwordError}
+          >
+            {passwordError ? t('login.passwordRequired') : ''}
+          </p>
+        </div>
+
+        <div aria-live="polite" data-testid="login-feedback">
+          {failure?.kind === 'rejected' && (
+            <p className="text-sm text-danger" data-testid="login-error">
+              {errorText(failure.code)}
+            </p>
+          )}
+          {failure?.kind === 'network' && (
+            <div className="flex flex-col gap-2" data-testid="login-network-error">
+              <p className="text-sm text-danger">{t('login.networkError')}</p>
+              <Button variant="ghost" data-testid="login-retry" onClick={() => void submit()}>
+                {t('common.retry')}
+              </Button>
+            </div>
+          )}
+        </div>
+
+        <Button type="submit" disabled={submitting} data-testid="login-submit">
+          {submitting ? t('login.submitting') : t('login.submit')}
+        </Button>
+      </form>
+    </main>
+  );
+}

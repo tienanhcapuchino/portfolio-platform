@@ -56,7 +56,7 @@ test('an unknown path shows the 404 page', async ({ page }) => {
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`admin placeholder, ${colorScheme}`, () => {
+  test.describe(`admin login page, ${colorScheme}`, () => {
     test.use({ colorScheme });
 
     test('starts with its runtime configuration and passes the checks', async ({ page }) => {
@@ -64,7 +64,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
       await page.goto(`${adminUrl}/`);
 
-      await expect(page.getByTestId('admin-ready')).toBeVisible();
+      await expect(page.getByTestId('login-form')).toBeVisible();
       await expectNoSeriousAccessibilityViolations(page);
       await expectNoHorizontalOverflow(page);
       expect(violations).toEqual([]);

@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router';
 import { App } from './App';
 import { readRuntimeConfig } from './lib/config';
 import './styles.css';
@@ -11,6 +12,8 @@ if (!container) {
 
 createRoot(container).render(
   <StrictMode>
-    <App config={readRuntimeConfig()} />
+    <BrowserRouter>
+      <App config={readRuntimeConfig()} />
+    </BrowserRouter>
   </StrictMode>,
 );

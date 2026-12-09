@@ -9,6 +9,20 @@ services:
   api:
     environment:
       ASPNETCORE_ENVIRONMENT: E2E
+      # The admin login is on here (it is off by default). The browser of the test reaches the admin at
+      # http://admin:8080 and the page runs on HTTP, so the cookie cannot be Secure.
+      AdminAuth__Enabled: 'true'
+      AdminAuth__AllowedOrigin: http://admin:8080
+      AdminAuth__SecureCookie: 'false'
+
+  admin:
+    # nginx resolves "api" when it loads the config, so the api container must exist first.
+    depends_on:
+      api:
+        condition: service_started
+    volumes:
+      # No tunnel here: this nginx hands /api/ on to the api, so the browser sees one origin.
+      - ./admin/nginx.e2e.conf:/etc/nginx/conf.d/default.conf:ro
 
   web:
     environment:

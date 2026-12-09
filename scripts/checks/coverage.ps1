@@ -17,6 +17,9 @@ if ($reports.Count -lt 2) {
 
 $passed = @(
     Test-CoverageFloor -Name 'backend' -Coverage (Get-CoberturaLineCoverage -ReportPaths $reports.FullName)
+    # The admin login code of the backend holds 90%; the admin UI login module holds the same in
+    # apps/admin/vitest.config.ts (src/features/auth).
+    Test-CoverageFloor -Name 'backend admin login' -Floor $script:LoginCoverageFloor -Coverage (Get-CoberturaLineCoverage -ReportPaths $reports.FullName -ClassNamePattern $script:LoginClassPattern)
     foreach ($app in @('web', 'admin')) {
         Test-CoverageFloor -Name $app -Coverage (Get-SummaryLineCoverage -SummaryPath (Join-Path $root 'apps' $app 'coverage' 'coverage-summary.json'))
     }
