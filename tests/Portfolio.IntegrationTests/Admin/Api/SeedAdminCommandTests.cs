@@ -24,7 +24,7 @@ public sealed class SeedAdminCommandTests(PostgresFixture postgres)
             [SeedAdminCommand.EmailVariable] = email,
             [SeedAdminCommand.PasswordVariable] = password,
             [ApiSettings.ConnectionStringKey] = db?.Database.ConnectionString ?? ApiFactory.UnreachableDatabase,
-            [AdminAuthSettings.PasswordIterationsKey] = rounds,
+            [AdminAuthSettings.HashIterationsKey] = rounds,
         };
         return key => values.GetValueOrDefault(key);
     }
@@ -63,7 +63,7 @@ public sealed class SeedAdminCommandTests(PostgresFixture postgres)
         Assert.DoesNotContain(FakePassword, account.PasswordHash, StringComparison.Ordinal);
         Assert.Equal(
             PasswordCheck.Match,
-            new PasswordHasher(AdminAuthSettings.MinPasswordIterations).Verify(FakePassword + "-2", account.PasswordHash));
+            new PasswordHasher(AdminAuthSettings.MinHashIterations).Verify(FakePassword + "-2", account.PasswordHash));
     }
 
     [Fact]
@@ -116,7 +116,7 @@ public sealed class SeedAdminCommandTests(PostgresFixture postgres)
         Assert.Equal(SeedAdminCommand.Succeeded, result.Code);
         await using var context = db.NewContext();
         var hash = (await context.AdminAccounts.AsNoTracking().SingleAsync()).PasswordHash;
-        var hasher = new PasswordHasher(AdminAuthSettings.MinPasswordIterations);
+        var hasher = new PasswordHasher(AdminAuthSettings.MinHashIterations);
         Assert.Equal(PasswordCheck.Match, hasher.Verify("   ", hash));
         Assert.Equal(PasswordCheck.Mismatch, hasher.Verify(string.Empty, hash));
     }

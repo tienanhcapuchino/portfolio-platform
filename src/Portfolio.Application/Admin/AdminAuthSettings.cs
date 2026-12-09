@@ -16,15 +16,15 @@ public sealed record AdminAuthSettings(
 {
     public const string EnabledKey = "AdminAuth:Enabled";
     public const string AllowedOriginKey = "AdminAuth:AllowedOrigin";
-    public const string PasswordIterationsKey = "AdminAuth:PasswordIterations";
+    public const string HashIterationsKey = "AdminAuth:PasswordIterations";
     public const string SecureCookieKey = "AdminAuth:SecureCookie";
 
-    public const int MinPasswordIterations = 210_000;
-    public const int MaxPasswordIterations = 5_000_000;
-    public const int DefaultPasswordIterations = MinPasswordIterations;
+    public const int MinHashIterations = 210_000;
+    public const int MaxHashIterations = 5_000_000;
+    public const int DefaultHashIterations = MinHashIterations;
 
     /// <summary>What the OpenAPI generation at build time uses: no configuration exists there.</summary>
-    public static AdminAuthSettings Disabled { get; } = new(false, null, DefaultPasswordIterations, true);
+    public static AdminAuthSettings Disabled { get; } = new(false, null, DefaultHashIterations, true);
 
     /// <param name="read">Returns the configured value of a key, or null.</param>
     /// <param name="isDevelopment">Only Development may enable the login without an allowed origin.</param>
@@ -83,19 +83,19 @@ public sealed record AdminAuthSettings(
 
     private static int ReadIterations(Func<string, string?> read, List<string> problems)
     {
-        var text = read(PasswordIterationsKey);
+        var text = read(HashIterationsKey);
         if (string.IsNullOrWhiteSpace(text))
         {
-            return DefaultPasswordIterations;
+            return DefaultHashIterations;
         }
 
         if (!int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var value)
-            || value is < MinPasswordIterations or > MaxPasswordIterations)
+            || value is < MinHashIterations or > MaxHashIterations)
         {
             problems.Add(
-                $"variable {ApiSettings.VariableName(PasswordIterationsKey)} must be a whole number from "
-                + $"{MinPasswordIterations} to {MaxPasswordIterations}");
-            return DefaultPasswordIterations;
+                $"variable {ApiSettings.VariableName(HashIterationsKey)} must be a whole number from "
+                + $"{MinHashIterations} to {MaxHashIterations}");
+            return DefaultHashIterations;
         }
 
         return value;

@@ -20,7 +20,7 @@ public sealed class AdminPersistenceTests(PostgresFixture postgres)
     private const string Email = "owner@example.test";
     private const string FakePassword = "fake-password-for-tests";
 
-    private static readonly PasswordHasher Hasher = new(AdminAuthSettings.MinPasswordIterations);
+    private static readonly PasswordHasher Hasher = new(AdminAuthSettings.MinHashIterations);
 
     private static SeedAdminService Seeder(ContentDb db) => new(db.NewContext(), Hasher, db.Clock);
 

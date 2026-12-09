@@ -85,7 +85,7 @@ public sealed class AdminAuthSettingsTests
     [InlineData("many")]
     public void Rounds_outside_the_range_fail_the_start_in_every_environment(string rounds)
     {
-        _values[AdminAuthSettings.PasswordIterationsKey] = rounds;
+        _values[AdminAuthSettings.HashIterationsKey] = rounds;
 
         Assert.Throws<ConfigurationException>(() => Load(isDevelopment: true));
         Assert.Throws<ConfigurationException>(() => Load(isDevelopment: false));
@@ -97,7 +97,7 @@ public sealed class AdminAuthSettingsTests
     [InlineData("5000000")]
     public void Rounds_inside_the_range_are_accepted(string rounds)
     {
-        _values[AdminAuthSettings.PasswordIterationsKey] = rounds;
+        _values[AdminAuthSettings.HashIterationsKey] = rounds;
 
         Assert.Equal(int.Parse(rounds, System.Globalization.CultureInfo.InvariantCulture), Load().PasswordIterations);
     }
@@ -117,14 +117,14 @@ public sealed class AdminAuthSettingsTests
     public void The_command_reads_only_the_rounds_and_applies_the_same_range()
     {
         _values[AdminAuthSettings.EnabledKey] = "true";
-        _values[AdminAuthSettings.PasswordIterationsKey] = "300000";
+        _values[AdminAuthSettings.HashIterationsKey] = "300000";
 
         var settings = AdminAuthSettings.LoadForCommand(key => _values.GetValueOrDefault(key));
 
         Assert.Equal(300_000, settings.PasswordIterations);
         Assert.False(settings.Enabled);
 
-        _values[AdminAuthSettings.PasswordIterationsKey] = "1000";
+        _values[AdminAuthSettings.HashIterationsKey] = "1000";
         Assert.Throws<ConfigurationException>(() => AdminAuthSettings.LoadForCommand(key => _values.GetValueOrDefault(key)));
     }
 }

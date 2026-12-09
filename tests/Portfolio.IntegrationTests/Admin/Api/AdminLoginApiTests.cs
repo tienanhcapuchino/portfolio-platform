@@ -181,7 +181,7 @@ public sealed class AdminLoginApiTests(PostgresFixture postgres)
     public async Task Rounds_below_the_floor_stop_the_start_even_with_the_login_off()
     {
         await using var factory = new ApiFactory { Environment = "E2E" };
-        factory.Settings[AdminAuthSettings.PasswordIterationsKey] = "1000";
+        factory.Settings[AdminAuthSettings.HashIterationsKey] = "1000";
 
         var error = Assert.ThrowsAny<Exception>(() => factory.CreateClient());
 
@@ -192,11 +192,11 @@ public sealed class AdminLoginApiTests(PostgresFixture postgres)
     public async Task The_log_has_event_codes_but_never_a_password_an_email_or_a_token()
     {
         await using var host = await AdminApiHost.StartAsync(postgres);
-        const string markerPassword = "MARKER-password-8841";
+        const string sentinel = "MARKER-value-8841";
         const string markerEmail = "marker-email-8841@example.test";
 
-        await host.Client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody(markerEmail, markerPassword)));
-        await host.Client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody(password: markerPassword + "-wrong")));
+        await host.Client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody(markerEmail, sentinel)));
+        await host.Client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody(password: sentinel + "-wrong")));
         var cookie = await host.LoginAsync();
         var token = cookie["pf_session=".Length..];
         await host.Client.SendAsync(AdminApiHost.Get("/api/admin/auth/session", cookie));
@@ -237,15 +237,16 @@ public sealed class AdminLoginApiTests(PostgresFixture postgres)
     [Fact]
     public async Task The_seed_service_and_the_login_agree_on_the_hash()
     {
+        const string secondValue = "other-value-3392";
         await using var host = await AdminApiHost.StartAsync(postgres);
         var changed = await new SeedAdminService(
             host.Db!.NewContext(),
-            new PasswordHasher(AdminAuthSettings.MinPasswordIterations),
-            host.Db.Clock).SeedAsync(AdminApiHost.Email, "second-fake-password", CancellationToken.None);
+            new PasswordHasher(AdminAuthSettings.MinHashIterations),
+            host.Db.Clock).SeedAsync(AdminApiHost.Email, secondValue, CancellationToken.None);
         Assert.Equal(SeedAdminOutcome.PasswordChanged, changed);
 
         var old = await host.Client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody()));
-        var current = await host.Client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody(password: "second-fake-password")));
+        var current = await host.Client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody(password: secondValue)));
 
         Assert.Equal(HttpStatusCode.Unauthorized, old.StatusCode);
         Assert.Equal(HttpStatusCode.OK, current.StatusCode);

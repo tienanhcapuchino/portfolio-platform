@@ -36,7 +36,7 @@ public sealed class PasswordHasher
         {
             throw new ArgumentOutOfRangeException(
                 nameof(iterations),
-                $"The rounds must be from {AdminAuthSettings.MinPasswordIterations} to {AdminAuthSettings.MaxPasswordIterations}.");
+                $"The rounds must be from {AdminAuthSettings.MinHashIterations} to {AdminAuthSettings.MaxHashIterations}.");
         }
 
         _iterations = iterations;
@@ -77,7 +77,7 @@ public sealed class PasswordHasher
     }
 
     private static bool InRange(int iterations) =>
-        iterations is >= AdminAuthSettings.MinPasswordIterations and <= AdminAuthSettings.MaxPasswordIterations;
+        iterations is >= AdminAuthSettings.MinHashIterations and <= AdminAuthSettings.MaxHashIterations;
 
     private static byte[] Derive(string password, byte[] salt, int iterations) =>
         Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA512, HashLength);

@@ -7,7 +7,7 @@ namespace Portfolio.UnitTests.Admin.Application;
 public sealed class PasswordHasherTests
 {
     // The smallest valid number of rounds keeps the tests quick; the real hash still has the floor.
-    private static readonly PasswordHasher Hasher = new(AdminAuthSettings.MinPasswordIterations);
+    private static readonly PasswordHasher Hasher = new(AdminAuthSettings.MinHashIterations);
 
     private const string FakePassword = "not-a-real-password-1";
 
@@ -53,7 +53,7 @@ public sealed class PasswordHasherTests
     [Fact]
     public void A_hash_made_with_other_rounds_is_checked_with_the_rounds_it_carries()
     {
-        var stronger = new PasswordHasher(AdminAuthSettings.MinPasswordIterations + 1_000).Hash(FakePassword);
+        var stronger = new PasswordHasher(AdminAuthSettings.MinHashIterations + 1_000).Hash(FakePassword);
 
         Assert.Equal(PasswordCheck.Match, Hasher.Verify(FakePassword, stronger));
     }
@@ -87,8 +87,8 @@ public sealed class PasswordHasherTests
     [Fact]
     public void The_boundary_rounds_are_accepted()
     {
-        Assert.NotNull(new PasswordHasher(AdminAuthSettings.MinPasswordIterations));
-        Assert.NotNull(new PasswordHasher(AdminAuthSettings.MaxPasswordIterations));
+        Assert.NotNull(new PasswordHasher(AdminAuthSettings.MinHashIterations));
+        Assert.NotNull(new PasswordHasher(AdminAuthSettings.MaxHashIterations));
     }
 
     [Fact]

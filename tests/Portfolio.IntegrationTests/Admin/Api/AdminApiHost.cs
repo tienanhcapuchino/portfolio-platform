@@ -46,7 +46,7 @@ public sealed class AdminApiHost : IAsyncDisposable
 
         var outcome = await new SeedAdminService(
             db.NewContext(),
-            new PasswordHasher(AdminAuthSettings.MinPasswordIterations),
+            new PasswordHasher(AdminAuthSettings.MinHashIterations),
             db.Clock).SeedAsync(Email, Password, CancellationToken.None);
         Assert.Equal(SeedAdminOutcome.Created, outcome);
         return new AdminApiHost(factory, db);
