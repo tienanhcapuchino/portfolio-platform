@@ -14,5 +14,13 @@
     "scope": "feature",
     "status": "complete",
     "request": "ff85af77"
+  },
+  {
+    "uuid": "01a258d4-d895-706d-bf6b-4ea62d58386f",
+    "slug": "admin-auth-shell",
+    "dirName": "261209-admin-auth-shell",
+    "scope": "feature",
+    "status": "in-flight",
+    "request": "d3fcffb4"
   }
 ]

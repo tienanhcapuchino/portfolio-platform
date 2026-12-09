@@ -20,6 +20,7 @@
 | [operation/trang-thai-trien-khai.md](operation/trang-thai-trien-khai.md) | **Trạng thái triển khai production hiện tại** (đã chạy ngày 08/12/2026), cấu hình đang chạy, việc còn lại, cách vận hành; điểm vào để làm tiếp |
 | [operation/huong-dan-cai-dat-production.md](operation/huong-dan-cai-dat-production.md) | Quy trình cài VPS, Cloudflare và GitHub từng bước, đã sửa theo lần chạy thật |
 | [public-site-redesign/](public-site-redesign/) | Công việc "làm lại giao diện public site kiểu Magic UI" (intent `261207-public-site-redesign`): tài liệu đã duyệt theo giai đoạn |
+| [admin-auth-shell/](admin-auth-shell/) | Công việc "trang admin: đăng nhập, 2FA, khung quản trị" (intent `261209-admin-auth-shell`, U4): tài liệu đã duyệt theo giai đoạn; bản gốc còn ở `aidlc/` vì các stage sau còn đọc |
 
 ## Bản gốc và bản sao
 
