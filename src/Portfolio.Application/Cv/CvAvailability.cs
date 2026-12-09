@@ -36,7 +36,8 @@ public static class CvAvailability
             profile.Links.Select(link => new CvLink(link.Kind, link.Label, link.Url)).ToList(),
             work,
             Experiences(source, ExperienceKind.Education, language),
-            SkillGroups(source, language));
+            SkillGroups(source, language),
+            Projects(source, language));
     }
 
     public static bool IsAvailable(CvSource source, CvLanguage language) => Build(source, language) is not null;
@@ -60,6 +61,30 @@ public static class CvAvailability
                 item.EndMonth,
                 Pick(item.Description, language),
                 item.Achievements.Select(achievement => Pick(achievement, language)).OfType<string>().ToList()));
+        }
+
+        return result;
+    }
+
+    private static List<CvProject> Projects(CvSource source, CvLanguage language)
+    {
+        var result = new List<CvProject>();
+        foreach (var item in source.PublicProjects)
+        {
+            // A project needs a title and a body in the language, like on the public site (BR2.1).
+            var title = Pick(item.Title, language);
+            var body = Pick(item.Body, language);
+            if (title is null || body is null)
+            {
+                continue;
+            }
+
+            result.Add(new CvProject(
+                title,
+                Pick(item.Summary, language),
+                CvMarkdown.Bullets(body),
+                item.Tags.Select(tag => tag.Name).ToList(),
+                item.DemoUrl));
         }
 
         return result;

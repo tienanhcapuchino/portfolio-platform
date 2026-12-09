@@ -38,6 +38,7 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
                 Section(column, labels.Summary, body => body.Text(data.Summary));
                 Experiences(column, labels.Experience, data.Work, labels);
                 Experiences(column, labels.Education, data.Education, labels);
+                Projects(column, labels.Projects, data.ProjectList);
                 Skills(column, labels.Skills, data.SkillGroups);
             });
         }))
@@ -133,6 +134,50 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
         }));
     }
 
+    private static void Projects(ColumnDescriptor column, string title, IReadOnlyList<CvProject> items)
+    {
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        Section(column, title, body => body.Column(list =>
+        {
+            list.Spacing(7);
+            foreach (var item in items)
+            {
+                list.Item().ShowEntire().Column(entry =>
+                {
+                    entry.Spacing(1);
+                    entry.Item().Text(item.Title).Bold();
+                    if (item.Tags.Count > 0)
+                    {
+                        entry.Item().Text(string.Join(", ", item.Tags)).FontColor(Colors.Grey.Darken2);
+                    }
+
+                    if (item.Summary is not null)
+                    {
+                        entry.Item().Text(item.Summary);
+                    }
+
+                    foreach (var highlight in item.Highlights)
+                    {
+                        entry.Item().Row(bullet =>
+                        {
+                            bullet.ConstantItem(10).Text("•");
+                            bullet.RelativeItem().Text(highlight);
+                        });
+                    }
+
+                    if (item.Url is not null)
+                    {
+                        entry.Item().Text(item.Url).FontColor(Colors.Blue.Darken2);
+                    }
+                });
+            }
+        }));
+    }
+
     private static void Skills(ColumnDescriptor column, string title, IReadOnlyList<CvSkillGroup> groups)
     {
         if (groups.Count == 0)
@@ -168,11 +213,12 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
         string Summary,
         string Experience,
         string Education,
+        string Projects,
         string Skills,
         string Present)
     {
         public static Labels For(CvLanguage language) => language == CvLanguage.Vi
-            ? new Labels("Sơ yếu lý lịch", "Tóm tắt", "Kinh nghiệm", "Học vấn", "Kỹ năng", "Hiện tại")
-            : new Labels("Curriculum vitae", "Summary", "Experience", "Education", "Skills", "Present");
+            ? new Labels("Sơ yếu lý lịch", "Tóm tắt", "Kinh nghiệm", "Học vấn", "Dự án", "Kỹ năng", "Hiện tại")
+            : new Labels("Curriculum vitae", "Summary", "Experience", "Education", "Projects", "Skills", "Present");
     }
 }

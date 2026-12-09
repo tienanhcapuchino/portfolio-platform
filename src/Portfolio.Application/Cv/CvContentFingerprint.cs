@@ -41,6 +41,25 @@ public static class CvContentFingerprint
             }
         }
 
+        Count(canonical, data.ProjectList.Count);
+        foreach (var project in data.ProjectList)
+        {
+            Field(canonical, project.Title);
+            Field(canonical, project.Summary);
+            Field(canonical, project.Url);
+            Count(canonical, project.Highlights.Count);
+            foreach (var highlight in project.Highlights)
+            {
+                Field(canonical, highlight);
+            }
+
+            Count(canonical, project.Tags.Count);
+            foreach (var tag in project.Tags)
+            {
+                Field(canonical, tag);
+            }
+        }
+
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical.ToString())));
     }
 

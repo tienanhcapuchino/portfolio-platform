@@ -12,6 +12,14 @@ public sealed record CvExperience(
     string? Description,
     IReadOnlyList<string> Achievements);
 
+/// <summary>A project of the CV: its summary, the bullet points of its text and its technologies.</summary>
+public sealed record CvProject(
+    string Title,
+    string? Summary,
+    IReadOnlyList<string> Highlights,
+    IReadOnlyList<string> Tags,
+    string? Url);
+
 /// <summary>Skills of one group; a skill without a group in the language has a null group.</summary>
 public sealed record CvSkillGroup(string? Group, IReadOnlyList<string> Skills);
 
@@ -27,4 +35,9 @@ public sealed record CvData(
     IReadOnlyList<CvLink> Links,
     IReadOnlyList<CvExperience> Work,
     IReadOnlyList<CvExperience> Education,
-    IReadOnlyList<CvSkillGroup> SkillGroups);
+    IReadOnlyList<CvSkillGroup> SkillGroups,
+    IReadOnlyList<CvProject>? Projects = null)
+{
+    /// <summary>Projects of the CV; empty when there are none.</summary>
+    public IReadOnlyList<CvProject> ProjectList => Projects ?? [];
+}

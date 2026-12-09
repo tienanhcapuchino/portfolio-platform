@@ -1,0 +1,67 @@
+using Portfolio.Application.Cv;
+using Portfolio.Domain.Content;
+
+namespace Portfolio.UnitTests.PublicSite;
+
+/// <summary>The projects of a CV: which ones, what of them, and that they change the fingerprint.</summary>
+public sealed class CvProjectsTests
+{
+    [Fact]
+    public void A_project_becomes_a_title_a_summary_bullets_tags_and_a_link()
+    {
+        var data = CvSamples.Data(CvSamples.Source(CvSamples.Profile(), projects: [CvSamples.Project()]));
+
+        var project = Assert.Single(data.ProjectList);
+        Assert.Equal("Project", project.Title);
+        Assert.Equal("Project summary", project.Summary);
+        Assert.Equal(["First task", "Second task"], project.Highlights);
+        Assert.Equal(["C#"], project.Tags);
+        Assert.Equal("https://example.com/demo", project.Url);
+    }
+
+    [Fact]
+    public void A_project_without_a_title_or_body_in_the_language_is_left_out()
+    {
+        var source = CvSamples.Source(
+            CvSamples.Profile(),
+            projects:
+            [
+                CvSamples.Project(title: new LocalizedText("Chỉ tiếng Việt", null)),
+                CvSamples.Project(body: new LocalizedText("- Việc", null)),
+            ]);
+
+        Assert.Empty(CvSamples.Data(source, CvLanguage.En).ProjectList);
+        Assert.Equal(2, CvSamples.Data(source, CvLanguage.Vi).ProjectList.Count);
+    }
+
+    [Fact]
+    public void A_source_without_projects_gives_a_cv_without_projects()
+    {
+        Assert.Empty(CvSamples.Data().ProjectList);
+        Assert.Empty(new CvSource(null, [], []).PublicProjects);
+    }
+
+    [Fact]
+    public void Adding_or_changing_a_project_changes_the_fingerprint()
+    {
+        var without = CvContentFingerprint.Compute(CvSamples.Data());
+        var with = CvContentFingerprint.Compute(
+            CvSamples.Data(CvSamples.Source(CvSamples.Profile(), projects: [CvSamples.Project()])));
+        var edited = CvContentFingerprint.Compute(
+            CvSamples.Data(CvSamples.Source(
+                CvSamples.Profile(),
+                projects: [CvSamples.Project(body: new LocalizedText("- Khác", "- Other"))])));
+
+        Assert.NotEqual(without, with);
+        Assert.NotEqual(with, edited);
+    }
+
+    [Theory]
+    [InlineData("## Heading\n\n- one\n* **two**\n+ [three](https://x.io)", "one|two|three")]
+    [InlineData("## Heading\n\nA paragraph.\n\nAnother `one`.", "A paragraph.|Another one.")]
+    [InlineData("", "")]
+    public void Markdown_is_turned_into_plain_bullets(string markdown, string expected)
+    {
+        Assert.Equal(expected, string.Join('|', CvMarkdown.Bullets(markdown)));
+    }
+}
