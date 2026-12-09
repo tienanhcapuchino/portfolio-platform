@@ -1,4 +1,4 @@
-# Trạng thái triển khai production (cập nhật 08/12/2026)
+# Trạng thái triển khai production (cập nhật 09/12/2026)
 
 Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. Cách cài từng bước: [huong-dan-cai-dat-production.md](huong-dan-cai-dat-production.md). Nguồn chuẩn về cấu hình: `deploy/README.md` mục 3.
 
@@ -17,9 +17,11 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 | Deploy bình thường (migrator, api, web, admin, smoke, promote) | Xong |
 | Chuyển apex và `www` sang tunnel `portfolio` | Xong |
 | Redirect Rule `www` → apex | Xong (điều kiện Hostname = `www.tienanh2709.id.vn`) |
-| Biến `PUBLIC_BASE_URL` trong Environment `production` | **Chưa đặt** (xem "Việc còn lại") |
-| Trang admin (`portfolio-admin`) | **Chưa làm** |
-| Nội dung site (database chỉ có bảng) | **Chưa có** |
+| Bảo vệ ở biên Cloudflare: Bot Fight Mode, WAF managed rules, rate limit `portfolio-public-per-ip` (Bước 12) | Đã bật ngày 09/12; kiểm rate limit bằng test song song chưa có kết quả ghi lại |
+| Biến `PUBLIC_BASE_URL` trong Environment `production` | **Chưa đặt** (Bot Fight Mode có thể chặn bước kiểm của runner; nếu bị chặn thì để trống) |
+| Trang admin (`portfolio-admin`) | **Chưa làm**: hạ tầng (route, Access) chưa mở; code admin thuộc unit U4 (chưa xây) |
+| Form liên hệ và Turnstile | **Chưa có**: unit U8, làm sau U4 (cần màn A4 Tin nhắn) |
+| Nội dung site | Lệnh `seed-cv` đã viết (nhánh `unit/seed-cv`, test trên GitHub xanh); **chưa nạp**: cần merge, deploy rồi chạy lệnh (xem `deploy/README.md`). Image cũ không có lệnh này và sẽ báo `address already in use` |
 | Giám sát uptime ngoài VPS | **Chưa làm** |
 | AI-DLC: giai đoạn Deployment Execution | Đang "parked"; chưa ghi kết quả vào workflow |
 
@@ -54,8 +56,9 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 
 ## Việc còn lại (theo thứ tự gợi ý)
 
+0. Nạp nội dung CV: merge `unit/seed-cv`, chạy deploy, kiểm tag image `api` đã đổi (`docker ps`), rồi trên VPS dưới user `deploy`: `docker exec portfolio-api-1 dotnet Portfolio.Api.dll seed-cv` (thành công in `CV content written: N created, M skipped`).
 1. Đặt biến `PUBLIC_BASE_URL` = `https://tienanh2709.id.vn` trong Environment `production` (GitHub → Settings → Environments → production → Variables). Sau đó mỗi lần deploy tự kiểm trang công khai.
-2. Trang admin: gỡ route `portfolio-admin` cũ khỏi tunnel `vps-portfolio` (và CNAME còn sót), tạo ứng dụng Access `portfolio-admin`, thêm hai route ở tunnel `portfolio` (`^/api/admin/` → `http://api:8080`, rồi chung → `http://admin:8080`). Làm Access **trước** route. Cũng có thể làm `portfolio-preview` theo `deploy/README.md` mục 3.4 nếu cần xem thử.
+2. Trang admin. Thứ tự theo `bolt-plan.md`: xây U4 (`u4-auth-admin-shell`: đăng nhập, 2FA, khung quản trị) trước, rồi mới mở hạ tầng; sau đó U8 (liên hệ + Turnstile + rate limit riêng `/api/public/contact`, sửa CSP cho `challenges.cloudflare.com`), rồi U5, U6. Hạ tầng admin: gỡ route `portfolio-admin` cũ khỏi tunnel `vps-portfolio` (và CNAME còn sót), tạo ứng dụng Access `portfolio-admin`, thêm hai route ở tunnel `portfolio` (`^/api/admin/` → `http://api:8080`, rồi chung → `http://admin:8080`). Làm Access **trước** route. Cũng có thể làm `portfolio-preview` theo `deploy/README.md` mục 3.4 nếu cần xem thử.
 3. Nhập nội dung site qua admin (database `portfolio` chỉ có bảng).
 4. Giám sát uptime ngoài VPS cho `https://tienanh2709.id.vn/health/ready`.
 5. Dọn khóa riêng SSH còn trên VPS (`/root/.ssh/portfolio_deploy`) và trên máy chủ dự án.
@@ -74,6 +77,10 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 - **Kiểm trên VPS:** `/opt/portfolio/bin/release.sh status`, `docker ps`, `docker logs portfolio-cloudflared-1`.
 
 ## Bài học đã rút ra (đã sửa trong code)
+
+- Yêu cầu Bot Fight Mode và rate limit ở Cloudflare bị bỏ sót lúc viết hướng dẫn đầu; đã thêm Bước 12. Không bật checkbox xác minh bot cho mọi trang (làm hỏng bản xem trước link, SEO, giám sát uptime); Turnstile chỉ dùng cho form liên hệ (U8).
+- Lệnh quản trị trong container (`seed-cv`) chỉ có trong image sau khi deploy; chạy với image cũ sẽ khởi động API lần hai và báo `address already in use` (không ghi gì).
+- Test rate limit bằng vòng lặp `curl` tuần tự quá chậm để vượt ngưỡng 40 yêu cầu/10 giây; dùng `ForEach-Object -Parallel`.
 
 - `release.sh pull` phải tải cả `seq` và `cloudflared` (ảnh của bên thứ ba), vì `up` chạy `--pull never`.
 - `release.sh preflight` kiểm tra quyền đọc của `.env` và `.env.cloudflared`; chỉnh bằng `nano` dưới user `deploy`, không dùng `sudo`.

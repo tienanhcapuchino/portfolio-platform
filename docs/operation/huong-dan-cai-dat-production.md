@@ -159,3 +159,26 @@ Cloudflare: chỉ cache `/_next/static/*` và ảnh; tắt tự chèn script Web
 6. **[GH]** Environment `production` → Variables → `PUBLIC_BASE_URL` = `https://tienanh2709.id.vn`.
 
 **Quay lại:** xóa hai hostname khỏi tunnel `portfolio` và CNAME còn sót; thêm lại vào `vps-portfolio` đúng cấu hình đã ghi ở mục 2. Nginx và site cũ không bị sửa nên chỉ cần đổi route. Việc không cần: sửa hay reload Nginx (traffic của portfolio không đi qua Nginx).
+
+## Bước 12. Cloudflare: bảo vệ public site (Bot Fight Mode, rate limit, WAF)
+
+Yêu cầu nằm ở `docs/technical-environment.md` mục "Bảo vệ public site". Các thiết lập này áp ở **zone** `tienanh2709.id.vn`, nên cũng chạm tới Odoo (`odoo-platform.`), `ssh.` và `portfolio-logs.`: kiểm lại chúng sau mỗi mục. Tên menu và giới hạn của gói Free có thể khác chút so với mô tả; theo giao diện thật và ghi lại chỗ khác vào đây.
+
+**Trước khi bật, ghi mốc:** `curl.exe -s -o NUL -w "%{http_code}\n" https://tienanh2709.id.vn/`, `/health/ready` và Odoo đều trả 200 (hoặc trang đăng nhập đối với Odoo).
+
+1. **WAF managed rules.** Cloudflare → zone → Security → Security rules (hoặc WAF → Managed rules): kiểm bộ **Cloudflare Managed Ruleset** (gói Free) đang **Enabled**. Thường đã bật sẵn; không cần sửa.
+2. **Bot Fight Mode.** Security → Bots → **Bot Fight Mode** → On. Tác động: yêu cầu giống bot bị thử thách hoặc chặn, kể cả cuộc gọi từ GitHub Actions và công cụ giám sát uptime, và áp cho cả Odoo. Kiểm: mở trang bằng trình duyệt thường vẫn vào bình thường; Odoo vẫn đăng nhập được.
+3. **Rate limiting rule cho trang public.** Security → Security rules → Create rule → **Rate limiting rule**:
+   - Tên: `portfolio-public-per-ip`.
+   - Điều kiện (Custom filter, Edit expression): `(http.host eq "tienanh2709.id.vn" and not starts_with(http.request.uri.path, "/_next/static/") and http.request.uri.path ne "/health/ready")`.
+   - Đếm theo: **IP**. Ngưỡng và chu kỳ: gói Free thường chỉ cho chu kỳ 10 giây; đặt khoảng **40 yêu cầu / 10 giây**, hành động **Block**, thời gian chặn mức tối thiểu cho phép. Giá trị này cao hơn một lần tải trang bình thường; hạ dần nếu cần, nhưng đừng đặt thấp tới mức chặn người dùng thật.
+   - Giới hạn chi tiết hơn (`/api/public/contact`, `/api/auth/*`) do ứng dụng làm ở lớp API (đã có `public-read`); rule riêng cho form liên hệ thêm khi xây unit U8.
+4. **Kiểm sau khi bật:**
+   - Trang chủ, `/vi`, `/health/ready` vẫn 200 bằng trình duyệt; Odoo và `portfolio-logs.` (qua Access) vẫn vào được.
+   - Thử rate limit: `1..60 | % { curl.exe -s -o NUL -w "%{http_code} " https://tienanh2709.id.vn/ }` phải thấy mã 429 hoặc 403 sau một số lượt; chờ vài chục giây thì trở lại 200.
+   - Security → Events: thấy sự kiện của rule vừa thử.
+5. **Tác động lên CI và giám sát:** nếu bước kiểm `PUBLIC_BASE_URL` của deploy bị chặn vì Bot Fight Mode (HTTP 403 hoặc trang thử thách), **gỡ biến `PUBLIC_BASE_URL`** (xem `deployment-strategy.md`). Giám sát uptime ngoài VPS nên dùng dịch vụ không bị Bot Fight Mode chặn, hoặc kiểm `/health/ready` và chấp nhận rủi ro báo nhầm.
+
+**Quay lại:** Security → Bots → Bot Fight Mode → Off; xóa hoặc tắt rule `portfolio-public-per-ip`. Không đổi gì ở VPS hay tunnel.
+
+**Còn lại, thuộc unit U8 (`u8-contact`):** Turnstile cho form liên hệ (widget ở trình duyệt, xác minh ở máy chủ) và rate limit 5 lần/giờ/IP cho `/api/public/contact`. Chưa làm vì form chưa tồn tại.
