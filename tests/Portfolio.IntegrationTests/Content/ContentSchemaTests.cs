@@ -24,7 +24,10 @@ public sealed class ContentSchemaTests(PostgresFixture postgres)
             db.Database.Name,
             "SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns WHERE table_name = 'projects'");
 
-        Assert.Equal("__ef_migrations_history,experiences,posts,profile,projects,site_pages,skills", tables);
+        // The six content tables, plus the two tables the admin login migration (u1-password-login) adds.
+        Assert.Equal(
+            "__ef_migrations_history,admin_account,admin_session,experiences,posts,profile,projects,site_pages,skills",
+            tables);
         Assert.Equal(
             "architecture_en,architecture_vi,body_en,body_vi,cover_media_id,created_at,deleted_at,demo_url,featured,id,"
             + "measured_results_en,measured_results_vi,metrics,published_at,repository_url,scale_en,scale_vi,scheduled_at,"

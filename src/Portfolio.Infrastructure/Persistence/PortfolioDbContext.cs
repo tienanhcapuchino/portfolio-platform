@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Portfolio.Domain.Admin;
 using Portfolio.Domain.Content;
+using Portfolio.Infrastructure.Admin;
 using Portfolio.Infrastructure.Content;
 
 namespace Portfolio.Infrastructure.Persistence;
@@ -34,10 +36,15 @@ public class PortfolioDbContext : DbContext
 
     public DbSet<SitePage> SitePages => Set<SitePage>();
 
+    public DbSet<AdminAccount> AdminAccounts => Set<AdminAccount>();
+
+    public DbSet<AdminSession> AdminSessions => Set<AdminSession>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyContentModel();
+        modelBuilder.ApplyAdminModel();
         modelBuilder.ApplyPortfolioConventions();
     }
 }

@@ -4,10 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
+  ADMIN_BUDGET_BYTES,
   BUDGET_BYTES,
   entryChunks,
   findPages,
   measure,
+  measureViteDist,
   overBudget,
 } from '../../lib/bundle-size.mjs';
 import { pagesFor, percentile } from '../../../deploy/load/web-load.mjs';
@@ -94,5 +96,23 @@ test('counts shared and page chunks once, ignores polyfills, and lists every pag
       'globalThis.__RSC_MANIFEST = {}; globalThis.__RSC_MANIFEST["/x"] = {"entryJSFiles":{"m":["c1","c2"],"n":["c2"]}};',
     ).sort(),
     ['c1', 'c2'],
+  );
+});
+
+test('the admin budget counts every script of the Vite build and refuses an empty build', () => {
+  const dist = mkdtempSync(join(tmpdir(), 'admin-dist-'));
+  assert.throws(() => measureViteDist(dist), /no JavaScript file/);
+  mkdirSync(join(dist, 'assets'));
+  writeFileSync(join(dist, 'assets', 'index.js'), 'console.log(1);'.repeat(100));
+  writeFileSync(join(dist, 'assets', 'index.css'), 'body{}'.repeat(1000));
+
+  const results = measureViteDist(dist);
+
+  assert.equal(results.length, 1);
+  assert.ok(results[0].bytes > 0 && results[0].bytes < 1024);
+  assert.equal(overBudget(results, ADMIN_BUDGET_BYTES).length, 0);
+  assert.equal(
+    overBudget([{ route: 'admin', bytes: ADMIN_BUDGET_BYTES + 1 }], ADMIN_BUDGET_BYTES).length,
+    1,
   );
 });

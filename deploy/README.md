@@ -163,6 +163,37 @@ pwsh -File scripts/measure-web.ps1
 
 Cùng vòng bảo vệ và cách dọn dẹp như `measure-read-latency.ps1`: 50 yêu cầu/giây trong 60 giây vào các trang song ngữ, p95 không quá 200 ms, chỉ 200, bộ nhớ đỉnh của web không quá 80% giới hạn, không khởi động lại. `scripts/check-bundle-size.ps1` (nằm trong `verify.ps1`) build web và yêu cầu JavaScript mỗi trang không quá 150 KB gzip.
 
+### 1.8. Đăng nhập admin bằng mật khẩu (u1-password-login)
+
+API có nhóm route `/api/admin` (đăng nhập, đăng xuất, trạng thái phiên) nhưng **mặc định tắt**: khi `ADMIN_AUTH_ENABLED` không phải `true`, mọi đường dẫn dưới `/api/admin` trả `404` JSON (`not_found`) và admin hiện màn "chưa bật đăng nhập". Các biến (không biến nào là bí mật; mật khẩu admin không bao giờ nằm trong `.env`):
+
+| Biến Compose | Cấu hình của api | Mặc định | Ghi chú |
+| --- | --- | --- | --- |
+| `ADMIN_AUTH_ENABLED` | `AdminAuth__Enabled` | `false` | Bật nhóm route `/api/admin`. Lệnh `seed-admin` chạy được cả khi cờ tắt |
+| `ADMIN_ALLOWED_ORIGIN` | `AdminAuth__AllowedOrigin` | rỗng | Origin của trang admin đúng như trình duyệt gửi (ví dụ `https://portfolio-admin.tienanh2709.id.vn`, không có đường dẫn). Bắt buộc khi cờ bật ngoài môi trường Development, thiếu thì api không khởi động |
+| `ADMIN_PASSWORD_ITERATIONS` | `AdminAuth__PasswordIterations` | `210000` | Số vòng PBKDF2, từ 210000 đến 5000000; ngoài khoảng thì api và `seed-admin` từ chối khởi động |
+| `ADMIN_SECURE_COOKIE` | `AdminAuth__SecureCookie` | `true` | Chỉ stack e2e (chạy HTTP) đặt `false` |
+| `ADMIN_TWO_FACTOR_REQUIRED` | `AdminAuth__TwoFactorRequired` | `false` | Dành cho Unit 2FA; để `false` |
+
+**Tạo tài khoản admin (một lần, trên VPS, dưới user `deploy`, trong phiên SSH có terminal):**
+
+```bash
+/opt/portfolio/bin/release.sh seed-admin
+```
+
+Lệnh hỏi email, rồi mật khẩu hai lần (không hiện ra). Giá trị chỉ đi vào container `api` qua biến môi trường của `docker exec` (dòng lệnh chỉ có tên biến), không in ra, không ghi log. Mã thoát: `0` đã tạo hoặc đã đổi mật khẩu (in `Admin account created` hoặc `Admin password changed`; đổi mật khẩu hủy mọi phiên đang đăng nhập); `1` lỗi bất ngờ (ví dụ không có database); `2` đầu vào sai (thiếu hoặc rỗng, email không hợp lệ, số vòng ngoài khoảng); `3` đã có tài khoản với email khác (chỉ có một tài khoản admin). Chạy lại với cùng email là cách đổi mật khẩu. Lệnh con có trên VPS sau lần deploy đầu tiên có `release.sh` này (workflow chép nó lên `/opt/portfolio/bin/release.sh`).
+
+**Bật đăng nhập trên VPS** (chỉ sau khi giới hạn tần suất và khóa tài khoản của Unit sau đã xong; chưa có chúng thì mỗi lần đăng nhập tốn một lần băm PBKDF2 và không có giới hạn số lần thử):
+
+1. Đảm bảo hai route của tunnel đã có theo bảng 3.4: route 4 `portfolio-admin.tienanh2709.id.vn` `^/api/admin/` → `http://api:8080` phải đứng **trước** route 5 `portfolio-admin.tienanh2709.id.vn` → `http://admin:8080`, và Access `portfolio-admin` đứng trước cả hai. Thiếu route 4 thì `/api/admin/` rơi vào nginx của admin (trả `index.html`) và admin báo "không kết nối được API".
+2. Chạy `seed-admin` như trên.
+3. Trong `/opt/portfolio/shared/.env` (quyền 600) đặt `ADMIN_AUTH_ENABLED=true` và `ADMIN_ALLOWED_ORIGIN=https://portfolio-admin.tienanh2709.id.vn`, rồi chạy lại `deploy.yml` (hoặc `up` của release hiện tại).
+4. Kiểm: mở `https://portfolio-admin.tienanh2709.id.vn` (qua Access), đăng nhập, thấy trang chủ với email; đăng xuất về màn đăng nhập. Smoke test của deploy không đụng route này, nên bước kiểm này làm tay.
+
+**Quay lui:** đặt lại `ADMIN_AUTH_ENABLED=false` (hoặc gỡ dòng đó) rồi `up` lại: api trả `404` cho `/api/admin`, các phiên còn trong database nhưng không dùng được. Hai bảng `admin_account` và `admin_session` do migration thêm vào tương thích ngược nên image của SHA trước vẫn chạy; không cần gỡ bảng. Muốn đóng đăng nhập ngay mà không deploy: gỡ route 4 trong Cloudflare.
+
+Cục bộ: đặt `ADMIN_AUTH_ENABLED=true` và `ADMIN_ALLOWED_ORIGIN=<origin của admin>` trong `deploy/.env`; stack e2e (`docker-compose.e2e.yml`) tự bật đăng nhập (`AdminAuth__Enabled=true`), đặt origin `http://admin:8080` (trình duyệt của test chạy trong mạng Compose) và `AdminAuth__SecureCookie=false`, rồi `scripts/e2e.ps1` tạo tài khoản admin thử (giá trị cố định chỉ dùng cho test, không phải bí mật). Admin trong stack e2e đi qua `deploy/admin/nginx.e2e.conf` (chuyển `/api/` sang api); production không có cấu hình đó vì tunnel tách `/api/admin/` ra khỏi nginx.
+
 ## 2. GitHub: branch protection
 
 > Repo dùng object format **sha1** (`git rev-parse --show-object-format`), được chuyển từ sha256 ngày 03/12/2026. Hash commit ghi trong `aidlc/` trước lần chuyển không còn khớp với lịch sử hiện tại.

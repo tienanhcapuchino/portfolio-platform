@@ -1,17 +1,49 @@
+import { Navigate, Route, Routes } from 'react-router';
+import { AuthProvider } from '@/features/auth/AuthProvider';
+import type { AuthApi } from '@/features/auth/authApi';
+import { LoginPage } from '@/features/auth/LoginPage';
+import { RequireSession, SessionStatusGate } from '@/features/auth/SessionGate';
+import { AdminShell } from '@/features/shell/AdminShell';
+import { HomePage } from '@/features/shell/HomePage';
+import { I18nProvider } from '@/i18n/I18nProvider';
 import type { RuntimeConfig } from './lib/config';
 
-/** Placeholder until the admin shell arrives in a later Unit. */
-export function App({ config }: { config: RuntimeConfig | null }) {
-  return (
-    <main className="placeholder" data-testid="admin-placeholder">
-      <h1>Portfolio admin</h1>
-      {config ? (
-        <p data-testid="admin-ready">The admin area is not available yet.</p>
-      ) : (
-        <p role="alert" className="problem" data-testid="admin-config-error">
+/**
+ * The admin: the login (L1) and the minimal home page behind a session. It must be rendered inside
+ * a router. Every route but the login needs a session; later Units add their pages inside the shell.
+ */
+export function App({ config, api }: { config: RuntimeConfig | null; api?: AuthApi }) {
+  if (!config) {
+    return (
+      <main className="mx-auto max-w-xl p-6">
+        <h1 className="text-xl font-semibold">Portfolio admin</h1>
+        <p role="alert" className="text-danger" data-testid="admin-config-error">
           The runtime configuration is missing. Check /config.js.
         </p>
-      )}
-    </main>
+      </main>
+    );
+  }
+
+  return (
+    <I18nProvider>
+      <AuthProvider config={config} api={api}>
+        <SessionStatusGate>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route
+              path="/"
+              element={
+                <RequireSession>
+                  <AdminShell>
+                    <HomePage />
+                  </AdminShell>
+                </RequireSession>
+              }
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </SessionStatusGate>
+      </AuthProvider>
+    </I18nProvider>
   );
 }

@@ -36,6 +36,9 @@ $setSecret = Use-TestRevalidateSecret
 try {
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('up', '--detach') + $stackBuild + @('--wait', '--wait-timeout', '180', 'migrator', 'seq', 'api', 'web', 'admin'))
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('exec', '-T', 'api', 'dotnet', 'Portfolio.Api.dll', 'seed-sample'))
+    # Fixed, made up account of the test stack (no real secret; the stack has no Cloudflare Access).
+    # Same values as tests/e2e/support/admin-account.ts. The command reads them from variables.
+    Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('exec', '-T', '-e', 'ADMIN_SEED_EMAIL=owner@example.test', '-e', 'ADMIN_SEED_PASSWORD=e2e-only-Password-4417', 'api', 'dotnet', 'Portfolio.Api.dll', 'seed-admin'))
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('--profile', 'e2e', 'run', '--rm', '--no-deps', '--build', 'e2e'))
 }
 finally {

@@ -50,6 +50,13 @@ services:
       # The api tells the web which content changed; both sides share one secret (32+ characters).
       WEB_REVALIDATE_URL: http://web:3000/internal/revalidate
       REVALIDATE_SECRET: ${REVALIDATE_SECRET:?set REVALIDATE_SECRET (32 or more characters)}
+      # Admin login (u1-password-login). Off until ADMIN_AUTH_ENABLED is true; none of these is a secret.
+      # The first password is not set here: `release.sh seed-admin` asks for it once on the server.
+      AdminAuth__Enabled: ${ADMIN_AUTH_ENABLED:-false}
+      AdminAuth__TwoFactorRequired: ${ADMIN_TWO_FACTOR_REQUIRED:-false}
+      AdminAuth__AllowedOrigin: ${ADMIN_ALLOWED_ORIGIN:-}
+      AdminAuth__PasswordIterations: ${ADMIN_PASSWORD_ITERATIONS:-210000}
+      AdminAuth__SecureCookie: ${ADMIN_SECURE_COOKIE:-true}
     extra_hosts: *host-database
     depends_on:
       migrator:

@@ -1,7 +1,11 @@
-import { act, render, screen } from '@testing-library/react';
-import { App } from '@/App';
+import { act, screen } from '@testing-library/react';
 import { createApi } from '@/lib/api';
 import { readRuntimeConfig } from '@/lib/config';
+import { renderApp } from '../support/render';
+import { server, signedOut } from '../support/server';
+import { render } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { App } from '@/App';
 
 afterEach(() => {
   delete window.__CONFIG__;
@@ -10,22 +14,28 @@ afterEach(() => {
   vi.resetModules();
 });
 
-describe('admin placeholder', () => {
-  it('shows the placeholder when configured', () => {
-    render(<App config={{ apiUrl: '/' }} />);
+describe('admin application', () => {
+  it('shows the login when it is configured and nobody is signed in', async () => {
+    server.use(signedOut);
 
-    expect(screen.getByRole('heading', { name: 'Portfolio admin' })).toBeInTheDocument();
-    expect(screen.getByTestId('admin-ready')).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    renderApp('/');
+
+    expect(await screen.findByRole('heading', { name: 'Admin sign in' })).toBeInTheDocument();
+    expect(screen.queryByTestId('admin-config-error')).not.toBeInTheDocument();
   });
 
   it('says so when the runtime configuration is missing', () => {
-    render(<App config={null} />);
+    render(
+      <MemoryRouter>
+        <App config={null} />
+      </MemoryRouter>,
+    );
 
     expect(screen.getByRole('alert')).toHaveTextContent('runtime configuration is missing');
   });
 
   it('mounts with the configuration found on the window', async () => {
+    server.use(signedOut);
     window.__CONFIG__ = { apiUrl: '/' };
     document.body.innerHTML = '<div id="root"></div>';
 
@@ -33,7 +43,7 @@ describe('admin placeholder', () => {
       await import('@/main');
     });
 
-    expect(screen.getByTestId('admin-ready')).toBeInTheDocument();
+    expect(await screen.findByTestId('login-form')).toBeInTheDocument();
   });
 
   it('fails loudly when the page has no mount point', async () => {

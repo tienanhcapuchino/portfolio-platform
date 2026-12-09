@@ -11,6 +11,16 @@ public sealed partial class ErrorHandlingMiddleware(RequestDelegate next, ILogge
 
     public async Task InvokeAsync(HttpContext context)
     {
+        if (context.Request.Path.StartsWithSegments("/api/admin"))
+        {
+            // Whatever answers under the admin path, an error produced here included, is never cached (BR4.3).
+            context.Response.OnStarting(() =>
+            {
+                context.Response.Headers.CacheControl = "no-store";
+                return Task.CompletedTask;
+            });
+        }
+
         try
         {
             await next(context);
