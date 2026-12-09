@@ -10,11 +10,11 @@
 - **Integration branch**: main
 - Chúng tôi làm việc theo kiểu trunk-based: `main` là nhánh duy nhất tồn tại lâu dài, luôn ở trạng thái có thể deploy. Không có nhánh `develop` hay `release/*`.
 - Mỗi Unit of Work được làm trên một nhánh ngắn hạn `unit/<tên>` do chủ dự án tự tạo. AI chỉ sửa file trong working tree của nhánh đó; chúng tôi không dùng worktree/merge tự động của AI-DLC để tạo commit trên `main`.
-- Sau khi checkpoint của Unit được duyệt, chủ dự án mở Pull Request từ `unit/<tên>` vào `main`; `ci.yml` phải xanh trước khi merge (`main` có branch protection: bắt buộc PR và bắt buộc check của `ci.yml`).
+- Sau khi checkpoint của Unit được duyệt, chủ dự án mở Pull Request từ `unit/<tên>` vào `main`; `ci.yml` phải xanh trước khi merge (`main` có branch protection: bắt buộc PR và bắt buộc check `ci-gate` của `ci.yml`).
 - PR được merge vào `main` bằng **merge commit** (không squash), để giữ lịch sử từng commit của Unit.
-- Commit message theo **Conventional Commits** với scope là Unit, ví dụ `feat(u1-skeleton): ...`, `fix(u3-blog): ...`, để sau này Release Please đọc được.
+- Commit message theo **Conventional Commits**; scope là Unit hoặc vùng thay đổi, ví dụ `feat(u1-skeleton): ...`, `fix(u3-blog): ...`, `docs(operation): ...`, để sau này công cụ phát hành đọc được.
 - AI không bao giờ tự commit hoặc push. Chủ dự án tự commit sau mỗi checkpoint, commit cả thư mục `aidlc/` cùng với code.
-- Ghi chú: thư mục dự án hiện chưa phải git repository; khởi tạo repo, `.gitattributes` và commit đầu tiên do chủ dự án làm (theo `docs/03-quy-trinh-ai-dlc.md` mục 2).
+- Repo git đã được khởi tạo; `.gitattributes` và `.github/CODEOWNERS` đã có, và các Unit trước đã đi qua PR vào `main` theo đúng quy trình trên.
 
 ## Walking Skeleton
 
@@ -26,12 +26,13 @@
 ## Testing Posture
 
 - **Methodology**: test-after
-- **Methodology evidence**: Chủ dự án chọn Q4 = A ("Viết code xong mới viết test cho từng lớp (test-after) – mặc định của framework"); khớp với `scripts/verify.ps1` chạy test sau build và với mặc định của org.md.
+- **Methodology evidence**: Chủ dự án chọn Q4 = A ("Viết code xong mới viết test cho từng lớp (test-after) – mặc định của framework"); khớp với `scripts/verify.ps1` chạy test sau build và với mặc định của org.md. Lịch sử git và cây test hiện tại (test xUnit/Vitest đi cùng từng Unit) không mâu thuẫn với lựa chọn này.
 - **Ordering**: Với mỗi tầng có thể test (Domain, Application, API của backend; logic và component của UI), chúng tôi cài đặt tầng đó trước, rồi viết và chạy test của chính tầng đó trước khi chuyển sang tầng kế tiếp.
-- Độ phủ: sàn **80% line coverage cho toàn bộ backend và toàn bộ UI** (web + admin). Ngưỡng này không được hạ ở bước Build and Test để cho một bước qua.
-- Trước khi đề nghị duyệt bất kỳ thay đổi nào: `pwsh -File scripts/verify.ps1` (gồm build `-warnaserror`, `dotnet test`, `pnpm -r lint`, `typecheck`, `pnpm test`) phải xanh.
-- Trước khi merge PR của mỗi Unit: chạy workflow `test.yml` (test đầy đủ, E2E, Trivy, Lighthouse) và nó phải xanh.
-- `ci.yml` chạy tự động trên mỗi PR: build + lint/format/typecheck; lỗi thì chặn merge.
+- Độ phủ: sàn **80% line coverage cho toàn bộ backend và toàn bộ UI** (web + admin), và **tối thiểu 90% cho các module đăng nhập** (tài khoản, TOTP, mã khôi phục, khóa tài khoản sau lần sai, phiên). Các ngưỡng này không được hạ ở bước Build and Test để cho một bước qua; `scripts/checks/coverage.ps1` kiểm tra sàn 80% trong `verify.ps1`.
+- Cho công việc đăng nhập admin: E2E Playwright cho các luồng đăng nhập (mật khẩu, TOTP, mã khôi phục, khóa tài khoản sau 5 lần sai) là **bắt buộc**, dùng khóa bí mật (seed) TOTP cố định trong môi trường test (môi trường test không có Cloudflare Access); kèm test bảo mật ở mức API (khóa tài khoản, giới hạn tốc độ, cờ của cookie).
+- Trước khi đề nghị duyệt bất kỳ thay đổi nào: `pwsh -File scripts/verify.ps1` phải xanh. Nó gồm: kiểm tra Compose, quét secret, build `-warnaserror`, kiểm tra hợp đồng API, test backend, test script PowerShell, `pnpm lint`, kiểm tra format (`dotnet format`, Prettier), `typecheck`, test UI có coverage, sàn coverage, và giới hạn dung lượng bundle.
+- Trước khi merge PR của mỗi Unit: chạy workflow `test.yml` (chạy tay hoặc được gọi; test đầy đủ, E2E, Trivy, Lighthouse, smoke) và nó phải xanh.
+- `ci.yml` chạy tự động trên mỗi PR vào `main`, không chạy test: gồm kiểm tra Compose và quét secret trên các commit của PR, cùng build/format/lint/typecheck theo bộ lọc đường dẫn (backend, web, admin, contract); lỗi thì chặn merge qua check `ci-gate`.
 - Công cụ: backend xUnit + Testcontainers (cần Docker đang chạy); UI Vitest + React Testing Library + MSW; E2E Playwright (+ `@axe-core/playwright`, `toHaveScreenshot()`); contract test bằng sinh lại client từ OpenAPI rồi `git diff`/`tsc`; Lighthouse CI.
 - E2E chạy trên chính Docker image sẽ deploy (`docker-compose.e2e.yml`), dữ liệu seed cố định, Turnstile test key, tài khoản admin seed + `storageState`; môi trường test không có Cloudflare Access.
 - Ngưỡng chất lượng khác: Lighthouse ≥ 95 (gồm Accessibility ≥ 95); không có lỗi a11y nghiêm trọng (axe).
@@ -48,21 +49,21 @@
 - Smoke test: `/health/ready` và trang chủ phải trả về thành công. Smoke test lỗi thì rollback bằng cách deploy lại SHA trước đó; `rollback.yml` chạy tay với SHA cũ (`TAG` = SHA cũ, `docker compose up -d`).
 - Migration DB bắt buộc **tương thích ngược** (backward-compatible) để image của SHA trước vẫn chạy đúng trên schema mới khi rollback.
 - Deploy không được ảnh hưởng Odoo `odoo-school` trên VPS dùng chung; không publish port; secret nằm trong GitHub Environments và `.env` quyền 600.
-- Lần deploy thật đầu tiên (Operation) là lúc chuyển route Cloudflare Tunnel của apex `tienanh2709.id.vn` sang portfolio, thay site cũ.
+- Site đã chạy production từ 2026-12-08; route Cloudflare Tunnel của apex `tienanh2709.id.vn` đã chuyển sang portfolio ở lần deploy thật đầu tiên.
 - SSH từ CI: không dùng `ssh-keyscan`; host key cố định trong secret `SSH_KNOWN_HOSTS`; dùng `ControlMaster` (UFW LIMIT).
-- Phiên bản và changelog: Release Please dựa trên Conventional Commits.
-- Định kỳ: `codeql.yml` hằng tuần, `backup-check.yml` hằng tuần (restore backup vào Postgres tạm).
+- Phiên bản và changelog: dự định dùng Release Please dựa trên Conventional Commits; hiện chưa có workflow hay cấu hình Release Please trong repo (chưa triển khai).
+- Định kỳ: dự định có `codeql.yml` và `backup-check.yml` hằng tuần (restore backup vào Postgres tạm); hiện chưa có hai workflow này trong `.github/workflows/` (chưa triển khai). Dependabot đã có.
 
 ## Code Style
 
 - Chúng tôi dựa vào cấu hình linter/formatter trong repo; agent đọc cấu hình đó trước khi tự đề xuất quy ước.
-- Backend C#: `.editorconfig` là nguồn quy ước, `dotnet format` để định dạng, build với `-warnaserror` (warning là lỗi). Quy ước .NET chuẩn (PascalCase cho type/member, camelCase cho biến cục bộ/tham số); Clean Architecture rút gọn (Api/Application/Domain/Infrastructure).
-- Web/Admin TypeScript: ESLint + Prettier.
+- Backend C#: `.editorconfig` là nguồn quy ước, `dotnet format` để định dạng, build với `-warnaserror` (warning là lỗi; `TreatWarningsAsErrors` và `EnforceCodeStyleInBuild` đặt trong `Directory.Build.props`). Quy ước .NET chuẩn (PascalCase cho type/member, camelCase cho biến cục bộ/tham số); Clean Architecture rút gọn (Api/Application/Domain/Infrastructure).
+- Web/Admin TypeScript: ESLint 9 (flat config) + Prettier.
 - Lint/format/typecheck của cả C# và TS chạy trong `ci.yml` trên mỗi PR và **chặn PR** khi lỗi.
 - Database: tên bảng/cột snake_case, khóa chính Guid v7, `created_at`/`updated_at` qua interceptor EF Core, soft delete cho `posts` và `projects`.
 - Script dùng chung viết bằng PowerShell 7 (`.ps1`); `.sh` và Dockerfile luôn LF; `.gitattributes` đặt `* text=auto eol=lf`, `*.ps1 text eol=crlf`.
-- Commit message: Conventional Commits, scope là Unit.
-- GitHub Actions: pin action theo commit SHA; Dependabot cho NuGet, npm, Docker, Actions.
+- Commit message: Conventional Commits, scope là Unit hoặc vùng thay đổi.
+- GitHub Actions: pin action theo commit SHA; Dependabot cho NuGet, npm, Docker, docker-compose và Actions.
 ## Forbidden
 
 <!-- Team-specific forbidden patterns -->

@@ -74,6 +74,10 @@
 
 - NEVER bật `AIDLC_SKIP_HUMAN_PRESENCE_GUARD`. (affirmed 2026-12-02)
 
+- NEVER ghi khóa mã hóa TOTP, khóa ký cookie hoặc mật khẩu admin ban đầu vào repository, ảnh Docker hay cơ sở dữ liệu ở dạng rõ. (affirmed 2026-12-09)
+
+- NEVER ghi mật khẩu, mã TOTP, mã khôi phục, mã phiên hoặc cookie vào log, audit hay Seq. (affirmed 2026-12-09)
+
 ## Mandated
 
 <!-- Populated by practices-discovery affirmation gate. -->
@@ -93,6 +97,8 @@
 - ALWAYS commit thư mục `aidlc/` cùng với code. (affirmed 2026-12-02)
 
 - ALWAYS coi site cũ trên apex `tienanh2709.id.vn` là được thay bằng portfolio khi chuyển route Cloudflare Tunnel, và chỉ chuyển route đó ở lần deploy thật đầu tiên trong giai đoạn Operation. (affirmed 2026-12-02)
+
+- ALWAYS cấp khóa mã hóa TOTP, khóa ký cookie và mật khẩu admin ban đầu qua biến môi trường như mọi bí mật khác. (affirmed 2026-12-09)
 
 ## Corrections
 
