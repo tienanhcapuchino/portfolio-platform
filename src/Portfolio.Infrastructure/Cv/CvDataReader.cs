@@ -10,7 +10,7 @@ namespace Portfolio.Infrastructure.Cv;
 /// order as the public profile (BR4.3). It changes no schema. A transient connection failure is
 /// retried like the other reads.
 /// </summary>
-public sealed class CvDataReader(PortfolioDbContext db, ReadRetryPolicy retry) : ICvDataReader
+public sealed class CvDataReader(PortfolioDbContext db, ReadRetryPolicy retry, TimeProvider timeProvider) : ICvDataReader
 {
     public Task<CvSource> ReadAsync(CancellationToken cancellationToken) =>
         retry.ExecuteReadAsync(
@@ -37,7 +37,14 @@ public sealed class CvDataReader(PortfolioDbContext db, ReadRetryPolicy retry) :
                     .ThenBy(item => item.Id)
                     .Select(item => new CvSourceSkill(item.Name, item.Group))
                     .ToListAsync(token);
-                return new CvSource(profile, experiences, skills);
+                var now = timeProvider.GetUtcNow();
+                var projects = await db.Projects.AsNoTracking()
+                    .Where(PublicVisibility.IsPublic<Project>(now))
+                    .OrderByDescending(PublicVisibility.EffectivePublishedAt<Project>())
+                    .ThenBy(item => item.Slug)
+                    .Select(item => new CvSourceProject(item.Title, item.Summary, item.Body, item.Tags, item.DemoUrl))
+                    .ToListAsync(token);
+                return new CvSource(profile, experiences, skills, projects);
             },
             cancellationToken);
 }

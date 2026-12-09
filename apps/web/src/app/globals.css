@@ -699,6 +699,71 @@ html {
   font-size: 0.875rem;
 }
 
+/* The chips of the filter are the links themselves: the list item carries no border of its own, or
+   each chip would be drawn twice (a ring inside a ring). */
+.tag-filter .tags li {
+  padding: 0;
+  border: 0;
+}
+
+/* The card of a project, the compact form: a slim stand-in instead of a tall empty frame, a summary
+   cut at four lines (the page of the project has all of it), the numbers as one tidy list and the tags
+   pushed to the foot so cards of one row end alike. */
+.project-card .media-cover.media-placeholder {
+  aspect-ratio: 3 / 1;
+}
+
+.project-card h3 {
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+.project-card > p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--pf-muted-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+}
+
+.project-card .metrics {
+  display: block;
+  margin-top: auto;
+  border-top: 1px solid var(--pf-border);
+}
+
+.project-card .metrics > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.375rem 0;
+  border-bottom: 1px solid var(--pf-border);
+}
+
+.project-card .metrics dt {
+  color: var(--pf-muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.project-card .metrics dd {
+  margin: 0;
+  font-family: var(--pf-font-mono);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.project-card .tags li {
+  padding: 0.0625rem 0.5rem;
+  background: var(--pf-primary-soft);
+  border-color: transparent;
+  font-size: 0.75rem;
+}
+
 /* A long tag wraps inside its chip; `min-width: 0` lets the chip shrink in the flex row. */
 .tags li {
   min-width: 0;

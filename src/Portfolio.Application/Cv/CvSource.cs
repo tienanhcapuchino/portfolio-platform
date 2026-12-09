@@ -20,11 +20,24 @@ public sealed record CvSourceExperience(
 
 public sealed record CvSourceSkill(LocalizedText Name, LocalizedText Group);
 
+/// <summary>A public project: only what the CV shows of it.</summary>
+public sealed record CvSourceProject(
+    LocalizedText Title,
+    LocalizedText Summary,
+    LocalizedText Body,
+    IReadOnlyList<Tag> Tags,
+    string? DemoUrl);
+
 /// <summary>Everything a CV of either language is made from, in display order (BR4.3).</summary>
 public sealed record CvSource(
     CvSourceProfile? Profile,
     IReadOnlyList<CvSourceExperience> Experiences,
-    IReadOnlyList<CvSourceSkill> Skills);
+    IReadOnlyList<CvSourceSkill> Skills,
+    IReadOnlyList<CvSourceProject>? Projects = null)
+{
+    /// <summary>Public projects, newest first; empty when the source has none.</summary>
+    public IReadOnlyList<CvSourceProject> PublicProjects => Projects ?? [];
+}
 
 /// <summary>Reads the data of the CV with one read; a failure of the database is an exception.</summary>
 public interface ICvDataReader

@@ -13,7 +13,7 @@ namespace Portfolio.IntegrationTests.PublicSite;
 public sealed class CvDataReaderTests(PostgresFixture postgres)
 {
     private static CvDataReader NewReader(ContentDb db) =>
-        new(db.NewContext(), new ReadRetryPolicy(TimeProvider.System));
+        new(db.NewContext(), new ReadRetryPolicy(TimeProvider.System), TimeProvider.System);
 
     [Fact]
     public async Task An_empty_database_gives_no_profile_and_no_entries()
@@ -26,6 +26,28 @@ public sealed class CvDataReaderTests(PostgresFixture postgres)
         Assert.Empty(source.Experiences);
         Assert.Empty(source.Skills);
         Assert.False(CvAvailability.IsAvailable(source, CvLanguage.En));
+    }
+
+    [Fact]
+    public async Task Only_public_projects_are_read_newest_first()
+    {
+        var db = await ContentDb.CreateAsync(postgres);
+        var now = DateTimeOffset.UtcNow;
+        ProjectDraft Draft(string slug, PublicationState state) => new(slug, state)
+        {
+            Title = ContentDb.Both("Tiêu đề " + slug, "Title " + slug),
+            Body = ContentDb.Both("- Một", "- One"),
+            Tags = [new Tag("c#", 0)],
+        };
+        await db.SaveAllAsync(
+            Project.Create(Draft("old", PublicationState.Published(now.AddDays(-5)))),
+            Project.Create(Draft("new", PublicationState.Published(now.AddDays(-1)))),
+            Project.Create(Draft("draft", PublicationState.Draft)));
+
+        var source = await NewReader(db).ReadAsync(CancellationToken.None);
+
+        Assert.Equal(["Title new", "Title old"], source.PublicProjects.Select(item => item.Title.En));
+        Assert.Equal("c#", source.PublicProjects[0].Tags.Single().Name);
     }
 
     [Fact]

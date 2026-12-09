@@ -42,11 +42,22 @@ internal static class CvSamples
     public static CvSourceSkill Skill(string vi, string en, string groupVi = "Nhóm", string groupEn = "Group") =>
         new(new LocalizedText(vi, en), new LocalizedText(groupVi, groupEn));
 
+    public static CvSourceProject Project(
+        LocalizedText? title = null,
+        LocalizedText? body = null) =>
+        new(
+            title ?? new LocalizedText("Dự án", "Project"),
+            new LocalizedText("Tóm tắt dự án", "Project summary"),
+            body ?? new LocalizedText("- Việc một\n- Việc hai", "- First task\n- Second task"),
+            [new Tag("C#", 0)],
+            "https://example.com/demo");
+
     public static CvSource Source(
         CvSourceProfile? profile = null,
         IReadOnlyList<CvSourceExperience>? experiences = null,
-        IReadOnlyList<CvSourceSkill>? skills = null) =>
-        new(profile, experiences ?? [Work()], skills ?? []);
+        IReadOnlyList<CvSourceSkill>? skills = null,
+        IReadOnlyList<CvSourceProject>? projects = null) =>
+        new(profile, experiences ?? [Work()], skills ?? [], projects ?? []);
 
     public static CvData Data(CvSource? source = null, CvLanguage language = CvLanguage.En) =>
         CvAvailability.Build(source ?? Source(Profile()), language)
