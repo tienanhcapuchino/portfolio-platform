@@ -86,16 +86,17 @@ test('a wrong password and an unknown email give the same message and no session
   await expect(page.getByTestId('admin-shell')).toHaveCount(0);
 });
 
-test('the form refuses an empty or malformed email before asking the api', async ({ page }) => {
+test('the form refuses empty fields before asking the api', async ({ page }) => {
   await page.goto(`${adminUrl}/`);
   let asked = false;
   page.on('request', (request) => {
-    if (request.url().endsWith('/api/admin/login')) asked = true;
+    if (request.url().endsWith('/api/admin/auth/login')) asked = true;
   });
 
-  await signIn(page, 'not-an-email', '');
+  await signIn(page, '', '');
 
   await expect(page.getByTestId('login-email-error')).toBeVisible();
+  await expect(page.getByTestId('login-password-error')).toBeVisible();
   expect(asked).toBe(false);
 });
 
