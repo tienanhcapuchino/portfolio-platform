@@ -8,7 +8,8 @@ const traceId = 'a'.repeat(32);
 /** One server playing api, web and Seq. `faults` switches single answers to a failing one. */
 async function fakeStack(faults = {}) {
   const queries = [];
-  const server = await startServer(({ url, headers }) => {
+  const logins = [];
+  const server = await startServer(({ method, url, headers, body }) => {
     if (url.pathname === '/health') {
       return { status: faults.health ?? 200, body: { status: 'healthy' } };
     }
@@ -20,6 +21,10 @@ async function fakeStack(faults = {}) {
     }
     if (url.pathname === '/') {
       return { body: faults.emptyHome ? '<p>error</p>' : '<h1>Tien Anh</h1>' };
+    }
+    if (url.pathname === '/api/admin/auth/login') {
+      logins.push({ method, headers, body: JSON.parse(body) });
+      return faults.loginAnswer ?? { status: 403, body: { code: 'turnstile_failed' } };
     }
     if (url.pathname.startsWith('/smoke-probe-')) {
       return { status: 404, body: { traceId: faults.traceId ?? traceId } };
@@ -33,7 +38,7 @@ async function fakeStack(faults = {}) {
     }
     return { status: 500 };
   });
-  return { ...server, queries };
+  return { ...server, queries, logins };
 }
 
 const quick = { ...limits, healthSamples: 5, readySamples: 2, readySpacingMs: 1, logSearchMs: 50 };
@@ -108,4 +113,52 @@ test('fails when a p95 limit is exceeded', () =>
       }),
       /\/health p95 101\.0 ms is over 100 ms/,
     );
+  }));
+
+// u4-admin-shell: the bot check of the login.
+const adminOptions = { adminAuthEnabled: true, adminOrigin: 'https://admin.example.test' };
+
+test('with the admin login on, a made up token must get 403 turnstile_failed, with the CSRF headers', () =>
+  withStack({}, async (stack) => {
+    await run(stack, adminOptions);
+
+    assert.equal(stack.logins.length, 1);
+    const [login] = stack.logins;
+    assert.equal(login.method, 'POST');
+    assert.equal(login.headers['x-portfolio-admin'], '1');
+    assert.equal(login.headers.origin, 'https://admin.example.test');
+    assert.equal(login.headers['content-type'], 'application/json');
+    assert.equal(typeof login.body.turnstileToken, 'string');
+    assert.ok(login.body.turnstileToken.length > 0);
+  }));
+
+test('with the admin login off, the login is not called at all', () =>
+  withStack({}, async (stack) => {
+    await run(stack, { adminAuthEnabled: false, adminOrigin: 'https://admin.example.test' });
+    await run(stack);
+
+    assert.equal(stack.logins.length, 0);
+  }));
+
+for (const [name, loginAnswer, expected] of [
+  [
+    'a login that lets the made up token through',
+    { status: 401, body: { code: 'invalid_credentials' } },
+    /answered 401, expected 403/,
+  ],
+  [
+    'a 403 that is not turnstile_failed',
+    { status: 403, body: { code: 'forbidden' } },
+    /not turnstile_failed/,
+  ],
+]) {
+  test(`fails on ${name}`, () =>
+    withStack({ loginAnswer }, async (stack) => {
+      await assert.rejects(run(stack, adminOptions), expected);
+    }));
+}
+
+test('needs the allowed origin to test the admin login', () =>
+  withStack({}, async (stack) => {
+    await assert.rejects(run(stack, { adminAuthEnabled: true }), /ADMIN_ALLOWED_ORIGIN/);
   }));

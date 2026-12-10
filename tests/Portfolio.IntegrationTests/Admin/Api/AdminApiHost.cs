@@ -27,10 +27,11 @@ public sealed class AdminApiHost : IAsyncDisposable
     /// <summary>The permit limit of the <c>admin-login</c> policy, as a configuration key.</summary>
     public const string RateLimitPermitKey = "RateLimiting:Policies:admin-login:PermitLimit";
 
-    private AdminApiHost(ApiFactory factory, ContentDb? db)
+    private AdminApiHost(ApiFactory factory, ContentDb? db, FakeTurnstileVerifier turnstile)
     {
         Factory = factory;
         Db = db;
+        Turnstile = turnstile;
         Client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false, AllowAutoRedirect = false });
     }
 
@@ -49,6 +50,8 @@ public sealed class AdminApiHost : IAsyncDisposable
         factory.Settings[AdminAuthSettings.EnabledKey] = "true";
         factory.Settings[AdminAuthSettings.AllowedOriginKey] = AllowedOrigin;
         factory.Settings[AdminAuthSettings.EncryptionKeyKey] = NewEncryptionKey();
+        var turnstile = new FakeTurnstileVerifier();
+        SetTurnstileKeys(factory, turnstile);
 
         // The tests of the earlier Units send many requests and wrong codes: the defaults would answer 429 and 423.
         // The tests of the limits start from these values, so they remove or replace them in <c>configure</c>.
@@ -58,7 +61,7 @@ public sealed class AdminApiHost : IAsyncDisposable
 
         var outcome = await TwoFactorHarness.Seeder(db).SeedAsync(Email, Password, CancellationToken.None);
         Assert.Equal(SeedAdminOutcome.Created, outcome);
-        return new AdminApiHost(factory, db);
+        return new AdminApiHost(factory, db, turnstile);
     }
 
     /// <summary>The host with no database at all: only for answers that must not need one.</summary>
@@ -66,8 +69,10 @@ public sealed class AdminApiHost : IAsyncDisposable
     {
         var factory = new ApiFactory { Environment = "E2E" };
         factory.Settings[AdminAuthSettings.EncryptionKeyKey] = NewEncryptionKey();
+        var turnstile = new FakeTurnstileVerifier();
+        SetTurnstileKeys(factory, turnstile);
         configure?.Invoke(factory);
-        return new AdminApiHost(factory, null);
+        return new AdminApiHost(factory, null, turnstile);
     }
 
     /// <summary>A key made again for every host: no key text exists in the repository.</summary>
@@ -111,8 +116,25 @@ public sealed class AdminApiHost : IAsyncDisposable
         return request;
     }
 
-    public static string LoginBody(string email = Email, string password = Password) =>
-        JsonSerializer.Serialize(new { email, password });
+    /// <summary>The token every login sends unless a test says otherwise; the fake verifier decides what it means.</summary>
+    public const string TurnstileToken = "test-turnstile-token";
+
+    /// <summary>The login body with a token; pass <c>turnstileToken: null</c> for a body without the field.</summary>
+    public static string LoginBody(string email = Email, string password = Password, string? turnstileToken = TurnstileToken) =>
+        turnstileToken is null
+            ? JsonSerializer.Serialize(new { email, password })
+            : JsonSerializer.Serialize(new { email, password, turnstileToken });
+
+    /// <summary>The fake of the bot check; set <see cref="FakeTurnstileVerifier.Next"/> to refuse the next login.</summary>
+    public FakeTurnstileVerifier Turnstile { get; }
+
+    /// <summary>The keys of the bot check for the E2E environment: the published test keys, which are not secrets.</summary>
+    public static void SetTurnstileKeys(ApiFactory factory, FakeTurnstileVerifier turnstile)
+    {
+        factory.Settings[TurnstileSettings.SecretKeyKey] = TurnstileSettings.PublishedTestSecretKeys[0];
+        factory.Settings[TurnstileSettings.SiteKeyKey] = "1x00000000000000000000AA";
+        factory.TurnstileVerifier = turnstile;
+    }
 
     /// <summary>The key of the app of this admin, once the setup went through the API.</summary>
     public byte[]? Secret { get; private set; }
@@ -130,7 +152,7 @@ public sealed class AdminApiHost : IAsyncDisposable
     public async Task<string> LoginAsync()
     {
         var response = await Client.SendAsync(Post("/api/admin/auth/login", LoginBody()));
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, $"login answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
         var pending = PendingPair(response)!;
         Assert.Null(CookiePair(response));
 

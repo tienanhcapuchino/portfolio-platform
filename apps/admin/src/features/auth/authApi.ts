@@ -22,6 +22,8 @@ export type LoginNext = 'verify' | 'setup';
 export type LoginResult =
   | { kind: 'ok'; next: LoginNext }
   | { kind: 'rejected'; code: string }
+  /** 403 `turnstile_failed`: the bot check did not pass. A 403 `forbidden` (CSRF) stays `rejected` (BR32.3). */
+  | { kind: 'turnstile-failed' }
   /** 423 `account_locked`: the seconds come from `Retry-After` (BR24.1). */
   | { kind: 'locked'; retryAfterSeconds: number }
   /** 429: too many requests; the screen stays where it is (BR24.3). */
@@ -56,7 +58,8 @@ export interface SetupKey {
 
 export interface AuthApi {
   getSession: () => Promise<SessionResult>;
-  login: (email: string, password: string) => Promise<LoginResult>;
+  /** `turnstileToken` is the widget's token (empty when the bot check is off); it is only sent, never kept or logged. */
+  login: (email: string, password: string, turnstileToken: string) => Promise<LoginResult>;
   logout: () => Promise<LogoutResult>;
   verify: (kind: CodeKind, code: string) => Promise<StepResult>;
   setupStart: () => Promise<StepResult<{ key: SetupKey }>>;
@@ -156,10 +159,10 @@ export function createAuthApi(config: RuntimeConfig): AuthApi {
       }
     },
 
-    async login(email, password) {
+    async login(email, password, turnstileToken) {
       try {
         const { data, error, response } = await client.POST('/api/admin/auth/login', {
-          body: { email, password },
+          body: { email, password, turnstileToken },
           headers: ADMIN_HEADERS,
         });
         if (response.ok && (data?.next === 'verify' || data?.next === 'setup')) {
@@ -170,6 +173,9 @@ export function createAuthApi(config: RuntimeConfig): AuthApi {
           return limit;
         }
         const code = errorCode(error);
+        if (response.status === 403 && isJson(response) && code === 'turnstile_failed') {
+          return { kind: 'turnstile-failed' };
+        }
         return isJson(response) && code ? { kind: 'rejected', code } : { kind: 'unreachable' };
       } catch {
         return { kind: 'unreachable' };

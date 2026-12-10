@@ -63,7 +63,7 @@ describe('login screen', () => {
 
     expect(await screen.findByTestId('home-greeting')).toHaveTextContent(OWNER_EMAIL);
     expect(received).toEqual([
-      { body: { email: OWNER_EMAIL, password: FAKE_PASSWORD }, admin: '1' },
+      { body: { email: OWNER_EMAIL, password: FAKE_PASSWORD, turnstileToken: '' }, admin: '1' },
     ]);
   });
 

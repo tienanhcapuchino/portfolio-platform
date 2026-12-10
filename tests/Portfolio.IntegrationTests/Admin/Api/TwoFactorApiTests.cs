@@ -392,6 +392,7 @@ public sealed class TwoFactorApiTests(PostgresFixture postgres)
         wrong.Settings[AdminAuthSettings.EnabledKey] = "true";
         wrong.Settings[AdminAuthSettings.AllowedOriginKey] = AdminApiHost.AllowedOrigin;
         wrong.Settings[AdminAuthSettings.EncryptionKeyKey] = AdminApiHost.NewEncryptionKey();
+        AdminApiHost.SetTurnstileKeys(wrong, new FakeTurnstileVerifier());
         using var client = wrong.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false, AllowAutoRedirect = false });
         var login = await client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody()));
         var ticket = AdminApiHost.PendingPair(login)!;

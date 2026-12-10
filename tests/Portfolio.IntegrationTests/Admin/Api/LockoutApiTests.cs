@@ -193,6 +193,7 @@ public sealed class LockoutApiTests(PostgresFixture postgres)
         factory.Settings[AdminAuthSettings.AllowedOriginKey] = AdminApiHost.AllowedOrigin;
         factory.Settings[AdminAuthSettings.EncryptionKeyKey] = AdminApiHost.NewEncryptionKey();
         factory.Settings[AdminApiHost.RateLimitPermitKey] = "1000";
+        AdminApiHost.SetTurnstileKeys(factory, new FakeTurnstileVerifier());
         using var client = factory.CreateClient();
 
         for (var attempt = 1; attempt <= 6; attempt++)

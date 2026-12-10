@@ -8,6 +8,9 @@ import {
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
+import { useToast } from '@/components/Toast';
+import { useI18n } from '@/i18n/I18nProvider';
+import { clearRecoveryDismissal } from '@/lib/browserStorage';
 import type { RuntimeConfig } from '@/lib/config';
 import { createAuthApi } from './authApi';
 import type {
@@ -27,8 +30,15 @@ export type AuthState =
   /**
    * `expired` is true when a ticket ran out in the second step or the setup (BR18.5). `lockedUntil` (epoch
    * milliseconds, from the browser clock plus `Retry-After`) is set after a 423: L1 shows the lock notice (L3, BR24.1).
+   * `ended` says why a session that was open is over: the owner signed out, or the API said it had expired (BR30.1,
+   * BR30.4); a toast tells it, so L1 does not repeat it.
    */
-  | { status: 'anonymous'; signedOut: boolean; expired?: boolean; lockedUntil?: number }
+  | {
+      status: 'anonymous';
+      ended?: 'signedOut' | 'sessionExpired';
+      expired?: boolean;
+      lockedUntil?: number;
+    }
   /**
    * The password was right and the second step (`verify`) or the setup (`setup`) is next. It lives only
    * in memory: a reload has no ticket in the page and goes back to L1 (BR18.1, BR18.5).
@@ -41,7 +51,10 @@ export type AuthState =
 
 export interface Auth {
   state: AuthState;
-  login: (email: string, password: string) => Promise<LoginResult>;
+  /** The public site key of the bot check; empty means the check is off and L1 draws no widget. */
+  turnstileSiteKey: string;
+  /** The token of the bot check goes only into this call: it is not kept anywhere (NFR1.37). */
+  login: (email: string, password: string, turnstileToken: string) => Promise<LoginResult>;
   /** The second step. On success the shell opens; a `expired` answer sends the owner back to L1. */
   verify: (kind: CodeKind, code: string) => Promise<StepResult>;
   setupStart: () => Promise<StepResult<{ key: SetupKey }>>;
@@ -53,7 +66,15 @@ export interface Auth {
   logout: () => Promise<boolean>;
   /** Asks the API for the session again. From a full screen error it starts over; in the shell it keeps the shell. */
   retry: () => Promise<void>;
+  /**
+   * The check when the tab shows again (BR30.2): one `session` call, at most once in 30 seconds, only while signed in.
+   * An expired session ends in L1 with a toast; any other answer changes nothing. There is no timer.
+   */
+  recheck: () => Promise<void>;
 }
+
+/** The least time between two checks of the session (BR30.2). */
+export const RECHECK_MIN_MS = 30_000;
 
 const AuthContext = createContext<Auth | null>(null);
 
@@ -67,7 +88,7 @@ function stateFor(result: SessionResult, keepShell: boolean): AuthState {
     case 'ok':
       return { status: 'authenticated', session: result.session, loadFailed: false };
     case 'unauthenticated':
-      return { status: 'anonymous', signedOut: false };
+      return { status: 'anonymous' };
     case 'not-enabled':
       return { status: 'not-enabled' };
     default:
@@ -80,41 +101,77 @@ function stateFor(result: SessionResult, keepShell: boolean): AuthState {
 export function AuthProvider({
   config,
   api: provided,
+  clock = Date.now,
   children,
 }: {
   config: RuntimeConfig;
   /** For tests that need their own calls; the application uses the real ones. */
   api?: AuthApi;
+  /** The time in epoch milliseconds; a test replaces it to move past the 30 seconds between two checks. */
+  clock?: () => number;
   children: ReactNode;
 }) {
   const api = useMemo(() => provided ?? createAuthApi(config), [provided, config]);
+  const toast = useToast();
+  const { t } = useI18n();
   const [state, setState] = useState<AuthState>({ status: 'checking' });
   const mounted = useRef(true);
+  const stateRef = useRef<AuthState>(state);
+  /** Counts every change the owner makes (login, logout, shell opening): a late answer of an older check is dropped. */
+  const generation = useRef(0);
+  const inFlight = useRef(false);
+  const lastCheck = useRef<number | null>(null);
+  const say = useRef({ toast, t });
+
+  useEffect(() => {
+    stateRef.current = state;
+    say.current = { toast, t };
+  });
 
   useEffect(() => {
     mounted.current = true;
     void api.getSession().then((result) => {
       if (mounted.current) {
+        lastCheck.current = clock();
         setState(stateFor(result, false));
       }
     });
     return () => {
       mounted.current = false;
     };
+    // The first check runs once for an api; the clock is only read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api]);
+
+  /** A session that was open is over: back to L1 and a toast says why (BR30.1, BR30.4). The reminder flag goes with it (BR28.4). */
+  const endSession = useCallback((why: 'signedOut' | 'sessionExpired') => {
+    generation.current += 1;
+    clearRecoveryDismissal();
+    setState({ status: 'anonymous', ended: why });
+    say.current.toast.show(
+      say.current.t(why === 'signedOut' ? 'toast.signedOut' : 'toast.sessionExpired'),
+    );
+  }, []);
 
   const loadSession = useCallback(
     async (keepShell: boolean) => {
       const result = await api.getSession();
-      if (mounted.current) {
-        setState(stateFor(result, keepShell));
+      if (!mounted.current) {
+        return;
       }
+      lastCheck.current = clock();
+      if (keepShell && result.kind === 'unauthenticated') {
+        endSession('sessionExpired');
+        return;
+      }
+      setState(stateFor(result, keepShell));
     },
-    [api],
+    [api, clock, endSession],
   );
 
   /** A step that opened a session: the shell opens at once and the details load behind it (W2 step 8, BR6.3). */
   const openShell = useCallback(async () => {
+    generation.current += 1;
     setState({ status: 'authenticated', session: null, loadFailed: false });
     await loadSession(true);
   }, [loadSession]);
@@ -122,7 +179,7 @@ export function AuthProvider({
   /** The ticket is gone: L1 with the notice, and the password has to be typed again (BR18.5). */
   const ticketExpired = useCallback(() => {
     if (mounted.current) {
-      setState({ status: 'anonymous', signedOut: false, expired: true });
+      setState({ status: 'anonymous', expired: true });
     }
   }, []);
 
@@ -131,16 +188,18 @@ export function AuthProvider({
     if (mounted.current) {
       setState({
         status: 'anonymous',
-        signedOut: false,
         lockedUntil: Date.now() + retryAfterSeconds * 1000,
       });
     }
   }, []);
 
   const login = useCallback(
-    async (email: string, password: string) => {
-      const result = await api.login(email, password);
+    async (email: string, password: string, turnstileToken: string) => {
+      const result = await api.login(email, password, turnstileToken);
       if (result.kind === 'ok') {
+        // A new login starts with the reminder not closed (BR28.4).
+        generation.current += 1;
+        clearRecoveryDismissal();
         setState({ status: 'pending', next: result.next });
       } else if (result.kind === 'locked') {
         locked(result.retryAfterSeconds);
@@ -191,6 +250,8 @@ export function AuthProvider({
   const setupComplete = useCallback(async () => {
     const result = await api.setupComplete();
     if (result.kind === 'ok') {
+      // The setup ends one login and opens a session: the reminder flag of an older one does not carry over (BR28.4).
+      clearRecoveryDismissal();
       await openShell();
     } else if (result.kind === 'expired') {
       ticketExpired();
@@ -204,17 +265,19 @@ export function AuthProvider({
     // L1 shows whatever the server answers: the ticket expires by itself if the call fails.
     await api.logout();
     if (mounted.current) {
-      setState({ status: 'anonymous', signedOut: false });
+      setState({ status: 'anonymous' });
     }
   }, [api]);
 
   const logout = useCallback(async () => {
+    // From here on an older check must not decide the state (BR30.2).
+    generation.current += 1;
     const result = await api.logout();
     if (result.kind === 'ok' && mounted.current) {
-      setState({ status: 'anonymous', signedOut: true });
+      endSession('signedOut');
     }
     return result.kind === 'ok';
-  }, [api]);
+  }, [api, endSession]);
 
   const retry = useCallback(async () => {
     const inShell = state.status === 'authenticated';
@@ -226,9 +289,52 @@ export function AuthProvider({
     await loadSession(inShell);
   }, [loadSession, state.status]);
 
+  const recheck = useCallback(async () => {
+    if (stateRef.current.status !== 'authenticated' || inFlight.current) {
+      return;
+    }
+    const now = clock();
+    if (lastCheck.current !== null && now - lastCheck.current < RECHECK_MIN_MS) {
+      return;
+    }
+    lastCheck.current = now;
+    inFlight.current = true;
+    const started = generation.current;
+    let result: SessionResult;
+    try {
+      result = await api.getSession();
+    } finally {
+      inFlight.current = false;
+    }
+    if (!mounted.current || started !== generation.current) {
+      return;
+    }
+    if (result.kind === 'unauthenticated') {
+      endSession('sessionExpired');
+    } else if (result.kind === 'ok') {
+      setState((current) =>
+        current.status === 'authenticated'
+          ? { status: 'authenticated', session: result.session, loadFailed: false }
+          : current,
+      );
+    }
+    // Any other answer (a network error, 5xx, the login being off) changes nothing on the screen (BR30.2).
+  }, [api, clock, endSession]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void recheck();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [recheck]);
+
   const value = useMemo<Auth>(
     () => ({
       state,
+      turnstileSiteKey: config.turnstileSiteKey,
       login,
       verify,
       setupStart,
@@ -237,8 +343,21 @@ export function AuthProvider({
       cancelPending,
       logout,
       retry,
+      recheck,
     }),
-    [state, login, verify, setupStart, setupConfirm, setupComplete, cancelPending, logout, retry],
+    [
+      state,
+      config.turnstileSiteKey,
+      login,
+      verify,
+      setupStart,
+      setupConfirm,
+      setupComplete,
+      cancelPending,
+      logout,
+      retry,
+      recheck,
+    ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

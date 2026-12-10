@@ -96,6 +96,46 @@ Invoke-TestCase 'the admin encryption key is a secret that reaches only the api 
     Assert-Contains -Items @(Test-ServiceVariables -Name 'web' -Service $leaky['web']) -Pattern 'must not receive the secret ADMIN_ENCRYPTION_KEY'
 }
 
+# --- u4-admin-shell: the Turnstile keys and the measuring service -----------------------------------
+
+Invoke-TestCase 'the Turnstile secret key is a secret that reaches only the api, and the other three settings are plain (u4-admin-shell)' {
+    Assert-Equal -Expected 'api' -Actual ($script:SecretVariables['TURNSTILE_SECRET_KEY'] -join ',')
+    foreach ($name in 'TURNSTILE_ENABLED', 'TURNSTILE_SITE_KEY', 'TURNSTILE_EXPECTED_HOSTNAME') {
+        Assert-True ($name -in $script:PlainVariables) "$name is not classified as a plain variable"
+        Assert-True (-not $script:SecretVariables.ContainsKey($name)) "$name must not be a secret variable"
+    }
+    $services = (Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml'))['services']
+    $api = $services['api']['environment']
+    Assert-Equal -Expected '${TURNSTILE_SECRET_KEY:-}' -Actual $api['Turnstile__SecretKey']
+    Assert-Equal -Expected '${TURNSTILE_ENABLED:-true}' -Actual $api['Turnstile__Enabled'] -Because 'the check must be on unless switched off'
+    Assert-Equal -Expected '${TURNSTILE_SITE_KEY:-}' -Actual $api['Turnstile__SiteKey']
+    Assert-Equal -Expected '${TURNSTILE_SITE_KEY:-}' -Actual $services['admin']['environment']['TURNSTILE_SITE_KEY'] -Because 'the admin and the api share one site key variable'
+    foreach ($name in 'web', 'admin', 'migrator') {
+        Assert-True ('TURNSTILE_SECRET_KEY' -notin @(Get-ReferencedVariables -Node $services[$name])) "$name must not receive the Turnstile secret key"
+    }
+    $leaky = @{ web = @{ environment = @{ Turnstile__SecretKey = '${TURNSTILE_SECRET_KEY:-}' } } }
+    Assert-Contains -Items @(Test-ServiceVariables -Name 'web' -Service $leaky['web']) -Pattern 'must not receive the secret TURNSTILE_SECRET_KEY'
+}
+
+Invoke-TestCase 'a published Cloudflare test secret is allowed only in the api of the E2E environment, and no other literal is' {
+    $testKey = '1x0000000000000000000000000000000AA'
+    $e2e = @{ environment = @{ ASPNETCORE_ENVIRONMENT = 'E2E'; Turnstile__SecretKey = $testKey } }
+    Assert-Equal -Expected 0 -Actual @(Test-ServiceVariables -Name 'api' -Service $e2e).Count -Because 'the test key is allowed in the E2E api'
+
+    $production = @{ environment = @{ ASPNETCORE_ENVIRONMENT = 'Production'; Turnstile__SecretKey = $testKey } }
+    Assert-Contains -Items @(Test-ServiceVariables -Name 'api' -Service $production) -Pattern 'literal value in the secret setting Turnstile__SecretKey'
+    $unset = @{ environment = @{ Turnstile__SecretKey = $testKey } }
+    Assert-Contains -Items @(Test-ServiceVariables -Name 'api' -Service $unset) -Pattern 'literal value in the secret setting Turnstile__SecretKey'
+    $realKey = @{ environment = @{ ASPNETCORE_ENVIRONMENT = 'E2E'; Turnstile__SecretKey = '0x4AAAAAAAmarker' } }
+    Assert-Contains -Items @(Test-ServiceVariables -Name 'api' -Service $realKey) -Pattern 'literal value in the secret setting Turnstile__SecretKey'
+    $otherSetting = @{ environment = @{ ASPNETCORE_ENVIRONMENT = 'E2E'; REVALIDATE_SECRET = $testKey } }
+    Assert-Contains -Items @(Test-ServiceVariables -Name 'api' -Service $otherSetting) -Pattern 'literal value in the secret setting REVALIDATE_SECRET'
+    $otherService = @{ environment = @{ ASPNETCORE_ENVIRONMENT = 'E2E'; Turnstile__SecretKey = $testKey } }
+    Assert-Contains -Items @(Test-ServiceVariables -Name 'web' -Service $otherService) -Pattern 'literal value in the secret setting Turnstile__SecretKey'
+    $almost = @{ environment = @{ ASPNETCORE_ENVIRONMENT = 'E2E'; Turnstile__SecretKey = "${testKey}x" } }
+    Assert-Contains -Items @(Test-ServiceVariables -Name 'api' -Service $almost) -Pattern 'literal value in the secret setting Turnstile__SecretKey'
+}
+
 Invoke-TestCase 'exactly three services have a path to the host and the addresses are fixed' {
     $model = Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml')
     $withHost = @($model.services.Keys | Where-Object { $model.services[$_]['extra_hosts'] } | Sort-Object)

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { adminAccount, adminUrl } from './admin-account';
 import { decodeBase32, stepAt, totpForStep } from './totp';
+import { submitLogin } from './turnstile';
 
 /**
  * What the setup spec learned about the test account: the manual key and the recovery codes it was
@@ -64,7 +65,7 @@ export async function signInWithPassword(
 ): Promise<void> {
   await page.getByTestId('login-email').fill(adminAccount.email);
   await page.getByTestId('login-password').fill(password);
-  await page.getByTestId('login-submit').click();
+  await submitLogin(page);
 }
 
 /** Password, then an app code: ends on the admin shell. */

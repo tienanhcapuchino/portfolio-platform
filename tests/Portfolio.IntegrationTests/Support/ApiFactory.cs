@@ -6,7 +6,9 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Portfolio.Api.Endpoints;
+using Portfolio.Application.Admin;
 using Serilog.Core;
 
 namespace Portfolio.IntegrationTests.Support;
@@ -36,6 +38,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public TimeProvider? Clock { get; init; }
 
+    /// <summary>A replacement for the real bot check (it would call Cloudflare); null keeps the real one.</summary>
+    public ITurnstileVerifier? TurnstileVerifier { get; set; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(Environment);
@@ -52,6 +57,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             if (Clock is not null)
             {
                 services.AddSingleton(Clock);
+            }
+
+            if (TurnstileVerifier is not null)
+            {
+                services.RemoveAll<ITurnstileVerifier>();
+                services.AddSingleton(TurnstileVerifier);
             }
         });
     }

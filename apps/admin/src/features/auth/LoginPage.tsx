@@ -9,6 +9,7 @@ import { useI18n } from '@/i18n/I18nProvider';
 import { useAuth } from './AuthProvider';
 import { LockedNotice, RateLimitAlert } from './LockedPage';
 import { SetupTwoFactorPage } from './SetupTwoFactorPage';
+import { TurnstileWidget } from './TurnstileWidget';
 import { TwoFactorPage } from './TwoFactorPage';
 
 type Failure =
@@ -35,8 +36,13 @@ export function LoginPage() {
  * storage, a URL or the log (BR5.3).
  */
 function LoginForm() {
-  const { state, login } = useAuth();
+  const { state, login, turnstileSiteKey } = useAuth();
   const { t, errorText } = useI18n();
+  const botCheck = turnstileSiteKey !== '';
+  // The token of the bot check lives in this ref only, for the one call that sends it (NFR1.37).
+  const turnstileToken = useRef<string | null>(null);
+  const [hasToken, setHasToken] = useState(false);
+  const [widgetKey, setWidgetKey] = useState(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailError, setEmailError] = useState(false);
@@ -51,9 +57,14 @@ function LoginForm() {
     return <Navigate to="/" replace />;
   }
 
+  function onToken(token: string | null) {
+    turnstileToken.current = token;
+    setHasToken(token !== null);
+  }
+
   async function submit(event?: FormEvent) {
     event?.preventDefault();
-    if (submitting) {
+    if (submitting || (botCheck && turnstileToken.current === null)) {
       return;
     }
 
@@ -69,10 +80,18 @@ function LoginForm() {
 
     setFailure(null);
     setSubmitting(true);
-    const result = await login(email.trim(), password);
+    const result = await login(email.trim(), password, turnstileToken.current ?? '');
     setSubmitting(false);
 
-    if (result.kind === 'rejected') {
+    if (result.kind !== 'ok' && botCheck) {
+      // A token works once, whatever the answer was: ask for a new one (BR32.4).
+      onToken(null);
+      setWidgetKey((key) => key + 1);
+    }
+
+    if (result.kind === 'turnstile-failed') {
+      setFailure({ kind: 'rejected', code: 'turnstile_failed' });
+    } else if (result.kind === 'rejected') {
       setFailure(result);
       if (result.code === 'invalid_credentials') {
         // The email stays, the password goes, and the focus is where the owner types next (BR5.3).
@@ -103,12 +122,6 @@ function LoginForm() {
         aria-busy={submitting}
       >
         <h1 className="text-xl font-semibold">{t('login.title')}</h1>
-
-        {state.status === 'anonymous' && state.signedOut && (
-          <p role="status" className="text-sm text-muted-foreground" data-testid="login-notice">
-            {t('login.loggedOut')}
-          </p>
-        )}
 
         {state.status === 'anonymous' && state.expired && (
           <p role="alert" className="text-sm text-danger" data-testid="login-expired">
@@ -187,7 +200,15 @@ function LoginForm() {
           )}
         </div>
 
-        <Button type="submit" disabled={submitting} data-testid="login-submit">
+        {botCheck && (
+          <TurnstileWidget siteKey={turnstileSiteKey} resetKey={widgetKey} onToken={onToken} />
+        )}
+
+        <Button
+          type="submit"
+          disabled={submitting || (botCheck && !hasToken)}
+          data-testid="login-submit"
+        >
           {submitting ? t('login.submitting') : t('login.submit')}
         </Button>
       </form>

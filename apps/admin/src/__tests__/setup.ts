@@ -10,6 +10,8 @@ afterEach(() => {
   cleanup();
   if (typeof window !== 'undefined') {
     window.localStorage.clear();
+    window.sessionStorage.clear();
+    document.documentElement.classList.remove('light', 'dark');
   }
 });
 

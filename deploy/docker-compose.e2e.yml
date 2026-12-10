@@ -21,8 +21,14 @@ services:
       # one minute so a spec can wait for it to end. The quotes keep YAML from reading 00:01:00 as a number.
       RateLimiting__Policies__admin-login__PermitLimit: '1000'
       AdminAuth__LockDuration: '00:01:00'
+      # u4-admin-shell: the keys Cloudflare publishes for tests (always pass). They are not secrets; the api accepts
+      # them only in the E2E environment. The widget calls siteverify for real, so the runner needs the network.
+      Turnstile__SecretKey: 1x0000000000000000000000000000000AA
+      Turnstile__SiteKey: 1x00000000000000000000AA
 
   admin:
+    environment:
+      TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     # nginx resolves "api" when it loads the config, so the api container must exist first.
     depends_on:
       api:
