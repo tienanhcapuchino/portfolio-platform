@@ -25,10 +25,11 @@ public sealed class ContentSchemaTests(PostgresFixture postgres)
             "SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns WHERE table_name = 'projects'");
 
         // The six content tables, plus the two tables the admin login migration (u1-password-login) adds and the
-        // three of the second factor (u2-two-factor: pending_logins, recovery_codes, totp_credentials).
+        // three of the second factor (u2-two-factor: pending_logins, recovery_codes, totp_credentials) and the security trail
+        // (u3-lockout-limits: security_events).
         Assert.Equal(
             "__ef_migrations_history,admin_account,admin_session,experiences,pending_logins,posts,profile,projects,"
-            + "recovery_codes,site_pages,skills,totp_credentials",
+            + "recovery_codes,security_events,site_pages,skills,totp_credentials",
             tables);
         Assert.Equal(
             "architecture_en,architecture_vi,body_en,body_vi,cover_media_id,created_at,deleted_at,demo_url,featured,id,"

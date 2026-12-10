@@ -40,6 +40,24 @@ public sealed class SeedAdminCommandTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task Running_it_again_opens_a_locked_account_and_writes_an_admin_seeded_event()
+    {
+        var db = await ContentDb.CreateAsync(postgres);
+        await RunAsync(Env(db, "owner@example.test", FakePassword), clock: db.Clock);
+        await postgres.ExecuteAsAdminAsync(
+            $"UPDATE admin_account SET failed_attempts = 5, locked_until = '{db.Clock.GetUtcNow().AddHours(1):O}'",
+            db.Database.Name);
+
+        var again = await RunAsync(Env(db, "owner@example.test", FakePassword + "-3"), clock: db.Clock);
+
+        Assert.Equal(SeedAdminCommand.Succeeded, again.Code);
+        Assert.DoesNotContain("admin_seeded", again.Output, StringComparison.Ordinal);
+        Assert.Equal(0, await postgres.ScalarAsync<int>(db.Database.Name, "SELECT failed_attempts FROM admin_account"));
+        Assert.Equal(1, await postgres.ScalarAsync<long>(db.Database.Name, "SELECT count(*) FROM admin_account WHERE locked_until IS NULL"));
+        Assert.Equal(2, await postgres.ScalarAsync<long>(db.Database.Name, "SELECT count(*) FROM security_events WHERE type = 'admin_seeded'"));
+    }
+
+    [Fact]
     public async Task It_creates_the_account_then_changes_the_password_and_never_prints_either_secret()
     {
         var db = await ContentDb.CreateAsync(postgres);

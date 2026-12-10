@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Portfolio.Application.Admin.Identity;
 using Portfolio.Application.Configuration;
 using Portfolio.Infrastructure.Admin;
@@ -64,7 +65,7 @@ public static partial class ResetAdmin2faCommand
                 clock);
             await using var db = new PortfolioDbContext(options.Options);
 
-            switch (await new ResetAdminTwoFactorService(db, clock).ResetAsync(cancellationToken))
+            switch (await new ResetAdminTwoFactorService(db, clock, new SecurityAudit(db, clock, NullLogger.Instance)).ResetAsync(cancellationToken))
             {
                 case ResetTwoFactorOutcome.Reset:
                     LogReset(logger);

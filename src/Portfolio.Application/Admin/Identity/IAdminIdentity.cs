@@ -39,24 +39,38 @@ public enum TwoFactorFailure
 
     /// <summary>The step is not allowed in the state of the setup (BR14.2, BR14.3).</summary>
     NotAllowed,
+
+    /// <summary>The account is locked: an answer with <c>LockedUntil</c> set, whatever the code was (BR20.4, BR21.6).</summary>
+    AccountLocked,
+}
+
+/// <summary>
+/// The account is locked at the moment of a password step: thrown by <c>LoginAsync</c> and
+/// <c>BeginPendingAsync</c> (BR21.1, BR21.8). It carries the end of the lockout and nothing else.
+/// </summary>
+public sealed class AccountLockedException(DateTimeOffset lockedUntil) : Exception("The admin account is locked.")
+{
+    public DateTimeOffset LockedUntil { get; } = lockedUntil;
 }
 
 /// <summary>The answer of a step that can end in a session: the session when it worked, else the reason.</summary>
-public sealed record SessionOutcome(IssuedSession? Session, TwoFactorFailure Failure)
+public sealed record SessionOutcome(IssuedSession? Session, TwoFactorFailure Failure, DateTimeOffset? LockedUntil = null)
 {
     public static SessionOutcome Opened(IssuedSession session) => new(session, TwoFactorFailure.None);
 
     public static SessionOutcome Failed(TwoFactorFailure failure) => new(null, failure);
+
+    public static SessionOutcome Locked(DateTimeOffset lockedUntil) => new(null, TwoFactorFailure.AccountLocked, lockedUntil);
 }
 
 /// <summary>The key of a started setup, for the app and for typing by hand (BR14.1).</summary>
 public sealed record SetupKey(string Secret, string OtpauthUri, DateTimeOffset ExpiresAt);
 
 /// <summary>The answer of <c>setup/start</c>; null key means the ticket is not valid.</summary>
-public sealed record SetupStartResult(SetupKey? Key);
+public sealed record SetupStartResult(SetupKey? Key, DateTimeOffset? LockedUntil = null);
 
 /// <summary>The answer of <c>setup/confirm</c>: the ten codes in plain text, once, when it worked.</summary>
-public sealed record SetupConfirmResult(IReadOnlyList<string>? RecoveryCodes, TwoFactorFailure Failure);
+public sealed record SetupConfirmResult(IReadOnlyList<string>? RecoveryCodes, TwoFactorFailure Failure, DateTimeOffset? LockedUntil = null);
 
 /// <summary>What the session endpoint reports about two factor (BR15.1).</summary>
 public sealed record SecurityStatus(bool TwoFactorEnabled, int RecoveryCodesRemaining);
@@ -65,15 +79,24 @@ public sealed record SecurityStatus(bool TwoFactorEnabled, int RecoveryCodesRema
 public interface IAdminIdentity
 {
     /// <summary>
-    /// The account when the email and password match; null for an unknown email and for a wrong
-    /// password alike, after the same amount of hashing work. It never opens a session (BR19.1).
+    /// The end of the lockout when the account is locked now, else null: the lock gate at the start of
+    /// every step (BR21.1). One read of the one account row; no account means not locked.
     /// </summary>
+    Task<DateTimeOffset?> GetLockedUntilAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The account when the email and password match; null for an unknown email and for a wrong
+    /// password alike, after the same amount of hashing work. It never opens a session (BR19.1). A
+    /// wrong password counts as a failed attempt of the account; an unknown email does not (BR21.2).
+    /// </summary>
+    /// <exception cref="AccountLockedException">The account is locked, or this attempt locked it (BR20.3).</exception>
     Task<AdminLogin?> LoginAsync(string email, string password, CancellationToken cancellationToken);
 
     /// <summary>
     /// Replaces the ticket of the account with a new one: <c>verify</c> when two factor is on, else
     /// <c>setup</c> (BR11.1). Up to 100 expired tickets are removed afterwards.
     /// </summary>
+    /// <exception cref="AccountLockedException">A lockout committed since the password was checked (BR21.8).</exception>
     Task<PendingTicket> BeginPendingAsync(Guid accountId, CancellationToken cancellationToken);
 
     /// <summary>

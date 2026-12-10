@@ -51,6 +51,9 @@ public sealed record SessionResponse(
 /// </summary>
 public sealed class AdminAuthEndpoints : IEndpointModule
 {
+    /// <summary>The rate limit policy of the five login endpoints: 10 requests a minute per endpoint and address (NFR1.25).</summary>
+    public const string RateLimitPolicyName = "admin-login";
+
     public const string NextVerify = "verify";
     public const string NextSetup = "setup";
 
@@ -73,13 +76,18 @@ public sealed class AdminAuthEndpoints : IEndpointModule
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status413PayloadTooLarge)
             .Produces(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status423Locked)
+            .Produces(StatusCodes.Status429TooManyRequests)
             .Produces(StatusCodes.Status500InternalServerError)
+            .RequireRateLimiting(RateLimitPolicyName)
             .WithName("adminLogin")
             .WithSummary("Log in with email and password (step 1)")
             .WithDescription(
                 "Checks the email and password. A wrong email and a wrong password get the same 401. "
                 + "On success it sets the HttpOnly pf_pending ticket cookie and answers { next: \"verify\" } "
                 + "when two factor is on or { next: \"setup\" } when it is not; it never opens a session. "
+                + "423 account_locked (with Retry-After seconds, the pf_pending cookie cleared) while the account is locked, "
+                + "also for the attempt that locks it; 429 rate_limited above 10 requests a minute. "
                 + "Needs the X-Portfolio-Admin: 1 header and the admin Origin.");
 
         group.MapPost("/auth/2fa/verify", VerifyAsync)
@@ -91,7 +99,10 @@ public sealed class AdminAuthEndpoints : IEndpointModule
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status413PayloadTooLarge)
             .Produces(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status423Locked)
+            .Produces(StatusCodes.Status429TooManyRequests)
             .Produces(StatusCodes.Status500InternalServerError)
+            .RequireRateLimiting(RateLimitPolicyName)
             .WithName("adminTwoFactorVerify")
             .WithSummary("Second step: an app code or a recovery code")
             .WithDescription(
@@ -106,7 +117,10 @@ public sealed class AdminAuthEndpoints : IEndpointModule
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status413PayloadTooLarge)
+            .Produces(StatusCodes.Status423Locked)
+            .Produces(StatusCodes.Status429TooManyRequests)
             .Produces(StatusCodes.Status500InternalServerError)
+            .RequireRateLimiting(RateLimitPolicyName)
             .WithName("adminTwoFactorSetupStart")
             .WithSummary("Setup step 1: a new key")
             .WithDescription(
@@ -122,7 +136,10 @@ public sealed class AdminAuthEndpoints : IEndpointModule
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status413PayloadTooLarge)
             .Produces(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status423Locked)
+            .Produces(StatusCodes.Status429TooManyRequests)
             .Produces(StatusCodes.Status500InternalServerError)
+            .RequireRateLimiting(RateLimitPolicyName)
             .WithName("adminTwoFactorSetupConfirm")
             .WithSummary("Setup step 2: prove the app holds the key")
             .WithDescription(
@@ -139,7 +156,10 @@ public sealed class AdminAuthEndpoints : IEndpointModule
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status413PayloadTooLarge)
             .Produces(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status423Locked)
+            .Produces(StatusCodes.Status429TooManyRequests)
             .Produces(StatusCodes.Status500InternalServerError)
+            .RequireRateLimiting(RateLimitPolicyName)
             .WithName("adminTwoFactorSetupComplete")
             .WithSummary("Setup step 3: turn two factor on")
             .WithDescription(
@@ -197,15 +217,27 @@ public sealed class AdminAuthEndpoints : IEndpointModule
             return new AdminProblem(StatusCodes.Status422UnprocessableEntity, ErrorCodes.ValidationFailed, errors);
         }
 
-        var login = await identity.LoginAsync(email!, password!, http.RequestAborted);
-        if (login is null)
+        AdminLogin? login;
+        PendingTicket ticket;
+        try
         {
-            RequestEvent.Set(http, "login_failed");
-            return new AdminProblem(StatusCodes.Status401Unauthorized, ErrorCodes.InvalidCredentials);
+            // LoginAsync reads the lock gate first and throws while the account is locked, before any hashing (BR21.1).
+            login = await identity.LoginAsync(email!, password!, http.RequestAborted);
+            if (login is null)
+            {
+                RequestEvent.Set(http, "login_failed");
+                return new AdminProblem(StatusCodes.Status401Unauthorized, ErrorCodes.InvalidCredentials);
+            }
+
+            // The password step only gives a ticket; the session comes from the second step (BR11.1, BR19.1).
+            ticket = await identity.BeginPendingAsync(login.AccountId, http.RequestAborted);
+        }
+        catch (AccountLockedException locked)
+        {
+            // This attempt locked the account, or a lockout committed while the password was checked (BR21.8).
+            return Locked(http, settings, locked.LockedUntil, clock);
         }
 
-        // The password step only gives a ticket; the session comes from the second step (BR11.1, BR19.1).
-        var ticket = await identity.BeginPendingAsync(login.AccountId, http.RequestAborted);
         AdminPendingCookie.Set(http, settings, ticket.Token, ticket.ExpiresAt, clock.GetUtcNow());
         var next = ticket.Next == LoginNext.Verify ? NextVerify : NextSetup;
         RequestEvent.Set(http, $"login_{next}");
@@ -216,14 +248,9 @@ public sealed class AdminAuthEndpoints : IEndpointModule
         HttpContext http,
         IAdminIdentity identity,
         IAdminSessions sessions,
-        AdminAuthSettings settings)
+        AdminAuthSettings settings,
+        TimeProvider clock)
     {
-        // The ticket comes first: a request with no cookie of the right shape costs no query (BR11.2).
-        if (TicketOf(http.Request) is not { } ticket)
-        {
-            return Expired(http, settings);
-        }
-
         var parsed = await ReadObjectAsync(http);
         if (parsed.Error is not null)
         {
@@ -245,12 +272,28 @@ public sealed class AdminAuthEndpoints : IEndpointModule
             return new AdminProblem(StatusCodes.Status422UnprocessableEntity, ErrorCodes.ValidationFailed);
         }
 
+        // Input checks come first, then the lock gate, then the ticket (BR21.1).
+        if (await GateAsync(http, identity, settings, clock) is { } gated)
+        {
+            return gated;
+        }
+
+        if (TicketOf(http.Request) is not { } ticket)
+        {
+            return Expired(http, settings);
+        }
+
         var outcome = await identity.VerifySecondFactorAsync(ticket, kindValue.Value, code!, http.RequestAborted);
-        return await FinishAsync(http, outcome, settings, sessions, kindValue == SecondFactorKind.Recovery ? "verify_recovery" : "verify_totp");
+        return await FinishAsync(http, outcome, settings, sessions, clock, kindValue == SecondFactorKind.Recovery ? "verify_recovery" : "verify_totp");
     }
 
-    private static async Task<IResult> SetupStartAsync(HttpContext http, IAdminIdentity identity, AdminAuthSettings settings)
+    private static async Task<IResult> SetupStartAsync(HttpContext http, IAdminIdentity identity, AdminAuthSettings settings, TimeProvider clock)
     {
+        if (await GateAsync(http, identity, settings, clock) is { } gated)
+        {
+            return gated;
+        }
+
         if (TicketOf(http.Request) is not { } ticket)
         {
             return Expired(http, settings);
@@ -259,20 +302,15 @@ public sealed class AdminAuthEndpoints : IEndpointModule
         var started = await identity.StartSetupAsync(ticket, http.RequestAborted);
         if (started.Key is not { } key)
         {
-            return Expired(http, settings);
+            return started.LockedUntil is { } until ? Locked(http, settings, until, clock) : Expired(http, settings);
         }
 
         RequestEvent.Set(http, "setup_started");
         return TypedResults.Ok(new SetupStartResponse(key.Secret, key.OtpauthUri, key.ExpiresAt));
     }
 
-    private static async Task<IResult> SetupConfirmAsync(HttpContext http, IAdminIdentity identity, AdminAuthSettings settings)
+    private static async Task<IResult> SetupConfirmAsync(HttpContext http, IAdminIdentity identity, AdminAuthSettings settings, TimeProvider clock)
     {
-        if (TicketOf(http.Request) is not { } ticket)
-        {
-            return Expired(http, settings);
-        }
-
         var parsed = await ReadObjectAsync(http);
         if (parsed.Error is not null)
         {
@@ -287,6 +325,17 @@ public sealed class AdminAuthEndpoints : IEndpointModule
             return new AdminProblem(StatusCodes.Status422UnprocessableEntity, ErrorCodes.ValidationFailed);
         }
 
+        // Input checks come first, then the lock gate, then the ticket (BR21.1).
+        if (await GateAsync(http, identity, settings, clock) is { } gated)
+        {
+            return gated;
+        }
+
+        if (TicketOf(http.Request) is not { } ticket)
+        {
+            return Expired(http, settings);
+        }
+
         var confirmed = await identity.ConfirmSetupAsync(ticket, code!, http.RequestAborted);
         switch (confirmed.Failure)
         {
@@ -297,6 +346,8 @@ public sealed class AdminAuthEndpoints : IEndpointModule
                 return InvalidCode(http, "setup_invalid_code");
             case TwoFactorFailure.SessionExpired:
                 return Expired(http, settings);
+            case TwoFactorFailure.AccountLocked:
+                return Locked(http, settings, confirmed.LockedUntil!.Value, clock);
             default:
                 RequestEvent.Set(http, "setup_not_allowed");
                 return new AdminProblem(StatusCodes.Status422UnprocessableEntity, ErrorCodes.ValidationFailed);
@@ -307,13 +358,9 @@ public sealed class AdminAuthEndpoints : IEndpointModule
         HttpContext http,
         IAdminIdentity identity,
         IAdminSessions sessions,
-        AdminAuthSettings settings)
+        AdminAuthSettings settings,
+        TimeProvider clock)
     {
-        if (TicketOf(http.Request) is not { } ticket)
-        {
-            return Expired(http, settings);
-        }
-
         var parsed = await ReadObjectAsync(http);
         if (parsed.Error is not null)
         {
@@ -328,8 +375,19 @@ public sealed class AdminAuthEndpoints : IEndpointModule
             return new AdminProblem(StatusCodes.Status422UnprocessableEntity, ErrorCodes.ValidationFailed);
         }
 
+        // Input checks come first, then the lock gate, then the ticket (BR21.1).
+        if (await GateAsync(http, identity, settings, clock) is { } gated)
+        {
+            return gated;
+        }
+
+        if (TicketOf(http.Request) is not { } ticket)
+        {
+            return Expired(http, settings);
+        }
+
         var outcome = await identity.CompleteSetupAsync(ticket, http.RequestAborted);
-        return await FinishAsync(http, outcome, settings, sessions, "setup_completed");
+        return await FinishAsync(http, outcome, settings, sessions, clock, "setup_completed");
     }
 
     private static async Task<IResult> LogoutAsync(
@@ -383,6 +441,7 @@ public sealed class AdminAuthEndpoints : IEndpointModule
         SessionOutcome outcome,
         AdminAuthSettings settings,
         IAdminSessions sessions,
+        TimeProvider clock,
         string successEvent)
     {
         switch (outcome.Failure)
@@ -397,10 +456,32 @@ public sealed class AdminAuthEndpoints : IEndpointModule
                 return InvalidCode(http, "verify_invalid_code");
             case TwoFactorFailure.SessionExpired:
                 return Expired(http, settings);
+            case TwoFactorFailure.AccountLocked:
+                return Locked(http, settings, outcome.LockedUntil!.Value, clock);
             default:
                 RequestEvent.Set(http, "setup_not_allowed");
                 return new AdminProblem(StatusCodes.Status422UnprocessableEntity, ErrorCodes.ValidationFailed);
         }
+    }
+
+    /// <summary>The lock gate at the start of a handler: the 423 answer when the account is locked, else null (BR21.1).</summary>
+    private static async Task<IResult?> GateAsync(HttpContext http, IAdminIdentity identity, AdminAuthSettings settings, TimeProvider clock) =>
+        await identity.GetLockedUntilAsync(http.RequestAborted) is { } lockedUntil
+            ? Locked(http, settings, lockedUntil, clock)
+            : null;
+
+    /// <summary>
+    /// 423 account_locked: <c>Retry-After</c> is the seconds to the end of the lockout, rounded up and at least 1; the
+    /// answer is not cached and the ticket cookie is cleared. The body has no email, count or reason (NFR1.23).
+    /// </summary>
+    private static AdminProblem Locked(HttpContext http, AdminAuthSettings settings, DateTimeOffset lockedUntil, TimeProvider clock)
+    {
+        var seconds = Math.Max(1, (int)Math.Ceiling((lockedUntil - clock.GetUtcNow()).TotalSeconds));
+        http.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+        http.Response.Headers.CacheControl = "no-store";
+        AdminPendingCookie.Clear(http, settings);
+        RequestEvent.Set(http, ErrorCodes.AccountLocked);
+        return new AdminProblem(StatusCodes.Status423Locked, ErrorCodes.AccountLocked);
     }
 
     private static AdminProblem InvalidCode(HttpContext http, string eventCode)

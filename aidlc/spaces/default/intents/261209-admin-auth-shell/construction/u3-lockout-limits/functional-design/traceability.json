@@ -1,0 +1,39 @@
+{
+  "stage": "functional-design",
+  "unit": "u3-lockout-limits",
+  "upstream_ids": ["AC3.1.1", "AC3.1.2", "AC3.1.3", "AC3.1.4", "AC3.1.5", "AC3.1.6", "AC8.1.1", "AC8.1.2", "AC8.1.3", "AC1.1.6", "AC7.2.3"],
+  "coverage": [
+    { "id": "AC3.1.1", "status": "OK", "target": "BR20.1, BR20.2, BR20.3" },
+    { "id": "AC3.1.2", "status": "OK", "target": "BR20.4, BR21.1, BR21.3, BR21.6, BR21.8" },
+    { "id": "AC3.1.3", "status": "OK", "target": "BR24.1, BR24.2" },
+    { "id": "AC3.1.4", "status": "OK", "target": "BR20.5, BR20.6" },
+    { "id": "AC3.1.5", "status": "OK", "target": "BR21.2, BR21.4" },
+    { "id": "AC3.1.6", "status": "OK", "target": "BR23.1, BR23.2, BR23.3" },
+    { "id": "AC8.1.1", "status": "OK", "target": "BR22.1, BR22.4, BR24.3" },
+    { "id": "AC8.1.2", "status": "OK", "target": "BR22.2" },
+    { "id": "AC8.1.3", "status": "OK", "target": "BR22.3" },
+    { "id": "AC1.1.6", "status": "OK", "target": "BR20.4, BR21.1" },
+    { "id": "AC7.2.3", "status": "OK", "target": "BR25.1, BR25.2" }
+  ],
+  "reverse": [
+    { "id": "BR1.1", "status": "N/A", "target": "rule of an earlier Unit, referenced here and not defined here" },
+    { "id": "BR11.1", "status": "N/A", "target": "rule of an earlier Unit, referenced here and not defined here" },
+    { "id": "BR11.2", "status": "N/A", "target": "rule of an earlier Unit, referenced here and not defined here" },
+    { "id": "BR11.3", "status": "N/A", "target": "rule of an earlier Unit, referenced here and not defined here" },
+    { "id": "BR11.4", "status": "N/A", "target": "rule of an earlier Unit, referenced here and not defined here" },
+    { "id": "BR12.2", "status": "N/A", "target": "rule of an earlier Unit, referenced here and not defined here" },
+    { "id": "BR13.4", "status": "N/A", "target": "rule of an earlier Unit, referenced here and not defined here" },
+    { "id": "BR19.1", "status": "N/A", "target": "rule of an earlier Unit, referenced here and not defined here" },
+    { "id": "BR2.2", "status": "N/A", "target": "rule of an earlier Unit, referenced here and not defined here" },
+    { "id": "BR7.3", "status": "N/A", "target": "rule of an earlier Unit, referenced here and not defined here" },
+    { "id": "BR8.1", "status": "N/A", "target": "rule of an earlier Unit, referenced here and not defined here" },
+    { "id": "BR20.7", "status": "N/A", "target": "consequence of FR6.1 and the contract on pf_pending (ticket removed when locked); decided in Q2" },
+    { "id": "BR20.8", "status": "N/A", "target": "technical configuration rule so tests can change the threshold" },
+    { "id": "BR21.5", "status": "N/A", "target": "technical rule: the failure survives the rollback of the step 2 transaction" },
+    { "id": "BR21.7", "status": "N/A", "target": "shape of the 423 answer fixed by the contract" },
+    { "id": "BR23.4", "status": "N/A", "target": "technical failure behaviour of the lock write" },
+    { "id": "BR24.4", "status": "N/A", "target": "technical rule: message keys and ErrorMap mapping" },
+    { "id": "BR21.8", "status": "N/A", "target": "technical rule: lock order of the account row and the ticket" },
+    { "id": "BR25.3", "status": "N/A", "target": "owner recovery when locked, decided in Q5 (FR6.6 keeps the lock closed to logins, not to the operator)" }
+  ]
+}

@@ -7,10 +7,15 @@ import { Label } from '@/components/ui/label';
 import { LanguageSwitch } from '@/features/shell/LanguageSwitch';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useAuth } from './AuthProvider';
+import { LockedNotice, RateLimitAlert } from './LockedPage';
 import { SetupTwoFactorPage } from './SetupTwoFactorPage';
 import { TwoFactorPage } from './TwoFactorPage';
 
-type Failure = { kind: 'rejected'; code: string } | { kind: 'network' } | null;
+type Failure =
+  | { kind: 'rejected'; code: string }
+  | { kind: 'rate-limited'; seconds: number }
+  | { kind: 'network' }
+  | null;
 
 /**
  * What `/login` shows: L1, or after a right password the second step (L2) or the setup (E1). L1 is a
@@ -74,6 +79,11 @@ function LoginForm() {
         setPassword('');
         passwordRef.current?.focus();
       }
+    } else if (result.kind === 'rate-limited') {
+      setFailure({ kind: 'rate-limited', seconds: result.retryAfterSeconds });
+    } else if (result.kind === 'locked') {
+      // L3 is shown by the auth state; the password is not kept (BR24.1).
+      setPassword('');
     } else if (result.kind === 'unreachable') {
       // No automatic retry: the owner decides (BR5.2).
       setFailure({ kind: 'network' });
@@ -104,6 +114,10 @@ function LoginForm() {
           <p role="alert" className="text-sm text-danger" data-testid="login-expired">
             {t('login.expired')}
           </p>
+        )}
+
+        {state.status === 'anonymous' && state.lockedUntil !== undefined && (
+          <LockedNotice until={state.lockedUntil} />
         )}
 
         <div className="flex flex-col gap-1">
@@ -159,6 +173,9 @@ function LoginForm() {
             <p className="text-sm text-danger" data-testid="login-error">
               {errorText(failure.code)}
             </p>
+          )}
+          {failure?.kind === 'rate-limited' && (
+            <RateLimitAlert seconds={failure.seconds} testId="login-rate-limited" />
           )}
           {failure?.kind === 'network' && (
             <div className="flex flex-col gap-2" data-testid="login-network-error">

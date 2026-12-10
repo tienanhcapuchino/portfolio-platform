@@ -334,6 +334,25 @@ Invoke-TestCase 'Dependabot covers the four ecosystems' {
     }
 }
 
+Invoke-TestCase 'the lockout and rate limit test values live only in the E2E overlay (u3-lockout-limits)' {
+    # docker compose writes the environment as a map or as a list of KEY=VALUE, depending on the files.
+    $asMap = {
+        param($environment)
+        if ($environment -is [System.Collections.IDictionary]) { return $environment }
+        $map = @{}
+        foreach ($item in $environment) { $key, $value = "$item" -split '=', 2; $map[$key] = $value }
+        $map
+    }
+    $production = & $asMap (Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml'))['services']['api']['environment']
+    foreach ($name in 'RateLimiting__Policies__admin-login__PermitLimit', 'AdminAuth__LockDuration', 'AdminAuth__MaxFailedAttempts') {
+        Assert-True (-not $production.ContainsKey($name)) "$name must not be set in the production Compose file (the defaults of appsettings.json apply)"
+    }
+    $e2e = & $asMap (Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml'), (Join-Path $deploy 'docker-compose.e2e.yml'))['services']['api']['environment']
+    Assert-Equal -Expected '1000' -Actual ([string]$e2e['RateLimiting__Policies__admin-login__PermitLimit']) -Because 'the E2E overlay raises the admin-login limit so the specs never answer 429'
+    Assert-Equal -Expected '00:01:00' -Actual ([string]$e2e['AdminAuth__LockDuration']) -Because 'the E2E overlay shortens the lockout so a spec can wait for it'
+    Assert-True (-not $e2e.ContainsKey('AdminAuth__MaxFailedAttempts')) 'the E2E overlay keeps the default of 5 wrong answers'
+}
+
 # --- Node tests of the smoke test, Seq retention and Lighthouse gate (fake servers) ----------
 
 Invoke-TestCase 'node tests of the deployment scripts pass' {

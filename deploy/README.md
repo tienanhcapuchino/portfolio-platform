@@ -205,6 +205,20 @@ Lệnh hỏi email, rồi mật khẩu hai lần (không hiện ra). Giá trị 
 
 Cục bộ: đặt `ADMIN_AUTH_ENABLED=true` và `ADMIN_ALLOWED_ORIGIN=<origin của admin>` trong `deploy/.env`; stack e2e (`docker-compose.e2e.yml`) tự bật đăng nhập (`AdminAuth__Enabled=true`), đặt origin `http://admin:8080` (trình duyệt của test chạy trong mạng Compose) và `AdminAuth__SecureCookie=false`, rồi `scripts/e2e.ps1` tạo tài khoản admin thử (giá trị cố định chỉ dùng cho test, không phải bí mật). Admin trong stack e2e đi qua `deploy/admin/nginx.e2e.conf` (chuyển `/api/` sang api); production không có cấu hình đó vì tunnel tách `/api/admin/` ra khỏi nginx.
 
+### 1.9. Khóa tài khoản và giới hạn tần suất (u3-lockout-limits)
+
+- **Quy tắc**: sai liên tiếp 5 lần (mật khẩu, kể cả email lạ; mã TOTP; mã khôi phục; mã xác nhận ở thiết lập 2FA) thì tài khoản bị khóa 60 phút, `423 account_locked` kèm `Retry-After`. Bộ đếm là một cho cả tài khoản, chỉ về 0 khi một phiên được cấp, và không giảm theo thời gian. Năm endpoint đăng nhập còn bị giới hạn 10 yêu cầu mỗi phút mỗi endpoint mỗi địa chỉ (`429 rate_limited`, chính sách `admin-login` trong `appsettings.json`).
+- **Cấu hình** (không phải bí mật, không cần đặt ở production): `AdminAuth__MaxFailedAttempts` (mặc định 5, từ 1 đến 20) và `AdminAuth__LockDuration` (mặc định `01:00:00`, từ 1 phút đến 24 giờ) chỉ được kiểm khi bật đăng nhập; giá trị sai làm api không khởi động. `docker-compose.e2e.yml` đặt `RateLimiting__Policies__admin-login__PermitLimit: '1000'` và `AdminAuth__LockDuration: '00:01:00'` cho E2E; `docker-compose.yml` production không đặt hai biến đó.
+- **Mở khóa** (khi chủ site bị khóa và không muốn chờ): trên VPS, user `deploy`, chạy lại `/opt/portfolio/bin/release.sh seed-admin` với đúng email (đặt mật khẩu mới hoặc nhập lại chính mật khẩu đó đều được): lệnh đặt bộ đếm về 0, xóa giờ mở khóa và ghi một sự kiện `admin_seeded`. `reset-admin-2fa` không mở khóa.
+- **Tra lại sự kiện bảo mật**: bảng `security_events` chỉ có `type` (`account_locked`, `admin_seeded`, `two_factor_reset`), `occurred_at` và `account_id`, không có email, địa chỉ hay bí mật:
+
+```
+sudo -u postgres psql -d portfolio -c "SELECT occurred_at, type FROM security_events ORDER BY occurred_at DESC LIMIT 20"
+```
+
+  Trong Seq, tìm theo thuộc tính `AdminAuthEvent = 'account_locked'` (kèm `AccountId`). Dòng tóm tắt request của `423` và `429` nằm trong log như mọi request khác.
+- **Cảnh báo triển khai**: không rollback về một SHA trước U3 khi `ADMIN_AUTH_ENABLED=true` (image cũ không có khóa và giới hạn tần suất; migration của U3 chỉ thêm nên schema vẫn chạy được), và không bật `ADMIN_AUTH_ENABLED` trước khi U3 đã được triển khai.
+
 ## 2. GitHub: branch protection
 
 > Repo dùng object format **sha1** (`git rev-parse --show-object-format`), được chuyển từ sha256 ngày 03/12/2026. Hash commit ghi trong `aidlc/` trước lần chuyển không còn khớp với lịch sử hiện tại.

@@ -20,7 +20,13 @@ export type SessionResult =
 export type LoginNext = 'verify' | 'setup';
 
 export type LoginResult =
-  { kind: 'ok'; next: LoginNext } | { kind: 'rejected'; code: string } | { kind: 'unreachable' };
+  | { kind: 'ok'; next: LoginNext }
+  | { kind: 'rejected'; code: string }
+  /** 423 `account_locked`: the seconds come from `Retry-After` (BR24.1). */
+  | { kind: 'locked'; retryAfterSeconds: number }
+  /** 429: too many requests; the screen stays where it is (BR24.3). */
+  | { kind: 'rate-limited'; retryAfterSeconds: number }
+  | { kind: 'unreachable' };
 
 export type LogoutResult = { kind: 'ok' } | { kind: 'failed' };
 
@@ -30,6 +36,10 @@ export type StepFailure =
   | { kind: 'invalid_code' }
   /** 401 `session_expired`: the ticket is gone, so the owner starts again at L1. */
   | { kind: 'expired' }
+  /** 423 `account_locked`: the ticket is gone and the owner goes back to L1 with the lock notice (BR24.2). */
+  | { kind: 'locked'; retryAfterSeconds: number }
+  /** 429: too many requests; the step stays and the ticket is kept (BR24.3). */
+  | { kind: 'rate-limited'; retryAfterSeconds: number }
   /** Any other code of the API (for example 422). */
   | { kind: 'rejected'; code: string }
   | { kind: 'unreachable' };
@@ -66,8 +76,44 @@ function errorCode(error: unknown): string | undefined {
   return undefined;
 }
 
+/** What a lockout lasts when the header is missing or not a number: the default of the API (60 minutes). */
+const DEFAULT_LOCK_SECONDS = 3600;
+
+/** What a rate limit window lasts when the header is missing or not a number. */
+const DEFAULT_RATE_LIMIT_SECONDS = 60;
+
+/** `Retry-After` in whole seconds; a missing or odd value gives the fallback (BR24.1, BR24.3). */
+function retryAfterSeconds(response: Response, fallback: number): number {
+  const seconds = Number.parseInt(response.headers.get('retry-after') ?? '', 10);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : fallback;
+}
+
+/** 423 and 429 are the same for every call of the five login endpoints; null for any other answer. */
+function limitOf(
+  response: Response,
+  error: unknown,
+):
+  | { kind: 'locked'; retryAfterSeconds: number }
+  | { kind: 'rate-limited'; retryAfterSeconds: number }
+  | null {
+  if (response.status === 429) {
+    return {
+      kind: 'rate-limited',
+      retryAfterSeconds: retryAfterSeconds(response, DEFAULT_RATE_LIMIT_SECONDS),
+    };
+  }
+  if (response.status === 423 && isJson(response) && errorCode(error) === 'account_locked') {
+    return { kind: 'locked', retryAfterSeconds: retryAfterSeconds(response, DEFAULT_LOCK_SECONDS) };
+  }
+  return null;
+}
+
 /** The one reading of a failed answer of a step: a code the dictionary knows, or "cannot reach". */
 function failureOf(response: Response, error: unknown): StepFailure {
+  const limit = limitOf(response, error);
+  if (limit) {
+    return limit;
+  }
   const code = isJson(response) ? errorCode(error) : undefined;
   if (!code) {
     return { kind: 'unreachable' };
@@ -118,6 +164,10 @@ export function createAuthApi(config: RuntimeConfig): AuthApi {
         });
         if (response.ok && (data?.next === 'verify' || data?.next === 'setup')) {
           return { kind: 'ok', next: data.next };
+        }
+        const limit = limitOf(response, error);
+        if (limit) {
+          return limit;
         }
         const code = errorCode(error);
         return isJson(response) && code ? { kind: 'rejected', code } : { kind: 'unreachable' };

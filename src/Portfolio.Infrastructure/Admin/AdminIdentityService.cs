@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
+using Portfolio.Application.Admin.Audit;
 using Portfolio.Application.Admin.Identity;
 using Portfolio.Application.Admin.Sessions;
 using Portfolio.Application.Admin.TwoFactor;
@@ -17,8 +18,10 @@ namespace Portfolio.Infrastructure.Admin;
 /// </summary>
 /// <remarks>
 /// Every step that ends in a session is one short transaction on the context of the request, which the
-/// session store shares: it deletes the ticket first (the one-time gate), then spends the code with a
-/// conditional update, then inserts the session. A gate that finds no row rolls the transaction back.
+/// session store shares: it starts with the conditional update of the account row (counter to 0, only
+/// while the account is not locked), then deletes the ticket (the one-time gate), then spends the code with
+/// a conditional update, then inserts the session. A gate that finds no row rolls the transaction back.
+/// A wrong code is counted afterwards, in a transaction of its own (see <see cref="LoginAttemptGuard"/>).
 /// <c>ExecuteUpdate</c> and <c>ExecuteDelete</c> do not pass the auditing interceptor, so every update
 /// sets <c>updated_at</c> itself. Provider errors are never logged with their message.
 /// </remarks>
@@ -29,6 +32,7 @@ public sealed partial class AdminIdentityService(
     RecoveryCodeHasher codeHasher,
     TotpGenerator totp,
     IAdminSessions sessions,
+    LoginAttemptGuard guard,
     TimeProvider clock,
     ILogger<AdminIdentityService> logger) : IAdminIdentity
 {
@@ -48,6 +52,14 @@ public sealed partial class AdminIdentityService(
         ArgumentNullException.ThrowIfNull(email);
         ArgumentNullException.ThrowIfNull(password);
 
+        // The lock gate comes first and does not look at the email: a locked account answers every login the
+        // same way, before any hashing (BR21.1, NFR1.26).
+        var state = await guard.ReadStateAsync(cancellationToken);
+        if (LoginAttemptGuard.LockedUntilAt(state, clock.GetUtcNow()) is { } lockedUntil)
+        {
+            throw new AccountLockedException(lockedUntil);
+        }
+
         AdminAccount? account = null;
         if (AdminAccount.TryNormalizeEmail(email, out var normalized))
         {
@@ -59,7 +71,8 @@ public sealed partial class AdminIdentityService(
         if (account is null)
         {
             hasher.SpendVerificationTime(password);
-            return null;
+            // An unknown email counts against the one counter of the account; with no account there is nothing to count (BR21.2).
+            return state is null ? null : await CountWrongPasswordAsync(state.AccountId);
         }
 
         switch (hasher.Verify(password, account.PasswordHash))
@@ -71,19 +84,37 @@ public sealed partial class AdminIdentityService(
                 LogMalformedHash();
                 return null;
             default:
-                return null;
+                return await CountWrongPasswordAsync(account.Id);
         }
+    }
+
+    public async Task<DateTimeOffset?> GetLockedUntilAsync(CancellationToken cancellationToken) =>
+        await guard.GetLockedUntilAsync(cancellationToken);
+
+    /// <summary>Counts a wrong password; throws when that locks the account, else the answer is the usual null.</summary>
+    private async Task<AdminLogin?> CountWrongPasswordAsync(Guid accountId)
+    {
+        var lockedUntil = await guard.RecordFailureAsync(accountId);
+        return lockedUntil is { } until ? throw new AccountLockedException(until) : null;
     }
 
     public async Task<PendingTicket> BeginPendingAsync(Guid accountId, CancellationToken cancellationToken)
     {
         PendingTicket ticket;
+        var deadlockRetried = false;
         for (var attempt = 0; ; attempt++)
         {
             try
             {
                 ticket = await TryBeginPendingAsync(accountId, cancellationToken);
                 break;
+            }
+            catch (Exception exception) when (!deadlockRetried && LoginAttemptGuard.IsDeadlock(exception))
+            {
+                // Chosen as the victim of a deadlock: one more try (NFR8.17).
+                deadlockRetried = true;
+                db.ChangeTracker.Clear();
+                attempt--;
             }
             catch (DbUpdateException exception) when (attempt < MaxBeginPendingAttempts - 1 && IsUniqueViolation(exception, PendingAccountConstraint, PendingTokenConstraint))
             {
@@ -108,12 +139,46 @@ public sealed partial class AdminIdentityService(
         var ticket = await FindTicketAsync(ticketToken, PendingPurpose.Verify, cancellationToken);
         if (ticket is null)
         {
-            return SessionOutcome.Failed(TwoFactorFailure.SessionExpired);
+            return await ExpiredOrLockedAsync(cancellationToken);
         }
 
-        return kind == SecondFactorKind.Totp
-            ? await VerifyTotpAsync(ticket, code, cancellationToken)
-            : await VerifyRecoveryAsync(ticket, code, cancellationToken);
+        var outcome = kind == SecondFactorKind.Totp
+            ? await WithDeadlockRetryAsync(() => VerifyTotpAsync(ticket, code, cancellationToken))
+            : await WithDeadlockRetryAsync(() => VerifyRecoveryAsync(ticket, code, cancellationToken));
+
+        // The transaction of the step is closed here. A wrong code is counted in a transaction of its own (BR21.5).
+        return outcome.Failure == TwoFactorFailure.InvalidCode
+            ? await CountWrongCodeAsync(ticket.AccountId, outcome)
+            : outcome;
+    }
+
+    /// <summary>
+    /// No usable ticket: a lockout deletes the ticket in flight (BR20.7), so a request that passed the lock gate
+    /// just before the lockout must answer 423 and never <c>session_expired</c> (BR21.3, BR21.6).
+    /// </summary>
+    private async Task<SessionOutcome> ExpiredOrLockedAsync(CancellationToken cancellationToken) =>
+        await guard.GetLockedUntilAsync(cancellationToken) is { } until
+            ? SessionOutcome.Locked(until)
+            : SessionOutcome.Failed(TwoFactorFailure.SessionExpired);
+
+    private async Task<SessionOutcome> CountWrongCodeAsync(Guid accountId, SessionOutcome wrong)
+    {
+        var lockedUntil = await guard.RecordFailureAsync(accountId);
+        return lockedUntil is { } until ? SessionOutcome.Locked(until) : wrong;
+    }
+
+    /// <summary>Runs a transaction of a step once more when PostgreSQL chose it as a deadlock victim (NFR8.17).</summary>
+    private async Task<SessionOutcome> WithDeadlockRetryAsync(Func<Task<SessionOutcome>> step)
+    {
+        try
+        {
+            return await step();
+        }
+        catch (Exception exception) when (LoginAttemptGuard.IsDeadlock(exception))
+        {
+            db.ChangeTracker.Clear();
+            return await step();
+        }
     }
 
     public async Task<SetupStartResult> StartSetupAsync(string ticketToken, CancellationToken cancellationToken)
@@ -121,7 +186,7 @@ public sealed partial class AdminIdentityService(
         var ticket = await FindTicketAsync(ticketToken, PendingPurpose.Setup, cancellationToken);
         if (ticket is null)
         {
-            return new SetupStartResult(null);
+            return new SetupStartResult(null, await guard.GetLockedUntilAsync(cancellationToken));
         }
 
         var accountId = ticket.AccountId;
@@ -166,7 +231,8 @@ public sealed partial class AdminIdentityService(
         var ticket = await FindTicketAsync(ticketToken, PendingPurpose.Setup, cancellationToken);
         if (ticket is null)
         {
-            return new SetupConfirmResult(null, TwoFactorFailure.SessionExpired);
+            var outcome = await ExpiredOrLockedAsync(cancellationToken);
+            return new SetupConfirmResult(null, outcome.Failure, outcome.LockedUntil);
         }
 
         if (ticket.PendingTotpSecret is null || ticket.IsConfirmed)
@@ -179,7 +245,11 @@ public sealed partial class AdminIdentityService(
         var step = totp.Validate(key, code, lastUsedStep: null);
         if (step is null)
         {
-            return new SetupConfirmResult(null, TwoFactorFailure.InvalidCode);
+            // No transaction is open here, so the count runs in its own (BR21.4, BR21.5).
+            var lockedUntil = await guard.RecordFailureAsync(ticket.AccountId);
+            return lockedUntil is { } until
+                ? new SetupConfirmResult(null, TwoFactorFailure.AccountLocked, until)
+                : new SetupConfirmResult(null, TwoFactorFailure.InvalidCode);
         }
 
         var codes = RecoveryCodeGenerator.NewSet(RecoveryCode.CountPerSetup);
@@ -205,8 +275,15 @@ public sealed partial class AdminIdentityService(
                     .SetProperty(item => item.UpdatedAt, now),
                 cancellationToken);
 
-        return written == 1
-            ? new SetupConfirmResult(codes, TwoFactorFailure.None)
+        if (written == 1)
+        {
+            return new SetupConfirmResult(codes, TwoFactorFailure.None);
+        }
+
+        // The ticket may have just been deleted by a lockout: that is a 423, not "not allowed" (BR21.3).
+        var lockedAfter = await guard.GetLockedUntilAsync(cancellationToken);
+        return lockedAfter is { } endOfLock
+            ? new SetupConfirmResult(null, TwoFactorFailure.AccountLocked, endOfLock)
             : new SetupConfirmResult(null, TwoFactorFailure.NotAllowed);
     }
 
@@ -215,7 +292,7 @@ public sealed partial class AdminIdentityService(
         var ticket = await FindTicketAsync(ticketToken, PendingPurpose.Setup, cancellationToken);
         if (ticket is null)
         {
-            return SessionOutcome.Failed(TwoFactorFailure.SessionExpired);
+            return await ExpiredOrLockedAsync(cancellationToken);
         }
 
         if (!ticket.IsConfirmed || ticket.PendingTotpSecret is null)
@@ -226,7 +303,7 @@ public sealed partial class AdminIdentityService(
         var hashes = JsonSerializer.Deserialize<string[]>(ticket.PendingRecoveryCodeHashes!)!;
         try
         {
-            return await TryCompleteSetupAsync(ticket, hashes, cancellationToken);
+            return await WithDeadlockRetryAsync(() => TryCompleteSetupAsync(ticket, hashes, cancellationToken));
         }
         catch (DbUpdateException exception) when (IsUniqueViolation(exception, CredentialAccountConstraint, PendingAccountConstraint))
         {
@@ -263,7 +340,13 @@ public sealed partial class AdminIdentityService(
         var token = PendingTicketCodec.NewToken();
         var ticket = PendingLogin.Start(accountId, PendingTicketCodec.Hash(token), purpose, now);
 
+        // The account row first (BR21.8): a lockout that committed after the password was checked leaves no ticket.
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (!await guard.EnterAsync(accountId, cancellationToken))
+        {
+            throw new AccountLockedException(await guard.LockedUntilAfterRefusalAsync(cancellationToken));
+        }
+
         await db.PendingLogins.Where(item => item.AccountId == accountId).ExecuteDeleteAsync(cancellationToken);
         db.PendingLogins.Add(ticket);
         await db.SaveChangesAsync(cancellationToken);
@@ -277,11 +360,16 @@ public sealed partial class AdminIdentityService(
         var accountId = ticket.AccountId;
         var now = clock.GetUtcNow();
 
-        // The ticket is spent first, then the credential is read: a request that comes late finds the ticket
-        // gone (session_expired, BR11.4) instead of a step that the winner already recorded. A wrong code or a
-        // key that cannot be read (a system error, BR17.3) leaves the transaction without a commit, which
-        // gives the ticket back (BR11.3).
+        // The account row first (counter to 0, only while not locked; BR21.8), then the ticket is spent, then the
+        // credential is read: a request that comes late finds the ticket gone (session_expired, BR11.4) instead of
+        // a step that the winner already recorded. A wrong code or a key that cannot be read (a system error,
+        // BR17.3) leaves the transaction without a commit, which gives back the ticket and the counter (BR11.3).
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (!await guard.EnterAndResetAsync(accountId, cancellationToken))
+        {
+            return SessionOutcome.Locked(await guard.LockedUntilAfterRefusalAsync(cancellationToken));
+        }
+
         if (!await SpendTicketAsync(ticket.Id, now, cancellationToken))
         {
             return SessionOutcome.Failed(TwoFactorFailure.SessionExpired);
@@ -334,6 +422,11 @@ public sealed partial class AdminIdentityService(
         var now = clock.GetUtcNow();
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (!await guard.EnterAndResetAsync(accountId, cancellationToken))
+        {
+            return SessionOutcome.Locked(await guard.LockedUntilAfterRefusalAsync(cancellationToken));
+        }
+
         if (!await SpendTicketAsync(ticket.Id, now, cancellationToken))
         {
             return SessionOutcome.Failed(TwoFactorFailure.SessionExpired);
@@ -363,6 +456,11 @@ public sealed partial class AdminIdentityService(
         var now = clock.GetUtcNow();
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (!await guard.EnterAndResetAsync(accountId, cancellationToken))
+        {
+            return SessionOutcome.Locked(await guard.LockedUntilAfterRefusalAsync(cancellationToken));
+        }
+
         if (!await SpendTicketAsync(ticket.Id, now, cancellationToken))
         {
             return SessionOutcome.Failed(TwoFactorFailure.SessionExpired);
@@ -439,7 +537,7 @@ public sealed partial class AdminIdentityService(
 /// Turns two factor off and ends the sessions in one transaction (BR16.1). It needs no encryption
 /// key, so it runs on a server where the login is not enabled.
 /// </summary>
-public sealed class ResetAdminTwoFactorService(PortfolioDbContext db, TimeProvider clock) : IResetAdminTwoFactor
+public sealed class ResetAdminTwoFactorService(PortfolioDbContext db, TimeProvider clock, ISecurityAudit audit) : IResetAdminTwoFactor
 {
     public async Task<ResetTwoFactorOutcome> ResetAsync(CancellationToken cancellationToken)
     {
@@ -449,21 +547,30 @@ public sealed class ResetAdminTwoFactorService(PortfolioDbContext db, TimeProvid
             return ResetTwoFactorOutcome.NoAccount;
         }
 
-        if (!await db.TotpCredentials.AsNoTracking().AnyAsync(item => item.AccountId == id, cancellationToken))
-        {
-            // Nothing to reset: nothing is written and no session ends (BR16.2).
-            return ResetTwoFactorOutcome.NotEnabled;
-        }
+        var enabled = await db.TotpCredentials.AsNoTracking().AnyAsync(item => item.AccountId == id, cancellationToken);
 
         var now = clock.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // The account row first, so this transaction queues behind a login in flight instead of crossing it (BR21.8).
+        // A lockout does not stop the reset: it is an operator command and does not change the lockout.
+        await db.AdminAccounts
+            .Where(item => item.Id == id)
+            .ExecuteUpdateAsync(set => set.SetProperty(item => item.UpdatedAt, now), cancellationToken);
         await db.TotpCredentials.Where(item => item.AccountId == id).ExecuteDeleteAsync(cancellationToken);
         await db.RecoveryCodes.Where(item => item.AccountId == id).ExecuteDeleteAsync(cancellationToken);
         await db.PendingLogins.Where(item => item.AccountId == id).ExecuteDeleteAsync(cancellationToken);
-        await db.AdminSessions
-            .Where(item => item.AccountId == id && item.RevokedAt == null)
-            .ExecuteUpdateAsync(set => set.SetProperty(item => item.RevokedAt, now), cancellationToken);
+        if (enabled)
+        {
+            // With two factor off there is nothing to undo and no session ends (BR16.2); the event is still written (BR25.2).
+            await db.AdminSessions
+                .Where(item => item.AccountId == id && item.RevokedAt == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(item => item.RevokedAt, now), cancellationToken);
+        }
+
+        await audit.RecordAsync(SecurityEventTypes.TwoFactorReset, id, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return ResetTwoFactorOutcome.Reset;
+        audit.Committed(SecurityEventTypes.TwoFactorReset, id);
+        return enabled ? ResetTwoFactorOutcome.Reset : ResetTwoFactorOutcome.NotEnabled;
     }
 }

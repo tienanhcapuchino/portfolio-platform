@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using Portfolio.Application.Admin;
 using Portfolio.Application.Admin.Identity;
@@ -359,7 +360,7 @@ public sealed class TwoFactorPersistenceTests(PostgresFixture postgres)
 
         Assert.Equal(
             ResetTwoFactorOutcome.NoAccount,
-            await new ResetAdminTwoFactorService(db.NewContext(), db.Clock).ResetAsync(CancellationToken.None));
+            await new ResetAdminTwoFactorService(db.NewContext(), db.Clock, new SecurityAudit(db.NewContext(), db.Clock, NullLogger.Instance)).ResetAsync(CancellationToken.None));
     }
 
     [Fact]

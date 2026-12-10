@@ -1,0 +1,689 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-lockout-limits",
+  "generated": "2026-12-10",
+  "note": "Moi dong ung voi mot dong cua bang truy vet trong code-generation-plan.md. 'code' la ma nguon, 'tests' la test tu dong (E2E viet va typecheck, chay o Build and Test).",
+  "items": [
+    {
+      "ids": [
+        "AC3.1.1",
+        "AC3.1.2",
+        "AC3.1.3",
+        "AC3.1.4",
+        "AC3.1.5",
+        "AC3.1.6",
+        "BR20.1",
+        "BR20.2",
+        "BR20.3",
+        "BR20.4",
+        "BR20.5",
+        "BR20.6",
+        "BR20.7",
+        "BR20.8"
+      ],
+      "code": [
+        "src/Portfolio.Domain/Admin/AdminAccount.cs",
+        "src/Portfolio.Infrastructure/Admin/AdminModelConfiguration.cs",
+        "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs",
+        "src/Portfolio.Infrastructure/Admin/AdminIdentityService.cs",
+        "src/Portfolio.Application/Admin/AdminAuthSettings.cs",
+        "src/Portfolio.Api/Admin/AdminAuthEndpoints.cs"
+      ],
+      "tests": [
+        "tests/Portfolio.IntegrationTests/Admin/Persistence/LockoutPersistenceTests.cs",
+        "tests/Portfolio.IntegrationTests/Admin/Api/LockoutApiTests.cs",
+        "tests/Portfolio.UnitTests/Admin/Domain/AccountLockoutTests.cs",
+        "tests/Portfolio.UnitTests/Admin/Application/AdminLockoutSettingsTests.cs"
+      ]
+    },
+    {
+      "ids": [
+        "AC1.1.6",
+        "BR21.1",
+        "BR21.2",
+        "BR21.3",
+        "BR21.4",
+        "BR21.5",
+        "BR21.6",
+        "BR21.7",
+        "BR21.8"
+      ],
+      "code": [
+        "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs",
+        "src/Portfolio.Infrastructure/Admin/AdminIdentityService.cs",
+        "src/Portfolio.Api/Admin/AdminAuthEndpoints.cs"
+      ],
+      "tests": [
+        "tests/Portfolio.IntegrationTests/Admin/Persistence/LockoutPersistenceTests.cs",
+        "tests/Portfolio.IntegrationTests/Admin/Api/LockoutApiTests.cs"
+      ]
+    },
+    {
+      "ids": [
+        "BR22.1",
+        "BR22.2",
+        "BR22.3",
+        "BR22.4"
+      ],
+      "code": [
+        "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs",
+        "src/Portfolio.Infrastructure/Admin/AdminIdentityService.cs"
+      ],
+      "tests": [
+        "tests/Portfolio.IntegrationTests/Admin/Persistence/LockoutPersistenceTests.cs",
+        "tests/Portfolio.IntegrationTests/Admin/Api/LockoutApiTests.cs"
+      ]
+    },
+    {
+      "ids": [
+        "BR23.1",
+        "BR23.2",
+        "BR23.3",
+        "BR23.4"
+      ],
+      "code": [
+        "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs",
+        "src/Portfolio.Api/Admin/AdminAuthEndpoints.cs",
+        "apps/admin/src/features/auth/AuthProvider.tsx",
+        "apps/admin/src/features/auth/authApi.ts"
+      ],
+      "tests": [
+        "tests/Portfolio.IntegrationTests/Admin/Persistence/LockoutPersistenceTests.cs",
+        "tests/Portfolio.IntegrationTests/Admin/Api/LockoutApiTests.cs",
+        "apps/admin/src/__tests__/auth/lockout.test.tsx"
+      ]
+    },
+    {
+      "ids": [
+        "AC8.1.1",
+        "AC8.1.2",
+        "AC8.1.3",
+        "BR24.1",
+        "BR24.2",
+        "BR24.3",
+        "BR24.4"
+      ],
+      "code": [
+        "src/Portfolio.Domain/Admin/AdminAccount.cs",
+        "src/Portfolio.Infrastructure/Admin/AdminModelConfiguration.cs",
+        "src/Portfolio.Infrastructure/Admin/SecurityAudit.cs",
+        "src/Portfolio.Infrastructure/Admin/SeedAdminService.cs",
+        "apps/admin/src/features/auth/LoginPage.tsx",
+        "apps/admin/src/features/auth/LockedPage.tsx",
+        "apps/admin/src/features/auth/AuthProvider.tsx",
+        "apps/admin/src/i18n/messages.ts"
+      ],
+      "tests": [
+        "tests/Portfolio.IntegrationTests/Admin/Persistence/LockoutPersistenceTests.cs",
+        "apps/admin/src/__tests__/auth/lockout.test.tsx",
+        "tests/e2e/specs/admin-u3-lockout-password.spec.ts",
+        "tests/e2e/specs/admin-u3-lockout-totp.spec.ts",
+        "tests/e2e/specs/admin-u3-lockout-recovery.spec.ts"
+      ]
+    },
+    {
+      "ids": [
+        "AC7.2.3",
+        "BR25.1",
+        "BR25.2",
+        "BR25.3"
+      ],
+      "code": [
+        "src/Portfolio.Infrastructure/Admin/SeedAdminService.cs",
+        "src/Portfolio.Infrastructure/Admin/AdminIdentityService.cs",
+        "src/Portfolio.Infrastructure/Admin/SecurityAudit.cs"
+      ],
+      "tests": [
+        "tests/Portfolio.IntegrationTests/Admin/Persistence/LockoutPersistenceTests.cs",
+        "tests/Portfolio.IntegrationTests/Admin/Api/SeedAdminCommandTests.cs"
+      ]
+    },
+    {
+      "ids": [
+        "NFR1.21",
+        "NFR1.22",
+        "NFR1.23",
+        "NFR1.24",
+        "NFR1.25",
+        "NFR1.26",
+        "NFR1.27",
+        "NFR1.28"
+      ],
+      "code": [
+        "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs",
+        "src/Portfolio.Infrastructure/Admin/AdminIdentityService.cs",
+        "src/Portfolio.Api/Admin/AdminAuthEndpoints.cs",
+        "src/Portfolio.Application/Admin/AdminAuthSettings.cs",
+        "src/Portfolio.Api/appsettings.json"
+      ],
+      "tests": [
+        "tests/Portfolio.IntegrationTests/Admin/Persistence/LockoutPersistenceTests.cs",
+        "tests/Portfolio.IntegrationTests/Admin/Api/LockoutApiTests.cs",
+        "tests/Portfolio.UnitTests/Admin/Application/AdminLockoutSettingsTests.cs"
+      ]
+    },
+    {
+      "ids": [
+        "NFR5.7",
+        "NFR5.8"
+      ],
+      "code": [
+        "deploy/docker-compose.e2e.yml",
+        "tests/e2e/playwright.config.ts",
+        "tests/e2e/support/admin-lockout.ts",
+        ".github/workflows/test.yml"
+      ],
+      "tests": [
+        "tests/e2e/specs/admin-u3-lockout-password.spec.ts",
+        "tests/e2e/specs/admin-u3-lockout-totp.spec.ts",
+        "tests/e2e/specs/admin-u3-lockout-recovery.spec.ts",
+        "scripts/tests/u1-repo-rules.tests.ps1"
+      ]
+    },
+    {
+      "ids": [
+        "NFR8.14",
+        "NFR8.15",
+        "NFR8.16",
+        "NFR8.17",
+        "NFR8.18",
+        "NFR8.19",
+        "NFR8.20"
+      ],
+      "code": [
+        "src/Portfolio.Infrastructure/Persistence/Migrations/20261210064446_AddLockoutAndSecurityEvents.cs",
+        "src/Portfolio.Infrastructure/Admin/AdminModelConfiguration.cs",
+        "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs",
+        "src/Portfolio.Infrastructure/Admin/AdminIdentityService.cs"
+      ],
+      "tests": [
+        "tests/Portfolio.IntegrationTests/Admin/Persistence/LockoutPersistenceTests.cs"
+      ]
+    },
+    {
+      "ids": [
+        "NFR9.18",
+        "NFR9.19",
+        "NFR9.20",
+        "NFR9.21",
+        "NFR9.22",
+        "NFR9.23"
+      ],
+      "code": [
+        "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs",
+        "src/Portfolio.Api/appsettings.json",
+        "src/Portfolio.Api/Admin/AdminAuthEndpoints.cs"
+      ],
+      "tests": [
+        "tests/Portfolio.IntegrationTests/Admin/Persistence/LockoutPersistenceTests.cs",
+        "tests/Portfolio.IntegrationTests/Admin/Api/LockoutApiTests.cs"
+      ]
+    }
+  ],
+  "upstream_ids": [
+    "AC3.1.1",
+    "AC3.1.2",
+    "AC3.1.3",
+    "AC3.1.4",
+    "AC3.1.5",
+    "AC3.1.6",
+    "BR20.1",
+    "BR20.2",
+    "BR20.3",
+    "BR20.4",
+    "BR20.5",
+    "BR20.6",
+    "BR20.7",
+    "BR20.8",
+    "AC1.1.6",
+    "BR21.1",
+    "BR21.2",
+    "BR21.3",
+    "BR21.4",
+    "BR21.5",
+    "BR21.6",
+    "BR21.7",
+    "BR21.8",
+    "BR22.1",
+    "BR22.2",
+    "BR22.3",
+    "BR22.4",
+    "BR23.1",
+    "BR23.2",
+    "BR23.3",
+    "BR23.4",
+    "AC8.1.1",
+    "AC8.1.2",
+    "AC8.1.3",
+    "BR24.1",
+    "BR24.2",
+    "BR24.3",
+    "BR24.4",
+    "AC7.2.3",
+    "BR25.1",
+    "BR25.2",
+    "BR25.3",
+    "NFR1.21",
+    "NFR1.22",
+    "NFR1.23",
+    "NFR1.24",
+    "NFR1.25",
+    "NFR1.26",
+    "NFR1.27",
+    "NFR1.28",
+    "NFR5.7",
+    "NFR5.8",
+    "NFR8.14",
+    "NFR8.15",
+    "NFR8.16",
+    "NFR8.17",
+    "NFR8.18",
+    "NFR8.19",
+    "NFR8.20",
+    "NFR9.18",
+    "NFR9.19",
+    "NFR9.20",
+    "NFR9.21",
+    "NFR9.22",
+    "NFR9.23",
+    "BR1.1",
+    "BR11.1",
+    "BR11.2",
+    "BR11.3",
+    "BR11.4",
+    "BR12.2",
+    "BR13.4",
+    "BR19.1",
+    "BR2.2",
+    "BR7.3",
+    "BR8.1",
+    "NFR3.3"
+  ],
+  "coverage": [
+    {
+      "id": "AC3.1.1",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "AC3.1.2",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "AC3.1.3",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "AC3.1.4",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "AC3.1.5",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "AC3.1.6",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "BR20.1",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "BR20.2",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "BR20.3",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "BR20.4",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "BR20.5",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "BR20.6",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "BR20.7",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "BR20.8",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "AC1.1.6",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR21.1",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR21.2",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR21.3",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR21.4",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR21.5",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR21.6",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR21.7",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR21.8",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR22.1",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR22.2",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR22.3",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR22.4",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR23.1",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR23.2",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR23.3",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR23.4",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "AC8.1.1",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "AC8.1.2",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "AC8.1.3",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "BR24.1",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "BR24.2",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "BR24.3",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "BR24.4",
+      "status": "OK",
+      "target": "src/Portfolio.Domain/Admin/AdminAccount.cs"
+    },
+    {
+      "id": "AC7.2.3",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/SeedAdminService.cs"
+    },
+    {
+      "id": "BR25.1",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/SeedAdminService.cs"
+    },
+    {
+      "id": "BR25.2",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/SeedAdminService.cs"
+    },
+    {
+      "id": "BR25.3",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/SeedAdminService.cs"
+    },
+    {
+      "id": "NFR1.21",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "NFR1.22",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "NFR1.23",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "NFR1.24",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "NFR1.25",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "NFR1.26",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "NFR1.27",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "NFR1.28",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "NFR5.7",
+      "status": "OK",
+      "target": "deploy/docker-compose.e2e.yml"
+    },
+    {
+      "id": "NFR5.8",
+      "status": "OK",
+      "target": "deploy/docker-compose.e2e.yml"
+    },
+    {
+      "id": "NFR8.14",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Persistence/Migrations/20261210064446_AddLockoutAndSecurityEvents.cs"
+    },
+    {
+      "id": "NFR8.15",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Persistence/Migrations/20261210064446_AddLockoutAndSecurityEvents.cs"
+    },
+    {
+      "id": "NFR8.16",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Persistence/Migrations/20261210064446_AddLockoutAndSecurityEvents.cs"
+    },
+    {
+      "id": "NFR8.17",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Persistence/Migrations/20261210064446_AddLockoutAndSecurityEvents.cs"
+    },
+    {
+      "id": "NFR8.18",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Persistence/Migrations/20261210064446_AddLockoutAndSecurityEvents.cs"
+    },
+    {
+      "id": "NFR8.19",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Persistence/Migrations/20261210064446_AddLockoutAndSecurityEvents.cs"
+    },
+    {
+      "id": "NFR8.20",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Persistence/Migrations/20261210064446_AddLockoutAndSecurityEvents.cs"
+    },
+    {
+      "id": "NFR9.18",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "NFR9.19",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "NFR9.20",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "NFR9.21",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "NFR9.22",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "NFR9.23",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs"
+    },
+    {
+      "id": "BR1.1",
+      "status": "N/A",
+      "target": "u1-password-login"
+    },
+    {
+      "id": "BR11.1",
+      "status": "N/A",
+      "target": "u2-two-factor"
+    },
+    {
+      "id": "BR11.2",
+      "status": "N/A",
+      "target": "u2-two-factor"
+    },
+    {
+      "id": "BR11.3",
+      "status": "N/A",
+      "target": "u2-two-factor"
+    },
+    {
+      "id": "BR11.4",
+      "status": "N/A",
+      "target": "u2-two-factor"
+    },
+    {
+      "id": "BR12.2",
+      "status": "N/A",
+      "target": "u2-two-factor"
+    },
+    {
+      "id": "BR13.4",
+      "status": "N/A",
+      "target": "u2-two-factor"
+    },
+    {
+      "id": "BR19.1",
+      "status": "N/A",
+      "target": "u2-two-factor"
+    },
+    {
+      "id": "BR2.2",
+      "status": "N/A",
+      "target": "u1-password-login"
+    },
+    {
+      "id": "BR7.3",
+      "status": "N/A",
+      "target": "u1-password-login"
+    },
+    {
+      "id": "BR8.1",
+      "status": "N/A",
+      "target": "u1-password-login"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "src/Portfolio.Infrastructure/Persistence/Migrations/20261210064446_AddLockoutAndSecurityEvents.cs"
+    }
+  ]
+}

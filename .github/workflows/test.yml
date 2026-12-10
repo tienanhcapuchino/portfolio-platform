@@ -168,6 +168,8 @@ jobs:
     needs: [prepare, images]
     if: ${{ inputs.run_tests }}
     runs-on: ubuntu-24.04
+    # u3-lockout-limits: the three lockout specs wait about a minute each for the test lockout to end.
+    timeout-minutes: 45
     env:
       GHCR_OWNER: ${{ needs.prepare.outputs.owner }}
       TAG: ${{ needs.prepare.outputs.sha }}

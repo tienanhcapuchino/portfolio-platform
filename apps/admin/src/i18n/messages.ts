@@ -18,6 +18,8 @@ export const vi = {
   'login.loggedOut': 'Bạn đã đăng xuất.',
   'login.networkError': 'Không kết nối được tới máy chủ. Kiểm tra mạng rồi thử lại.',
   'login.expired': 'Hết thời gian xác minh, hãy đăng nhập lại.',
+  'login.locked': 'Tài khoản đang bị khóa. Thử lại sau {time}.',
+  'rateLimit.alert': 'Quá nhiều yêu cầu, thử lại sau {seconds} giây.',
   'twoFactor.title': 'Xác minh hai bước',
   'twoFactor.totp.label': 'Mã từ ứng dụng xác thực',
   'twoFactor.totp.hint': 'Nhập mã 6 chữ số đang hiện trong ứng dụng.',
@@ -79,6 +81,7 @@ export const vi = {
   'error.session_expired': 'Phiên đăng nhập đã hết hạn. Đăng nhập lại.',
   'error.unauthenticated': 'Bạn chưa đăng nhập.',
   'error.internal_error': 'Máy chủ gặp lỗi. Thử lại sau.',
+  'error.account_locked': 'Tài khoản đang bị khóa. Thử lại sau.',
   'error.rate_limited': 'Quá nhiều yêu cầu. Thử lại sau ít phút.',
   'error.generic': 'Đã xảy ra lỗi. Thử lại sau.',
 } as const;
@@ -100,6 +103,8 @@ export const en: Record<MessageKey, string> = {
   'login.loggedOut': 'You have been signed out.',
   'login.networkError': 'Cannot reach the server. Check your connection and try again.',
   'login.expired': 'Verification timed out. Sign in again.',
+  'login.locked': 'The account is locked. Try again after {time}.',
+  'rateLimit.alert': 'Too many requests, try again in {seconds} seconds.',
   'twoFactor.title': 'Two-step verification',
   'twoFactor.totp.label': 'Code from your authenticator app',
   'twoFactor.totp.hint': 'Enter the 6 digit code the app shows.',
@@ -162,6 +167,7 @@ export const en: Record<MessageKey, string> = {
   'error.session_expired': 'Your session has expired. Sign in again.',
   'error.unauthenticated': 'You are not signed in.',
   'error.internal_error': 'The server had a problem. Try again later.',
+  'error.account_locked': 'The account is locked. Try again later.',
   'error.rate_limited': 'Too many requests. Try again in a few minutes.',
   'error.generic': 'Something went wrong. Try again later.',
 };

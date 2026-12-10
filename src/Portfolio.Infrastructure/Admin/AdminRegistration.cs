@@ -1,8 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Portfolio.Application.Admin;
+using Portfolio.Application.Admin.Audit;
 using Portfolio.Application.Admin.Identity;
 using Portfolio.Application.Admin.Sessions;
 using Portfolio.Application.Admin.TwoFactor;
+using Portfolio.Infrastructure.Persistence;
 
 namespace Portfolio.Infrastructure.Admin;
 
@@ -22,6 +25,11 @@ public static class AdminRegistration
         services.AddSingleton(provider => new TotpGenerator(provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton(_ => new SecretProtector(RequiredKey(settings)));
         services.AddSingleton(_ => new RecoveryCodeHasher(RequiredKey(settings)));
+        services.AddScoped<ISecurityAudit>(provider => new SecurityAudit(
+            provider.GetRequiredService<PortfolioDbContext>(),
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILoggerFactory>().CreateLogger<SecurityAudit>()));
+        services.AddScoped<LoginAttemptGuard>();
         services.AddScoped<IAdminIdentity, AdminIdentityService>();
         services.AddScoped<IAdminSessions, AdminSessionStore>();
         services.AddScoped<ISeedAdmin, SeedAdminService>();

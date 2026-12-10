@@ -325,8 +325,11 @@ public sealed class TwoFactorApiTests(PostgresFixture postgres)
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
 
-        // No ticket: the 401 comes before the 422.
-        await AssertSessionExpiredAsync(await host.Client.SendAsync(AdminApiHost.Post(VerifyPath, "{}", cookie: null)));
+        // The input checks come before the lock gate and the ticket (BR21.1): a bad body is a 422 even with no ticket,
+        // and a good body with no ticket is the 401.
+        var noTicketBadBody = await host.Client.SendAsync(AdminApiHost.Post(VerifyPath, "{}", cookie: null));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, noTicketBadBody.StatusCode);
+        await AssertSessionExpiredAsync(await host.Client.SendAsync(AdminApiHost.Post(VerifyPath, TotpBody("123456"), cookie: null)));
     }
 
     [Fact]

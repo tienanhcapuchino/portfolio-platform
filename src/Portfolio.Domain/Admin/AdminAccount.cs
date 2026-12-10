@@ -26,9 +26,21 @@ public sealed class AdminAccount : Entity, IAuditable
 
     public string PasswordHash { get; private set; } = string.Empty;
 
+    /// <summary>
+    /// Consecutive wrong second step answers since the last success or lockout; never above
+    /// <see cref="MaxFailedAttemptsLimit"/> (BR20.2, BR20.3).
+    /// </summary>
+    public int FailedAttempts { get; private set; }
+
+    /// <summary>The instant the lockout ends; null when the account is not locked (BR20.1).</summary>
+    public DateTimeOffset? LockedUntil { get; private set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }
+
+    /// <summary>The highest value the failed attempt counter can hold (and the highest configurable threshold).</summary>
+    public const int MaxFailedAttemptsLimit = 20;
 
     public static AdminAccount Create(string email, string passwordHash) => new(email, passwordHash);
 
@@ -49,6 +61,16 @@ public sealed class AdminAccount : Entity, IAuditable
 
     /// <summary>Replaces the hash; the other state of the account stays as it is (BR1.2).</summary>
     public void ChangePassword(string passwordHash) => PasswordHash = RequiredHash(passwordHash);
+
+    /// <summary>True while the lockout has not yet ended at <paramref name="now"/> (BR20.1).</summary>
+    public bool IsLocked(DateTimeOffset now) => LockedUntil is { } until && until > now;
+
+    /// <summary>Clears the counter and the lockout; used by <c>seed-admin</c> (BR25.3).</summary>
+    public void ClearLockout()
+    {
+        FailedAttempts = 0;
+        LockedUntil = null;
+    }
 
     private static string RequiredHash(string? passwordHash) =>
         string.IsNullOrEmpty(passwordHash)

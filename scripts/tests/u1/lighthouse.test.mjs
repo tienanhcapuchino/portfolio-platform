@@ -53,7 +53,7 @@ test('a category one run could not score fails, and no run is an error', () => {
   assert.throws(() => median([]), /at least one value/);
 });
 
-test('warms the page up once, then measures it three times', async () => {
+test('warms the page up once, then measures it five times', async () => {
   const calls = [];
   const lines = [];
 
@@ -61,16 +61,16 @@ test('warms the page up once, then measures it three times', async () => {
     warmUp: async () => calls.push('warm up'),
     runOnce: (index) => {
       calls.push(`run ${index}`);
-      return report({ performance: [0.9, 0.97, 0.96][index - 1] });
+      return report({ performance: [0.91, 0.97, 0.96, 0.85, 0.95][index - 1] });
     },
     log: (line) => lines.push(line),
   });
 
-  assert.equal(RUNS, 3);
-  assert.deepEqual(calls, ['warm up', 'run 1', 'run 2', 'run 3']);
-  assert.equal(reports.length, 3);
-  assert.equal(result.categories.performance.score, 0.96);
-  assert.match(lines.at(-1), /^median: performance=96 /);
+  assert.equal(RUNS, 5);
+  assert.deepEqual(calls, ['warm up', 'run 1', 'run 2', 'run 3', 'run 4', 'run 5']);
+  assert.equal(reports.length, 5);
+  assert.equal(result.categories.performance.score, 0.95);
+  assert.match(lines.at(-1), /^median: performance=95 /);
 });
 
 test('measures nothing when the warm up fails', async () => {

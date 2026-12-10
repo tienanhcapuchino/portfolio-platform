@@ -13,8 +13,26 @@ public sealed record AdminAuthSettings(
     string? AllowedOrigin,
     int PasswordIterations,
     bool SecureCookie,
-    byte[]? EncryptionKey = null)
+    byte[]? EncryptionKey = null,
+    int MaxFailedAttempts = AdminAuthSettings.DefaultMaxFailedAttempts,
+    TimeSpan LockDuration = default)
 {
+    public const string MaxFailedAttemptsKey = "AdminAuth:MaxFailedAttempts";
+    public const string LockDurationKey = "AdminAuth:LockDuration";
+
+    /// <summary>The wrong answers in a row that lock the account (BR20.1).</summary>
+    public const int DefaultMaxFailedAttempts = 5;
+
+    public const int MinFailedAttempts = 1;
+    public const int MaxFailedAttemptsCeiling = 20;
+
+    public static readonly TimeSpan DefaultLockDuration = TimeSpan.FromMinutes(60);
+    public static readonly TimeSpan MinLockDuration = TimeSpan.FromMinutes(1);
+    public static readonly TimeSpan MaxLockDuration = TimeSpan.FromHours(24);
+
+    /// <summary>How long a lockout lasts; the default stands for an unset value of the record (BR20.3).</summary>
+    public TimeSpan LockDuration { get; init; } = LockDuration == default ? DefaultLockDuration : LockDuration;
+
     public const string EncryptionKeyKey = "AdminAuth:EncryptionKey";
 
     /// <summary>AES-256: the encryption key is exactly 32 bytes (BR17.1).</summary>
@@ -44,13 +62,15 @@ public sealed record AdminAuthSettings(
         var iterations = ReadIterations(read, problems);
         var origin = ReadOrigin(read, enabled, isDevelopment, problems);
         var encryptionKey = ReadEncryptionKey(read, enabled, problems);
+        var maxFailedAttempts = enabled ? ReadMaxFailedAttempts(read, problems) : DefaultMaxFailedAttempts;
+        var lockDuration = enabled ? ReadLockDuration(read, problems) : DefaultLockDuration;
 
         if (problems.Count > 0)
         {
             throw new ConfigurationException(problems);
         }
 
-        return new AdminAuthSettings(enabled, origin, iterations, secureCookie, encryptionKey);
+        return new AdminAuthSettings(enabled, origin, iterations, secureCookie, encryptionKey, maxFailedAttempts, lockDuration);
     }
 
     /// <summary>The configured key is shown only as a type name: the value is never printed (NFR2.2).</summary>
@@ -109,6 +129,47 @@ public sealed record AdminAuthSettings(
         }
 
         return Disabled with { PasswordIterations = iterations };
+    }
+
+    private static int ReadMaxFailedAttempts(Func<string, string?> read, List<string> problems)
+    {
+        var text = read(MaxFailedAttemptsKey);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return DefaultMaxFailedAttempts;
+        }
+
+        if (!int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var value)
+            || value is < MinFailedAttempts or > MaxFailedAttemptsCeiling)
+        {
+            problems.Add(
+                $"variable {ApiSettings.VariableName(MaxFailedAttemptsKey)} must be a whole number from "
+                + $"{MinFailedAttempts} to {MaxFailedAttemptsCeiling}");
+            return DefaultMaxFailedAttempts;
+        }
+
+        return value;
+    }
+
+    private static TimeSpan ReadLockDuration(Func<string, string?> read, List<string> problems)
+    {
+        var text = read(LockDurationKey);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return DefaultLockDuration;
+        }
+
+        if (!TimeSpan.TryParse(text.Trim(), CultureInfo.InvariantCulture, out var value)
+            || value < MinLockDuration
+            || value > MaxLockDuration)
+        {
+            problems.Add(
+                $"variable {ApiSettings.VariableName(LockDurationKey)} must be a duration (hh:mm:ss) from "
+                + $"{MinLockDuration} to {MaxLockDuration}");
+            return DefaultLockDuration;
+        }
+
+        return value;
     }
 
     private static bool ReadBool(Func<string, string?> read, string key, bool fallback, List<string> problems)
