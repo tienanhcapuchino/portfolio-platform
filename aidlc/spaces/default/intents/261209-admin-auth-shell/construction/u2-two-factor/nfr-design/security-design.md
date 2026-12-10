@@ -67,3 +67,7 @@ None.
 - `construction/u2-two-factor/functional-design/rules.md`
 - `construction/u1-password-login/nfr-design/security-design.md`
 - `construction/u2-two-factor/nfr-design/nfr-design-questions.md`
+
+## Bổ sung bởi U3 (u3-lockout-limits)
+
+Thứ tự trong giao dịch tạo phiên (`verify` TOTP, `verify` mã khôi phục, `setup/complete`) đã đổi: **bước đầu tiên** là cập nhật có điều kiện hàng `admin_account` (bộ đếm về 0, chỉ khi tài khoản không đang khóa; 0 hàng thì `423`), rồi mới xóa vé (`SpendTicketAsync`), rồi kiểm mã. Mã sai vẫn hủy cả giao dịch; lần sai được cộng trong một giao dịch riêng sau đó. Thứ tự khóa hàng của mọi giao dịch chạm nhiều bảng: `admin_account`, `pending_logins`, `totp_credentials`, `recovery_codes`. Chi tiết: `construction/u3-lockout-limits/nfr-design/security-design.md` mục 3.

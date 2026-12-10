@@ -13,6 +13,7 @@ public static class ErrorMap
         404 => ErrorCodes.NotFound,
         405 => ErrorCodes.MethodNotAllowed,
         413 => ErrorCodes.RequestTooLarge,
+        423 => ErrorCodes.AccountLocked,
         415 => ErrorCodes.UnsupportedMediaType,
         429 => ErrorCodes.RateLimited,
         >= 400 and < 500 => ErrorCodes.BadRequest,

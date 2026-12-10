@@ -6,9 +6,14 @@ import { Label } from '@/components/ui/label';
 import { useI18n } from '@/i18n/I18nProvider';
 import { AuthCard } from './AuthCard';
 import { useAuth } from './AuthProvider';
+import { RateLimitAlert } from './LockedPage';
 import type { CodeKind } from './authApi';
 
-type Failure = { kind: 'rejected'; code: string } | { kind: 'network' } | null;
+type Failure =
+  | { kind: 'rejected'; code: string }
+  | { kind: 'rate-limited'; seconds: number }
+  | { kind: 'network' }
+  | null;
 
 /**
  * L2: the second step, an app code or a recovery code (BR18.2, BR18.3). The code lives only in this
@@ -65,6 +70,9 @@ export function TwoFactorPage() {
       inputRef.current?.focus();
     } else if (result.kind === 'rejected') {
       setFailure({ kind: 'rejected', code: result.code });
+    } else if (result.kind === 'rate-limited') {
+      // The step and the ticket stay; the owner sends again later (BR24.3).
+      setFailure({ kind: 'rate-limited', seconds: result.retryAfterSeconds });
     } else if (result.kind === 'unreachable') {
       // No automatic retry: the owner decides (BR18.2).
       setFailure({ kind: 'network' });
@@ -118,6 +126,9 @@ export function TwoFactorPage() {
             <p className="text-sm text-danger" data-testid="two-factor-error">
               {errorText(failure.code)}
             </p>
+          )}
+          {failure?.kind === 'rate-limited' && (
+            <RateLimitAlert seconds={failure.seconds} testId="two-factor-rate-limited" />
           )}
           {failure?.kind === 'network' && (
             <div className="flex flex-col gap-2" data-testid="two-factor-network-error">

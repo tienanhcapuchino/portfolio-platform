@@ -4,11 +4,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Portfolio.Application.Admin;
+using Portfolio.Application.Admin.Audit;
 using Portfolio.Application.Admin.Identity;
 using Portfolio.Application.Admin.Sessions;
 using Portfolio.Application.Admin.TwoFactor;
 using Portfolio.Domain.Admin;
 using Portfolio.Infrastructure.Admin;
+using Portfolio.Infrastructure.Persistence;
 using Portfolio.IntegrationTests.Content;
 using Portfolio.IntegrationTests.Support;
 
@@ -40,18 +42,29 @@ public sealed class TwoFactorHarness
 
     public byte[] Key { get; }
 
+    /// <summary>The settings of the services made by this harness: 5 attempts and a lockout of 60 minutes unless a test says otherwise.</summary>
+    public AdminAuthSettings Settings { get; set; } = new(true, null, AdminAuthSettings.MinHashIterations, true);
+
     public static async Task<TwoFactorHarness> CreateAsync(PostgresFixture postgres)
     {
         var db = await ContentDb.CreateAsync(postgres);
-        var outcome = await new SeedAdminService(
-            db.NewContext(),
-            new PasswordHasher(AdminAuthSettings.MinHashIterations),
-            db.Clock).SeedAsync(Email, FakePassword, CancellationToken.None);
+        var outcome = await Seeder(db).SeedAsync(Email, FakePassword, CancellationToken.None);
         Assert.Equal(SeedAdminOutcome.Created, outcome);
 
         await using var context = db.NewContext();
         var accountId = await context.AdminAccounts.AsNoTracking().Select(account => account.Id).SingleAsync();
         return new TwoFactorHarness(postgres, db, accountId, RandomNumberGenerator.GetBytes(AdminAuthSettings.EncryptionKeyBytes));
+    }
+
+    /// <summary>The seed service as the command builds it: one context for the account and for its security event.</summary>
+    public static SeedAdminService Seeder(ContentDb db)
+    {
+        var context = db.NewContext();
+        return new SeedAdminService(
+            context,
+            new PasswordHasher(AdminAuthSettings.MinHashIterations),
+            db.Clock,
+            new SecurityAudit(context, db.Clock, NullLogger.Instance));
     }
 
     public AdminIdentityService Identity(byte[]? key = null, params IInterceptor[] interceptors)
@@ -65,11 +78,20 @@ public sealed class TwoFactorHarness
             new RecoveryCodeHasher(used),
             new TotpGenerator(Db.Clock),
             new AdminSessionStore(context, Db.Clock, NullLogger<AdminSessionStore>.Instance),
+            Guard(context),
             Db.Clock,
             NullLogger<AdminIdentityService>.Instance);
     }
 
-    public ResetAdminTwoFactorService Reset() => new(Db.NewContext(), Db.Clock);
+    public LoginAttemptGuard Guard(PortfolioDbContext context) => new(context, Settings, Db.Clock, Audit(context));
+
+    public ISecurityAudit Audit(PortfolioDbContext context) => new SecurityAudit(context, Db.Clock, NullLogger.Instance);
+
+    public ResetAdminTwoFactorService Reset()
+    {
+        var context = Db.NewContext();
+        return new ResetAdminTwoFactorService(context, Db.Clock, Audit(context));
+    }
 
     public AdminSessionStore Sessions() =>
         new(Db.NewContext(), Db.Clock, NullLogger<AdminSessionStore>.Instance);

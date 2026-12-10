@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using Portfolio.Application.Admin;
 using Portfolio.Application.Admin.Identity;
 using Portfolio.Application.Configuration;
@@ -103,7 +104,7 @@ public static partial class SeedAdminCommand
                 clock);
             await using var db = new PortfolioDbContext(options.Options);
 
-            var seed = new SeedAdminService(db, new PasswordHasher(settings!.PasswordIterations), clock);
+            var seed = new SeedAdminService(db, new PasswordHasher(settings!.PasswordIterations), clock, new SecurityAudit(db, clock, NullLogger.Instance));
             switch (await seed.SeedAsync(email!, password!, cancellationToken))
             {
                 case SeedAdminOutcome.Created:

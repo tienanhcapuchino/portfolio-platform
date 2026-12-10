@@ -22,7 +22,7 @@ public sealed class AdminPersistenceTests(PostgresFixture postgres)
 
     private static readonly PasswordHasher Hasher = new(AdminAuthSettings.MinHashIterations);
 
-    private static SeedAdminService Seeder(ContentDb db) => new(db.NewContext(), Hasher, db.Clock);
+    private static SeedAdminService Seeder(ContentDb db) => TwoFactorHarness.Seeder(db);
 
     private static AdminSessionStore Sessions(ContentDb db) =>
         new(db.NewContext(), db.Clock, NullLogger<AdminSessionStore>.Instance);

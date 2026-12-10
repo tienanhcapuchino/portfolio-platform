@@ -4,6 +4,7 @@ using Portfolio.Application.Admin;
 using Portfolio.Application.Admin.Identity;
 using Portfolio.Application.Configuration;
 using Portfolio.Infrastructure.Admin;
+using Portfolio.IntegrationTests.Admin.Persistence;
 using Portfolio.IntegrationTests.Support;
 using Serilog.Events;
 
@@ -245,10 +246,7 @@ public sealed class AdminLoginApiTests(PostgresFixture postgres)
     {
         const string secondValue = "other-value-3392";
         await using var host = await AdminApiHost.StartAsync(postgres);
-        var changed = await new SeedAdminService(
-            host.Db!.NewContext(),
-            new PasswordHasher(AdminAuthSettings.MinHashIterations),
-            host.Db.Clock).SeedAsync(AdminApiHost.Email, secondValue, CancellationToken.None);
+        var changed = await TwoFactorHarness.Seeder(host.Db!).SeedAsync(AdminApiHost.Email, secondValue, CancellationToken.None);
         Assert.Equal(SeedAdminOutcome.PasswordChanged, changed);
 
         var old = await host.Client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody()));

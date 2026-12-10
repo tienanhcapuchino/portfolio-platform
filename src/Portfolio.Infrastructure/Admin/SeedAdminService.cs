@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Portfolio.Application.Admin.Audit;
 using Portfolio.Application.Admin.Identity;
 using Portfolio.Domain.Admin;
 using Portfolio.Infrastructure.Persistence;
@@ -11,7 +12,7 @@ namespace Portfolio.Infrastructure.Admin;
 /// key of the table decides a race: the command that loses reads the account of the winner and
 /// applies the rule for an existing account.
 /// </summary>
-public sealed class SeedAdminService(PortfolioDbContext db, PasswordHasher hasher, TimeProvider clock) : ISeedAdmin
+public sealed class SeedAdminService(PortfolioDbContext db, PasswordHasher hasher, TimeProvider clock, ISecurityAudit audit) : ISeedAdmin
 {
     private const string UniqueViolation = "23505";
 
@@ -44,9 +45,12 @@ public sealed class SeedAdminService(PortfolioDbContext db, PasswordHasher hashe
         var existing = await db.AdminAccounts.SingleOrDefaultAsync(cancellationToken);
         if (existing is null)
         {
-            db.AdminAccounts.Add(AdminAccount.Create(email, hash));
+            var created = AdminAccount.Create(email, hash);
+            db.AdminAccounts.Add(created);
             await db.SaveChangesAsync(cancellationToken);
+            await audit.RecordAsync(SecurityEventTypes.AdminSeeded, created.Id, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+            audit.Committed(SecurityEventTypes.AdminSeeded, created.Id);
             return SeedAdminOutcome.Created;
         }
 
@@ -55,7 +59,10 @@ public sealed class SeedAdminService(PortfolioDbContext db, PasswordHasher hashe
             return SeedAdminOutcome.OtherAccountExists;
         }
 
+        // The account row is written first, and the counter and the lockout are cleared with the password:
+        // running seed-admin is how a locked account is opened (BR25.3).
         existing.ChangePassword(hash);
+        existing.ClearLockout();
         await db.SaveChangesAsync(cancellationToken);
 
         // A new password ends every session that was opened with the old one (BR1.3).
@@ -65,7 +72,9 @@ public sealed class SeedAdminService(PortfolioDbContext db, PasswordHasher hashe
             .Where(session => session.AccountId == accountId && session.RevokedAt == null)
             .ExecuteUpdateAsync(set => set.SetProperty(session => session.RevokedAt, now), cancellationToken);
 
+        await audit.RecordAsync(SecurityEventTypes.AdminSeeded, accountId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        audit.Committed(SecurityEventTypes.AdminSeeded, accountId);
         return SeedAdminOutcome.PasswordChanged;
     }
 

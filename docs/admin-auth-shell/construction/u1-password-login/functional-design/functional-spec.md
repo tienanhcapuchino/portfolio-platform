@@ -143,3 +143,7 @@ None.
 - `inception/refined-mockups/interaction-spec.md`
 - `inception/contract-design/contract-summary.md`
 - `construction/u1-password-login/functional-design/functional-design-questions.md` ([Q1]–[Q4])
+
+## Bổ sung bởi U3 (u3-lockout-limits)
+
+`seed-admin` nay cũng mở khóa tài khoản: trong cùng giao dịch nó đặt `failed_attempts` = 0, xóa `locked_until` và ghi một `SecurityEvent` `admin_seeded` (cả khi tạo mới lẫn khi đổi mật khẩu). Các hành vi khác của U1 giữ nguyên. Chi tiết: `construction/u3-lockout-limits/functional-design/rules.md` (BR25).

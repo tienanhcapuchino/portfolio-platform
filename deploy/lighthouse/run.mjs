@@ -1,12 +1,12 @@
 // Runs Lighthouse against the page of the web container (shared network namespace) and fails when
 // any category scores below the floor. The page is requested once to warm the server up, then
-// measured three times; each category is judged on its median, so one noisy run decides nothing.
+// measured five times; each category is judged on its median, so one noisy run decides nothing.
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const FLOOR = 0.95;
-export const RUNS = 3;
+export const RUNS = 5;
 export const categories = ['performance', 'accessibility', 'best-practices', 'seo'];
 
 const WARM_UP_TIMEOUT_MS = 30_000;

@@ -6,13 +6,18 @@ import { Label } from '@/components/ui/label';
 import { useI18n } from '@/i18n/I18nProvider';
 import { AuthCard } from './AuthCard';
 import { useAuth } from './AuthProvider';
+import { RateLimitAlert } from './LockedPage';
 import type { SetupKey } from './authApi';
 
 // The QR library is fetched only when this screen needs it (NFR: the admin bundle budget).
 const QrCode = lazy(() => import('./QrCode'));
 
 type Stage = 'loading' | 'failed' | 'key' | 'confirm' | 'codes';
-type Failure = { kind: 'rejected'; code: string } | { kind: 'network' } | null;
+type Failure =
+  | { kind: 'rejected'; code: string }
+  | { kind: 'rate-limited'; seconds: number }
+  | { kind: 'network' }
+  | null;
 
 const DOWNLOAD_NAME = 'portfolio-admin-recovery-codes.txt';
 
@@ -39,12 +44,14 @@ class QrBoundary extends Component<
  */
 function Feedback({
   message,
+  rateLimitSeconds,
   network,
   networkText,
   retryText,
   onRetry,
 }: {
   message: string | null;
+  rateLimitSeconds: number | null;
   network: boolean;
   networkText: string;
   retryText: string;
@@ -56,6 +63,9 @@ function Feedback({
         <p className="text-sm text-danger" data-testid="setup-error">
           {message}
         </p>
+      )}
+      {rateLimitSeconds !== null && (
+        <RateLimitAlert seconds={rateLimitSeconds} testId="setup-rate-limited" />
       )}
       {network && (
         <div className="flex flex-col gap-2" data-testid="setup-network-error">
@@ -95,11 +105,14 @@ export function SetupTwoFactorPage() {
     } else if (result.kind === 'rejected') {
       setFailure({ kind: 'rejected', code: result.code });
       setStage('failed');
+    } else if (result.kind === 'rate-limited') {
+      setFailure({ kind: 'rate-limited', seconds: result.retryAfterSeconds });
+      setStage('failed');
     } else if (result.kind === 'unreachable') {
       setFailure({ kind: 'network' });
       setStage('failed');
     }
-    // `expired` ends this screen: the auth state shows L1 with the notice (BR18.5).
+    // `expired` and `locked` end this screen: the auth state shows L1 with the notice (BR18.5, BR24.2).
   }
 
   useEffect(() => {
@@ -161,6 +174,8 @@ export function SetupTwoFactorPage() {
       setFocusTick((tick) => tick + 1);
     } else if (result.kind === 'rejected') {
       setFailure(describe(result.code));
+    } else if (result.kind === 'rate-limited') {
+      setFailure({ kind: 'rate-limited', seconds: result.retryAfterSeconds });
     } else if (result.kind === 'unreachable') {
       setFailure({ kind: 'network' });
     }
@@ -177,10 +192,12 @@ export function SetupTwoFactorPage() {
 
     if (result.kind === 'rejected') {
       setFailure(describe(result.code));
+    } else if (result.kind === 'rate-limited') {
+      setFailure({ kind: 'rate-limited', seconds: result.retryAfterSeconds });
     } else if (result.kind === 'unreachable') {
       setFailure({ kind: 'network' });
     }
-    // `ok` opens the shell and `expired` returns to L1: both replace this screen.
+    // `ok` opens the shell, `expired` and `locked` return to L1: all replace this screen.
   }
 
   async function copy() {
@@ -213,6 +230,7 @@ export function SetupTwoFactorPage() {
   const feedback = (retry: () => void) => (
     <Feedback
       message={message}
+      rateLimitSeconds={failure?.kind === 'rate-limited' ? failure.seconds : null}
       network={network}
       networkText={t('login.networkError')}
       retryText={t('common.retry')}
@@ -227,6 +245,11 @@ export function SetupTwoFactorPage() {
       {stage === 'failed' && (
         <>
           {feedback(() => void start())}
+          {failure?.kind === 'rate-limited' && (
+            <Button variant="ghost" onClick={() => void start()} data-testid="setup-retry">
+              {t('common.retry')}
+            </Button>
+          )}
           <Button variant="ghost" onClick={() => void cancelPending()} data-testid="setup-back">
             {t('twoFactor.back')}
           </Button>

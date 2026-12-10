@@ -8,6 +8,7 @@ using Portfolio.Application.Admin;
 using Portfolio.Application.Admin.Identity;
 using Portfolio.Application.Admin.TwoFactor;
 using Portfolio.Infrastructure.Admin;
+using Portfolio.IntegrationTests.Admin.Persistence;
 using Portfolio.IntegrationTests.Content;
 using Portfolio.IntegrationTests.Support;
 
@@ -22,6 +23,9 @@ public sealed class AdminApiHost : IAsyncDisposable
     public const string AllowedOrigin = "https://admin.example.test";
     public const string Email = "owner@example.test";
     public const string Password = "fake-password-for-tests";
+
+    /// <summary>The permit limit of the <c>admin-login</c> policy, as a configuration key.</summary>
+    public const string RateLimitPermitKey = "RateLimiting:Policies:admin-login:PermitLimit";
 
     private AdminApiHost(ApiFactory factory, ContentDb? db)
     {
@@ -45,12 +49,14 @@ public sealed class AdminApiHost : IAsyncDisposable
         factory.Settings[AdminAuthSettings.EnabledKey] = "true";
         factory.Settings[AdminAuthSettings.AllowedOriginKey] = AllowedOrigin;
         factory.Settings[AdminAuthSettings.EncryptionKeyKey] = NewEncryptionKey();
+
+        // The tests of the earlier Units send many requests and wrong codes: the defaults would answer 429 and 423.
+        // The tests of the limits start from these values, so they remove or replace them in <c>configure</c>.
+        factory.Settings[RateLimitPermitKey] = "1000";
+        factory.Settings[AdminAuthSettings.MaxFailedAttemptsKey] = AdminAuthSettings.MaxFailedAttemptsCeiling.ToString(System.Globalization.CultureInfo.InvariantCulture);
         configure?.Invoke(factory);
 
-        var outcome = await new SeedAdminService(
-            db.NewContext(),
-            new PasswordHasher(AdminAuthSettings.MinHashIterations),
-            db.Clock).SeedAsync(Email, Password, CancellationToken.None);
+        var outcome = await TwoFactorHarness.Seeder(db).SeedAsync(Email, Password, CancellationToken.None);
         Assert.Equal(SeedAdminOutcome.Created, outcome);
         return new AdminApiHost(factory, db);
     }

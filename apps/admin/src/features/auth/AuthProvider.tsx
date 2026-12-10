@@ -24,8 +24,11 @@ import type {
 export type AuthState =
   /** The first answer of the API is not in yet. */
   | { status: 'checking' }
-  /** `expired` is true when a ticket ran out in the second step or the setup (BR18.5). */
-  | { status: 'anonymous'; signedOut: boolean; expired?: boolean }
+  /**
+   * `expired` is true when a ticket ran out in the second step or the setup (BR18.5). `lockedUntil` (epoch
+   * milliseconds, from the browser clock plus `Retry-After`) is set after a 423: L1 shows the lock notice (L3, BR24.1).
+   */
+  | { status: 'anonymous'; signedOut: boolean; expired?: boolean; lockedUntil?: number }
   /**
    * The password was right and the second step (`verify`) or the setup (`setup`) is next. It lives only
    * in memory: a reload has no ticket in the page and goes back to L1 (BR18.1, BR18.5).
@@ -123,15 +126,28 @@ export function AuthProvider({
     }
   }, []);
 
+  /** A 423: L1 in its locked state, with no ticket and no code in the page (BR24.1, BR24.2). */
+  const locked = useCallback((retryAfterSeconds: number) => {
+    if (mounted.current) {
+      setState({
+        status: 'anonymous',
+        signedOut: false,
+        lockedUntil: Date.now() + retryAfterSeconds * 1000,
+      });
+    }
+  }, []);
+
   const login = useCallback(
     async (email: string, password: string) => {
       const result = await api.login(email, password);
       if (result.kind === 'ok') {
         setState({ status: 'pending', next: result.next });
+      } else if (result.kind === 'locked') {
+        locked(result.retryAfterSeconds);
       }
       return result;
     },
-    [api],
+    [api, locked],
   );
 
   const verify = useCallback(
@@ -141,29 +157,35 @@ export function AuthProvider({
         await openShell();
       } else if (result.kind === 'expired') {
         ticketExpired();
+      } else if (result.kind === 'locked') {
+        locked(result.retryAfterSeconds);
       }
       return result;
     },
-    [api, openShell, ticketExpired],
+    [api, openShell, ticketExpired, locked],
   );
 
   const setupStart = useCallback(async () => {
     const result = await api.setupStart();
     if (result.kind === 'expired') {
       ticketExpired();
+    } else if (result.kind === 'locked') {
+      locked(result.retryAfterSeconds);
     }
     return result;
-  }, [api, ticketExpired]);
+  }, [api, ticketExpired, locked]);
 
   const setupConfirm = useCallback(
     async (code: string) => {
       const result = await api.setupConfirm(code);
       if (result.kind === 'expired') {
         ticketExpired();
+      } else if (result.kind === 'locked') {
+        locked(result.retryAfterSeconds);
       }
       return result;
     },
-    [api, ticketExpired],
+    [api, ticketExpired, locked],
   );
 
   const setupComplete = useCallback(async () => {
@@ -172,9 +194,11 @@ export function AuthProvider({
       await openShell();
     } else if (result.kind === 'expired') {
       ticketExpired();
+    } else if (result.kind === 'locked') {
+      locked(result.retryAfterSeconds);
     }
     return result;
-  }, [api, openShell, ticketExpired]);
+  }, [api, openShell, ticketExpired, locked]);
 
   const cancelPending = useCallback(async () => {
     // L1 shows whatever the server answers: the ticket expires by itself if the call fails.

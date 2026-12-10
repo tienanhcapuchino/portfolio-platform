@@ -16,6 +16,11 @@ services:
       AdminAuth__SecureCookie: 'false'
       # u2-two-factor: no key lives in the repository. scripts/e2e.ps1 and test.yml make a random one per run.
       AdminAuth__EncryptionKey: ${ADMIN_ENCRYPTION_KEY:?set ADMIN_ENCRYPTION_KEY (scripts/e2e.ps1 makes a random one per run)}
+      # u3-lockout-limits: only for E2E (production keeps the defaults of appsettings.json: 10 requests a minute and a
+      # lockout of 60 minutes). The limit is raised so the many logins of the specs never answer 429; the lockout is
+      # one minute so a spec can wait for it to end. The quotes keep YAML from reading 00:01:00 as a number.
+      RateLimiting__Policies__admin-login__PermitLimit: '1000'
+      AdminAuth__LockDuration: '00:01:00'
 
   admin:
     # nginx resolves "api" when it loads the config, so the api container must exist first.

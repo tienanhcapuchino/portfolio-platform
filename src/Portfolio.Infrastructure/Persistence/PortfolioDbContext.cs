@@ -46,6 +46,8 @@ public class PortfolioDbContext : DbContext
 
     public DbSet<PendingLogin> PendingLogins => Set<PendingLogin>();
 
+    public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

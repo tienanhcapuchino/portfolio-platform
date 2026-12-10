@@ -13,11 +13,12 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   // The admin specs share one account whose second factor the setup spec creates, and the api accepts each
-  // code once, so they run as a chain: setup, then the password login (u1), then the second factor (u2).
+  // code once, so they run as a chain: setup, then the password login (u1), then the second factor (u2), then the
+  // three lockout specs (u3), which lock the one account and wait for the one minute lockout of the test stack to end.
   projects: [
     {
       name: 'chromium',
-      testIgnore: /admin-u[12]-.*\.spec\.ts/,
+      testIgnore: /admin-u\d+-.*\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
     {
@@ -35,6 +36,24 @@ export default defineConfig({
       name: 'admin-two-factor',
       testMatch: /admin-u2-two-factor\.spec\.ts/,
       dependencies: ['admin-login'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'admin-lockout-password',
+      testMatch: /admin-u3-lockout-password\.spec\.ts/,
+      dependencies: ['admin-two-factor'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'admin-lockout-totp',
+      testMatch: /admin-u3-lockout-totp\.spec\.ts/,
+      dependencies: ['admin-lockout-password'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'admin-lockout-recovery',
+      testMatch: /admin-u3-lockout-recovery\.spec\.ts/,
+      dependencies: ['admin-lockout-totp'],
       use: { ...devices['Desktop Chrome'] },
     },
   ],
