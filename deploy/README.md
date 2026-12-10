@@ -228,7 +228,7 @@ sudo -u postgres psql -d portfolio -c "SELECT occurred_at, type FROM security_ev
 - **Tra lỗi**: trong Seq tìm theo `Kind` (`turnstile`) và `Result` (`Rejected`, `Unavailable`); log chỉ có mã lỗi đã biết của Cloudflare, không có token. `missing-input-secret` / `invalid-input-secret` nghĩa là secret key sai.
 - **Khi Cloudflare ngừng hoạt động**: không ai đăng nhập được qua trang (fail-closed). Lối vào dự phòng: trên VPS chạy `release.sh seed-admin` không giúp vượt bước này; cách xử lý là đặt tạm `TURNSTILE_ENABLED=false` rồi `docker compose up -d api`, bỏ ngay khi Cloudflare hoạt động lại (preflight sẽ chặn lần deploy tiếp theo nếu quên).
 - **Rollback về U3**: deploy lại SHA của U3; image cũ bỏ qua các biến Turnstile, trang cũ không có widget.
-- **Cục bộ và E2E**: stack e2e dùng khóa thử Cloudflare công bố (site key `1x00000000000000000000AA`, secret key thử), api chỉ chấp nhận khóa thử ở môi trường `E2E`/`Testing`; `scripts/e2e.ps1` cần mạng tới `challenges.cloudflare.com`. Lighthouse chặn domain đó khi đo trang đăng nhập admin (chỉ accessibility ≥ 95 là điều kiện chặn của trang này).
+- **Cục bộ và E2E**: stack e2e dùng khóa thử Cloudflare công bố (site key `1x00000000000000000000AA`, secret key thử), api chỉ chấp nhận khóa thử ở môi trường `E2E`/`Testing`; `scripts/e2e.ps1` cần mạng tới `challenges.cloudflare.com`. Lighthouse hiện chỉ đo năm trang web công khai; trang đăng nhập admin chưa được đo (hoãn đến sau khi hoàn thành admin page).
 
 ## 2. GitHub: branch protection
 
