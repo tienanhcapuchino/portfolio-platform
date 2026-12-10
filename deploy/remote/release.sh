@@ -332,7 +332,7 @@ cmd_gen_admin_key() {
   mode="$(stat -c '%a' "$env_file")"
   [[ "$mode" == '600' ]] || die "$env_file must have mode 600 (it has $mode)"
   if [[ -n "$(env_value "$env_file" ADMIN_ENCRYPTION_KEY)" ]]; then
-    log 'ADMIN_ENCRYPTION_KEY already has a value; nothing was changed'
+    log 'ADMIN_ENCRYPTION_KEY already has a value; nothing was changed' >&2
     return 0
   fi
 
