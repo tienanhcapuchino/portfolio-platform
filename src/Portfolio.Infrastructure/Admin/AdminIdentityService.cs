@@ -272,6 +272,18 @@ public sealed partial class AdminIdentityService(
     private async Task<SessionOutcome> VerifyTotpAsync(PendingLogin ticket, string code, CancellationToken cancellationToken)
     {
         var accountId = ticket.AccountId;
+        var now = clock.GetUtcNow();
+
+        // The ticket is spent first, then the credential is read: a request that comes late finds the ticket
+        // gone (session_expired, BR11.4) instead of a step that the winner already recorded. A wrong code or a
+        // key that cannot be read (a system error, BR17.3) leaves the transaction without a commit, which
+        // gives the ticket back (BR11.3).
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        if (!await SpendTicketAsync(ticket.Id, now, cancellationToken))
+        {
+            return SessionOutcome.Failed(TwoFactorFailure.SessionExpired);
+        }
+
         var credential = await db.TotpCredentials.AsNoTracking()
             .SingleOrDefaultAsync(item => item.AccountId == accountId, cancellationToken);
         if (credential is null)
@@ -279,7 +291,6 @@ public sealed partial class AdminIdentityService(
             return SessionOutcome.Failed(TwoFactorFailure.SessionExpired);
         }
 
-        // A key that cannot be read is a system error (500), decided before anything is written (BR17.3).
         var key = protector.Unprotect(credential.EncryptedSecret, accountId);
         var step = totp.Validate(key, code, credential.LastUsedStep);
         if (step is null)
@@ -288,13 +299,6 @@ public sealed partial class AdminIdentityService(
         }
 
         var matched = step.Value;
-        var now = clock.GetUtcNow();
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        if (!await SpendTicketAsync(ticket.Id, now, cancellationToken))
-        {
-            return SessionOutcome.Failed(TwoFactorFailure.SessionExpired);
-        }
-
         var recorded = await db.TotpCredentials
             .Where(item => item.AccountId == accountId && item.LastUsedStep < matched)
             .ExecuteUpdateAsync(

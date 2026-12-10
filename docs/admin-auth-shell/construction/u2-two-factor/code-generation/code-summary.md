@@ -64,3 +64,8 @@ None.
 
 - `construction/u2-two-factor/code-generation/code-generation-plan.md`
 - `construction/u2-two-factor/code-generation/unit-test-instructions.md`
+
+## Sửa sau checkpoint
+
+- `VerifyTotpAsync` (`AdminIdentityService`): xóa vé có điều kiện trước, rồi mới đọc credential và kiểm mã, vì test song song `Two_verifications_at_once_with_the_same_ticket_and_code_open_exactly_one_session` đỏ trên CI (request đến muộn nhận `invalid_code` thay vì `session_expired`, BR11.4). `security-design.md` mục 2 đã cập nhật. Sửa này chưa qua reviewer lần hai.
+- `apps/admin/vitest.config.ts`: `testTimeout` 20 giây và test QR chờ tới 10 giây vì hai test UI của E1 hết giờ khi máy bận; không đổi ngưỡng coverage nào.
