@@ -4,14 +4,23 @@ import { readFileSync } from 'node:fs';
 const read = (name: string) =>
   readFileSync(new URL(`../../../../../deploy/admin/${name}`, import.meta.url), 'utf8');
 
+const readDeploy = (name: string) =>
+  readFileSync(new URL(`../../../../../deploy/${name}`, import.meta.url), 'utf8').replace(
+    /\r\n/g,
+    '\n',
+  );
+
 const nginx = read('nginx.conf').replace(/\r\n/g, '\n');
+
+/** The target policy (U4 security design, section 3): only challenges.cloudflare.com is let in, for scripts and frames. */
+const CSP =
+  "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
+
+const policyOf = (text: string) => /add_header Content-Security-Policy "([^"]+)"/.exec(text)?.[1];
 
 describe('nginx configuration', () => {
   it.each([
-    [
-      'Content-Security-Policy',
-      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
-    ],
+    ['Content-Security-Policy', CSP],
     ['Strict-Transport-Security', 'max-age=31536000'],
     ['X-Content-Type-Options', 'nosniff'],
     ['Referrer-Policy', 'no-referrer'],
@@ -35,6 +44,62 @@ describe('nginx configuration', () => {
   });
 });
 
+describe('content security policy (u4-admin-shell)', () => {
+  it('is the same string in the production and the E2E nginx files', () => {
+    expect(policyOf(nginx)).toBe(CSP);
+    expect(policyOf(read('nginx.e2e.conf'))).toBe(CSP);
+  });
+
+  it('lets no script run inline or from eval, and has no connect-src', () => {
+    expect(CSP).not.toContain("script-src 'self' 'unsafe-inline'");
+    expect(CSP).not.toContain('unsafe-eval');
+    expect(CSP).not.toContain('connect-src');
+    expect(CSP.match(/unsafe-inline/g)).toHaveLength(1); // style-src only
+  });
+
+  it('names no host but Cloudflare for scripts and frames', () => {
+    expect(CSP.match(/https:\/\/[^\s;]+/g)).toEqual([
+      'https://challenges.cloudflare.com',
+      'https://challenges.cloudflare.com',
+    ]);
+  });
+
+  it('loads the theme script from the same origin', () => {
+    const html = readFileSync(new URL('../../../index.html', import.meta.url), 'utf8');
+    expect(html).toContain('<script src="/theme-init.js"></script>');
+    expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/);
+  });
+});
+
+describe('Turnstile keys in the images and the Compose files', () => {
+  it('has no value for the secret key in a Dockerfile, in the production Compose file or in nginx', () => {
+    for (const name of [
+      'admin.Dockerfile',
+      'api.Dockerfile',
+      'migrator.Dockerfile',
+      'web.Dockerfile',
+    ]) {
+      expect(readDeploy(name)).not.toMatch(/TURNSTILE_SECRET_KEY|Turnstile__SecretKey/);
+    }
+    const compose = readDeploy('docker-compose.yml');
+    expect(compose).toMatch(/Turnstile__SecretKey: \$\{TURNSTILE_SECRET_KEY:-\}/);
+    expect(compose).not.toMatch(/Turnstile__SecretKey: [^$\s]/);
+    expect(nginx).not.toMatch(/TURNSTILE_SECRET_KEY/);
+  });
+
+  it('passes the site key to the admin and to the api from the same variable', () => {
+    const compose = readDeploy('docker-compose.yml');
+    expect(compose).toContain('TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}');
+    expect(compose).toContain('Turnstile__SiteKey: ${TURNSTILE_SITE_KEY:-}');
+  });
+
+  it('only the E2E overlay holds a literal secret, and it is a key Cloudflare published for tests', () => {
+    const overlay = readDeploy('docker-compose.e2e.yml');
+    expect(overlay).toMatch(/Turnstile__SecretKey: 1x0000000000000000000000000000000AA/);
+    expect(overlay).toMatch(/ASPNETCORE_ENVIRONMENT: E2E/);
+  });
+});
+
 describe('runtime configuration script', () => {
   const script = read('40-runtime-config.sh');
 
@@ -47,5 +112,11 @@ describe('runtime configuration script', () => {
     expect(script).toContain('/tmp/config.js');
     expect(script).not.toContain('/usr/share/nginx/html');
     expect(script).toContain('*[!A-Za-z0-9:/._-]*)');
+  });
+
+  it('writes the Turnstile site key after checking it, and an empty key means off', () => {
+    expect(script).toContain('turnstile_site_key="${TURNSTILE_SITE_KEY:-}"');
+    expect(script).toContain('*[!A-Za-z0-9_-]*)');
+    expect(script).toContain('turnstileSiteKey: "${turnstile_site_key}"');
   });
 });

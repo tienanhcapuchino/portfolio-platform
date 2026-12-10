@@ -55,7 +55,10 @@ describe('runtime configuration', () => {
   it('reads the value written at start-up', () => {
     window.__CONFIG__ = { apiUrl: ' https://api.example.test ' };
 
-    expect(readRuntimeConfig()).toEqual({ apiUrl: 'https://api.example.test' });
+    expect(readRuntimeConfig()).toEqual({
+      apiUrl: 'https://api.example.test',
+      turnstileSiteKey: '',
+    });
   });
 
   it.each([undefined, {}, { apiUrl: '' }, { apiUrl: '   ' }])('rejects %j', (value) => {
@@ -70,7 +73,7 @@ describe('runtime configuration', () => {
     ['/backend', 'https://admin.example.test/backend/health'],
   ])('builds API calls for the address %s', async (apiUrl, expected) => {
     const requested: string[] = [];
-    const client = createApi({ apiUrl }, 'https://admin.example.test');
+    const client = createApi({ apiUrl, turnstileSiteKey: '' }, 'https://admin.example.test');
 
     await client.GET('/health', {
       fetch: async (request: Request) => {

@@ -30,6 +30,8 @@ export async function runSmoke({
   webUrl,
   seqUrl,
   seqReadKey,
+  adminAuthEnabled = false,
+  adminOrigin,
   waitMs = 90_000,
   settings = limits,
   fetchImpl = fetch,
@@ -72,6 +74,34 @@ export async function runSmoke({
     'home page has no main heading (the page did not render its content)',
   );
   log('ok  home page 200 with its content');
+
+  if (adminAuthEnabled) {
+    // The bot check of the login (u4-admin-shell): a made up token must be refused with 403 turnstile_failed. The
+    // body is valid, so the answer shows the check is wired in; the values are markers, not a real account.
+    check(adminOrigin, 'ADMIN_ALLOWED_ORIGIN is needed to test the admin login');
+    const login = await fetchImpl(`${apiUrl}/api/admin/auth/login`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-portfolio-admin': '1',
+        origin: adminOrigin,
+      },
+      body: JSON.stringify({
+        email: 'smoke-probe@example.test',
+        password: 'smoke-probe-not-a-password',
+        turnstileToken: 'smoke-probe-token',
+      }),
+      signal: AbortSignal.timeout(10_000),
+      redirect: 'manual',
+    });
+    const body = await login.json().catch(() => ({}));
+    check(
+      login.status === 403,
+      `admin login with a made up token answered ${login.status}, expected 403`,
+    );
+    check(body.code === 'turnstile_failed', 'the 403 of the admin login is not turnstile_failed');
+    log('ok  admin login refuses a made up Turnstile token (403 turnstile_failed)');
+  }
 
   const probe = await get(`${apiUrl}/smoke-probe-${Date.now()}`);
   check(probe.status === 404, `probe path answered ${probe.status}, expected 404`);
@@ -134,6 +164,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     webUrl: process.env.WEB_URL ?? 'http://web:3000',
     seqUrl: process.env.SEQ_URL ?? 'http://seq:80',
     seqReadKey: process.env.SEQ_READ_API_KEY,
+    adminAuthEnabled: process.env.ADMIN_AUTH_ENABLED === 'true',
+    adminOrigin: process.env.ADMIN_ALLOWED_ORIGIN,
   }).then(
     () => console.log('Smoke test passed'),
     (error) => {

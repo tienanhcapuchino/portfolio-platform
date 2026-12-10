@@ -599,7 +599,7 @@
           "Admin"
         ],
         "summary": "Log in with email and password (step 1)",
-        "description": "Checks the email and password. A wrong email and a wrong password get the same 401. On success it sets the HttpOnly pf_pending ticket cookie and answers { next: \"verify\" } when two factor is on or { next: \"setup\" } when it is not; it never opens a session. 423 account_locked (with Retry-After seconds, the pf_pending cookie cleared) while the account is locked, also for the attempt that locks it; 429 rate_limited above 10 requests a minute. Needs the X-Portfolio-Admin: 1 header and the admin Origin.",
+        "description": "Checks the Cloudflare Turnstile token (turnstileToken, at most 2048 characters) and then the email and password. 403 turnstile_failed when the token is missing, too long, not valid, or the check could not be made: it is not counted as a failed attempt and does not clear the ticket. The check comes after the 400 and 422 checks of the input and before the lock gate (423) and the password hashing. A wrong email and a wrong password get the same 401. On success it sets the HttpOnly pf_pending ticket cookie and answers { next: \"verify\" } when two factor is on or { next: \"setup\" } when it is not; it never opens a session. 423 account_locked (with Retry-After seconds, the pf_pending cookie cleared) while the account is locked, also for the attempt that locks it; 429 rate_limited above 10 requests a minute. Needs the X-Portfolio-Admin: 1 header and the admin Origin.",
         "operationId": "adminLogin",
         "requestBody": {
           "content": {
@@ -1387,7 +1387,8 @@
       "LoginRequest": {
         "required": [
           "email",
-          "password"
+          "password",
+          "turnstileToken"
         ],
         "type": "object",
         "properties": {
@@ -1395,6 +1396,9 @@
             "type": "string"
           },
           "password": {
+            "type": "string"
+          },
+          "turnstileToken": {
             "type": "string"
           }
         }

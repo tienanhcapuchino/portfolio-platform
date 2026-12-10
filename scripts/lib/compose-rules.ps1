@@ -9,11 +9,14 @@ $script:SecretVariables = @{
     SEQ_INGEST_API_KEY          = @('api', 'migrator', 'web')
     REVALIDATE_SECRET           = @('api', 'web')
     ADMIN_ENCRYPTION_KEY        = @('api')
+    TURNSTILE_SECRET_KEY        = @('api')
     SEQ_READ_API_KEY            = @('smoke')
     SEQ_ADMIN_PASSWORD          = @('seq', 'seq-init')
     TUNNEL_TOKEN                = @()
 }
-$script:PlainVariables = @('GHCR_OWNER', 'TAG', 'ASPNETCORE_ENVIRONMENT', 'SEQ_NO_AUTH', 'SITE_URL', 'SITE_NAME', 'UMAMI_WEBSITE_ID', 'UMAMI_SCRIPT_ORIGIN', 'PRODUCTION_CASE_STUDY_SLUG', 'FEATURE_BLOG', 'FEATURE_CONTACT', 'FEATURE_RSS', 'ADMIN_AUTH_ENABLED', 'ADMIN_ALLOWED_ORIGIN', 'ADMIN_PASSWORD_ITERATIONS', 'ADMIN_SECURE_COOKIE')
+$script:PlainVariables = @('GHCR_OWNER', 'TAG', 'ASPNETCORE_ENVIRONMENT', 'SEQ_NO_AUTH', 'SITE_URL', 'SITE_NAME', 'UMAMI_WEBSITE_ID', 'UMAMI_SCRIPT_ORIGIN', 'PRODUCTION_CASE_STUDY_SLUG', 'FEATURE_BLOG', 'FEATURE_CONTACT', 'FEATURE_RSS', 'ADMIN_AUTH_ENABLED', 'ADMIN_ALLOWED_ORIGIN', 'ADMIN_PASSWORD_ITERATIONS', 'ADMIN_SECURE_COOKIE', 'TURNSTILE_ENABLED', 'TURNSTILE_SITE_KEY', 'TURNSTILE_EXPECTED_HOSTNAME')
+# The three secret keys Cloudflare publishes for tests. Not secrets: the api accepts them only in the E2E environment.
+$script:PublishedTurnstileTestSecrets = @('1x0000000000000000000000000000000AA', '2x0000000000000000000000000000000AA', '3x0000000000000000000000000000000AA')
 $script:ReservedMemoryMb = 448      # kept free for Umami and RustFS of later Units
 $script:StackMemoryLimitMb = 2560   # 2.5 GB
 $script:MaxCpus = 2
@@ -49,6 +52,18 @@ function Get-ReferencedVariables {
         Sort-Object -Unique
 }
 
+# The one narrow exception to "no literal secret": the api of the E2E stack may hold a secret key that Cloudflare
+# published for tests, and only there (service api, setting Turnstile__SecretKey, ASPNETCORE_ENVIRONMENT is E2E).
+function Test-PublishedTestSecret {
+    param([string]$Name, [System.Collections.IDictionary]$Service, [string]$Key, [string]$Value)
+
+    $environment = $Service['environment']
+    $Name -eq 'api' -and $Key -eq 'Turnstile__SecretKey' -and
+        $Value -in $script:PublishedTurnstileTestSecrets -and
+        $environment -is [System.Collections.IDictionary] -and
+        "$($environment['ASPNETCORE_ENVIRONMENT'])" -eq 'E2E'
+}
+
 function Test-ServiceVariables {
     param([string]$Name, [System.Collections.IDictionary]$Service)
 
@@ -69,7 +84,8 @@ function Test-ServiceVariables {
                 "service '$Name' passes $($entry.Key) through from the shell"
             }
             elseif ($entry.Key -match '(?i)password|token|secret|api_?key|connectionstring' -and
-                "$($entry.Value)" -ne '' -and "$($entry.Value)" -notmatch '^\$\{[^}]+\}$') {
+                "$($entry.Value)" -ne '' -and "$($entry.Value)" -notmatch '^\$\{[^}]+\}$' -and
+                -not (Test-PublishedTestSecret -Name $Name -Service $Service -Key $entry.Key -Value "$($entry.Value)")) {
                 "service '$Name' holds a literal value in the secret setting $($entry.Key)"
             }
         }
@@ -90,8 +106,12 @@ function Test-ServiceIsolation {
     if ($Service['privileged']) { "service '$Name' is privileged" }
 
     $mode = $Service['network_mode']
-    if ($mode -and -not ($Name -eq 'lighthouse' -and $mode -eq 'service:web')) {
-        "service '$Name' uses network_mode '$mode'"
+    if ($mode) { "service '$Name' uses network_mode '$mode'" }
+    # The measuring service reaches web and admin by name over the shared Compose network (no shared namespace).
+    if ($Name -eq 'lighthouse') {
+        $networks = $Service['networks']
+        $joined = if ($networks -is [System.Collections.IDictionary]) { @($networks.Keys) } else { @($networks) }
+        if ('portfolio' -notin $joined) { "service 'lighthouse' must join the shared Compose network 'portfolio'" }
     }
     if ($Service['pid'] -eq 'host') { "service '$Name' shares the host process namespace" }
 

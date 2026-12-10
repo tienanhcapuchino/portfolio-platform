@@ -26,6 +26,15 @@ if (-not $EnvFile) { $EnvFile = Join-Path (Get-RepoRoot) 'deploy' '.env' }
 # Before anything that changes a container. A refusal stops the script here.
 Assert-PortfolioStackGuard -EnvFile $EnvFile | Out-Null
 
+# u4-admin-shell: the sign in page loads the Cloudflare Turnstile widget (test site key), so every login spec needs
+# the network to challenges.cloudflare.com. Stop early with a clear message instead of a wall of timeouts.
+try {
+    Invoke-WebRequest -Uri 'https://challenges.cloudflare.com/turnstile/v0/api.js' -Method Head -TimeoutSec 15 -UseBasicParsing | Out-Null
+}
+catch {
+    throw "The E2E tests need to reach https://challenges.cloudflare.com (the Turnstile widget on the admin sign in page). Check the network or proxy and run again. ($($_.Exception.Message))"
+}
+
 $files = @('--file', (Join-Path (Get-RepoRoot) 'deploy' 'docker-compose.e2e.yml'))
 # -UpdateSnapshots: write the reference screenshots into tests/e2e/specs instead of comparing.
 if ($UpdateSnapshots) { $files += @('--file', (Join-Path (Get-RepoRoot) 'deploy' 'docker-compose.e2e-baselines.yml')) }

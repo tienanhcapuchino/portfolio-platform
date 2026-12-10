@@ -151,11 +151,51 @@ cmd_preflight() {
   free_kb="$(df --output=avail -k "$ROOT" | tail -n 1 | tr -d ' ')"
   (( free_kb > 3 * 1024 * 1024 )) || die "less than 3 GB free under $ROOT"
   warn_missing_admin_key "$env_file"
+  check_turnstile_keys "$env_file"
   log 'preflight passed'
 }
 
 # The value of a variable of the env file, read without sourcing it (the file is not shell code).
 env_value() { sed -n "s/^$2=//p" "$1" | head -n 1; }
+
+# The same value with CR, blanks and one pair of quotes taken off, as Compose reads it.
+clean_env_value() {
+  local value
+  value="$(env_value "$1" "$2" | tr -d '\r')"
+  value="${value#"${value%%[![:space:]]*}"}"
+  value="${value%"${value##*[![:space:]]}"}"
+  if [[ "$value" == \"*\" || "$value" == \'*\' ]]; then
+    value="${value:1:${#value}-2}"
+  fi
+  printf '%s' "$value"
+}
+
+# u4-admin-shell: with the admin login on, the api does not start in production without the keys of the bot check
+# (Cloudflare Turnstile), so stop here, before migrate and up, with a message that never prints a value. Only a
+# release whose compose file has a Turnstile variable on a line that is not a comment is checked: rolling back to
+# a release from before u4-admin-shell is never blocked.
+check_turnstile_keys() {
+  local env_file="$1" compose_file enabled secret site check auth hostname
+  compose_file="$(release_dir "$SHA")/docker-compose.yml"
+  # The api reads the flag as a .NET boolean, which ignores case: "True" turns the login on too.
+  auth="$(clean_env_value "$env_file" ADMIN_AUTH_ENABLED)"
+  [[ "${auth,,}" == 'true' ]] || return 0
+  grep -Eq '^[^#]*TURNSTILE_' "$compose_file" 2>/dev/null || return 0
+
+  secret="$(clean_env_value "$env_file" TURNSTILE_SECRET_KEY)"
+  site="$(clean_env_value "$env_file" TURNSTILE_SITE_KEY)"
+  check="$(clean_env_value "$env_file" TURNSTILE_ENABLED)"
+  enabled="${check,,}"
+  [[ -n "$secret" ]] || die 'ADMIN_AUTH_ENABLED=true but TURNSTILE_SECRET_KEY is empty in shared/.env: the api would not start (deploy/README.md, Turnstile)'
+  [[ -n "$site" ]] || die 'ADMIN_AUTH_ENABLED=true but TURNSTILE_SITE_KEY is empty in shared/.env: the api would not start (deploy/README.md, Turnstile)'
+  [[ "$enabled" != 'false' ]] || die 'ADMIN_AUTH_ENABLED=true but TURNSTILE_ENABLED=false: the bot check cannot be off in production'
+  [[ "$site" =~ ^[0-9A-Za-z_-]+$ ]] || die 'TURNSTILE_SITE_KEY holds characters that are not allowed (only 0-9 A-Z a-z _ -)'
+  # Optional by design, but without it the api does not compare the hostname Cloudflare reports with the admin's.
+  hostname="$(clean_env_value "$env_file" TURNSTILE_EXPECTED_HOSTNAME)"
+  if [[ -z "$hostname" ]]; then
+    printf '[release] WARNING: TURNSTILE_EXPECTED_HOSTNAME is empty: the bot check will not compare the hostname (set it to the admin hostname, deploy/README.md)\n' >&2
+  fi
+}
 
 # With the admin login on and no encryption key the api does not start: say it before the deploy tries.
 warn_missing_admin_key() {

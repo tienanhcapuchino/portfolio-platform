@@ -3,19 +3,29 @@ import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useI18n } from '@/i18n/I18nProvider';
+import { ThemeToggle } from '@/theme/ThemeProvider';
+import { Drawer } from './Drawer';
 import { LanguageSwitch } from './LanguageSwitch';
+import { RecoveryWarning } from './RecoveryAlerts';
+import { Sidebar } from './Sidebar';
+import { useWideScreen } from './useWideScreen';
 
 /**
- * The smallest admin frame (BR6.2): a header with the logo, the `[VI|EN]` switch and the account menu
- * that signs out. It stands even while the account details load or fail to load (BR6.3). The sidebar,
- * the security block and the light/dark switch belong to the shell Unit.
+ * The admin frame (BR26, BR29): a header with the logo, `[VI|EN]`, the light/dark button and the account menu; the
+ * sidebar (fixed from 1024 px, a drawer below); the recovery warning under the header; and the main area, which does
+ * not scroll sideways. It stands even while the account details load or fail to load (BR6.3). Landmarks: `header`,
+ * `nav` (in the sidebar), `main`; the one `h1` belongs to the page inside.
  */
 export function AdminShell({ children }: { children: ReactNode }) {
-  const { logout } = useAuth();
+  const { state, logout } = useAuth();
   const { t } = useI18n();
+  const wide = useWideScreen();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
+  const drawerShown = drawerOpen && !wide;
+  const session = state.status === 'authenticated' ? state.session : null;
 
   async function signOut() {
     setSigningOut(true);
@@ -28,47 +38,90 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col" data-testid="admin-shell">
-      <header className="flex items-center justify-between gap-4 border-b border-border px-6 py-3">
-        <span className="font-semibold" data-testid="admin-logo">
-          {t('app.name')}
-        </span>
-        <div className="relative flex items-center gap-3">
-          <LanguageSwitch />
-          <Button
-            variant="ghost"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            data-testid="account-menu-button"
-            onClick={() => setMenuOpen((open) => !open)}
-          >
-            {t('shell.account')}
-          </Button>
-          {menuOpen && (
-            <div
-              role="menu"
-              className="absolute right-0 top-full z-10 mt-1 flex min-w-48 flex-col gap-1 rounded-md border border-border bg-card p-2 shadow-md"
-              data-testid="account-menu"
-            >
+    <div data-testid="admin-shell">
+      {/* While the drawer is open the page behind it cannot take the focus or be read (BR26.2). */}
+      <div className="flex min-h-screen flex-col" inert={drawerShown}>
+        <header className="flex items-center justify-between gap-4 border-b border-border px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-2">
+            {!wide && (
               <Button
-                role="menuitem"
                 variant="ghost"
-                disabled={signingOut}
-                data-testid="logout-button"
-                onClick={() => void signOut()}
+                aria-haspopup="dialog"
+                aria-expanded={drawerShown}
+                data-testid="menu-button"
+                onClick={() => setDrawerOpen(true)}
               >
-                {signingOut ? t('shell.loggingOut') : t('shell.logout')}
+                {t('nav.openMenu')}
               </Button>
-              {logoutFailed && (
-                <p role="alert" className="px-2 text-sm text-danger" data-testid="logout-error">
-                  {t('shell.logoutFailed')}
-                </p>
-              )}
-            </div>
+            )}
+            <span className="font-semibold" data-testid="admin-logo">
+              {t('app.name')}
+            </span>
+          </div>
+          <div className="relative flex items-center gap-2">
+            <LanguageSwitch />
+            <ThemeToggle />
+            <Button
+              variant="ghost"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              data-testid="account-menu-button"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {t('shell.account')}
+            </Button>
+            {menuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full z-10 mt-1 flex min-w-48 flex-col gap-1 rounded-md border border-border bg-card p-2 shadow-md"
+                data-testid="account-menu"
+              >
+                <Button
+                  role="menuitem"
+                  variant="ghost"
+                  disabled={signingOut}
+                  data-testid="logout-button"
+                  onClick={() => void signOut()}
+                >
+                  {signingOut ? t('shell.loggingOut') : t('shell.logout')}
+                </Button>
+                {logoutFailed && (
+                  <p role="alert" className="px-2 text-sm text-danger" data-testid="logout-error">
+                    {t('shell.logoutFailed')}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </header>
+        <RecoveryWarning session={session} />
+        <div className="flex min-w-0 flex-1">
+          {wide && (
+            <aside
+              className="w-60 shrink-0 border-r border-border p-4"
+              data-testid="sidebar-column"
+            >
+              <Sidebar
+                onLogout={() => void signOut()}
+                signingOut={signingOut}
+                logoutFailed={logoutFailed}
+              />
+            </aside>
           )}
+          <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 overflow-x-hidden p-4 sm:p-6">
+            {children}
+          </main>
         </div>
-      </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 p-6">{children}</main>
+      </div>
+      {drawerShown && (
+        <Drawer onClose={() => setDrawerOpen(false)}>
+          <Sidebar
+            onLogout={() => void signOut()}
+            signingOut={signingOut}
+            logoutFailed={logoutFailed}
+          />
+        </Drawer>
+      )}
     </div>
   );
 }

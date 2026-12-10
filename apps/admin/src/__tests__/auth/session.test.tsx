@@ -180,7 +180,7 @@ describe('session gate', () => {
 
 describe('auth calls', () => {
   // Made inside each test: the client takes the fetch of the moment, which is the mock server's.
-  const makeApi = () => createAuthApi({ apiUrl: '/' });
+  const makeApi = () => createAuthApi({ apiUrl: '/', turnstileSiteKey: '' });
 
   it('reads the session, a 401 code and the other answers', async () => {
     const api = makeApi();
@@ -205,24 +205,40 @@ describe('auth calls', () => {
   it('answers a login with an ok, a code or unreachable', async () => {
     const api = makeApi();
     server.use(http.post(LOGIN_URL, () => HttpResponse.json({ next: 'later' })));
-    expect(await api.login('a@example.test', 'x')).toEqual({ kind: 'unreachable' });
+    expect(await api.login('a@example.test', 'x', '')).toEqual({ kind: 'unreachable' });
 
     server.use(http.post(LOGIN_URL, () => problem(422, 'validation_failed')));
-    expect(await api.login('a@example.test', 'x')).toEqual({
+    expect(await api.login('a@example.test', 'x', '')).toEqual({
       kind: 'rejected',
       code: 'validation_failed',
     });
 
     server.use(http.post(LOGIN_URL, () => HttpResponse.json({ code: 5 }, { status: 400 })));
-    expect(await api.login('a@example.test', 'x')).toEqual({ kind: 'unreachable' });
+    expect(await api.login('a@example.test', 'x', '')).toEqual({ kind: 'unreachable' });
 
     // Never `session`: the password step only ever leads to the second step or the setup (BR19.1).
     server.use(http.post(LOGIN_URL, () => HttpResponse.json({ next: 'session' })));
-    expect(await api.login('a@example.test', 'x')).toEqual({ kind: 'unreachable' });
+    expect(await api.login('a@example.test', 'x', '')).toEqual({ kind: 'unreachable' });
     server.use(http.post(LOGIN_URL, () => HttpResponse.json({ next: 'verify' })));
-    expect(await api.login('a@example.test', 'x')).toEqual({ kind: 'ok', next: 'verify' });
+    expect(await api.login('a@example.test', 'x', '')).toEqual({ kind: 'ok', next: 'verify' });
     server.use(http.post(LOGIN_URL, () => HttpResponse.json({ next: 'setup' })));
-    expect(await api.login('a@example.test', 'x')).toEqual({ kind: 'ok', next: 'setup' });
+    expect(await api.login('a@example.test', 'x', '')).toEqual({ kind: 'ok', next: 'setup' });
+  });
+
+  it('tells a turnstile_failed 403 from the forbidden 403 of the CSRF check', async () => {
+    const api = makeApi();
+    server.use(http.post(LOGIN_URL, () => problem(403, 'turnstile_failed')));
+    expect(await api.login('a@example.test', 'x', 'token')).toEqual({ kind: 'turnstile-failed' });
+
+    server.use(http.post(LOGIN_URL, () => problem(403, 'forbidden')));
+    expect(await api.login('a@example.test', 'x', 'token')).toEqual({
+      kind: 'rejected',
+      code: 'forbidden',
+    });
+
+    // A 403 that is not JSON is not the API's answer.
+    server.use(http.post(LOGIN_URL, () => new HttpResponse('no', { status: 403 })));
+    expect(await api.login('a@example.test', 'x', 'token')).toEqual({ kind: 'unreachable' });
   });
 
   it('answers a logout with ok only for a 204', async () => {

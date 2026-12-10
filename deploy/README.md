@@ -219,6 +219,17 @@ sudo -u postgres psql -d portfolio -c "SELECT occurred_at, type FROM security_ev
   Trong Seq, tìm theo thuộc tính `AdminAuthEvent = 'account_locked'` (kèm `AccountId`). Dòng tóm tắt request của `423` và `429` nằm trong log như mọi request khác.
 - **Cảnh báo triển khai**: không rollback về một SHA trước U3 khi `ADMIN_AUTH_ENABLED=true` (image cũ không có khóa và giới hạn tần suất; migration của U3 chỉ thêm nên schema vẫn chạy được), và không bật `ADMIN_AUTH_ENABLED` trước khi U3 đã được triển khai.
 
+### 1.10. Xác minh bot Turnstile (u4-admin-shell)
+
+- **Tác dụng**: trang đăng nhập admin có widget Cloudflare Turnstile; api kiểm token bằng `siteverify` trước khi khóa tài khoản hay băm mật khẩu. Lỗi (token sai, hết hạn, Cloudflare không trả lời) trả `403 turnstile_failed`, không tăng bộ đếm sai và không ghi `security_events`. Chỉ có một cách tắt: `TURNSTILE_ENABLED=false` (không dùng ở production, `release.sh preflight` chặn).
+- **Tạo widget** (Cloudflare dashboard, Turnstile): chế độ Managed, hostname `portfolio-admin.tienanh2709.id.vn`. Lấy Site key và Secret key.
+- **Đặt biến** trong `/opt/portfolio/shared/.env` (quyền 600, không bao giờ commit): `TURNSTILE_SECRET_KEY=<secret key>` và `TURNSTILE_SITE_KEY=<site key>`; tùy chọn `TURNSTILE_EXPECTED_HOSTNAME=portfolio-admin.tienanh2709.id.vn`. Site key đi tới cả admin (`config.js` lúc chạy) và api; secret key chỉ tới api.
+- **Thứ tự deploy**: đặt hai khóa vào `.env` trước, rồi mới chạy `deploy.yml`. Khi `ADMIN_AUTH_ENABLED=true`, `release.sh preflight` dừng với thông báo rõ nếu thiếu một khóa, khóa có ký tự lạ hoặc `TURNSTILE_ENABLED=false` (không in giá trị khóa). Rollback về SHA trước U4 không bị chặn.
+- **Tra lỗi**: trong Seq tìm theo `Kind` (`turnstile`) và `Result` (`Rejected`, `Unavailable`); log chỉ có mã lỗi đã biết của Cloudflare, không có token. `missing-input-secret` / `invalid-input-secret` nghĩa là secret key sai.
+- **Khi Cloudflare ngừng hoạt động**: không ai đăng nhập được qua trang (fail-closed). Lối vào dự phòng: trên VPS chạy `release.sh seed-admin` không giúp vượt bước này; cách xử lý là đặt tạm `TURNSTILE_ENABLED=false` rồi `docker compose up -d api`, bỏ ngay khi Cloudflare hoạt động lại (preflight sẽ chặn lần deploy tiếp theo nếu quên).
+- **Rollback về U3**: deploy lại SHA của U3; image cũ bỏ qua các biến Turnstile, trang cũ không có widget.
+- **Cục bộ và E2E**: stack e2e dùng khóa thử Cloudflare công bố (site key `1x00000000000000000000AA`, secret key thử), api chỉ chấp nhận khóa thử ở môi trường `E2E`/`Testing`; `scripts/e2e.ps1` cần mạng tới `challenges.cloudflare.com`. Lighthouse chặn domain đó khi đo trang đăng nhập admin (chỉ accessibility ≥ 95 là điều kiện chặn của trang này).
+
 ## 2. GitHub: branch protection
 
 > Repo dùng object format **sha1** (`git rev-parse --show-object-format`), được chuyển từ sha256 ngày 03/12/2026. Hash commit ghi trong `aidlc/` trước lần chuyển không còn khớp với lịch sử hiện tại.

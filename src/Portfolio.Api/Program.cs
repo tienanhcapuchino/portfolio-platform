@@ -99,6 +99,16 @@ var adminAuth = generatingDocument
     ? AdminAuthSettings.Disabled
     : AdminAuthSettings.Load(key => builder.Configuration[key], builder.Environment.IsDevelopment());
 
+// The bot check of the login: while the login is enabled, production needs both keys and the check on (BR32.5).
+// The published test keys are allowed only in the E2E and Testing environments.
+var turnstile = generatingDocument
+    ? TurnstileSettings.Disabled
+    : TurnstileSettings.Load(
+        key => builder.Configuration[key],
+        builder.Environment.IsDevelopment(),
+        builder.Environment.IsEnvironment("E2E") || builder.Environment.IsEnvironment("Testing"),
+        adminAuth.Enabled);
+
 var connectionString = PortfolioConnectionString.BuildForApi(settings.ConnectionString);
 
 builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
@@ -128,7 +138,8 @@ builder.Services.AddPortfolioRevalidation(generatingDocument
 builder.Services.AddPortfolioCv();
 builder.Services.AddPortfolioRateLimiting(settings);
 builder.Services.AddPortfolioOpenApi();
-builder.Services.AddPortfolioAdminAuth(adminAuth);
+builder.Services.AddSingleton(settings.TrustedProxies);
+builder.Services.AddPortfolioAdminAuth(adminAuth, turnstile);
 builder.Services.AddPortfolioAdminSessionAuthentication();
 builder.Services.AddSingleton<IEndpointModule, HealthEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, ContentEndpoints>();

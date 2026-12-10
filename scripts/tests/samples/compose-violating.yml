@@ -48,5 +48,14 @@ services:
     mem_limit: 3g
     cpus: 4
     logging: *logging
+  # The old way of measuring: the namespace of web, with no network of its own.
+  lighthouse:
+    image: sample/lighthouse
+    profiles: [lighthouse]
+    network_mode: service:web
+    restart: 'no'
+    mem_limit: 64m
+    cpus: 0.25
+    logging: *logging
   unbounded:
     image: sample/unbounded

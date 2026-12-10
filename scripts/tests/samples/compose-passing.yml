@@ -24,3 +24,15 @@ services:
     mem_limit: 64m
     cpus: 0.25
     logging: *logging
+  # The measuring service joins the shared network and reaches the others by name (no network_mode).
+  lighthouse:
+    image: sample/lighthouse
+    profiles: [lighthouse]
+    networks:
+      - portfolio
+    restart: 'no'
+    mem_limit: 64m
+    cpus: 0.25
+    logging: *logging
+networks:
+  portfolio: {}

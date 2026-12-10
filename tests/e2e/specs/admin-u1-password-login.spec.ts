@@ -6,6 +6,7 @@ import {
 } from '../support/page-checks';
 import { adminAccount, adminUrl } from '../support/admin-account';
 import { signInWithApp } from '../support/admin-two-factor';
+import { submitLogin } from '../support/turnstile';
 
 // Since u2-two-factor the password alone never opens a session: the tests that need the shell go on to the
 // second step with signInWithApp. They run after the setup spec and one after the other (each code once).
@@ -15,7 +16,7 @@ test.setTimeout(120_000);
 async function signIn(page: Page, email: string, password: string): Promise<void> {
   await page.getByTestId('login-email').fill(email);
   await page.getByTestId('login-password').fill(password);
-  await page.getByTestId('login-submit').click();
+  await submitLogin(page);
 }
 
 for (const colorScheme of ['light', 'dark'] as const) {

@@ -565,6 +565,97 @@ if ($canMode) { Invoke-TestCase 'release.sh preflight warns when the login is on
     Assert-True ((Invoke-ReleaseCommand $server @('preflight', $sha)).Output -notmatch 'WARNING') 'no warning is due when the login is off'
 } }
 
+# --- u4-admin-shell: the preflight of the bot check keys ----------------------------------------------
+
+# A release whose compose file uses the Turnstile variables on lines that are not comments (the u4 shape), or only
+# names them in a comment (a release from before u4-admin-shell).
+function New-TurnstileRelease {
+    param($Server, [string]$Sha, [switch]$OldRelease)
+    New-FakeRelease $Server $Sha
+    $lines = if ($OldRelease) { @('name: portfolio', '# Turnstile__SecretKey: ${TURNSTILE_SECRET_KEY:-} comes with u4') }
+    else { @('name: portfolio', 'services:', '  api:', '    environment:', '      Turnstile__SecretKey: ${TURNSTILE_SECRET_KEY:-}') }
+    Write-LfFile (Join-Path $Server.Dir 'releases' $Sha 'docker-compose.yml') $lines
+    [System.IO.File]::WriteAllText((Join-Path $Server.Dir 'shared' '.env.cloudflared'), "TUNNEL_TOKEN=x`n", [System.Text.UTF8Encoding]::new($false))
+}
+
+if ($canMode) { Invoke-TestCase 'release.sh preflight stops when the login is on and a Turnstile key is missing, off, or has a bad character, and prints no value' {
+    $server = New-Server 'preflight-turnstile'
+    $sha = New-Sha 8
+    New-TurnstileRelease $server $sha
+    $secret = 'marker-secret-value-6612'
+    $badSite = 'marker site!key'
+
+    Write-EnvFile $server @('ADMIN_AUTH_ENABLED=true', 'TURNSTILE_SITE_KEY=0x4AAAA') | Out-Null
+    $noSecret = Invoke-ReleaseCommand $server @('preflight', $sha)
+    Assert-Equal -Expected 1 -Actual $noSecret.Code -Because $noSecret.Output
+    Assert-True ($noSecret.Output -match 'TURNSTILE_SECRET_KEY is empty') 'a missing secret key must stop the preflight'
+
+    Write-EnvFile $server @('ADMIN_AUTH_ENABLED=true', "TURNSTILE_SECRET_KEY=$secret") | Out-Null
+    $noSite = Invoke-ReleaseCommand $server @('preflight', $sha)
+    Assert-Equal -Expected 1 -Actual $noSite.Code -Because $noSite.Output
+    Assert-True ($noSite.Output -match 'TURNSTILE_SITE_KEY is empty') 'a missing site key must stop the preflight'
+
+    foreach ($off in 'false', 'False', 'FALSE') {
+        Write-EnvFile $server @('ADMIN_AUTH_ENABLED=true', "TURNSTILE_SECRET_KEY=$secret", 'TURNSTILE_SITE_KEY=0x4AAAA', "TURNSTILE_ENABLED=$off") | Out-Null
+        $disabled = Invoke-ReleaseCommand $server @('preflight', $sha)
+        Assert-Equal -Expected 1 -Actual $disabled.Code -Because "TURNSTILE_ENABLED=$off`n$($disabled.Output)"
+        Assert-True ($disabled.Output -match 'TURNSTILE_ENABLED=false') 'a disabled check must stop the preflight'
+    }
+
+    Write-EnvFile $server @('ADMIN_AUTH_ENABLED=true', "TURNSTILE_SECRET_KEY=$secret", "TURNSTILE_SITE_KEY=$badSite") | Out-Null
+    $badChar = Invoke-ReleaseCommand $server @('preflight', $sha)
+    Assert-Equal -Expected 1 -Actual $badChar.Code -Because $badChar.Output
+    Assert-True ($badChar.Output -match 'characters that are not allowed') 'a site key with other characters must stop the preflight'
+
+    foreach ($result in @($noSecret, $noSite, $badChar)) {
+        Assert-True ($result.Output -notmatch [regex]::Escape($secret)) 'the secret key was printed'
+        Assert-True ($result.Output -notmatch [regex]::Escape($badSite)) 'the site key was printed'
+    }
+} }
+
+if ($canMode) { Invoke-TestCase 'release.sh preflight passes with both keys, reads quoted values with blanks, and is not asked for keys that do not apply' {
+    $server = New-Server 'preflight-turnstile-ok'
+    $sha = New-Sha 9
+    New-TurnstileRelease $server $sha
+    Write-EnvFile $server @('ADMIN_AUTH_ENABLED=true', 'TURNSTILE_SECRET_KEY="0x4-secret-value"', "TURNSTILE_SITE_KEY= '0x4AAA_site-1' ", 'TURNSTILE_ENABLED=true') | Out-Null
+    $ok = Invoke-ReleaseCommand $server @('preflight', $sha)
+    Assert-Equal -Expected 0 -Actual $ok.Code -Because $ok.Output
+
+    # A release from before u4-admin-shell (rollback) is never blocked, whatever the keys.
+    $oldSha = New-Sha 10
+    New-TurnstileRelease $server $oldSha -OldRelease
+    Write-EnvFile $server @('ADMIN_AUTH_ENABLED=true') | Out-Null
+    $rollback = Invoke-ReleaseCommand $server @('preflight', $oldSha)
+    Assert-Equal -Expected 0 -Actual $rollback.Code -Because $rollback.Output
+
+    # With the login off, the keys do not matter.
+    Write-EnvFile $server @('ADMIN_AUTH_ENABLED=false') | Out-Null
+    $off = Invoke-ReleaseCommand $server @('preflight', $sha)
+    Assert-Equal -Expected 0 -Actual $off.Code -Because $off.Output
+} }
+
+if ($canMode) { Invoke-TestCase 'release.sh preflight reads ADMIN_AUTH_ENABLED without regard to case and warns when the expected hostname is empty' {
+    $server = New-Server 'preflight-turnstile-case'
+    $sha = New-Sha 11
+    New-TurnstileRelease $server $sha
+
+    # The api reads the flag as a .NET boolean, so "True" turns the login on and the keys are needed.
+    Write-EnvFile $server @('ADMIN_AUTH_ENABLED=True') | Out-Null
+    $mixed = Invoke-ReleaseCommand $server @('preflight', $sha)
+    Assert-Equal -Expected 1 -Actual $mixed.Code -Because $mixed.Output
+    Assert-True ($mixed.Output -match 'TURNSTILE_SECRET_KEY is empty') 'a mixed-case flag must still require the keys'
+
+    Write-EnvFile $server @('ADMIN_AUTH_ENABLED=true', 'TURNSTILE_SECRET_KEY=0x4-secret-value', 'TURNSTILE_SITE_KEY=0x4AAAA') | Out-Null
+    $noHost = Invoke-ReleaseCommand $server @('preflight', $sha)
+    Assert-Equal -Expected 0 -Actual $noHost.Code -Because $noHost.Output
+    Assert-True ($noHost.Output -match 'TURNSTILE_EXPECTED_HOSTNAME is empty') 'an empty expected hostname must be said'
+
+    Write-EnvFile $server @('ADMIN_AUTH_ENABLED=true', 'TURNSTILE_SECRET_KEY=0x4-secret-value', 'TURNSTILE_SITE_KEY=0x4AAAA', 'TURNSTILE_EXPECTED_HOSTNAME=portfolio-admin.example.test') | Out-Null
+    $withHost = Invoke-ReleaseCommand $server @('preflight', $sha)
+    Assert-Equal -Expected 0 -Actual $withHost.Code -Because $withHost.Output
+    Assert-True ($withHost.Output -notmatch 'TURNSTILE_EXPECTED_HOSTNAME is empty') 'a set hostname must not be warned about'
+} }
+
 Invoke-TestCase 'an unknown command and a bad SHA are refused' {
     $server = New-Server 'refuse'
     Assert-Equal -Expected 1 -Actual (Invoke-Release $server @('format-disk')).Code

@@ -1,4 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router';
+import { ToastProvider } from '@/components/Toast';
+import { ThemeProvider } from '@/theme/ThemeProvider';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import type { AuthApi } from '@/features/auth/authApi';
 import { LoginPage } from '@/features/auth/LoginPage';
@@ -26,24 +28,28 @@ export function App({ config, api }: { config: RuntimeConfig | null; api?: AuthA
 
   return (
     <I18nProvider>
-      <AuthProvider config={config} api={api}>
-        <SessionStatusGate>
-          <Routes>
-            <Route path="/login" element={<LoginPage />} />
-            <Route
-              path="/"
-              element={
-                <RequireSession>
-                  <AdminShell>
-                    <HomePage />
-                  </AdminShell>
-                </RequireSession>
-              }
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </SessionStatusGate>
-      </AuthProvider>
+      <ThemeProvider>
+        <ToastProvider>
+          <AuthProvider config={config} api={api}>
+            <SessionStatusGate>
+              <Routes>
+                <Route path="/login" element={<LoginPage />} />
+                <Route
+                  path="/"
+                  element={
+                    <RequireSession>
+                      <AdminShell>
+                        <HomePage />
+                      </AdminShell>
+                    </RequireSession>
+                  }
+                />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </SessionStatusGate>
+          </AuthProvider>
+        </ToastProvider>
+      </ThemeProvider>
     </I18nProvider>
   );
 }

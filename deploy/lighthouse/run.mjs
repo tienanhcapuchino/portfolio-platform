@@ -1,6 +1,7 @@
-// Runs Lighthouse against the page of the web container (shared network namespace) and fails when
-// any category scores below the floor. The page is requested once to warm the server up, then
-// measured five times; each category is judged on its median, so one noisy run decides nothing.
+// Runs Lighthouse against pages of the web and admin containers (reached by name over the Compose
+// network) and fails when a category that counts for the page scores below the floor. The page is
+// requested once to warm the server up, then measured five times; each category is judged on its
+// median, so one noisy run decides nothing.
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -11,9 +12,29 @@ export const categories = ['performance', 'accessibility', 'best-practices', 'se
 
 const WARM_UP_TIMEOUT_MS = 30_000;
 
-/** Returns one message per category that is missing or below the floor. */
-export function findShortfalls(report, floor = FLOOR) {
-  return categories.flatMap((name) => {
+/** The sign-in page of the admin: the Cloudflare widget cannot be measured, so it is blocked. */
+export const ADMIN_BLOCKED_URL_PATTERNS = ['*challenges.cloudflare.com*'];
+
+/**
+ * What to measure and what counts for one page. The pages of the public site measure and enforce all four
+ * categories at 95 (never lowered). The sign-in page of the admin is measured in all four, but only
+ * accessibility blocks (NFR3.25): the admin is one private page that search engines never see.
+ */
+export function configFor(url) {
+  const { pathname, host } = new URL(url);
+  const adminSignIn = host.startsWith('admin') && pathname === '/login';
+  return adminSignIn
+    ? {
+        measured: categories,
+        enforced: ['accessibility'],
+        blockedUrlPatterns: ADMIN_BLOCKED_URL_PATTERNS,
+      }
+    : { measured: categories, enforced: categories, blockedUrlPatterns: [] };
+}
+
+/** Returns one message per enforced category that is missing or below the floor. */
+export function findShortfalls(report, floor = FLOOR, enforced = categories) {
+  return enforced.flatMap((name) => {
     const score = report.categories?.[name]?.score;
     return typeof score === 'number' && score >= floor
       ? []
@@ -31,10 +52,10 @@ export function median(values) {
 }
 
 /** The median score of every category. A category that any run could not score has no score. */
-export function medianReport(reports) {
+export function medianReport(reports, measured = categories) {
   return {
     categories: Object.fromEntries(
-      categories.map((name) => {
+      measured.map((name) => {
         const scores = reports.map((report) => report.categories?.[name]?.score);
         const complete = scores.every((score) => typeof score === 'number');
         return [name, { score: complete ? median(scores) : null }];
@@ -43,8 +64,8 @@ export function medianReport(reports) {
   };
 }
 
-const summary = (report) =>
-  categories
+export const summary = (report, measured = categories) =>
+  measured
     .map((name) => {
       const score = report.categories?.[name]?.score;
       return `${name}=${typeof score === 'number' ? Math.round(score * 100) : 'no score'}`;
@@ -52,16 +73,22 @@ const summary = (report) =>
     .join(' ');
 
 /** Warms the page up once, measures it, and returns every report with the median of them. */
-export async function measurePage({ warmUp, runOnce, runs = RUNS, log = console.log }) {
+export async function measurePage({
+  warmUp,
+  runOnce,
+  runs = RUNS,
+  log = console.log,
+  measured = categories,
+}) {
   await warmUp();
   const reports = [];
   for (let index = 1; index <= runs; index += 1) {
     const report = await runOnce(index);
-    log(`run ${index} of ${runs}: ${summary(report)}`);
+    log(`run ${index} of ${runs}: ${summary(report, measured)}`);
     reports.push(report);
   }
-  const result = medianReport(reports);
-  log(`median: ${summary(result)}`);
+  const result = medianReport(reports, measured);
+  log(`median: ${summary(result, measured)}`);
   return { reports, result };
 }
 
@@ -88,19 +115,24 @@ function chromePath() {
   return `${root}/${directory}/${platform}/chrome`;
 }
 
+/** The arguments of one Lighthouse run for a page, from its configuration. */
+export function lighthouseArguments(url, output, config = configFor(url)) {
+  return [
+    url,
+    '--output=json',
+    `--output-path=${output}`,
+    `--only-categories=${config.measured.join(',')}`,
+    ...config.blockedUrlPatterns.map((pattern) => `--blocked-url-patterns=${pattern}`),
+    '--chrome-flags=--headless=new --no-sandbox',
+    '--quiet',
+  ];
+}
+
 function runLighthouse(url, output) {
-  const run = spawnSync(
-    'lighthouse',
-    [
-      url,
-      '--output=json',
-      `--output-path=${output}`,
-      `--only-categories=${categories.join(',')}`,
-      '--chrome-flags=--headless=new --no-sandbox',
-      '--quiet',
-    ],
-    { stdio: 'inherit', env: { ...process.env, CHROME_PATH: chromePath() } },
-  );
+  const run = spawnSync('lighthouse', lighthouseArguments(url, output), {
+    stdio: 'inherit',
+    env: { ...process.env, CHROME_PATH: chromePath() },
+  });
   if (run.status !== 0) {
     throw new Error(`lighthouse exited with ${run.status}`);
   }
@@ -132,11 +164,13 @@ async function main() {
   const failures = [];
   for (const [page, url] of urlsFromEnv(process.env).entries()) {
     console.log(`page: ${url}`);
+    const config = configFor(url);
     const { reports, result } = await measurePage({
       warmUp: () => requestPage(url),
       runOnce: (index) => runLighthouse(url, `/tmp/lighthouse-${page}-${index}.json`),
+      measured: config.measured,
     });
-    const shortfalls = findShortfalls(result);
+    const shortfalls = findShortfalls(result, FLOOR, config.enforced);
     if (shortfalls.length > 0) {
       printWeakAudits(reports);
       failures.push(`${url} median below ${FLOOR * 100}: ${shortfalls.join(', ')}`);

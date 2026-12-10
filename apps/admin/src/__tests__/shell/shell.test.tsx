@@ -66,7 +66,7 @@ describe('admin shell', () => {
     expect(screen.queryByTestId('account-menu')).not.toBeInTheDocument();
   });
 
-  it('signs out through the server, then shows the login with a short notice', async () => {
+  it('signs out through the server, then shows the login with a toast', async () => {
     let calls = 0;
     let header: string | null = null;
     server.use(
@@ -85,7 +85,7 @@ describe('admin shell', () => {
     await user.click(screen.getByTestId('logout-button'));
 
     expect(await screen.findByTestId('login-form')).toBeInTheDocument();
-    expect(screen.getByTestId('login-notice')).toHaveTextContent('You have been signed out.');
+    expect(screen.getByTestId('toast')).toHaveTextContent('You have been signed out.');
     expect(calls).toBe(1);
     expect(header).toBe('1');
   });

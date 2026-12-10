@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Portfolio.Api.Endpoints;
 using Portfolio.Api.Http;
 using Portfolio.Application.Admin;
@@ -9,12 +10,16 @@ using Portfolio.Application.Admin.Identity;
 using Portfolio.Application.Admin.Sessions;
 using Portfolio.Application.Admin.TwoFactor;
 using Portfolio.Application.Errors;
+using Portfolio.Application.Network;
 using Portfolio.Domain.Admin;
 
 namespace Portfolio.Api.Admin;
 
-/// <summary>The body of the login request. The endpoint reads the body itself; this type documents it.</summary>
-public sealed record LoginRequest(string Email, string Password);
+/// <summary>
+/// The body of the login request. The endpoint reads the body itself; this type documents it.
+/// <c>TurnstileToken</c> is the token of the Cloudflare widget (at most 2048 characters, BR32.2).
+/// </summary>
+public sealed record LoginRequest(string Email, string Password, string TurnstileToken);
 
 /// <summary>The answer of a successful password step: <c>verify</c> or <c>setup</c>. Never a session (BR19.1).</summary>
 public sealed record LoginResponse(string Next);
@@ -60,6 +65,15 @@ public sealed class AdminAuthEndpoints : IEndpointModule
     /// <summary>The longest code any step accepts; longer text is a 422 before any database work (BR12.3).</summary>
     public const int MaxCodeLength = 64;
 
+    /// <summary>The longest Turnstile token the login accepts; longer text is a token that is not valid (BR32.2).</summary>
+    public const int MaxTurnstileTokenLength = 2048;
+
+    /// <summary>
+    /// The body limit of the login: a 1024 character password escaped in JSON takes up to about 6 KB, and the
+    /// token of 2048 characters and the email come on top; every other admin endpoint keeps 4 KB (NFR1.31).
+    /// </summary>
+    public const int LoginMaxBodyBytes = 16384;
+
     public void Map(IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/admin")
@@ -80,10 +94,15 @@ public sealed class AdminAuthEndpoints : IEndpointModule
             .Produces(StatusCodes.Status429TooManyRequests)
             .Produces(StatusCodes.Status500InternalServerError)
             .RequireRateLimiting(RateLimitPolicyName)
+            .WithMetadata(new AdminBodyLimit(LoginMaxBodyBytes))
             .WithName("adminLogin")
             .WithSummary("Log in with email and password (step 1)")
             .WithDescription(
-                "Checks the email and password. A wrong email and a wrong password get the same 401. "
+                "Checks the Cloudflare Turnstile token (turnstileToken, at most 2048 characters) and then the email and password. "
+                + "403 turnstile_failed when the token is missing, too long, not valid, or the check could not be made: "
+                + "it is not counted as a failed attempt and does not clear the ticket. The check comes after the 400 and 422 "
+                + "checks of the input and before the lock gate (423) and the password hashing. "
+                + "A wrong email and a wrong password get the same 401. "
                 + "On success it sets the HttpOnly pf_pending ticket cookie and answers { next: \"verify\" } "
                 + "when two factor is on or { next: \"setup\" } when it is not; it never opens a session. "
                 + "423 account_locked (with Retry-After seconds, the pf_pending cookie cleared) while the account is locked, "
@@ -193,17 +212,20 @@ public sealed class AdminAuthEndpoints : IEndpointModule
     private static async Task<IResult> LoginAsync(
         HttpContext http,
         IAdminIdentity identity,
+        [FromServices] ITurnstileVerifier turnstileVerifier,
+        [FromServices] TurnstileSettings turnstile,
+        [FromServices] TrustedProxies trustedProxies,
         AdminAuthSettings settings,
         TimeProvider clock)
     {
-        var body = await ReadBodyAsync(http.Request, http.RequestAborted);
+        var body = await ReadBodyAsync(http, http.RequestAborted);
         if (body is null)
         {
             RequestEvent.Set(http, "body_too_large");
             return new AdminProblem(StatusCodes.Status413PayloadTooLarge, ErrorCodes.RequestTooLarge);
         }
 
-        if (!TryParse(body, out var email, out var password))
+        if (!TryParse(body, out var email, out var password, out var turnstileToken))
         {
             RequestEvent.Set(http, "login_malformed");
             return new AdminProblem(StatusCodes.Status400BadRequest, ErrorCodes.BadRequest);
@@ -215,6 +237,15 @@ public sealed class AdminAuthEndpoints : IEndpointModule
         {
             RequestEvent.Set(http, "login_invalid_input");
             return new AdminProblem(StatusCodes.Status422UnprocessableEntity, ErrorCodes.ValidationFailed, errors);
+        }
+
+        // The bot check comes after the checks of the input and before the lock gate and the hashing (BR32.2). A
+        // refusal is not a wrong answer: it counts nothing, writes no security event and keeps the ticket (BR32.3).
+        if (turnstile.Enabled && !await TurnstilePassedAsync(http, turnstileVerifier, trustedProxies, turnstileToken))
+        {
+            RequestEvent.Set(http, "login_turnstile_failed");
+            http.Response.Headers.CacheControl = "no-store";
+            return new AdminProblem(StatusCodes.Status403Forbidden, ErrorCodes.TurnstileFailed);
         }
 
         AdminLogin? login;
@@ -242,6 +273,32 @@ public sealed class AdminAuthEndpoints : IEndpointModule
         var next = ticket.Next == LoginNext.Verify ? NextVerify : NextSetup;
         RequestEvent.Set(http, $"login_{next}");
         return TypedResults.Ok(new LoginResponse(next));
+    }
+
+    /// <summary>
+    /// True only when the token has the right shape (not empty, at most 2048 characters) and Cloudflare accepts it.
+    /// A token of the wrong shape is refused without a call; the address is the trusted one the rate limit uses.
+    /// </summary>
+    private static async Task<bool> TurnstilePassedAsync(
+        HttpContext http,
+        ITurnstileVerifier verifier,
+        TrustedProxies trustedProxies,
+        string? token)
+    {
+        if (string.IsNullOrWhiteSpace(token) || token.Length > MaxTurnstileTokenLength)
+        {
+            return false;
+        }
+
+        var address = ClientAddress.Resolve(
+            http.Connection.RemoteIpAddress,
+            http.Request.Headers[ClientAddress.CloudflareHeader].ToString(),
+            trustedProxies);
+        var result = await verifier.VerifyAsync(
+            token,
+            address == ClientAddress.Unknown ? null : address,
+            http.RequestAborted);
+        return result == TurnstileResult.Passed;
     }
 
     private static async Task<IResult> VerifyAsync(
@@ -508,7 +565,7 @@ public sealed class AdminAuthEndpoints : IEndpointModule
     /// <summary>Reads the 4 KB body as a JSON object; a 413 or a 400 is already an answer.</summary>
     private static async Task<ParsedBody> ReadObjectAsync(HttpContext http)
     {
-        var body = await ReadBodyAsync(http.Request, http.RequestAborted);
+        var body = await ReadBodyAsync(http, http.RequestAborted);
         if (body is null)
         {
             RequestEvent.Set(http, "body_too_large");
@@ -568,10 +625,11 @@ public sealed class AdminAuthEndpoints : IEndpointModule
     /// The JSON object with the two fields. A field that is missing or not a string is null, which
     /// <see cref="Validate"/> reports; text that is not a JSON object is a 400.
     /// </summary>
-    private static bool TryParse(byte[] body, out string? email, out string? password)
+    private static bool TryParse(byte[] body, out string? email, out string? password, out string? turnstileToken)
     {
         email = null;
         password = null;
+        turnstileToken = null;
         try
         {
             using var document = JsonDocument.Parse(body);
@@ -582,6 +640,7 @@ public sealed class AdminAuthEndpoints : IEndpointModule
 
             email = StringProperty(document.RootElement, "email");
             password = StringProperty(document.RootElement, "password");
+            turnstileToken = StringProperty(document.RootElement, "turnstileToken");
             return true;
         }
         catch (JsonException)
@@ -593,9 +652,11 @@ public sealed class AdminAuthEndpoints : IEndpointModule
     private static string? StringProperty(JsonElement root, string name) =>
         root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
-    /// <summary>Reads at most 4 KB; null when the body is longer.</summary>
-    private static async Task<byte[]?> ReadBodyAsync(HttpRequest request, CancellationToken cancellationToken)
+    /// <summary>Reads at most the body limit of the endpoint (4 KB, 16 KB for the login); null when the body is longer.</summary>
+    private static async Task<byte[]?> ReadBodyAsync(HttpContext http, CancellationToken cancellationToken)
     {
+        var request = http.Request;
+        var maxBodyBytes = AdminRequestFilter.MaxBodyBytesOf(http);
         using var buffer = new MemoryStream();
         var chunk = new byte[1024];
         try
@@ -603,7 +664,7 @@ public sealed class AdminAuthEndpoints : IEndpointModule
             int read;
             while ((read = await request.Body.ReadAsync(chunk, cancellationToken)) > 0)
             {
-                if (buffer.Length + read > AdminRequestFilter.MaxBodyBytes)
+                if (buffer.Length + read > maxBodyBytes)
                 {
                     return null;
                 }

@@ -23,12 +23,17 @@ $files = @('--file', (Join-Path (Get-RepoRoot) 'deploy' 'docker-compose.e2e.yml'
 $stackBuild = if ($NoBuild) { @() } else { @('--build') }
 $setSecret = Use-TestRevalidateSecret
 $setKey = Use-TestAdminEncryptionKey
+# The pages are measured by service name (the browser container is not in the namespace of web), so the site
+# must name itself the same way: its canonical links and metadata come from SITE_URL.
+$previousSiteUrl = $env:SITE_URL
+$env:SITE_URL = 'http://web:3000'
 try {
-    Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('up', '--detach') + $stackBuild + @('--wait', '--wait-timeout', '180', 'migrator', 'seq', 'api', 'web'))
+    Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('up', '--detach') + $stackBuild + @('--wait', '--wait-timeout', '180', 'migrator', 'seq', 'api', 'web', 'admin'))
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('exec', '-T', 'api', 'dotnet', 'Portfolio.Api.dll', 'seed-sample'))
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('--profile', 'lighthouse', 'run', '--rm', '--no-deps', '--build', 'lighthouse'))
 }
 finally {
+    $env:SITE_URL = $previousSiteUrl
     Clear-TestRevalidateSecret -Set $setSecret
     Clear-TestAdminEncryptionKey -Set $setKey
 }

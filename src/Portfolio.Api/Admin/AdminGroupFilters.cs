@@ -5,6 +5,9 @@ using Portfolio.Application.Errors;
 
 namespace Portfolio.Api.Admin;
 
+/// <summary>Endpoint metadata: this endpoint reads a body of at most <paramref name="Bytes"/> bytes (the login, BR32.2).</summary>
+public sealed record AdminBodyLimit(int Bytes);
+
 /// <summary>An error answer the admin endpoints and filters return.</summary>
 public sealed class AdminProblem(int status, string code, IReadOnlyList<FieldError>? errors = null) : IResult
 {
@@ -22,12 +25,21 @@ public sealed class AdminRequestFilter(AdminAuthSettings settings) : IEndpointFi
 
     public const string HeaderValue = "1";
 
-    public const int MaxBodyBytes = 4096;
+    /// <summary>The body limit of every admin endpoint that does not name its own (NFR1.9).</summary>
+    public const int DefaultMaxBodyBytes = 4096;
+
+    /// <summary>
+    /// The body limit of the endpoint of the request: the number an endpoint names with <see cref="AdminBodyLimit"/>,
+    /// else <see cref="DefaultMaxBodyBytes"/>. The filter, the Kestrel limit and the loop that reads the body all use it.
+    /// </summary>
+    public static int MaxBodyBytesOf(HttpContext http) =>
+        http.GetEndpoint()?.Metadata.GetMetadata<AdminBodyLimit>()?.Bytes ?? DefaultMaxBodyBytes;
 
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var http = context.HttpContext;
         http.Response.Headers.CacheControl = "no-store";
+        var maxBodyBytes = MaxBodyBytesOf(http);
 
         if (!IsSafeMethod(http.Request.Method) && !HasCsrfSignal(http.Request))
         {
@@ -35,7 +47,7 @@ public sealed class AdminRequestFilter(AdminAuthSettings settings) : IEndpointFi
             return new AdminProblem(StatusCodes.Status403Forbidden, ErrorCodes.Forbidden);
         }
 
-        if (http.Request.ContentLength > MaxBodyBytes)
+        if (http.Request.ContentLength > maxBodyBytes)
         {
             RequestEvent.Set(http, "body_too_large");
             return new AdminProblem(StatusCodes.Status413PayloadTooLarge, ErrorCodes.RequestTooLarge);
@@ -44,7 +56,7 @@ public sealed class AdminRequestFilter(AdminAuthSettings settings) : IEndpointFi
         // Kestrel stops reading a longer body with a 413; the login also counts what it reads itself.
         if (http.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
         {
-            limit.MaxRequestBodySize = MaxBodyBytes;
+            limit.MaxRequestBodySize = maxBodyBytes;
         }
 
         return await next(context);

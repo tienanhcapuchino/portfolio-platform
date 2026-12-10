@@ -117,11 +117,12 @@ public sealed class AdminLoginApiTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task A_body_over_4_kb_is_413_and_a_field_that_is_too_long_is_422_before_any_hashing()
+    public async Task A_body_over_16_kb_is_413_and_a_field_that_is_too_long_is_422_before_any_hashing()
     {
         await using var host = await AdminApiHost.StartAsync(postgres);
 
-        var huge = await host.Client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody(password: new string('x', 5000))));
+        // The login takes 16 KB since U4 (the token comes with it): 5000 characters are now a 422 and not a 413.
+        var huge = await host.Client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody(password: new string('x', 17000))));
         var longEmail = await host.Client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody(email: new string('a', 250) + "@x.io")));
         var longPassword = await host.Client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody(password: new string('p', 1025))));
 

@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { adminAccount, adminUrl } from './admin-account';
 import { signInWithApp } from './admin-two-factor';
+import { submitLogin } from './turnstile';
 
 /**
  * The lockout of the test stack is one minute (AdminAuth__LockDuration in docker-compose.e2e.yml); the
@@ -50,7 +51,7 @@ export async function expectLockNotice(page: Page, lockedAt: number): Promise<vo
 export async function expectRightLoginRefused(page: Page, lockedAt: number): Promise<void> {
   await page.getByTestId('login-email').fill(adminAccount.email);
   await page.getByTestId('login-password').fill(adminAccount.password);
-  await page.getByTestId('login-submit').click();
+  await submitLogin(page);
   await expectLockNotice(page, lockedAt);
   await expect(page.getByTestId('two-factor-card')).toHaveCount(0);
   await expect(page.getByTestId('admin-shell')).toHaveCount(0);

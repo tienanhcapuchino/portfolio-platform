@@ -59,6 +59,12 @@ services:
       AdminAuth__EncryptionKey: ${ADMIN_ENCRYPTION_KEY:-}
       AdminAuth__PasswordIterations: ${ADMIN_PASSWORD_ITERATIONS:-210000}
       AdminAuth__SecureCookie: ${ADMIN_SECURE_COOKIE:-true}
+      # u4-admin-shell: the bot check (Cloudflare Turnstile) of step 1 of the login. The secret key comes from the env
+      # file only and has no default; while the login is on, the api does not start in production without both keys.
+      Turnstile__Enabled: ${TURNSTILE_ENABLED:-true}
+      Turnstile__SecretKey: ${TURNSTILE_SECRET_KEY:-}
+      Turnstile__SiteKey: ${TURNSTILE_SITE_KEY:-}
+      Turnstile__ExpectedHostname: ${TURNSTILE_EXPECTED_HOSTNAME:-}
     extra_hosts: *host-database
     depends_on:
       migrator:
@@ -128,6 +134,8 @@ services:
       dockerfile: deploy/admin.Dockerfile
     environment:
       API_URL: /
+      # The public site key of the widget, the same value as the api gets; empty turns the widget off.
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
     networks:
       - portfolio
     restart: unless-stopped
@@ -241,6 +249,9 @@ services:
       WEB_URL: http://web:3000
       SEQ_URL: http://seq:80
       SEQ_READ_API_KEY: ${SEQ_READ_API_KEY:-}
+      # With the admin login on, the smoke test also checks that the bot check refuses a made up token.
+      ADMIN_AUTH_ENABLED: ${ADMIN_AUTH_ENABLED:-false}
+      ADMIN_ALLOWED_ORIGIN: ${ADMIN_ALLOWED_ORIGIN:-}
     networks:
       - portfolio
     restart: 'no'
@@ -249,8 +260,8 @@ services:
     cpus: 0.5
     logging: *logging
 
-  # Development machine and CI runner only. Shares the network namespace of web, so the page is
-  # measured on localhost.
+  # Development machine and CI runner only. Joins the Compose network and reaches web and admin by name
+  # (u4-admin-shell: the admin sign-in page is measured too, so the old shared namespace of web no longer fits).
   lighthouse:
     image: ghcr.io/${GHCR_OWNER:-local}/portfolio-platform-lighthouse:${TAG:-local}
     build:
@@ -258,14 +269,17 @@ services:
       dockerfile: deploy/lighthouse.Dockerfile
     profiles: [lighthouse]
     environment:
-      # Five pages of the public site, measured one after the other (sample data of the e2e stack).
+      # Five pages of the public site and the sign-in page of the admin, measured one after the other (sample
+      # data of the e2e stack). scripts/lighthouse.ps1 sets SITE_URL to http://web:3000 so the site names itself.
       LIGHTHOUSE_URLS: >-
-        http://localhost:3000/,
-        http://localhost:3000/vi,
-        http://localhost:3000/projects,
-        http://localhost:3000/projects/sample-full,
-        http://localhost:3000/cv
-    network_mode: service:web
+        http://web:3000/,
+        http://web:3000/vi,
+        http://web:3000/projects,
+        http://web:3000/projects/sample-full,
+        http://web:3000/cv,
+        http://admin:8080/login
+    networks:
+      - portfolio
     restart: 'no'
     shm_size: 256m
     mem_limit: 1536m
