@@ -40,6 +40,12 @@ public class PortfolioDbContext : DbContext
 
     public DbSet<AdminSession> AdminSessions => Set<AdminSession>();
 
+    public DbSet<TotpCredential> TotpCredentials => Set<TotpCredential>();
+
+    public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
+
+    public DbSet<PendingLogin> PendingLogins => Set<PendingLogin>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

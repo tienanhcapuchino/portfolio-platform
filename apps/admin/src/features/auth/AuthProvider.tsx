@@ -10,12 +10,27 @@ import {
 import type { ReactNode } from 'react';
 import type { RuntimeConfig } from '@/lib/config';
 import { createAuthApi } from './authApi';
-import type { AuthApi, LoginResult, SessionInfo, SessionResult } from './authApi';
+import type {
+  AuthApi,
+  CodeKind,
+  LoginNext,
+  LoginResult,
+  SessionInfo,
+  SessionResult,
+  SetupKey,
+  StepResult,
+} from './authApi';
 
 export type AuthState =
   /** The first answer of the API is not in yet. */
   | { status: 'checking' }
-  | { status: 'anonymous'; signedOut: boolean }
+  /** `expired` is true when a ticket ran out in the second step or the setup (BR18.5). */
+  | { status: 'anonymous'; signedOut: boolean; expired?: boolean }
+  /**
+   * The password was right and the second step (`verify`) or the setup (`setup`) is next. It lives only
+   * in memory: a reload has no ticket in the page and goes back to L1 (BR18.1, BR18.5).
+   */
+  | { status: 'pending'; next: LoginNext }
   /** `session` is null while the details load, or when they failed to load (`loadFailed`): the shell still works (BR6.3). */
   | { status: 'authenticated'; session: SessionInfo | null; loadFailed: boolean }
   | { status: 'not-enabled' }
@@ -24,6 +39,13 @@ export type AuthState =
 export interface Auth {
   state: AuthState;
   login: (email: string, password: string) => Promise<LoginResult>;
+  /** The second step. On success the shell opens; a `expired` answer sends the owner back to L1. */
+  verify: (kind: CodeKind, code: string) => Promise<StepResult>;
+  setupStart: () => Promise<StepResult<{ key: SetupKey }>>;
+  setupConfirm: (code: string) => Promise<StepResult<{ recoveryCodes: string[] }>>;
+  setupComplete: () => Promise<StepResult>;
+  /** "Back" from L2 or E1: ends the ticket on the server too, then shows L1 (BR11.5). */
+  cancelPending: () => Promise<void>;
   /** True when the server ended the session; the state is then anonymous (BR3.4, BR6.2). */
   logout: () => Promise<boolean>;
   /** Asks the API for the session again. From a full screen error it starts over; in the shell it keeps the shell. */
@@ -88,18 +110,79 @@ export function AuthProvider({
     [api],
   );
 
+  /** A step that opened a session: the shell opens at once and the details load behind it (W2 step 8, BR6.3). */
+  const openShell = useCallback(async () => {
+    setState({ status: 'authenticated', session: null, loadFailed: false });
+    await loadSession(true);
+  }, [loadSession]);
+
+  /** The ticket is gone: L1 with the notice, and the password has to be typed again (BR18.5). */
+  const ticketExpired = useCallback(() => {
+    if (mounted.current) {
+      setState({ status: 'anonymous', signedOut: false, expired: true });
+    }
+  }, []);
+
   const login = useCallback(
     async (email: string, password: string) => {
       const result = await api.login(email, password);
       if (result.kind === 'ok') {
-        // The shell opens at once; the account details load behind it (W2 step 8, BR6.3).
-        setState({ status: 'authenticated', session: null, loadFailed: false });
-        await loadSession(true);
+        setState({ status: 'pending', next: result.next });
       }
       return result;
     },
-    [api, loadSession],
+    [api],
   );
+
+  const verify = useCallback(
+    async (kind: CodeKind, code: string) => {
+      const result = await api.verify(kind, code);
+      if (result.kind === 'ok') {
+        await openShell();
+      } else if (result.kind === 'expired') {
+        ticketExpired();
+      }
+      return result;
+    },
+    [api, openShell, ticketExpired],
+  );
+
+  const setupStart = useCallback(async () => {
+    const result = await api.setupStart();
+    if (result.kind === 'expired') {
+      ticketExpired();
+    }
+    return result;
+  }, [api, ticketExpired]);
+
+  const setupConfirm = useCallback(
+    async (code: string) => {
+      const result = await api.setupConfirm(code);
+      if (result.kind === 'expired') {
+        ticketExpired();
+      }
+      return result;
+    },
+    [api, ticketExpired],
+  );
+
+  const setupComplete = useCallback(async () => {
+    const result = await api.setupComplete();
+    if (result.kind === 'ok') {
+      await openShell();
+    } else if (result.kind === 'expired') {
+      ticketExpired();
+    }
+    return result;
+  }, [api, openShell, ticketExpired]);
+
+  const cancelPending = useCallback(async () => {
+    // L1 shows whatever the server answers: the ticket expires by itself if the call fails.
+    await api.logout();
+    if (mounted.current) {
+      setState({ status: 'anonymous', signedOut: false });
+    }
+  }, [api]);
 
   const logout = useCallback(async () => {
     const result = await api.logout();
@@ -120,8 +203,18 @@ export function AuthProvider({
   }, [loadSession, state.status]);
 
   const value = useMemo<Auth>(
-    () => ({ state, login, logout, retry }),
-    [state, login, logout, retry],
+    () => ({
+      state,
+      login,
+      verify,
+      setupStart,
+      setupConfirm,
+      setupComplete,
+      cancelPending,
+      logout,
+      retry,
+    }),
+    [state, login, verify, setupStart, setupConfirm, setupComplete, cancelPending, logout, retry],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

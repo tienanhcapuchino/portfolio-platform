@@ -7,6 +7,31 @@ export const server = setupServer();
 export const SESSION_URL = '*/api/admin/auth/session';
 export const LOGIN_URL = '*/api/admin/auth/login';
 export const LOGOUT_URL = '*/api/admin/auth/logout';
+export const VERIFY_URL = '*/api/admin/auth/2fa/verify';
+export const SETUP_START_URL = '*/api/admin/auth/2fa/setup/start';
+export const SETUP_CONFIRM_URL = '*/api/admin/auth/2fa/setup/confirm';
+export const SETUP_COMPLETE_URL = '*/api/admin/auth/2fa/setup/complete';
+
+// Made up values for the tests: no real key, code or recovery code.
+export const APP_CODE = '123456';
+export const SETUP_KEY = {
+  secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+  otpauthUri:
+    'otpauth://totp/Portfolio%20Admin:owner%40example.test?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Portfolio%20Admin&algorithm=SHA1&digits=6&period=30',
+  expiresAt: '2026-12-09T09:15:00+00:00',
+};
+export const RECOVERY_CODES = [
+  'AAAAA-BBBBB',
+  'CCCCC-DDDDD',
+  'EEEEE-FFFFF',
+  'GGGGG-HHHHH',
+  'JJJJJ-KKKKK',
+  'MMMMM-NNNNN',
+  'PPPPP-QQQQQ',
+  'RRRRR-SSSSS',
+  'TTTTT-UUUUU',
+  'VVVVV-WWWWW',
+];
 
 export const OWNER_EMAIL = 'owner@example.test';
 // A made up value for the tests, not a real password.

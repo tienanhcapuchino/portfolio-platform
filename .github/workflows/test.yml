@@ -199,6 +199,8 @@ jobs:
           admin_password="$(openssl rand -hex 16)"
           password="$(openssl rand -hex 16)"
           revalidate_secret="$(openssl rand -hex 32)"
+          admin_key="$(openssl rand -base64 32)"
+          echo "::add-mask::$admin_key"
           echo "::add-mask::$admin_password"
           echo "::add-mask::$password"
           echo "::add-mask::$revalidate_secret"
@@ -223,6 +225,7 @@ jobs:
             echo "PORTFOLIO_CONNECTION_STRING=Host=host.docker.internal;Port=5432;Database=portfolio;Username=portfolio;Password=$password"
             echo 'SEQ_NO_AUTH=true'
             echo "REVALIDATE_SECRET=$revalidate_secret"
+            echo "ADMIN_ENCRYPTION_KEY=$admin_key"
             echo "GHCR_OWNER=$GHCR_OWNER"
             echo "TAG=$TAG"
           } > deploy/.env

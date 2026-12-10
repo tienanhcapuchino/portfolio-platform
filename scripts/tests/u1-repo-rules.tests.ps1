@@ -64,7 +64,7 @@ Invoke-TestCase 'the repository Compose files satisfy every rule' {
 }
 
 Invoke-TestCase 'the admin login settings are plain variables, default to off and reach only the api' {
-    foreach ($name in 'ADMIN_AUTH_ENABLED', 'ADMIN_TWO_FACTOR_REQUIRED', 'ADMIN_ALLOWED_ORIGIN', 'ADMIN_PASSWORD_ITERATIONS', 'ADMIN_SECURE_COOKIE') {
+    foreach ($name in 'ADMIN_AUTH_ENABLED', 'ADMIN_ALLOWED_ORIGIN', 'ADMIN_PASSWORD_ITERATIONS', 'ADMIN_SECURE_COOKIE') {
         Assert-True ($name -in $script:PlainVariables) "$name is not classified as a plain variable"
         Assert-True (-not $script:SecretVariables.ContainsKey($name)) "$name must not be a secret variable"
     }
@@ -78,6 +78,22 @@ Invoke-TestCase 'the admin login settings are plain variables, default to off an
         Assert-Equal -Expected 0 -Actual $others.Count -Because "$name must not receive the admin login settings"
     }
     Assert-True ((ConvertTo-Json -InputObject $services -Depth 20 -Compress) -notmatch 'ADMIN_SEED_') 'the seed account is never part of the Compose model'
+}
+
+Invoke-TestCase 'the admin encryption key is a secret that reaches only the api and the two factor flag is gone (u2-two-factor)' {
+    Assert-True ($script:SecretVariables.ContainsKey('ADMIN_ENCRYPTION_KEY')) 'ADMIN_ENCRYPTION_KEY must be a secret variable'
+    Assert-Equal -Expected 'api' -Actual ($script:SecretVariables['ADMIN_ENCRYPTION_KEY'] -join ',')
+    Assert-True ('ADMIN_TWO_FACTOR_REQUIRED' -notin $script:PlainVariables) 'the two factor flag no longer exists (BR19.1)'
+    $services = (Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml'))['services']
+    Assert-Equal -Expected '${ADMIN_ENCRYPTION_KEY:-}' -Actual $services['api']['environment']['AdminAuth__EncryptionKey']
+    Assert-True (-not $services['api']['environment'].Contains('AdminAuth__TwoFactorRequired')) 'AdminAuth__TwoFactorRequired must not be passed to the api'
+    foreach ($name in 'web', 'admin', 'migrator') {
+        $variables = @(Get-ReferencedVariables -Node $services[$name])
+        Assert-True ('ADMIN_ENCRYPTION_KEY' -notin $variables) "$name must not receive the encryption key"
+    }
+    # A model that hands the key to another service, or writes it in the file, is refused.
+    $leaky = @{ web = @{ environment = @{ AdminAuth__EncryptionKey = '${ADMIN_ENCRYPTION_KEY:-}' } } }
+    Assert-Contains -Items @(Test-ServiceVariables -Name 'web' -Service $leaky['web']) -Pattern 'must not receive the secret ADMIN_ENCRYPTION_KEY'
 }
 
 Invoke-TestCase 'exactly three services have a path to the host and the addresses are fixed' {
@@ -114,6 +130,18 @@ Invoke-TestCase 'a memory size or duration that cannot be read is an error' {
 Invoke-TestCase 'the coverage floor is 80 percent and is not rounded up' {
     Assert-True (Test-CoverageFloor -Name 'sample' -Coverage ([pscustomobject]@{ Covered = 80; Total = 100; Percent = 80.0 }))
     Assert-True (-not (Test-CoverageFloor -Name 'sample' -Coverage ([pscustomobject]@{ Covered = 7999; Total = 10000; Percent = 79.99 })))
+}
+
+Invoke-TestCase 'the 90 percent login floor covers the two factor code, the tickets and both admin commands (u2-two-factor)' {
+    foreach ($name in 'Portfolio.Application.Admin.TwoFactor.TotpGenerator', 'Portfolio.Application.Admin.TwoFactor.SecretProtector',
+        'Portfolio.Infrastructure.Admin.AdminIdentityService', 'Portfolio.Api.Admin.AdminAuthEndpoints',
+        'Portfolio.Domain.Admin.PendingLogin', 'Portfolio.Api.Commands.SeedAdminCommand', 'Portfolio.Api.Commands.ResetAdmin2faCommand') {
+        Assert-True ($name -match $script:LoginClassPattern) "$name is outside the 90 percent floor"
+    }
+    foreach ($name in 'Portfolio.Api.Commands.SeedSampleCommand', 'Portfolio.Application.Posts.PostService') {
+        Assert-True ($name -notmatch $script:LoginClassPattern) "$name must stay under the 80 percent floor"
+    }
+    Assert-Equal -Expected 90 -Actual $script:LoginCoverageFloor
 }
 
 Invoke-TestCase 'backend reports are merged line by line' {

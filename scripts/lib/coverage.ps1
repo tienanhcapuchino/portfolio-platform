@@ -2,9 +2,9 @@
 # line covered by either project counts once.
 
 $script:CoverageFloor = 80
-# The admin login code (account, session, password, seed command) holds the higher floor.
+# The admin login code (account, session, password, two factor, tickets, seed and reset commands) holds the higher floor.
 $script:LoginCoverageFloor = 90
-$script:LoginClassPattern = '^Portfolio\.[A-Za-z]+\.Admin(\.|$)|^Portfolio\.Api\.Commands\.SeedAdminCommand'
+$script:LoginClassPattern = '^Portfolio\.[A-Za-z]+\.Admin(\.|$)|^Portfolio\.Api\.Commands\.(SeedAdminCommand|ResetAdmin2faCommand)'
 
 function Get-CoberturaLineCoverage {
     param([Parameter(Mandatory)][string[]]$ReportPaths, [string]$ClassNamePattern)

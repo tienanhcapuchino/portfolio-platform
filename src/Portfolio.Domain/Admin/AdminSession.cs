@@ -20,16 +20,20 @@ public sealed class AdminSession : Entity
     {
     }
 
-    private AdminSession(Guid accountId, string tokenHash, DateTimeOffset now)
+    private AdminSession(Guid accountId, string tokenHash, DateTimeOffset now, bool usedRecoveryCode)
     {
         AccountId = accountId;
         TokenHash = tokenHash;
         CreatedAt = now;
         LastSeenAt = now;
         ExpiresAt = now + AbsoluteLifetime;
+        UsedRecoveryCode = usedRecoveryCode;
     }
 
     public Guid AccountId { get; private set; }
+
+    /// <summary>True when the session was opened with a recovery code instead of an app code (BR13.5).</summary>
+    public bool UsedRecoveryCode { get; private set; }
 
     /// <summary>Lower case hexadecimal SHA-256 of the token; the token itself is never stored.</summary>
     public string TokenHash { get; private set; } = string.Empty;
@@ -43,14 +47,14 @@ public sealed class AdminSession : Entity
 
     public DateTimeOffset? RevokedAt { get; private set; }
 
-    public static AdminSession Start(Guid accountId, string tokenHash, DateTimeOffset now)
+    public static AdminSession Start(Guid accountId, string tokenHash, DateTimeOffset now, bool usedRecoveryCode = false)
     {
         if (string.IsNullOrEmpty(tokenHash))
         {
             throw new ArgumentException("The token hash must not be empty.", nameof(tokenHash));
         }
 
-        return new AdminSession(accountId, tokenHash, now);
+        return new AdminSession(accountId, tokenHash, now, usedRecoveryCode);
     }
 
     /// <summary>

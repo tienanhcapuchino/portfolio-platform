@@ -5,6 +5,12 @@ import {
   watchPolicyViolations,
 } from '../support/page-checks';
 import { adminAccount, adminUrl } from '../support/admin-account';
+import { signInWithApp } from '../support/admin-two-factor';
+
+// Since u2-two-factor the password alone never opens a session: the tests that need the shell go on to the
+// second step with signInWithApp. They run after the setup spec and one after the other (each code once).
+test.describe.configure({ mode: 'serial' });
+test.setTimeout(120_000);
 
 async function signIn(page: Page, email: string, password: string): Promise<void> {
   await page.getByTestId('login-email').fill(email);
@@ -40,9 +46,7 @@ test('signs in, reaches the home page, keeps the session on reload and signs out
   page,
 }) => {
   const violations = await watchPolicyViolations(page);
-  await page.goto(`${adminUrl}/`);
-
-  await signIn(page, adminAccount.email, adminAccount.password);
+  await signInWithApp(page);
 
   await expect(page.getByTestId('admin-shell')).toBeVisible();
   await expect(page.getByTestId('home-greeting')).toBeVisible();
@@ -101,9 +105,7 @@ test('the form refuses empty fields before asking the api', async ({ page }) => 
 });
 
 test('the language switch changes the labels and is remembered', async ({ page }) => {
-  await page.goto(`${adminUrl}/`);
-  await signIn(page, adminAccount.email, adminAccount.password);
-  await expect(page.getByTestId('admin-shell')).toBeVisible();
+  await signInWithApp(page);
 
   await page.getByTestId('lang-en').click();
   const english = await page.getByTestId('home-greeting').innerText();

@@ -17,7 +17,46 @@ internal static class AdminModelConfiguration
     {
         modelBuilder.Entity<AdminAccount>(ConfigureAccount);
         modelBuilder.Entity<AdminSession>(ConfigureSession);
+        modelBuilder.Entity<TotpCredential>(ConfigureTotpCredential);
+        modelBuilder.Entity<RecoveryCode>(ConfigureRecoveryCode);
+        modelBuilder.Entity<PendingLogin>(ConfigurePendingLogin);
         return modelBuilder;
+    }
+
+    private static void ConfigureTotpCredential(EntityTypeBuilder<TotpCredential> credential)
+    {
+        credential.ToTable("totp_credentials");
+        // At most one credential for the account: two completions that run together cannot both win (BR14.3).
+        credential.HasIndex(item => item.AccountId).IsUnique();
+        credential.HasOne<AdminAccount>().WithMany().HasForeignKey(item => item.AccountId).OnDelete(DeleteBehavior.Cascade);
+        // "v1." and the base64 of nonce, a 20 byte key and tag: about 70 characters.
+        credential.Property(item => item.EncryptedSecret).HasMaxLength(255);
+        credential.Property(item => item.LastUsedStep);
+    }
+
+    private static void ConfigureRecoveryCode(EntityTypeBuilder<RecoveryCode> code)
+    {
+        code.ToTable("recovery_codes");
+        code.HasOne<AdminAccount>().WithMany().HasForeignKey(item => item.AccountId).OnDelete(DeleteBehavior.Cascade);
+        code.Property(item => item.CodeHash).HasMaxLength(64);
+        code.HasIndex(item => item.CodeHash).IsUnique();
+        code.HasIndex(item => item.AccountId);
+    }
+
+    private static void ConfigurePendingLogin(EntityTypeBuilder<PendingLogin> pending)
+    {
+        pending.ToTable("pending_logins");
+        pending.HasOne<AdminAccount>().WithMany().HasForeignKey(item => item.AccountId).OnDelete(DeleteBehavior.Cascade);
+        // One ticket per account: a new login replaces the old ticket (BR11.1).
+        pending.HasIndex(item => item.AccountId).IsUnique();
+        pending.Property(item => item.TokenHash).HasMaxLength(64);
+        pending.HasIndex(item => item.TokenHash).IsUnique();
+        pending.Property(item => item.Purpose).HasConversion<string>().HasMaxLength(16);
+        pending.Property(item => item.PendingTotpSecret).HasMaxLength(255);
+        // A JSON array of ten 64 character hashes: about 700 characters.
+        pending.Property(item => item.PendingRecoveryCodeHashes).HasMaxLength(1024);
+        pending.Property(item => item.ConfirmedStep);
+        pending.HasIndex(item => item.ExpiresAt);
     }
 
     private static void ConfigureAccount(EntityTypeBuilder<AdminAccount> account)
@@ -42,6 +81,8 @@ internal static class AdminModelConfiguration
         session.Property(item => item.LastSeenAt);
         session.Property(item => item.ExpiresAt);
         session.Property(item => item.RevokedAt);
+        // Added by U2 with a default so the image of the earlier release keeps working (NFR8.7).
+        session.Property(item => item.UsedRecoveryCode).HasDefaultValue(false);
         // The clean up looks for rows whose end has passed.
         session.HasIndex(item => item.ExpiresAt);
     }

@@ -421,6 +421,150 @@ Invoke-TestCase 'release.sh lists seed-admin among its commands and leaves the o
     Assert-Equal -Expected 1 -Actual (Invoke-Release $server @('seed-admins')).Code
 }
 
+# --- u2-two-factor: gen-admin-key, reset-admin-2fa and the preflight warning ------------------------
+
+# An env file the way the VPS has it (mode 600); on Windows only a file created under umask 077 reports 600.
+function Write-EnvFile {
+    param($Server, [string[]]$Lines)
+    $path = Join-Path $Server.Dir 'shared' '.env'
+    & $bash -c 'umask 077; file="$1"; shift; printf "%s\n" "$@" > "$file"' _ (ConvertTo-BashPath $path) @Lines
+    $path
+}
+
+function Invoke-ReleaseCommand {
+    param($Server, [string[]]$Arguments)
+    $env:PORTFOLIO_ROOT = ConvertTo-BashPath $Server.Dir
+    $env:DOCKER = ConvertTo-BashPath (Join-Path $shim 'docker')
+    $env:SHIM_LOG = ConvertTo-BashPath $Server.Log
+    $env:SHIM_EXEC_EXIT = "$script:ShimExit"
+    try {
+        # One run: stderr lines arrive as error records, stdout lines as strings.
+        $all = @(& $bash (ConvertTo-BashPath $releaseScript) @Arguments 2>&1)
+        $code = $LASTEXITCODE
+        $stdout = @($all | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
+        [pscustomobject]@{ Code = $code; Stdout = ($stdout -join "`n"); Output = ($all -join "`n") }
+    }
+    finally {
+        foreach ($name in @('PORTFOLIO_ROOT', 'DOCKER', 'SHIM_LOG', 'SHIM_EXEC_EXIT')) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
+    }
+}
+$script:ShimExit = 0
+
+# Mode 600 cannot be made on every file system (Windows reports 644 whatever the umask); the checks that
+# need it run where it can: the VPS and the Linux runner.
+$probeServer = New-Server 'mode-probe'
+$probePath = Write-EnvFile $probeServer @('A=1')
+$canMode = ((& $bash -c 'stat -c "%a" "$1"' _ (ConvertTo-BashPath $probePath)) | Select-Object -First 1) -eq '600'
+if (-not $canMode) { Write-Host '  [note] file modes are not enforced here; the gen-admin-key and preflight tests that need mode 600 run on Linux only' }
+
+if ($canMode) { Invoke-TestCase 'release.sh gen-admin-key writes a 32 byte key once, keeps the other lines and never takes it as an argument' {
+    $server = New-Server 'genkey'
+    $path = Write-EnvFile $server @('ASPNETCORE_ENVIRONMENT=Production', 'ADMIN_ENCRYPTION_KEY=', 'SITE_NAME=Portfolio')
+    # Only the first run may print: capture stdout of that run alone.
+    $env:PORTFOLIO_ROOT = ConvertTo-BashPath $server.Dir
+    $env:DOCKER = ConvertTo-BashPath (Join-Path $shim 'docker')
+    $env:SHIM_LOG = ConvertTo-BashPath $server.Log
+    try {
+        $printed = @(& $bash (ConvertTo-BashPath $releaseScript) gen-admin-key 2>$null)
+        Assert-Equal -Expected 0 -Actual $LASTEXITCODE
+    }
+    finally { foreach ($name in @('PORTFOLIO_ROOT', 'DOCKER', 'SHIM_LOG')) { Remove-Item "Env:$name" -ErrorAction SilentlyContinue } }
+
+    Assert-Equal -Expected 1 -Actual $printed.Count -Because 'the key is printed once and nothing else goes to stdout'
+    Assert-Equal -Expected 32 -Actual ([Convert]::FromBase64String($printed[0])).Length
+    $lines = @(Get-Content -LiteralPath $path)
+    Assert-Equal -Expected 3 -Actual $lines.Count
+    Assert-Equal -Expected 'ASPNETCORE_ENVIRONMENT=Production' -Actual $lines[0]
+    Assert-Equal -Expected "ADMIN_ENCRYPTION_KEY=$($printed[0])" -Actual $lines[1]
+    Assert-Equal -Expected 'SITE_NAME=Portfolio' -Actual $lines[2]
+    Assert-Equal -Expected '600' -Actual ((& $bash -c 'stat -c "%a" "$1"' _ (ConvertTo-BashPath $path)) | Select-Object -First 1)
+    Assert-True ((Get-Content -LiteralPath $path -Raw) -notmatch "`r") 'the env file must keep LF'
+    Assert-True (((Get-DockerCalls $server) -join "`n") -notmatch [regex]::Escape($printed[0])) 'the key was on a docker command line'
+} }
+
+if ($canMode) { Invoke-TestCase 'release.sh gen-admin-key appends when the variable is missing and leaves a key that exists alone' {
+    $server = New-Server 'genkey-append'
+    $path = Write-EnvFile $server @('SITE_NAME=Portfolio', '# ADMIN_ENCRYPTION_KEY=')
+    $first = Invoke-ReleaseCommand $server @('gen-admin-key')
+    Assert-Equal -Expected 0 -Actual $first.Code -Because $first.Output
+    $lines = @(Get-Content -LiteralPath $path)
+    Assert-Equal -Expected 3 -Actual $lines.Count
+    Assert-Equal -Expected '# ADMIN_ENCRYPTION_KEY=' -Actual $lines[1] -Because 'a comment is not the variable'
+    Assert-True ($lines[2] -match '^ADMIN_ENCRYPTION_KEY=[A-Za-z0-9+/]{43}=$') 'the appended line is not base64 of 32 bytes'
+    $before = Get-Content -LiteralPath $path -Raw
+
+    $second = Invoke-ReleaseCommand $server @('gen-admin-key')
+
+    Assert-Equal -Expected 0 -Actual $second.Code -Because $second.Output
+    Assert-Equal -Expected $before -Actual (Get-Content -LiteralPath $path -Raw) -Because 'a key in use must never change'
+    Assert-Equal -Expected '' -Actual $second.Stdout -Because 'the key is not printed again'
+    Assert-True ($second.Output -match 'already has a value') 'the second run must say that nothing changed'
+} }
+
+Invoke-TestCase 'release.sh gen-admin-key refuses an argument, a missing file and a file that is not mode 600' {
+    $server = New-Server 'genkey-refused'
+    $withArgument = Invoke-ReleaseCommand $server @('gen-admin-key', 'abc')
+    Assert-Equal -Expected 1 -Actual $withArgument.Code
+    Assert-True ($withArgument.Output -match 'takes no argument') 'an argument must be refused'
+    Assert-True ($withArgument.Output -notmatch 'abc') 'the refused argument must not be echoed'
+
+    $missing = Invoke-ReleaseCommand $server @('gen-admin-key')
+    Assert-Equal -Expected 1 -Actual $missing.Code
+    Assert-True ($missing.Output -match 'is missing') 'a missing env file must stop the command'
+
+    $path = Join-Path $server.Dir 'shared' '.env'
+    [System.IO.File]::WriteAllText($path, "SITE_NAME=Portfolio`n", [System.Text.UTF8Encoding]::new($false))
+    & $bash -c 'chmod 644 "$1"' _ (ConvertTo-BashPath $path)
+    $open = Invoke-ReleaseCommand $server @('gen-admin-key')
+    Assert-Equal -Expected 1 -Actual $open.Code
+    Assert-True ($open.Output -match 'must have mode 600') 'a readable env file must stop the command'
+    Assert-Equal -Expected "SITE_NAME=Portfolio`n" -Actual (Get-Content -LiteralPath $path -Raw)
+}
+
+Invoke-TestCase 'release.sh reset-admin-2fa runs the command in the api container without arguments or secrets and passes the exit code on' {
+    $server = New-Server 'reset2fa'
+    foreach ($code in 0, 1, 2, 3) {
+        $script:ShimExit = $code
+        $result = Invoke-ReleaseCommand $server @('reset-admin-2fa')
+        Assert-Equal -Expected $code -Actual $result.Code -Because $result.Output
+    }
+    $script:ShimExit = 0
+    $calls = @(Get-DockerCalls $server | Where-Object { $_ -match '^exec ' })
+    Assert-Equal -Expected 4 -Actual $calls.Count
+    Assert-Equal -Expected 'exec portfolio-api-1 dotnet Portfolio.Api.dll reset-admin-2fa' -Actual $calls[0]
+    $withArgument = Invoke-ReleaseCommand $server @('reset-admin-2fa', '--force')
+    Assert-Equal -Expected 1 -Actual $withArgument.Code
+    Assert-True ($withArgument.Output -match 'takes no argument') 'an argument must be refused'
+}
+
+Invoke-TestCase 'release.sh lists the two factor commands in its header and keeps the key out of every argument' {
+    $text = Get-Content -LiteralPath $releaseScript -Raw
+    foreach ($command in 'gen-admin-key', 'reset-admin-2fa') {
+        Assert-True ($text -match "(?m)^#   release\.sh $command\s") "the header does not list $command"
+    }
+    Assert-True ($text -notmatch "`r") 'release.sh must keep LF'
+    Assert-True ($text -notmatch 'awk -v') 'the key must reach awk through the environment, not an argument'
+}
+
+if ($canMode) { Invoke-TestCase 'release.sh preflight warns when the login is on and the encryption key is empty' {
+    $server = New-Server 'preflight-key'
+    $sha = New-Sha 7
+    New-FakeRelease $server $sha
+    [System.IO.File]::WriteAllText((Join-Path $server.Dir 'shared' '.env.cloudflared'), "TUNNEL_TOKEN=x`n", [System.Text.UTF8Encoding]::new($false))
+    Write-EnvFile $server @('ADMIN_AUTH_ENABLED=true', 'ADMIN_ENCRYPTION_KEY=') | Out-Null
+    $warned = Invoke-ReleaseCommand $server @('preflight', $sha)
+    Assert-Equal -Expected 0 -Actual $warned.Code -Because $warned.Output
+    Assert-True ($warned.Output -match 'WARNING: ADMIN_AUTH_ENABLED=true but ADMIN_ENCRYPTION_KEY is empty') 'the warning is missing'
+
+    Write-EnvFile $server @('ADMIN_AUTH_ENABLED=true', 'ADMIN_ENCRYPTION_KEY=present-for-this-test') | Out-Null
+    $quiet = Invoke-ReleaseCommand $server @('preflight', $sha)
+    Assert-Equal -Expected 0 -Actual $quiet.Code -Because $quiet.Output
+    Assert-True ($quiet.Output -notmatch 'WARNING') 'no warning is due when the key is set'
+
+    Write-EnvFile $server @('ADMIN_AUTH_ENABLED=false') | Out-Null
+    Assert-True ((Invoke-ReleaseCommand $server @('preflight', $sha)).Output -notmatch 'WARNING') 'no warning is due when the login is off'
+} }
+
 Invoke-TestCase 'an unknown command and a bad SHA are refused' {
     $server = New-Server 'refuse'
     Assert-Equal -Expected 1 -Actual (Invoke-Release $server @('format-disk')).Code

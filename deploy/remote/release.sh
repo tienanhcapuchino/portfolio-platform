@@ -16,6 +16,10 @@
 #   release.sh status            print current and previous
 #   release.sh seed-admin        by hand, in a terminal: ask for the admin email and password and
 #                                create the admin account (or change its password) in the running api
+#   release.sh gen-admin-key     by hand, once: make ADMIN_ENCRYPTION_KEY in shared/.env (mode 600), only
+#                                when it has no value, and print it once. Back it up (deploy/README.md 1.8)
+#   release.sh reset-admin-2fa   by hand: remove the two factor of the admin account and end its sessions
+#                                (the account has lost its app and its recovery codes, or the key)
 #
 # Everything is bound to the Compose project "portfolio": no command touches another container,
 # volume or network, and nothing prunes without a filter. Nothing here edits Nginx, PostgreSQL or
@@ -146,7 +150,21 @@ cmd_preflight() {
   [[ -r "$ROOT/shared/.env.cloudflared" ]] || die "$ROOT/shared/.env.cloudflared is not readable by $(id -un) (chown it to this user, mode 600)"
   free_kb="$(df --output=avail -k "$ROOT" | tail -n 1 | tr -d ' ')"
   (( free_kb > 3 * 1024 * 1024 )) || die "less than 3 GB free under $ROOT"
+  warn_missing_admin_key "$env_file"
   log 'preflight passed'
+}
+
+# The value of a variable of the env file, read without sourcing it (the file is not shell code).
+env_value() { sed -n "s/^$2=//p" "$1" | head -n 1; }
+
+# With the admin login on and no encryption key the api does not start: say it before the deploy tries.
+warn_missing_admin_key() {
+  local enabled key
+  enabled="$(env_value "$1" ADMIN_AUTH_ENABLED)"
+  key="$(env_value "$1" ADMIN_ENCRYPTION_KEY)"
+  if [[ "$enabled" == 'true' && -z "$key" ]]; then
+    printf '[release] WARNING: ADMIN_AUTH_ENABLED=true but ADMIN_ENCRYPTION_KEY is empty: the api will not start. Run release.sh gen-admin-key\n' >&2
+  fi
 }
 
 cmd_migrate() {
@@ -303,6 +321,50 @@ cmd_seed_admin() {
   return "$code"
 }
 
+# Makes the key that encrypts the TOTP secrets (32 random bytes, base64) and writes it to shared/.env
+# only when the variable has no value yet, so running it twice never changes a key that is in use. The
+# file is rewritten through a temporary file of mode 600 and renamed, so a reader sees the old file or
+# the new one. The key reaches awk through the environment, never an argument (it would show in the
+# process list). It is printed once, on stdout; nothing else prints it and nothing takes it as an argument.
+cmd_gen_admin_key() {
+  local env_file="$ROOT/shared/.env" tmp key mode previous_umask
+  [[ -f "$env_file" ]] || die "$env_file is missing (see deploy/README.md section 3.1)"
+  mode="$(stat -c '%a' "$env_file")"
+  [[ "$mode" == '600' ]] || die "$env_file must have mode 600 (it has $mode)"
+  if [[ -n "$(env_value "$env_file" ADMIN_ENCRYPTION_KEY)" ]]; then
+    log 'ADMIN_ENCRYPTION_KEY already has a value; nothing was changed'
+    return 0
+  fi
+
+  previous_umask="$(umask)"
+  umask 077
+  key="$(head -c 32 /dev/urandom | base64 | tr -d '\n')"
+  tmp="$(mktemp "$ROOT/shared/.env.XXXXXX")"
+  if grep -q '^ADMIN_ENCRYPTION_KEY=' "$env_file"; then
+    KEY="$key" awk '/^ADMIN_ENCRYPTION_KEY=/ && !done { print "ADMIN_ENCRYPTION_KEY=" ENVIRON["KEY"]; done = 1; next } { print }' "$env_file" >"$tmp"
+  else
+    cat "$env_file" >"$tmp"
+    printf 'ADMIN_ENCRYPTION_KEY=%s\n' "$key" >>"$tmp"
+  fi
+  chmod 600 "$tmp"
+  mv -T "$tmp" "$env_file"
+  umask "$previous_umask"
+
+  log 'ADMIN_ENCRYPTION_KEY was written to shared/.env (mode 600). It is shown once, below. Back it up now:' >&2
+  printf '%s\n' "$key"
+  unset key
+}
+
+# Removes two factor of the admin account with the reset-admin-2fa command of the running api container
+# (no secret goes in or out; the exit code of the command is the exit code of this one: 0 done or not
+# enabled, 1 failure, 2 wrong input, 3 no account).
+cmd_reset_admin_2fa() {
+  local container="${PROJECT}-api-1" code=0
+  "$DOCKER" container inspect "$container" >/dev/null 2>&1 || die "the container $container is not running"
+  "$DOCKER" exec "$container" dotnet Portfolio.Api.dll reset-admin-2fa || code=$?
+  return "$code"
+}
+
 main() {
   local command="${1:-}"
   case "$command" in
@@ -328,6 +390,15 @@ main() {
       # No argument: a password given on the command line would be in the process list and the history.
       (( $# == 1 )) || die 'seed-admin takes no argument; it asks for the email and password'
       cmd_seed_admin
+      ;;
+    gen-admin-key)
+      # No argument: a key given on the command line would be in the process list and the history.
+      (( $# == 1 )) || die 'gen-admin-key takes no argument; it makes the key itself'
+      cmd_gen_admin_key
+      ;;
+    reset-admin-2fa)
+      (( $# == 1 )) || die 'reset-admin-2fa takes no argument'
+      cmd_reset_admin_2fa
       ;;
     *) die "unknown command '$command' (see the header of this file)" ;;
   esac

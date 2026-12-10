@@ -12,8 +12,14 @@ public sealed record AdminAuthSettings(
     bool Enabled,
     string? AllowedOrigin,
     int PasswordIterations,
-    bool SecureCookie)
+    bool SecureCookie,
+    byte[]? EncryptionKey = null)
 {
+    public const string EncryptionKeyKey = "AdminAuth:EncryptionKey";
+
+    /// <summary>AES-256: the encryption key is exactly 32 bytes (BR17.1).</summary>
+    public const int EncryptionKeyBytes = 32;
+
     public const string EnabledKey = "AdminAuth:Enabled";
     public const string AllowedOriginKey = "AdminAuth:AllowedOrigin";
     public const string HashIterationsKey = "AdminAuth:PasswordIterations";
@@ -37,13 +43,54 @@ public sealed record AdminAuthSettings(
         var secureCookie = ReadBool(read, SecureCookieKey, fallback: true, problems);
         var iterations = ReadIterations(read, problems);
         var origin = ReadOrigin(read, enabled, isDevelopment, problems);
+        var encryptionKey = ReadEncryptionKey(read, enabled, problems);
 
         if (problems.Count > 0)
         {
             throw new ConfigurationException(problems);
         }
 
-        return new AdminAuthSettings(enabled, origin, iterations, secureCookie);
+        return new AdminAuthSettings(enabled, origin, iterations, secureCookie, encryptionKey);
+    }
+
+    /// <summary>The configured key is shown only as a type name: the value is never printed (NFR2.2).</summary>
+    public override string ToString() =>
+        $"AdminAuthSettings {{ Enabled = {Enabled}, AllowedOrigin = {AllowedOrigin}, SecureCookie = {SecureCookie} }}";
+
+    /// <summary>
+    /// The key is read once, only while the login is enabled: base64 of exactly 32 bytes. A problem
+    /// names the variable and never the value (BR17.2).
+    /// </summary>
+    private static byte[]? ReadEncryptionKey(Func<string, string?> read, bool enabled, List<string> problems)
+    {
+        if (!enabled)
+        {
+            return null;
+        }
+
+        var name = ApiSettings.VariableName(EncryptionKeyKey);
+        var text = read(EncryptionKeyKey);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            problems.Add($"variable {name} is required while the admin login is enabled");
+            return null;
+        }
+
+        var trimmed = text.Trim();
+        var buffer = new byte[trimmed.Length];
+        if (!Convert.TryFromBase64String(trimmed, buffer, out var written))
+        {
+            problems.Add($"variable {name} must be base64 text");
+            return null;
+        }
+
+        if (written != EncryptionKeyBytes)
+        {
+            problems.Add($"variable {name} must decode to exactly {EncryptionKeyBytes} bytes");
+            return null;
+        }
+
+        return buffer[..EncryptionKeyBytes];
     }
 
     /// <summary>

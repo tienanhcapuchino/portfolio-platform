@@ -16,26 +16,31 @@ public sealed class AdminLoginApiTests(PostgresFixture postgres)
     private const string LoginPath = "/api/admin/auth/login";
 
     [Fact]
-    public async Task A_right_login_answers_next_session_and_sets_a_cookie_with_every_safety_flag()
+    public async Task A_right_password_answers_next_setup_with_a_ticket_cookie_and_never_a_session()
     {
         await using var host = await AdminApiHost.StartAsync(postgres);
 
         var response = await host.Client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody()));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("session", (await AdminApiHost.JsonOf(response)).GetProperty("next").GetString());
+        Assert.Equal("setup", (await AdminApiHost.JsonOf(response)).GetProperty("next").GetString());
         Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
-        var cookie = AdminApiHost.SetCookie(response);
+        // BR19.1: the password step never opens a session.
+        Assert.Null(AdminApiHost.SetCookie(response));
+        var cookie = AdminApiHost.PendingSetCookie(response);
         Assert.NotNull(cookie);
         var flags = cookie.Split(';').Select(part => part.Trim().ToLowerInvariant()).ToList();
         Assert.Contains("httponly", flags);
         Assert.Contains("secure", flags);
         Assert.Contains("samesite=strict", flags);
-        Assert.Contains("path=/api/", flags);
+        Assert.Contains("path=/api/admin/auth", flags);
         Assert.DoesNotContain(flags, flag => flag.StartsWith("domain=", StringComparison.Ordinal));
         Assert.Contains(flags, flag => flag.StartsWith("expires=", StringComparison.Ordinal));
-        // The value is only the random token: 43 characters of base64url.
-        Assert.Matches("^pf_session=[A-Za-z0-9_-]{43};", cookie);
+        Assert.Contains("max-age=900", flags);
+        // The value is only the random ticket: 43 characters of base64url.
+        Assert.Matches("^pf_pending=[A-Za-z0-9_-]{43};", cookie);
+        await using var context = host.Db!.NewContext();
+        Assert.Equal(0, await context.AdminSessions.CountAsync());
     }
 
     [Fact]
@@ -192,8 +197,8 @@ public sealed class AdminLoginApiTests(PostgresFixture postgres)
     public async Task The_log_has_event_codes_but_never_a_password_an_email_or_a_token()
     {
         await using var host = await AdminApiHost.StartAsync(postgres);
-        const string sentinel = "MARKER-value-8841";
-        const string markerEmail = "marker-email-8841@example.test";
+        const string sentinel = "MARKER-value-zqxj";
+        const string markerEmail = "marker-email-zqxj@example.test";
 
         await host.Client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody(markerEmail, sentinel)));
         await host.Client.SendAsync(AdminApiHost.Post(LoginPath, AdminApiHost.LoginBody(password: sentinel + "-wrong")));
@@ -203,16 +208,17 @@ public sealed class AdminLoginApiTests(PostgresFixture postgres)
         await host.Client.SendAsync(AdminApiHost.Get("/api/admin/auth/session", "pf_session=" + new string('A', 43)));
 
         var text = host.Factory.Log.AllText;
-        Assert.DoesNotContain("8841", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("zqxj", text, StringComparison.Ordinal);
         Assert.DoesNotContain(AdminApiHost.Password, text, StringComparison.Ordinal);
         Assert.DoesNotContain(token, text, StringComparison.Ordinal);
         Assert.DoesNotContain("pf_session", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("pf_pending", text, StringComparison.Ordinal);
         var summaries = host.Factory.Log.Events
             .Where(logEvent => logEvent.Properties.ContainsKey("EventCode"))
             .Select(logEvent => logEvent.Properties["EventCode"].ToString().Trim('"') + ":" + logEvent.Level)
             .ToHashSet(StringComparer.Ordinal);
         Assert.Contains("login_failed:Warning", summaries);
-        Assert.Contains("login_succeeded:Information", summaries);
+        Assert.Contains("login_setup:Information", summaries);
         Assert.Contains("session_expired:Warning", summaries);
         Assert.DoesNotContain(LogEventLevel.Error, host.Factory.Log.Events.Select(logEvent => logEvent.Level));
     }

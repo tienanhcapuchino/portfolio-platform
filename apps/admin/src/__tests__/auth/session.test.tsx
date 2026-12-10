@@ -2,12 +2,13 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { createAuthApi } from '@/features/auth/authApi';
-import { renderApp } from '../support/render';
+import { renderApp, submitAppCode } from '../support/render';
 import {
   LOGIN_URL,
   OWNER_EMAIL,
   SESSION_BODY,
   SESSION_URL,
+  VERIFY_URL,
   problem,
   server,
   signedIn,
@@ -114,7 +115,8 @@ describe('session gate', () => {
           ? new HttpResponse('boom', { status: 500 })
           : HttpResponse.json(SESSION_BODY);
       }),
-      http.post(LOGIN_URL, () => HttpResponse.json({ next: 'session' })),
+      http.post(LOGIN_URL, () => HttpResponse.json({ next: 'verify' })),
+      http.post(VERIFY_URL, () => new HttpResponse(null, { status: 204 })),
     );
     const user = userEvent.setup();
     renderApp('/login');
@@ -122,6 +124,7 @@ describe('session gate', () => {
     await user.type(screen.getByTestId('login-password'), 'x');
 
     await user.click(screen.getByTestId('login-submit'));
+    await submitAppCode(user);
 
     expect(await screen.findByTestId('home-load-failed')).toBeInTheDocument();
     expect(screen.getByTestId('admin-shell')).toBeInTheDocument();
@@ -139,7 +142,8 @@ describe('session gate', () => {
       http.get(SESSION_URL, () =>
         ++sessionCalls === 1 ? problem(401, 'unauthenticated') : problem(401, 'session_expired'),
       ),
-      http.post(LOGIN_URL, () => HttpResponse.json({ next: 'session' })),
+      http.post(LOGIN_URL, () => HttpResponse.json({ next: 'verify' })),
+      http.post(VERIFY_URL, () => new HttpResponse(null, { status: 204 })),
     );
     const user = userEvent.setup();
     renderApp('/login');
@@ -147,6 +151,7 @@ describe('session gate', () => {
     await user.type(screen.getByTestId('login-password'), 'x');
 
     await user.click(screen.getByTestId('login-submit'));
+    await submitAppCode(user);
 
     expect(await screen.findByTestId('login-form')).toBeInTheDocument();
     expect(screen.queryByTestId('admin-shell')).not.toBeInTheDocument();
@@ -158,7 +163,8 @@ describe('session gate', () => {
       http.get(SESSION_URL, () =>
         ++sessionCalls === 1 ? problem(401, 'unauthenticated') : problem(404, 'not_found'),
       ),
-      http.post(LOGIN_URL, () => HttpResponse.json({ next: 'session' })),
+      http.post(LOGIN_URL, () => HttpResponse.json({ next: 'verify' })),
+      http.post(VERIFY_URL, () => new HttpResponse(null, { status: 204 })),
     );
     const user = userEvent.setup();
     renderApp('/login');
@@ -166,6 +172,7 @@ describe('session gate', () => {
     await user.type(screen.getByTestId('login-password'), 'x');
 
     await user.click(screen.getByTestId('login-submit'));
+    await submitAppCode(user);
 
     expect(await screen.findByTestId('login-not-enabled')).toBeInTheDocument();
   });
@@ -208,6 +215,14 @@ describe('auth calls', () => {
 
     server.use(http.post(LOGIN_URL, () => HttpResponse.json({ code: 5 }, { status: 400 })));
     expect(await api.login('a@example.test', 'x')).toEqual({ kind: 'unreachable' });
+
+    // Never `session`: the password step only ever leads to the second step or the setup (BR19.1).
+    server.use(http.post(LOGIN_URL, () => HttpResponse.json({ next: 'session' })));
+    expect(await api.login('a@example.test', 'x')).toEqual({ kind: 'unreachable' });
+    server.use(http.post(LOGIN_URL, () => HttpResponse.json({ next: 'verify' })));
+    expect(await api.login('a@example.test', 'x')).toEqual({ kind: 'ok', next: 'verify' });
+    server.use(http.post(LOGIN_URL, () => HttpResponse.json({ next: 'setup' })));
+    expect(await api.login('a@example.test', 'x')).toEqual({ kind: 'ok', next: 'setup' });
   });
 
   it('answers a logout with ok only for a 204', async () => {
