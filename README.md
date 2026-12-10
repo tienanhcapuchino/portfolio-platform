@@ -11,7 +11,7 @@ Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy pr
 - Ba Unit đầu (đã duyệt, đã deploy): `u1-skeleton` (stack xuyên suốt), `u2-content-api` (mô hình nội dung và API đọc song ngữ), `u3-public-site` (trang public song ngữ, CV PDF).
 - `api` .NET: `/health`, `/health/ready`, API công khai, log có cấu trúc gửi Seq, giới hạn tần suất, migrator; `web` (Next.js) và `admin` (Vite + React); client API sinh từ OpenAPI.
 - **Đăng nhập admin** (công việc `261209-admin-auth-shell`, đã chạy thật ngày 10/12/2026 sau Cloudflare Access `portfolio-admin`): mật khẩu (`u1-password-login`), 2FA bằng TOTP kèm mã khôi phục (`u2-two-factor`), khóa tài khoản 60 phút sau 5 lần sai và giới hạn tần suất 10 yêu cầu mỗi phút (`u3-lockout-limits`). Trang sau đăng nhập hiện mới là lời chào kèm email.
-- Hạ tầng và quy trình: Docker Compose không publish port, `scripts/verify.ps1`, `ci.yml` tự chạy trên PR, `test.yml`, `deploy.yml`, `rollback.yml` chạy tay, Dependabot.
+- Hạ tầng và quy trình: Docker Compose không publish port, `scripts/verify.ps1`, `ci.yml` tự chạy trên PR, `test.yml`, `deploy.yml`, `rollback.yml` chạy tay, `prune-packages.yml` dọn package GHCR hằng tuần, Dependabot.
 
 **Chưa có:** khung quản trị và quản lý nội dung trong admin (`u4-admin-shell` của công việc admin, rồi `u6`), liên hệ, media, blog, thống kê; nội dung site thật (lệnh `seed-cv` đã viết nhưng chưa nạp lên production).
 

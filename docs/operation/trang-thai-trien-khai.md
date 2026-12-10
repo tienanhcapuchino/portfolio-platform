@@ -9,6 +9,7 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 | Hạng mục | Trạng thái |
 | --- | --- |
 | Pipeline `test.yml`, `deploy.yml`, `rollback.yml` (chỉ chạy tay) | Xong, đã chạy thật (prepare và deploy) |
+| Workflow `prune-packages.yml` (dọn package GHCR, giữ 2 version mới nhất) | Đã viết; chưa chạy thật. Trước khi để lịch tự xóa: chạy tay với `dry_run` bật và kiểm quyền Write của repo ở từng package |
 | User `deploy`, SSH qua Cloudflare Access cho CI | Xong |
 | GitHub Environment `production` (5 secret, người duyệt) | Xong |
 | PostgreSQL: role và database `portfolio`, `pg_hba.conf`, phép thử cách ly | Xong, đạt (5 database khác bị từ chối) |
