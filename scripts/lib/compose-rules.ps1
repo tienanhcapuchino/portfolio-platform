@@ -106,12 +106,8 @@ function Test-ServiceIsolation {
     if ($Service['privileged']) { "service '$Name' is privileged" }
 
     $mode = $Service['network_mode']
-    if ($mode) { "service '$Name' uses network_mode '$mode'" }
-    # The measuring service reaches web and admin by name over the shared Compose network (no shared namespace).
-    if ($Name -eq 'lighthouse') {
-        $networks = $Service['networks']
-        $joined = if ($networks -is [System.Collections.IDictionary]) { @($networks.Keys) } else { @($networks) }
-        if ('portfolio' -notin $joined) { "service 'lighthouse' must join the shared Compose network 'portfolio'" }
+    if ($mode -and -not ($Name -eq 'lighthouse' -and $mode -eq 'service:web')) {
+        "service '$Name' uses network_mode '$mode'"
     }
     if ($Service['pid'] -eq 'host') { "service '$Name' shares the host process namespace" }
 

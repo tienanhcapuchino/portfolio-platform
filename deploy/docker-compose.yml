@@ -260,8 +260,8 @@ services:
     cpus: 0.5
     logging: *logging
 
-  # Development machine and CI runner only. Joins the Compose network and reaches web and admin by name
-  # (u4-admin-shell: the admin sign-in page is measured too, so the old shared namespace of web no longer fits).
+  # Development machine and CI runner only. Shares the network namespace of web, so the page is
+  # measured on localhost.
   lighthouse:
     image: ghcr.io/${GHCR_OWNER:-local}/portfolio-platform-lighthouse:${TAG:-local}
     build:
@@ -269,17 +269,15 @@ services:
       dockerfile: deploy/lighthouse.Dockerfile
     profiles: [lighthouse]
     environment:
-      # Five pages of the public site and the sign-in page of the admin, measured one after the other (sample
-      # data of the e2e stack). scripts/lighthouse.ps1 sets SITE_URL to http://web:3000 so the site names itself.
+      # Five pages of the public site, measured one after the other (sample data of the e2e stack).
+      # The admin sign-in page is not measured yet: the docs leave it to after the admin page is done.
       LIGHTHOUSE_URLS: >-
-        http://web:3000/,
-        http://web:3000/vi,
-        http://web:3000/projects,
-        http://web:3000/projects/sample-full,
-        http://web:3000/cv,
-        http://admin:8080/login
-    networks:
-      - portfolio
+        http://localhost:3000/,
+        http://localhost:3000/vi,
+        http://localhost:3000/projects,
+        http://localhost:3000/projects/sample-full,
+        http://localhost:3000/cv
+    network_mode: service:web
     restart: 'no'
     shm_size: 256m
     mem_limit: 1536m

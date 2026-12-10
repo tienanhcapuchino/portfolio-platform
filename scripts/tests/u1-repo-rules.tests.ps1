@@ -34,8 +34,6 @@ $violating = @(Test-ComposeModel -Model (Get-ComposeModel -Files (Join-Path $sam
 foreach ($expected in @(
         "'publisher' declares ports",
         "'hostnet' uses network_mode 'host'",
-        "'lighthouse' uses network_mode 'service:web'",
-        "'lighthouse' must join the shared Compose network 'portfolio'",
         "'root' is privileged",
         "'root' mounts the Docker socket",
         "'web' has a path to the host",
@@ -136,21 +134,6 @@ Invoke-TestCase 'a published Cloudflare test secret is allowed only in the api o
     Assert-Contains -Items @(Test-ServiceVariables -Name 'web' -Service $otherService) -Pattern 'literal value in the secret setting Turnstile__SecretKey'
     $almost = @{ environment = @{ ASPNETCORE_ENVIRONMENT = 'E2E'; Turnstile__SecretKey = "${testKey}x" } }
     Assert-Contains -Items @(Test-ServiceVariables -Name 'api' -Service $almost) -Pattern 'literal value in the secret setting Turnstile__SecretKey'
-}
-
-Invoke-TestCase 'the measuring service joins the shared network, has no network_mode and publishes no port (u4-admin-shell)' {
-    $model = Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml')
-    $lighthouse = $model['services']['lighthouse']
-    Assert-True (-not $lighthouse.Contains('network_mode')) 'lighthouse must not share the namespace of web'
-    Assert-True (-not $lighthouse.Contains('ports')) 'lighthouse must not publish a port'
-    Assert-True ('portfolio' -in @($lighthouse['networks'].Keys)) 'lighthouse must join the portfolio network'
-    Assert-True ($lighthouse['environment']['LIGHTHOUSE_URLS'] -match 'http://admin:8080/login') 'the admin sign-in page must be measured'
-    Assert-True ($lighthouse['environment']['LIGHTHOUSE_URLS'] -notmatch 'localhost') 'the pages are reached by service name'
-
-    $apart = @{ networks = @('other') }
-    Assert-Contains -Items @(Test-ServiceIsolation -Name 'lighthouse' -Service $apart) -Pattern "must join the shared Compose network"
-    $dict = @{ networks = @{ portfolio = $null } }
-    Assert-Equal -Expected 0 -Actual @(Test-ServiceIsolation -Name 'lighthouse' -Service $dict).Count
 }
 
 Invoke-TestCase 'exactly three services have a path to the host and the addresses are fixed' {
