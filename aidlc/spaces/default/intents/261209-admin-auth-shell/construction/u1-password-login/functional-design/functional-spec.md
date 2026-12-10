@@ -1,5 +1,7 @@
 # Functional Spec – u1-password-login
 
+> **Cập nhật bởi u2-two-factor (2026-12-09):** cờ `ADMIN_TWO_FACTOR_REQUIRED` / `AdminAuth__TwoFactorRequired` và đường đăng nhập chỉ bằng mật khẩu mà tài liệu này mô tả **đã bị thay thế bởi U2**: `login` luôn chỉ cấp vé chờ (`pf_pending`), phiên chỉ do bước 2 hoặc thiết lập 2FA tạo ra. Biến mới là `ADMIN_ENCRYPTION_KEY` (bí mật). Xem `construction/u2-two-factor/` và `deploy/README.md` mục 1.8. Phần còn lại của tài liệu giữ nguyên là bản ghi của U1.
+
 Đầu vào: `entities.md` và `rules.md` (cùng thư mục), `stories.md`, `mockups.md`, `interaction-spec.md`, `contract-summary.md`, và [Q1]–[Q4] trong `functional-design-questions.md`.
 
 Tài liệu này là nguồn chính cho các quy trình và máy trạng thái của U1. Unit này là **walking skeleton** (lát cắt mỏng đầu tiên chạy xuyên suốt): từ lệnh seed trên VPS tới trang chủ admin tối thiểu, chưa có 2FA (cờ `TwoFactorRequired` tắt). Stories mà Unit này thực hiện: US1.1 (bước 1 và lỗi chung), US4.1 (phiên, đăng xuất, cookie, CSRF), US5.1 (khung tối thiểu), US6.1 (cơ chế song ngữ và L1), US7.1 (lệnh seed). Phần các story này thuộc Unit khác nằm trong `traceability.json`.
