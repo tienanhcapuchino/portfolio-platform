@@ -146,7 +146,12 @@ export function TurnstileWidget({
 
   return (
     <div className="flex flex-col gap-2" data-testid="turnstile">
-      <div ref={container} role="group" aria-label={t('turnstile.label')} data-testid="turnstile-container" />
+      <div
+        ref={container}
+        role="group"
+        aria-label={t('turnstile.label')}
+        data-testid="turnstile-container"
+      />
       {loadFailed && (
         <div className="flex flex-col gap-2" data-testid="turnstile-load-failed">
           <p role="alert" className="text-sm text-danger">
