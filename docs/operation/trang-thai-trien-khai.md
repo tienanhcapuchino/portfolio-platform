@@ -19,7 +19,7 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 | Redirect Rule `www` → apex | Xong (điều kiện Hostname = `www.tienanh2709.id.vn`) |
 | Bảo vệ ở biên Cloudflare: Bot Fight Mode, WAF managed rules, rate limit `portfolio-public-per-ip` (Bước 12) | Đã bật ngày 09/12; kiểm rate limit bằng test song song chưa có kết quả ghi lại |
 | Biến `PUBLIC_BASE_URL` trong Environment `production` | **Chưa đặt** (Bot Fight Mode có thể chặn bước kiểm của runner; nếu bị chặn thì để trống) |
-| Trang admin (`portfolio-admin`) | **Chưa làm**: hạ tầng (route, Access) chưa mở; code admin thuộc unit U4 (chưa xây) |
+| Trang admin (`portfolio-admin`): đăng nhập | **Xong ngày 10/12/2026**: U1–U3 (mật khẩu, 2FA, mã khôi phục, khóa tài khoản sau 5 lần sai, giới hạn tần suất) đã deploy; Access `portfolio-admin` và hai route trong tunnel `portfolio` đã tạo (route `^/api/admin/` → `http://api:8080` đứng trước route `http://admin:8080`); `gen-admin-key`, `seed-admin` đã chạy; `ADMIN_AUTH_ENABLED=true`; chủ site đã thiết lập 2FA và đăng nhập được. Khung quản trị và nhập nội dung thuộc U4 (chưa xây); trang sau đăng nhập hiện mới chỉ có lời chào kèm email |
 | Form liên hệ và Turnstile | **Chưa có**: unit U8, làm sau U4 (cần màn A4 Tin nhắn) |
 | Nội dung site | Lệnh `seed-cv` đã viết (nhánh `unit/seed-cv`, test trên GitHub xanh); **chưa nạp**: cần merge, deploy rồi chạy lệnh (xem `deploy/README.md`). Image cũ không có lệnh này và sẽ báo `address already in use` |
 | Giám sát uptime ngoài VPS | **Chưa làm** |
@@ -39,7 +39,7 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 | 6 | `www.tienanh2709.id.vn` `^/internal/` | `http_status:404` |
 | 7 | `www.tienanh2709.id.vn` | `http://web:3000` |
 
-**Cloudflare, tunnel `vps-portfolio`** (cloudflared cài trên VPS, **giữ nguyên, không xóa**): `ssh.tienanh2709.id.vn` (SSH, dùng cho CI và chủ dự án, có Access với service token), `odoo-platform.tienanh2709.id.vn` (Odoo; tên thật, các tài liệu cũ ghi `odoo-school.`), `portfolio-admin.tienanh2709.id.vn` (route cũ, **chưa chuyển**).
+**Cloudflare, tunnel `vps-portfolio`** (cloudflared cài trên VPS, **giữ nguyên, không xóa**): `ssh.tienanh2709.id.vn` (SSH, dùng cho CI và chủ dự án, có Access với service token), `odoo-platform.tienanh2709.id.vn` (Odoo; tên thật, các tài liệu cũ ghi `odoo-school.`), `portfolio-admin.tienanh2709.id.vn` (route cũ, đã gỡ khi chuyển sang tunnel `portfolio` ngày 10/12/2026).
 
 **VPS** (`/opt/portfolio`, chủ `deploy`):
 - `shared/.env` và `shared/.env.cloudflared`: quyền `600`, **chủ phải là `deploy`** (file ẩn: dùng `ls -la`).

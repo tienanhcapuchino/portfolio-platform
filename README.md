@@ -2,35 +2,34 @@
 
 Website portfolio cá nhân cho một Senior Backend Developer: CV, blog kỹ thuật và case study dự án, song ngữ Việt/Anh, kèm API .NET và trang admin. Bản thân hệ thống cũng là một case study (API, CI/CD, hạ tầng bảo mật, quan sát được). Mục tiêu và phạm vi: [docs/vision.md](docs/vision.md).
 
-## Trạng thái hiện tại (04/12/2026)
+## Trạng thái hiện tại (10/12/2026)
 
-Dự án đi theo quy trình **AI-DLC** (plan `feature`). Ideation và Inception đã duyệt xong, đang ở Construction.
+Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy production** tại `https://tienanh2709.id.vn` từ 08/12/2026 (Docker Compose project `portfolio` trên VPS dùng chung với Odoo, qua Cloudflare Tunnel); trạng thái và việc còn lại: [docs/operation/trang-thai-trien-khai.md](docs/operation/trang-thai-trien-khai.md).
 
-**Đã có (U1 – walking skeleton, đã duyệt checkpoint ngày 03/12/2026):**
+**Đã có:**
 
-- `api` .NET: `/health`, `/health/ready`, định dạng lỗi chuẩn, log có cấu trúc gửi Seq, giới hạn tần suất, migrator.
-- `web` (Next.js) và `admin` (Vite + React) ở mức khung; gói design token dùng chung; client API sinh từ OpenAPI.
-- Docker Compose không publish port; `scripts/verify.ps1`; `ci.yml`; Dependabot.
-- Cả stack đã chạy trên PostgreSQL 17 của máy phát triển (04/12/2026): `skeleton-check.ps1` đạt, E2E 5/5, phép thử cách ly đạt.
-- `verify.ps1` đạt: coverage dòng backend 89.27%, web 100%, admin 100% (sàn 80%).
+- Ba Unit đầu (đã duyệt, đã deploy): `u1-skeleton` (stack xuyên suốt), `u2-content-api` (mô hình nội dung và API đọc song ngữ), `u3-public-site` (trang public song ngữ, CV PDF).
+- `api` .NET: `/health`, `/health/ready`, API công khai, log có cấu trúc gửi Seq, giới hạn tần suất, migrator; `web` (Next.js) và `admin` (Vite + React); client API sinh từ OpenAPI.
+- **Đăng nhập admin** (công việc `261209-admin-auth-shell`, đã chạy thật ngày 10/12/2026 sau Cloudflare Access `portfolio-admin`): mật khẩu (`u1-password-login`), 2FA bằng TOTP kèm mã khôi phục (`u2-two-factor`), khóa tài khoản 60 phút sau 5 lần sai và giới hạn tần suất 10 yêu cầu mỗi phút (`u3-lockout-limits`). Trang sau đăng nhập hiện mới là lời chào kèm email.
+- Hạ tầng và quy trình: Docker Compose không publish port, `scripts/verify.ps1`, `ci.yml` tự chạy trên PR, `test.yml`, `deploy.yml`, `rollback.yml` chạy tay, Dependabot.
 
-**Chưa có:** nội dung, trang public song ngữ, đăng nhập admin, media, blog, liên hệ, thống kê; `test.yml`, `deploy.yml`, `rollback.yml`; chưa deploy lên VPS.
+**Chưa có:** khung quản trị và quản lý nội dung trong admin (`u4-admin-shell` của công việc admin, rồi `u6`), liên hệ, media, blog, thống kê; nội dung site thật (lệnh `seed-cv` đã viết nhưng chưa nạp lên production).
 
-**Còn nợ của U1:**
+**Còn nợ:**
 
-- Lighthouse nay làm nóng trang một lần rồi lấy trung vị 3 lượt (sàn vẫn 95). Trên máy phát triển, bốn lần chạy liên tiếp có trung vị performance 96–99, nhưng từng lượt vẫn có lúc xuống 91–94; chưa đo trên runner CI.
-- Seq bật xác thực đã thử cục bộ với `seq-init` và smoke; thao tác trên giao diện Seq và qua Cloudflare Access còn phải kiểm ở lần deploy đầu.
+- Lighthouse trang `/projects` đang sát ngưỡng 95 (đo được 93–94 trên runner CI, trung vị 5 lượt) và làm đỏ `test.yml` ở một số lần chạy; chưa điều tra nguyên nhân.
+- Ảnh admin dùng nginx có 4 CVE được `.trivyignore` cho phép đến 22/12/2026; cần cập nhật digest nginx trước mốc đó.
 
 ## Lộ trình
 
-Mỗi bolt là một Unit, làm trên nhánh `unit/<tên>` và vào `main` qua Pull Request. Chi tiết: [bolt-plan.md](docs/inception/delivery-planning/bolt-plan.md), [unit-of-work.md](docs/inception/units-generation/unit-of-work.md).
+Mỗi bolt là một Unit, làm trên nhánh `unit/<tên>` và vào `main` qua Pull Request. Chi tiết: [bolt-plan.md](docs/inception/delivery-planning/bolt-plan.md), [unit-of-work.md](docs/inception/units-generation/unit-of-work.md). Công việc đăng nhập và khung admin được tách thành intent riêng `261209-admin-auth-shell` với bốn Unit (`u1-password-login`, `u2-two-factor`, `u3-lockout-limits`, `u4-admin-shell`), thay cho Unit `u4-auth-admin-shell` ban đầu ([docs/admin-auth-shell/](docs/admin-auth-shell/)).
 
 | Bolt | Unit | Nội dung | Trạng thái |
 | --- | --- | --- | --- |
-| 1 | U1 `u1-skeleton` | Lát cắt mỏng chạy xuyên suốt stack | Đã duyệt |
-| 2 | U2 `u2-content-api` | Mô hình nội dung và API đọc song ngữ | Tiếp theo |
-| 3 | U3 `u3-public-site` | Trang public song ngữ, CV PDF | Chưa |
-| 4 | U4 `u4-auth-admin-shell` | Đăng nhập admin, 2FA, khung admin | Chưa |
+| 1 | U1 `u1-skeleton` | Lát cắt mỏng chạy xuyên suốt stack | Xong, đã deploy |
+| 2 | U2 `u2-content-api` | Mô hình nội dung và API đọc song ngữ | Xong, đã deploy |
+| 3 | U3 `u3-public-site` | Trang public song ngữ, CV PDF | Xong, đã deploy |
+| 4 | U4 `u4-auth-admin-shell` | Đăng nhập admin, 2FA, khung admin | Đăng nhập, 2FA và khóa tài khoản xong và đang chạy; khung admin (`u4-admin-shell`) tiếp theo |
 | 5 | U8 `u8-contact` | Form liên hệ chống lạm dụng, inbox | Chưa |
 | 6 | U5 `u5-media` | Tải và phục vụ ảnh | Chưa |
 | 7 | U6 `u6-admin-content` | Quản lý nội dung trong admin | Chưa |
@@ -107,7 +106,9 @@ Chuẩn bị PostgreSQL, branch protection và checklist deploy: [deploy/README.
 | Yêu cầu và user story | [requirements.md](docs/inception/requirements-analysis/requirements.md), [stories.md](docs/inception/user-stories/stories.md) |
 | Giao diện | [mockups.md](docs/inception/refined-mockups/mockups.md), [interaction-spec.md](docs/inception/refined-mockups/interaction-spec.md) |
 | Thiết kế và hợp đồng | [components.md](docs/inception/domain-design/components.md), [contract-summary.md](docs/inception/contract-design/contract-summary.md) |
-| Thiết kế chi tiết U1 | [docs/construction/u1-skeleton/](docs/construction/u1-skeleton/) |
+| Thiết kế chi tiết các Unit | [u1-skeleton](docs/construction/u1-skeleton/), [u2-content-api](docs/construction/u2-content-api/), [u3-public-site](docs/construction/u3-public-site/) |
+| Đăng nhập admin (yêu cầu, thiết kế, từng Unit) | [docs/admin-auth-shell/](docs/admin-auth-shell/) |
+| Trạng thái production và việc còn lại | [trang-thai-trien-khai.md](docs/operation/trang-thai-trien-khai.md), [deploy/README.md](deploy/README.md) |
 | Guideline kỹ thuật ban đầu | [01-guideline-ky-thuat.md](docs/01-guideline-ky-thuat.md) |
 | VPS và Cloudflare | [02-runbook-cloudflare-vps.md](docs/02-runbook-cloudflare-vps.md) |
 | Quy trình làm việc | [03-quy-trinh-ai-dlc.md](docs/03-quy-trinh-ai-dlc.md) |
