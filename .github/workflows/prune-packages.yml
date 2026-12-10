@@ -1,12 +1,11 @@
 name: prune-packages
 
-# Keeps the 2 newest versions of every portfolio image on GHCR and deletes the rest, weekly or by
-# hand. The commit that production runs is always among the newest, because it was just deployed.
+# Keeps the 2 newest versions of every portfolio image on GHCR and deletes the rest. Manual only:
+# there is no schedule, run it from the Actions tab when the registry needs cleaning.
+# The commit that production runs is always among the newest, because it was just deployed.
 # Rolling back further than 2 versions means deploying that SHA again with deploy.yml.
 # Run it by hand with dry_run on first to see what would be deleted.
 on:
-  schedule:
-    - cron: '17 3 * * 0'
   workflow_dispatch:
     inputs:
       keep:
@@ -39,8 +38,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           KEEP: ${{ inputs.keep || 2 }}
-          # A scheduled run has no inputs and really deletes; a manual run defaults to a dry run.
-          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+          # A manual run defaults to a dry run; untick dry_run to really delete.
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           $dry = $env:DRY_RUN -eq 'true'
           pwsh -NoProfile -File scripts/deploy/prune-ghcr.ps1 -Keep ([int] $env:KEEP) -DryRun:$dry
