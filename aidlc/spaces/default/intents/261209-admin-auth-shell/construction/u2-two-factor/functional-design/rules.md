@@ -16,7 +16,7 @@ rules:
       IF mật khẩu đúng THEN tạo vé mới và đặt cookie `pf_pending` (HttpOnly, SameSite=Strict, Path=/api/admin/auth,
       Max-Age tới hạn vé; cờ Secure theo `AdminAuth__SecureCookie` như `pf_session`, mặc định bật, chỉ môi trường
       E2E chạy HTTP đặt tắt). Xóa vé cũ và tạo vé mới là một giao dịch; hai `login` đồng thời của cùng tài khoản dẫn tới
-      đúng một vé còn lại (khóa duy nhất theo tài khoản), bên thua thử lại một lần. IF tài khoản có TotpCredential THEN purpose = verify, hạn tuyệt đối
+      đúng một vé còn lại (khóa duy nhất theo tài khoản), bên thua thử lại (tối đa 8 lần; mỗi lần thua nghĩa là một login khác đã thắng). IF tài khoản có TotpCredential THEN purpose = verify, hạn tuyệt đối
       5 phút, phản hồi `{ next: "verify" }`. ELSE purpose = setup, hạn 15 phút, `{ next: "setup" }`. Vé cũ của tài
       khoản bị xóa (một vé cho mỗi tài khoản). Không bao giờ phản hồi `{ next: "session" }` và không đặt `pf_session`.
     violation: Không áp dụng.

@@ -11,7 +11,7 @@
 - **`reset-admin-2fa` idempotent** (NFR8.12): đọc `TotpCredential` trước; không có thì in `2FA was not enabled` và thoát 0 không ghi gì.
 - **Sao lưu và khôi phục** (NFR8.13): các bảng mới nằm trong cơ sở dữ liệu đã được sao lưu; khóa mã hóa không có trong bản sao lưu, README ghi: khôi phục sang máy mới phải cấp lại cùng `AdminAuth__EncryptionKey`.
 - **Rollback phiên bản** (NFR8.7): migration additive; rollback về SHA U1 chạy được về mặt kỹ thuật nhưng khôi phục đường chỉ-mật-khẩu, nên bị cấm trên môi trường có dữ liệu thật (README).
-- Retry duy nhất: `login` thử lại một lần khi đụng khóa duy nhất của vé (BR11.1). Không dùng circuit breaker hay retry khác: không có phụ thuộc ngoài ngoài PostgreSQL.
+- Retry duy nhất: `login` thử lại tối đa 8 lần khi đụng khóa duy nhất của vé (BR11.1). Không dùng circuit breaker hay retry khác: không có phụ thuộc ngoài ngoài PostgreSQL.
 
 ## Assumptions & Open Questions
 

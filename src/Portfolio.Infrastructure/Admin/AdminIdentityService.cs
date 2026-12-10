@@ -36,9 +36,11 @@ public sealed partial class AdminIdentityService(
     public const int TicketCleanUpBatch = 100;
 
     public const string PendingAccountConstraint = "ix_pending_logins_account_id";
+
     public const string PendingTokenConstraint = "ix_pending_logins_token_hash";
     public const string CredentialAccountConstraint = "ix_totp_credentials_account_id";
 
+    private const int MaxBeginPendingAttempts = 8;
     private const string UniqueViolation = "23505";
 
     public async Task<AdminLogin?> LoginAsync(string email, string password, CancellationToken cancellationToken)
@@ -83,9 +85,10 @@ public sealed partial class AdminIdentityService(
                 ticket = await TryBeginPendingAsync(accountId, cancellationToken);
                 break;
             }
-            catch (DbUpdateException exception) when (attempt == 0 && IsUniqueViolation(exception, PendingAccountConstraint, PendingTokenConstraint))
+            catch (DbUpdateException exception) when (attempt < MaxBeginPendingAttempts - 1 && IsUniqueViolation(exception, PendingAccountConstraint, PendingTokenConstraint))
             {
-                // Another login of the same account stored its ticket first; replace that one (BR11.1).
+                // Another login of the same account stored its ticket first; replace that one (BR11.1). Each lost
+                // round means another login won, so the number of rounds is bounded by the logins that run together.
                 db.ChangeTracker.Clear();
             }
         }
