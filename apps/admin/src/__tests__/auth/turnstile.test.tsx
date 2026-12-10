@@ -49,6 +49,15 @@ describe('the bot check on L1', () => {
     await waitFor(() => expect(screen.getByTestId('login-submit')).toBeEnabled());
   });
 
+  it('gives the widget container a group role, so its accessible name is allowed (axe aria-prohibited-attr)', async () => {
+    await openLogin();
+
+    const container = screen.getByTestId('turnstile-container');
+    expect(container).toHaveAttribute('role', 'group');
+    expect(container).toHaveAttribute('aria-label');
+    expect(container.getAttribute('aria-label')).not.toBe('');
+  });
+
   it('sends the token with the login and nothing else about it', async () => {
     const bodies: unknown[] = [];
     server.use(
