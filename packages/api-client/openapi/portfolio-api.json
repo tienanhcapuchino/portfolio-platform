@@ -598,8 +598,8 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Log in with email and password",
-        "description": "Checks the email and password. A wrong email and a wrong password get the same 401. On success it sets the HttpOnly pf_session cookie and answers { next: \"session\" }. Needs the X-Portfolio-Admin: 1 header and the admin Origin.",
+        "summary": "Log in with email and password (step 1)",
+        "description": "Checks the email and password. A wrong email and a wrong password get the same 401. On success it sets the HttpOnly pf_pending ticket cookie and answers { next: \"verify\" } when two factor is on or { next: \"setup\" } when it is not; it never opens a session. Needs the X-Portfolio-Admin: 1 header and the admin Origin.",
         "operationId": "adminLogin",
         "requestBody": {
           "content": {
@@ -695,13 +695,377 @@
         }
       }
     },
+    "/api/admin/auth/2fa/verify": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Second step: an app code or a recovery code",
+        "description": "Needs the pf_pending ticket of a login. kind is totp or recovery. 204 opens the session (pf_session) and ends the ticket. 401 invalid_code has one body for every wrong, used or replayed code; 401 session_expired (the ticket cookie is cleared) means the ticket is missing, over, spent or for another purpose.",
+        "operationId": "adminTwoFactorVerify",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/auth/2fa/setup/start": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Setup step 1: a new key",
+        "description": "Needs a setup ticket. Makes a new key (replacing an unconfirmed one) and returns it for typing and as an otpauth address. 401 session_expired when the ticket is not valid.",
+        "operationId": "adminTwoFactorSetupStart",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupStartResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/auth/2fa/setup/confirm": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Setup step 2: prove the app holds the key",
+        "description": "A right code returns the ten recovery codes, once, in plain text; two factor is not on yet. 401 invalid_code for a wrong code (the ticket stays); 422 validation_failed when the setup was not started or is already confirmed.",
+        "operationId": "adminTwoFactorSetupConfirm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupConfirmResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/auth/2fa/setup/complete": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Setup step 3: turn two factor on",
+        "description": "Needs acknowledged: true after the confirm. Turns two factor on and opens the session in one transaction (204 with pf_session). 422 validation_failed when not acknowledged or not confirmed; 401 session_expired when the ticket is over (the codes shown are then void).",
+        "operationId": "adminTwoFactorSetupComplete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupCompleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/auth/logout": {
       "post": {
         "tags": [
           "Admin"
         ],
-        "summary": "End the current session",
-        "description": "Revokes the session of the cookie and clears the cookie. Answers 204 even when the cookie is missing, unknown or already over.",
+        "summary": "End the current session or ticket",
+        "description": "Revokes the session of the cookie, deletes the pending ticket and clears both cookies. Answers 204 even when a cookie is missing, unknown or already over.",
         "operationId": "adminLogout",
         "responses": {
           "204": {
@@ -746,7 +1110,7 @@
           "Admin"
         ],
         "summary": "The current admin session",
-        "description": "401 unauthenticated without a cookie; 401 session_expired (and the cookie is cleared) when the cookie names no valid session.",
+        "description": "401 unauthenticated without a cookie; 401 session_expired (and the cookie is cleared) when the cookie names no valid session. Reports twoFactorEnabled, recoveryCodesRemaining and usedRecoveryCodeThisSession.",
         "operationId": "getAdminSession",
         "responses": {
           "200": {
@@ -1403,6 +1767,62 @@
           }
         }
       },
+      "SetupCompleteRequest": {
+        "required": [
+          "acknowledged"
+        ],
+        "type": "object",
+        "properties": {
+          "acknowledged": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SetupConfirmRequest": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "SetupConfirmResponse": {
+        "required": [
+          "recoveryCodes"
+        ],
+        "type": "object",
+        "properties": {
+          "recoveryCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SetupStartResponse": {
+        "required": [
+          "secret",
+          "otpauthUri",
+          "expiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string"
+          },
+          "otpauthUri": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "SitePageDetail": {
         "required": [
           "slug",
@@ -1444,6 +1864,21 @@
           },
           "group": {
             "$ref": "#/components/schemas/Localized"
+          }
+        }
+      },
+      "VerifyRequest": {
+        "required": [
+          "kind",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
           }
         }
       }

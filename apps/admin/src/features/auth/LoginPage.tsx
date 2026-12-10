@@ -7,14 +7,29 @@ import { Label } from '@/components/ui/label';
 import { LanguageSwitch } from '@/features/shell/LanguageSwitch';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useAuth } from './AuthProvider';
+import { SetupTwoFactorPage } from './SetupTwoFactorPage';
+import { TwoFactorPage } from './TwoFactorPage';
 
 type Failure = { kind: 'rejected'; code: string } | { kind: 'network' } | null;
+
+/**
+ * What `/login` shows: L1, or after a right password the second step (L2) or the setup (E1). L1 is a
+ * separate component so that it unmounts for them: the password it held is gone and has to be typed
+ * again if the ticket ends (BR18.1, BR18.5).
+ */
+export function LoginPage() {
+  const { state } = useAuth();
+  if (state.status === 'pending') {
+    return state.next === 'verify' ? <TwoFactorPage /> : <SetupTwoFactorPage />;
+  }
+  return <LoginForm />;
+}
 
 /**
  * L1: email and password. The password lives only in this component's state: it is never put in
  * storage, a URL or the log (BR5.3).
  */
-export function LoginPage() {
+function LoginForm() {
   const { state, login } = useAuth();
   const { t, errorText } = useI18n();
   const [email, setEmail] = useState('');
@@ -82,6 +97,12 @@ export function LoginPage() {
         {state.status === 'anonymous' && state.signedOut && (
           <p role="status" className="text-sm text-muted-foreground" data-testid="login-notice">
             {t('login.loggedOut')}
+          </p>
+        )}
+
+        {state.status === 'anonymous' && state.expired && (
+          <p role="alert" className="text-sm text-danger" data-testid="login-expired">
+            {t('login.expired')}
           </p>
         )}
 

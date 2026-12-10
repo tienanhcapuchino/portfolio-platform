@@ -1,5 +1,7 @@
 # Rules – u1-password-login
 
+> **Cập nhật bởi u2-two-factor (2026-12-09):** cờ `ADMIN_TWO_FACTOR_REQUIRED` / `AdminAuth__TwoFactorRequired` và đường đăng nhập chỉ bằng mật khẩu mà tài liệu này mô tả **đã bị thay thế bởi U2**: `login` luôn chỉ cấp vé chờ (`pf_pending`), phiên chỉ do bước 2 hoặc thiết lập 2FA tạo ra. Biến mới là `ADMIN_ENCRYPTION_KEY` (bí mật). Xem `construction/u2-two-factor/` và `deploy/README.md` mục 1.8. Phần còn lại của tài liệu giữ nguyên là bản ghi của U1.
+
 Đầu vào: `entities.md` (cùng thư mục), `stories.md` (US1.1, US4.1, US5.1, US6.1, US7.1), `requirements.md`, `contract-summary.md`, và [Q1]–[Q4] trong `functional-design-questions.md`.
 
 Phạm vi U1: đăng nhập bằng mật khẩu với cờ `TwoFactorRequired` tắt, phiên, đăng xuất, lệnh seed, màn L1, trang chủ tối thiểu, song ngữ. Quy tắc 2FA và khóa tài khoản thuộc U2 và U3.

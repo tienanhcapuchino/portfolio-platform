@@ -53,8 +53,10 @@ services:
       # Admin login (u1-password-login). Off until ADMIN_AUTH_ENABLED is true; none of these is a secret.
       # The first password is not set here: `release.sh seed-admin` asks for it once on the server.
       AdminAuth__Enabled: ${ADMIN_AUTH_ENABLED:-false}
-      AdminAuth__TwoFactorRequired: ${ADMIN_TWO_FACTOR_REQUIRED:-false}
       AdminAuth__AllowedOrigin: ${ADMIN_ALLOWED_ORIGIN:-}
+      # u2-two-factor: the key that encrypts the TOTP secrets (base64 of 32 bytes) is a secret: it comes from the
+      # env file only (`release.sh gen-admin-key` makes it once). Required, or the api does not start, while the login is on.
+      AdminAuth__EncryptionKey: ${ADMIN_ENCRYPTION_KEY:-}
       AdminAuth__PasswordIterations: ${ADMIN_PASSWORD_ITERATIONS:-210000}
       AdminAuth__SecureCookie: ${ADMIN_SECURE_COOKIE:-true}
     extra_hosts: *host-database

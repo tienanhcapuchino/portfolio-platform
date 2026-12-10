@@ -173,7 +173,18 @@ API có nhóm route `/api/admin` (đăng nhập, đăng xuất, trạng thái ph
 | `ADMIN_ALLOWED_ORIGIN` | `AdminAuth__AllowedOrigin` | rỗng | Origin của trang admin đúng như trình duyệt gửi (ví dụ `https://portfolio-admin.tienanh2709.id.vn`, không có đường dẫn). Bắt buộc khi cờ bật ngoài môi trường Development, thiếu thì api không khởi động |
 | `ADMIN_PASSWORD_ITERATIONS` | `AdminAuth__PasswordIterations` | `210000` | Số vòng PBKDF2, từ 210000 đến 5000000; ngoài khoảng thì api và `seed-admin` từ chối khởi động |
 | `ADMIN_SECURE_COOKIE` | `AdminAuth__SecureCookie` | `true` | Chỉ stack e2e (chạy HTTP) đặt `false` |
-| `ADMIN_TWO_FACTOR_REQUIRED` | `AdminAuth__TwoFactorRequired` | `false` | Dành cho Unit 2FA; để `false` |
+| `ADMIN_ENCRYPTION_KEY` | `AdminAuth__EncryptionKey` | rỗng | **Bí mật** (u2-two-factor): base64 của đúng 32 byte, mã hóa khóa TOTP (AES-256-GCM) và dẫn xuất khóa HMAC của mã khôi phục. Bắt buộc khi cờ bật: thiếu, sai base64 hoặc sai độ dài thì api không khởi động (thông báo không chứa giá trị khóa). Chỉ service `api` nhận biến này |
+
+Từ u2-two-factor không còn đường đăng nhập chỉ bằng mật khẩu: biến `ADMIN_TWO_FACTOR_REQUIRED` đã bị gỡ khỏi Compose và `.env.example`. `login` luôn chỉ cấp vé chờ (cookie `pf_pending`), phiên (`pf_session`) chỉ do bước 2 hoặc hoàn tất thiết lập tạo ra.
+
+**Khóa mã hóa `ADMIN_ENCRYPTION_KEY` (tạo, sao lưu, đọc lại, mất khóa):**
+
+- **Tạo** (một lần, trên VPS, user `deploy`): `/opt/portfolio/bin/release.sh gen-admin-key`. Lệnh ghi khóa vào `/opt/portfolio/shared/.env` (quyền 600) **chỉ khi chưa có giá trị**, in khóa **một lần** ra terminal rồi không bao giờ in lại; chạy lần hai khi đã có khóa thì không đổi gì. Cục bộ: `openssl rand -base64 32` hoặc `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`, đặt vào `deploy/.env`. Khóa không bao giờ được commit, không nằm trong ảnh Docker hay cơ sở dữ liệu.
+- **Sao lưu**: cất khóa cùng nơi cất bản sao lưu của `.env` (trình quản lý mật khẩu), tách khỏi bản sao lưu cơ sở dữ liệu. Khóa và dữ liệu mã hóa nằm ở hai nơi nên một bản sao rò rỉ của cơ sở dữ liệu không đủ để dò khóa TOTP hay mã khôi phục.
+- **Đọc lại**: `grep '^ADMIN_ENCRYPTION_KEY=' /opt/portfolio/shared/.env` trong phiên SSH của `deploy` (chỉ người có quyền đọc `.env`). Không đưa khóa vào dòng lệnh, log hay ticket.
+- **Mất hoặc đổi khóa**: chưa có quy trình đổi khóa. Khóa TOTP và mã khôi phục đã lưu không dùng được nữa; `2fa/verify` với mã ứng dụng trả `500` (lỗi hệ thống, không phải "mã sai") và log ghi một dòng cố định. Cách duy nhất là `/opt/portfolio/bin/release.sh reset-admin-2fa`, rồi đăng nhập lại và thiết lập 2FA với khóa mới.
+- **Đặt lại 2FA** (mất ứng dụng xác thực và hết mã khôi phục, hoặc mất khóa mã hóa): `/opt/portfolio/bin/release.sh reset-admin-2fa` xóa khóa TOTP, mã khôi phục, vé chờ và hủy mọi phiên; không cần khóa mã hóa và chạy được cả khi đăng nhập đang tắt. In `2FA reset` hoặc `2FA was not enabled` (mã thoát `0`); `3` chưa có tài khoản admin; `1` lỗi bất ngờ; `2` đầu vào sai.
+- **Không rollback về SHA của U1 sau khi bật 2FA**: image U1 không biết bảng 2FA và có đường đăng nhập chỉ-mật-khẩu cũ (cờ `TwoFactorRequired`), nên chạy lại nó trên cơ sở dữ liệu đã bật 2FA là hạ bảo vệ. Migration của U2 tương thích ngược về mặt kỹ thuật (image cũ vẫn chạy trên schema mới) nhưng quy tắc này là của vận hành. Muốn đóng đăng nhập khẩn cấp: đặt `ADMIN_AUTH_ENABLED=false` hoặc gỡ route 4 của tunnel. `ADMIN_AUTH_ENABLED` giữ `false` ở production tới khi U3 (khóa tài khoản, giới hạn tần suất) xong.
 
 **Tạo tài khoản admin (một lần, trên VPS, dưới user `deploy`, trong phiên SSH có terminal):**
 
@@ -186,9 +197,9 @@ Lệnh hỏi email, rồi mật khẩu hai lần (không hiện ra). Giá trị 
 **Bật đăng nhập trên VPS** (chỉ sau khi giới hạn tần suất và khóa tài khoản của Unit sau đã xong; chưa có chúng thì mỗi lần đăng nhập tốn một lần băm PBKDF2 và không có giới hạn số lần thử):
 
 1. Đảm bảo hai route của tunnel đã có theo bảng 3.4: route 4 `portfolio-admin.tienanh2709.id.vn` `^/api/admin/` → `http://api:8080` phải đứng **trước** route 5 `portfolio-admin.tienanh2709.id.vn` → `http://admin:8080`, và Access `portfolio-admin` đứng trước cả hai. Thiếu route 4 thì `/api/admin/` rơi vào nginx của admin (trả `index.html`) và admin báo "không kết nối được API".
-2. Chạy `seed-admin` như trên.
-3. Trong `/opt/portfolio/shared/.env` (quyền 600) đặt `ADMIN_AUTH_ENABLED=true` và `ADMIN_ALLOWED_ORIGIN=https://portfolio-admin.tienanh2709.id.vn`, rồi chạy lại `deploy.yml` (hoặc `up` của release hiện tại).
-4. Kiểm: mở `https://portfolio-admin.tienanh2709.id.vn` (qua Access), đăng nhập, thấy trang chủ với email; đăng xuất về màn đăng nhập. Smoke test của deploy không đụng route này, nên bước kiểm này làm tay.
+2. Chạy `seed-admin` như trên, rồi `release.sh gen-admin-key` (nếu `.env` chưa có `ADMIN_ENCRYPTION_KEY`) và sao lưu khóa.
+3. Trong `/opt/portfolio/shared/.env` (quyền 600) đặt `ADMIN_AUTH_ENABLED=true` và `ADMIN_ALLOWED_ORIGIN=https://portfolio-admin.tienanh2709.id.vn`, rồi chạy lại `deploy.yml` (hoặc `up` của release hiện tại). `release.sh preflight` cảnh báo nếu cờ bật mà khóa trống.
+4. Kiểm: mở `https://portfolio-admin.tienanh2709.id.vn` (qua Access), đăng nhập bằng mật khẩu, thiết lập 2FA lần đầu (quét QR, nhập mã, lưu mười mã khôi phục, Hoàn tất), thấy trang chủ với email; đăng xuất, đăng nhập lại bằng mật khẩu và mã từ ứng dụng. Smoke test của deploy không đụng route này, nên bước kiểm này làm tay.
 
 **Quay lui:** đặt lại `ADMIN_AUTH_ENABLED=false` (hoặc gỡ dòng đó) rồi `up` lại: api trả `404` cho `/api/admin`, các phiên còn trong database nhưng không dùng được. Hai bảng `admin_account` và `admin_session` do migration thêm vào tương thích ngược nên image của SHA trước vẫn chạy; không cần gỡ bảng. Muốn đóng đăng nhập ngay mà không deploy: gỡ route 4 trong Cloudflare.
 

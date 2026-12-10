@@ -1,5 +1,7 @@
 # Bolt Plan – đăng nhập admin và khung admin
 
+> **Cập nhật bởi u2-two-factor (2026-12-09):** cờ `ADMIN_TWO_FACTOR_REQUIRED` / `AdminAuth__TwoFactorRequired` và đường đăng nhập chỉ bằng mật khẩu mà tài liệu này mô tả **đã bị thay thế bởi U2**: `login` luôn chỉ cấp vé chờ (`pf_pending`), phiên chỉ do bước 2 hoặc thiết lập 2FA tạo ra. Biến mới là `ADMIN_ENCRYPTION_KEY` (bí mật). Xem `construction/u2-two-factor/` và `deploy/README.md` mục 1.8. Phần còn lại của tài liệu giữ nguyên là bản ghi của U1.
+
 Đầu vào: `unit-of-work.md`, `unit-of-work-dependency.md`, `unit-of-work-story-map.md`, `contract-summary.md`, `components.md`, `requirements.md`, `stories.md`, `mockups.md`, `team-practices.md` và [Q1]–[Q2] trong `delivery-planning-questions.md`.
 
 **Bolt** là một lượt xây một phần của công việc, kết thúc bằng thứ chạy được và kiểm chứng được. Theo [Q1], mỗi Bolt đúng bằng một Unit of Work (phần việc có nhánh `unit/<tên>`, một Pull Request và một checkpoint). **Walking skeleton** là lát cắt mỏng đầu tiên chạy xuyên suốt; ở đây là Bolt 1. Xây tuần tự. Không dùng mô hình chấm điểm vì chuỗi phụ thuộc cố định thứ tự (xem `risk-and-sequencing-rationale.md`).

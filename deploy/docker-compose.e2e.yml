@@ -14,6 +14,8 @@ services:
       AdminAuth__Enabled: 'true'
       AdminAuth__AllowedOrigin: http://admin:8080
       AdminAuth__SecureCookie: 'false'
+      # u2-two-factor: no key lives in the repository. scripts/e2e.ps1 and test.yml make a random one per run.
+      AdminAuth__EncryptionKey: ${ADMIN_ENCRYPTION_KEY:?set ADMIN_ENCRYPTION_KEY (scripts/e2e.ps1 makes a random one per run)}
 
   admin:
     # nginx resolves "api" when it loads the config, so the api container must exist first.

@@ -1,5 +1,7 @@
 # Code Generation Plan – u1-password-login
 
+> **Cập nhật bởi u2-two-factor (2026-12-09):** cờ `ADMIN_TWO_FACTOR_REQUIRED` / `AdminAuth__TwoFactorRequired` và đường đăng nhập chỉ bằng mật khẩu mà tài liệu này mô tả **đã bị thay thế bởi U2**: `login` luôn chỉ cấp vé chờ (`pf_pending`), phiên chỉ do bước 2 hoặc thiết lập 2FA tạo ra. Biến mới là `ADMIN_ENCRYPTION_KEY` (bí mật). Xem `construction/u2-two-factor/` và `deploy/README.md` mục 1.8. Phần còn lại của tài liệu giữ nguyên là bản ghi của U1.
+
 ## Summary
 
 - Builds: đăng nhập admin bằng email và mật khẩu (PBKDF2, phiên phía máy chủ, cookie `pf_session`, CSRF), lệnh `seed-admin`, màn đăng nhập song ngữ và khung admin tối thiểu, cờ `AdminAuth__Enabled` mặc định tắt

@@ -13,7 +13,7 @@ public sealed class AdminSessionApiTests(PostgresFixture postgres)
     private const string LogoutPath = "/api/admin/auth/logout";
 
     [Fact]
-    public async Task A_valid_cookie_gets_the_session_with_no_store_and_the_fixed_two_factor_values()
+    public async Task A_valid_cookie_gets_the_session_with_no_store_and_the_real_two_factor_state()
     {
         await using var host = await AdminApiHost.StartAsync(postgres);
         var cookie = await host.LoginAsync();
@@ -24,8 +24,8 @@ public sealed class AdminSessionApiTests(PostgresFixture postgres)
         Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
         var body = await AdminApiHost.JsonOf(response);
         Assert.Equal(AdminApiHost.Email, body.GetProperty("email").GetString());
-        Assert.False(body.GetProperty("twoFactorEnabled").GetBoolean());
-        Assert.Equal(0, body.GetProperty("recoveryCodesRemaining").GetInt32());
+        Assert.True(body.GetProperty("twoFactorEnabled").GetBoolean());
+        Assert.Equal(10, body.GetProperty("recoveryCodesRemaining").GetInt32());
         Assert.False(body.GetProperty("usedRecoveryCodeThisSession").GetBoolean());
         Assert.Equal(host.Db!.Clock.GetUtcNow().AddDays(7), body.GetProperty("expiresAt").GetDateTimeOffset());
     }

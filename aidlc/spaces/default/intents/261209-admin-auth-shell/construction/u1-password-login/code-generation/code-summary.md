@@ -1,5 +1,7 @@
 # Code Summary – u1-password-login
 
+> **Cập nhật bởi u2-two-factor (2026-12-09):** cờ `ADMIN_TWO_FACTOR_REQUIRED` / `AdminAuth__TwoFactorRequired` và đường đăng nhập chỉ bằng mật khẩu mà tài liệu này mô tả **đã bị thay thế bởi U2**: `login` luôn chỉ cấp vé chờ (`pf_pending`), phiên chỉ do bước 2 hoặc thiết lập 2FA tạo ra. Biến mới là `ADMIN_ENCRYPTION_KEY` (bí mật). Xem `construction/u2-two-factor/` và `deploy/README.md` mục 1.8. Phần còn lại của tài liệu giữ nguyên là bản ghi của U1.
+
 Đăng nhập admin bằng email và mật khẩu, phiên phía máy chủ, lệnh `seed-admin`, màn đăng nhập song ngữ và khung admin tối thiểu. Cả 29 bước của kế hoạch đã được tick. Số liệu dưới đây lấy từ báo cáo của agent developer (đã chạy `pwsh -File scripts/verify.ps1`, kết quả "verify passed"); conductor sẽ chạy lại ở Build and Test.
 
 ## Tệp tạo và sửa

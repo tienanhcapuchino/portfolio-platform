@@ -1,31 +1,33 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, delay, http } from 'msw';
-import { renderApp } from '../support/render';
+import { renderApp, submitAppCode } from '../support/render';
 import {
   FAKE_PASSWORD,
   LOGIN_URL,
   OWNER_EMAIL,
   SESSION_BODY,
   SESSION_URL,
+  VERIFY_URL,
   problem,
   server,
   signedOut,
 } from '../support/server';
 
-/** The API of a visitor who is signed out until the login succeeds. */
+/**
+ * The API of a visitor who is signed out until the second step succeeds: the password alone never
+ * opens a session (BR19.1), so only the verify call flips the session.
+ */
 function loginFlow(login: Parameters<typeof http.post>[1]) {
   let signedIn = false;
   server.use(
     http.get(SESSION_URL, () =>
       signedIn ? HttpResponse.json(SESSION_BODY) : problem(401, 'unauthenticated'),
     ),
-    http.post(LOGIN_URL, async (info) => {
-      const answer = await login(info);
-      if (answer instanceof Response && answer.ok) {
-        signedIn = true;
-      }
-      return answer;
+    http.post(LOGIN_URL, async (info) => login(info)),
+    http.post(VERIFY_URL, () => {
+      signedIn = true;
+      return new HttpResponse(null, { status: 204 });
     }),
   );
 }
@@ -40,20 +42,24 @@ async function fill(user: ReturnType<typeof userEvent.setup>, email: string, pas
 }
 
 describe('login screen', () => {
-  it('signs in with the email and password and opens the home page', async () => {
+  it('signs in with the email and password, then the second step, and opens the home page', async () => {
     const received: { body: unknown; admin: string | null }[] = [];
     loginFlow(async ({ request }) => {
       received.push({
         body: await request.json(),
         admin: request.headers.get('x-portfolio-admin'),
       });
-      return HttpResponse.json({ next: 'session' });
+      return HttpResponse.json({ next: 'verify' });
     });
     const user = userEvent.setup();
     renderApp('/login');
 
     await fill(user, OWNER_EMAIL, FAKE_PASSWORD);
     await user.click(screen.getByTestId('login-submit'));
+    // The password alone opens no shell: the second step screen comes first (BR18.1, BR19.1).
+    expect(await screen.findByTestId('two-factor-form')).toBeInTheDocument();
+    expect(screen.queryByTestId('admin-shell')).not.toBeInTheDocument();
+    await submitAppCode(user);
 
     expect(await screen.findByTestId('home-greeting')).toHaveTextContent(OWNER_EMAIL);
     expect(received).toEqual([
@@ -62,7 +68,7 @@ describe('login screen', () => {
   });
 
   it('stops empty fields in the browser, focuses the first one and sends nothing', async () => {
-    const login = vi.fn(() => HttpResponse.json({ next: 'session' }));
+    const login = vi.fn(() => HttpResponse.json({ next: 'verify' }));
     server.use(signedOut, http.post(LOGIN_URL, login));
     const user = userEvent.setup();
     renderApp('/login');
@@ -104,7 +110,7 @@ describe('login screen', () => {
     loginFlow(async () => {
       login();
       await delay(60);
-      return HttpResponse.json({ next: 'session' });
+      return HttpResponse.json({ next: 'verify' });
     });
     const user = userEvent.setup();
     renderApp('/login');
@@ -116,6 +122,7 @@ describe('login screen', () => {
     await user.click(screen.getByTestId('login-submit'));
     await user.keyboard('{Enter}');
 
+    await submitAppCode(user);
     expect(await screen.findByTestId('home-greeting')).toBeInTheDocument();
     expect(login).toHaveBeenCalledTimes(1);
   });
@@ -124,7 +131,7 @@ describe('login screen', () => {
     let attempts = 0;
     loginFlow(() => {
       attempts += 1;
-      return attempts === 1 ? HttpResponse.error() : HttpResponse.json({ next: 'session' });
+      return attempts === 1 ? HttpResponse.error() : HttpResponse.json({ next: 'verify' });
     });
     const user = userEvent.setup();
     renderApp('/login');
@@ -140,6 +147,7 @@ describe('login screen', () => {
 
     await user.click(screen.getByTestId('login-retry'));
 
+    await submitAppCode(user);
     expect(await screen.findByTestId('home-greeting')).toBeInTheDocument();
     expect(attempts).toBe(2);
   });

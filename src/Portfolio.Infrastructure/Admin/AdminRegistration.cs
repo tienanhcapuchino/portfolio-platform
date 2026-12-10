@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Portfolio.Application.Admin;
 using Portfolio.Application.Admin.Identity;
 using Portfolio.Application.Admin.Sessions;
+using Portfolio.Application.Admin.TwoFactor;
 
 namespace Portfolio.Infrastructure.Admin;
 
@@ -9,7 +10,8 @@ public static class AdminRegistration
 {
     /// <summary>
     /// Registers the admin login services. They are registered whether or not the login is enabled:
-    /// nothing uses them while the endpoints are not mapped (BR3.7).
+    /// nothing uses them while the endpoints are not mapped (BR3.7). The encryption key exists only
+    /// while the login is enabled, so the services that need it are built on first use, never at start.
     /// </summary>
     public static IServiceCollection AddPortfolioAdminAuth(this IServiceCollection services, AdminAuthSettings settings)
     {
@@ -17,9 +19,16 @@ public static class AdminRegistration
 
         services.AddSingleton(settings);
         services.AddSingleton(new PasswordHasher(settings.PasswordIterations));
+        services.AddSingleton(provider => new TotpGenerator(provider.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(_ => new SecretProtector(RequiredKey(settings)));
+        services.AddSingleton(_ => new RecoveryCodeHasher(RequiredKey(settings)));
         services.AddScoped<IAdminIdentity, AdminIdentityService>();
         services.AddScoped<IAdminSessions, AdminSessionStore>();
         services.AddScoped<ISeedAdmin, SeedAdminService>();
+        services.AddScoped<IResetAdminTwoFactor, ResetAdminTwoFactorService>();
         return services;
     }
+
+    private static byte[] RequiredKey(AdminAuthSettings settings) =>
+        settings.EncryptionKey ?? throw new InvalidOperationException("The admin encryption key is not configured.");
 }

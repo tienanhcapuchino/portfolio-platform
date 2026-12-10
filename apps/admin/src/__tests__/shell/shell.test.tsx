@@ -1,8 +1,15 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, delay, http } from 'msw';
-import { renderApp } from '../support/render';
-import { OWNER_EMAIL, SESSION_BODY, SESSION_URL, problem, server } from '../support/server';
+import { renderApp, submitAppCode } from '../support/render';
+import {
+  OWNER_EMAIL,
+  SESSION_BODY,
+  SESSION_URL,
+  VERIFY_URL,
+  problem,
+  server,
+} from '../support/server';
 
 const LOGOUT_URL = '*/api/admin/auth/logout';
 
@@ -29,7 +36,8 @@ describe('admin shell', () => {
         await delay(80);
         return HttpResponse.json(SESSION_BODY);
       }),
-      http.post('*/api/admin/auth/login', () => HttpResponse.json({ next: 'session' })),
+      http.post('*/api/admin/auth/login', () => HttpResponse.json({ next: 'verify' })),
+      http.post(VERIFY_URL, () => new HttpResponse(null, { status: 204 })),
     );
     const user = userEvent.setup();
     renderApp('/login');
@@ -37,6 +45,7 @@ describe('admin shell', () => {
     await user.type(screen.getByTestId('login-password'), 'x');
 
     await user.click(screen.getByTestId('login-submit'));
+    await submitAppCode(user);
 
     expect(await screen.findByTestId('home-loading')).toHaveAttribute('aria-busy', 'true');
     expect(screen.getByTestId('account-menu-button')).toBeEnabled();

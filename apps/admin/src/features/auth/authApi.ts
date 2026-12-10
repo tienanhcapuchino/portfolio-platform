@@ -16,15 +16,42 @@ export type SessionResult =
   /** A network error, a 5xx, or an answer that is not the API's (for example HTML): the route is missing or the API is down. */
   | { kind: 'unreachable' };
 
+/** What follows the password: the second step or the setup of two factor (BR18.1). Never a session (BR19.1). */
+export type LoginNext = 'verify' | 'setup';
+
 export type LoginResult =
-  { kind: 'ok' } | { kind: 'rejected'; code: string } | { kind: 'unreachable' };
+  { kind: 'ok'; next: LoginNext } | { kind: 'rejected'; code: string } | { kind: 'unreachable' };
 
 export type LogoutResult = { kind: 'ok' } | { kind: 'failed' };
+
+/** Why a step of the second factor or the setup did not go through (BR18.3, BR18.5). */
+export type StepFailure =
+  /** 401 `invalid_code`: one answer for every code the API does not accept. */
+  | { kind: 'invalid_code' }
+  /** 401 `session_expired`: the ticket is gone, so the owner starts again at L1. */
+  | { kind: 'expired' }
+  /** Any other code of the API (for example 422). */
+  | { kind: 'rejected'; code: string }
+  | { kind: 'unreachable' };
+
+export type StepResult<T = object> = ({ kind: 'ok' } & T) | StepFailure;
+
+export type CodeKind = 'totp' | 'recovery';
+
+export interface SetupKey {
+  secret: string;
+  otpauthUri: string;
+  expiresAt: string;
+}
 
 export interface AuthApi {
   getSession: () => Promise<SessionResult>;
   login: (email: string, password: string) => Promise<LoginResult>;
   logout: () => Promise<LogoutResult>;
+  verify: (kind: CodeKind, code: string) => Promise<StepResult>;
+  setupStart: () => Promise<StepResult<{ key: SetupKey }>>;
+  setupConfirm: (code: string) => Promise<StepResult<{ recoveryCodes: string[] }>>;
+  setupComplete: () => Promise<StepResult>;
 }
 
 function isJson(response: Response): boolean {
@@ -39,7 +66,22 @@ function errorCode(error: unknown): string | undefined {
   return undefined;
 }
 
-/** The three calls of U1 (`/api/admin/auth/*`). None of them ever throws. */
+/** The one reading of a failed answer of a step: a code the dictionary knows, or "cannot reach". */
+function failureOf(response: Response, error: unknown): StepFailure {
+  const code = isJson(response) ? errorCode(error) : undefined;
+  if (!code) {
+    return { kind: 'unreachable' };
+  }
+  if (response.status === 401 && code === 'invalid_code') {
+    return { kind: 'invalid_code' };
+  }
+  if (response.status === 401 && code === 'session_expired') {
+    return { kind: 'expired' };
+  }
+  return { kind: 'rejected', code };
+}
+
+/** The calls of `/api/admin/auth/*`: login (U1, changed by U2), the second step and the setup. None of them ever throws. */
 export function createAuthApi(config: RuntimeConfig): AuthApi {
   const client = createApi(config);
 
@@ -74,8 +116,8 @@ export function createAuthApi(config: RuntimeConfig): AuthApi {
           body: { email, password },
           headers: ADMIN_HEADERS,
         });
-        if (response.ok && data?.next === 'session') {
-          return { kind: 'ok' };
+        if (response.ok && (data?.next === 'verify' || data?.next === 'setup')) {
+          return { kind: 'ok', next: data.next };
         }
         const code = errorCode(error);
         return isJson(response) && code ? { kind: 'rejected', code } : { kind: 'unreachable' };
@@ -92,6 +134,59 @@ export function createAuthApi(config: RuntimeConfig): AuthApi {
         return response.status === 204 ? { kind: 'ok' } : { kind: 'failed' };
       } catch {
         return { kind: 'failed' };
+      }
+    },
+
+    async verify(kind, code) {
+      try {
+        const { error, response } = await client.POST('/api/admin/auth/2fa/verify', {
+          body: { kind, code },
+          headers: ADMIN_HEADERS,
+        });
+        return response.status === 204 ? { kind: 'ok' } : failureOf(response, error);
+      } catch {
+        return { kind: 'unreachable' };
+      }
+    },
+
+    async setupStart() {
+      try {
+        const { data, error, response } = await client.POST('/api/admin/auth/2fa/setup/start', {
+          headers: ADMIN_HEADERS,
+        });
+        if (response.ok && data) {
+          return { kind: 'ok', key: data };
+        }
+        return failureOf(response, error);
+      } catch {
+        return { kind: 'unreachable' };
+      }
+    },
+
+    async setupConfirm(code) {
+      try {
+        const { data, error, response } = await client.POST('/api/admin/auth/2fa/setup/confirm', {
+          body: { code },
+          headers: ADMIN_HEADERS,
+        });
+        if (response.ok && data) {
+          return { kind: 'ok', recoveryCodes: data.recoveryCodes };
+        }
+        return failureOf(response, error);
+      } catch {
+        return { kind: 'unreachable' };
+      }
+    },
+
+    async setupComplete() {
+      try {
+        const { error, response } = await client.POST('/api/admin/auth/2fa/setup/complete', {
+          body: { acknowledged: true },
+          headers: ADMIN_HEADERS,
+        });
+        return response.status === 204 ? { kind: 'ok' } : failureOf(response, error);
+      } catch {
+        return { kind: 'unreachable' };
       }
     },
   };

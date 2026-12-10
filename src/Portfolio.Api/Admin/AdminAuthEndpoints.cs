@@ -7,6 +7,7 @@ using Portfolio.Api.Http;
 using Portfolio.Application.Admin;
 using Portfolio.Application.Admin.Identity;
 using Portfolio.Application.Admin.Sessions;
+using Portfolio.Application.Admin.TwoFactor;
 using Portfolio.Application.Errors;
 using Portfolio.Domain.Admin;
 
@@ -15,10 +16,25 @@ namespace Portfolio.Api.Admin;
 /// <summary>The body of the login request. The endpoint reads the body itself; this type documents it.</summary>
 public sealed record LoginRequest(string Email, string Password);
 
-/// <summary>The answer of a successful login: the next step. Only <c>session</c> exists until two factor login.</summary>
+/// <summary>The answer of a successful password step: <c>verify</c> or <c>setup</c>. Never a session (BR19.1).</summary>
 public sealed record LoginResponse(string Next);
 
-/// <summary>What the admin shell needs to know about the session (BR3.5). The two factor values are fixed until U2.</summary>
+/// <summary>The body of the second step: <c>kind</c> is <c>totp</c> or <c>recovery</c> (BR12.3).</summary>
+public sealed record VerifyRequest(string Kind, string Code);
+
+/// <summary>The body of the confirmation of a setup.</summary>
+public sealed record SetupConfirmRequest(string Code);
+
+/// <summary>The body of the completion of a setup: <c>acknowledged</c> must be true (BR14.3).</summary>
+public sealed record SetupCompleteRequest(bool Acknowledged);
+
+/// <summary>The key of a started setup, once: for typing and as an <c>otpauth</c> address for the QR code (BR14.1).</summary>
+public sealed record SetupStartResponse(string Secret, string OtpauthUri, DateTimeOffset ExpiresAt);
+
+/// <summary>The ten recovery codes, shown once in plain text (BR14.2).</summary>
+public sealed record SetupConfirmResponse(IReadOnlyList<string> RecoveryCodes);
+
+/// <summary>What the admin shell needs to know about the session (BR3.5, BR15.1).</summary>
 public sealed record SessionResponse(
     string Email,
     bool TwoFactorEnabled,
@@ -27,12 +43,19 @@ public sealed record SessionResponse(
     DateTimeOffset ExpiresAt);
 
 /// <summary>
-/// Password login, logout and the session of the one admin: <c>/api/admin/auth/*</c>. The group is
-/// mapped only while <c>AdminAuth:Enabled</c> is true (BR3.7); otherwise every path under it is a plain 404.
+/// Password login, the second step, the setup of two factor, logout and the session of the one admin:
+/// <c>/api/admin/auth/*</c>. The group is mapped only while <c>AdminAuth:Enabled</c> is true (BR3.7);
+/// otherwise every path under it is a plain 404. The <c>2fa/*</c> endpoints are anonymous: they are
+/// authenticated by the <c>pf_pending</c> ticket instead of a session, and they still pass the CSRF
+/// filter of the group (BR19.1).
 /// </summary>
 public sealed class AdminAuthEndpoints : IEndpointModule
 {
-    public const string Next = "session";
+    public const string NextVerify = "verify";
+    public const string NextSetup = "setup";
+
+    /// <summary>The longest code any step accepts; longer text is a 422 before any database work (BR12.3).</summary>
+    public const int MaxCodeLength = 64;
 
     public void Map(IEndpointRouteBuilder endpoints)
     {
@@ -52,11 +75,77 @@ public sealed class AdminAuthEndpoints : IEndpointModule
             .Produces(StatusCodes.Status422UnprocessableEntity)
             .Produces(StatusCodes.Status500InternalServerError)
             .WithName("adminLogin")
-            .WithSummary("Log in with email and password")
+            .WithSummary("Log in with email and password (step 1)")
             .WithDescription(
                 "Checks the email and password. A wrong email and a wrong password get the same 401. "
-                + "On success it sets the HttpOnly pf_session cookie and answers { next: \"session\" }. "
+                + "On success it sets the HttpOnly pf_pending ticket cookie and answers { next: \"verify\" } "
+                + "when two factor is on or { next: \"setup\" } when it is not; it never opens a session. "
                 + "Needs the X-Portfolio-Admin: 1 header and the admin Origin.");
+
+        group.MapPost("/auth/2fa/verify", VerifyAsync)
+            .AllowAnonymous()
+            .Accepts<VerifyRequest>("application/json")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status413PayloadTooLarge)
+            .Produces(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status500InternalServerError)
+            .WithName("adminTwoFactorVerify")
+            .WithSummary("Second step: an app code or a recovery code")
+            .WithDescription(
+                "Needs the pf_pending ticket of a login. kind is totp or recovery. 204 opens the session "
+                + "(pf_session) and ends the ticket. 401 invalid_code has one body for every wrong, used or "
+                + "replayed code; 401 session_expired (the ticket cookie is cleared) means the ticket is "
+                + "missing, over, spent or for another purpose.");
+
+        group.MapPost("/auth/2fa/setup/start", SetupStartAsync)
+            .AllowAnonymous()
+            .Produces<SetupStartResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status413PayloadTooLarge)
+            .Produces(StatusCodes.Status500InternalServerError)
+            .WithName("adminTwoFactorSetupStart")
+            .WithSummary("Setup step 1: a new key")
+            .WithDescription(
+                "Needs a setup ticket. Makes a new key (replacing an unconfirmed one) and returns it for typing "
+                + "and as an otpauth address. 401 session_expired when the ticket is not valid.");
+
+        group.MapPost("/auth/2fa/setup/confirm", SetupConfirmAsync)
+            .AllowAnonymous()
+            .Accepts<SetupConfirmRequest>("application/json")
+            .Produces<SetupConfirmResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status413PayloadTooLarge)
+            .Produces(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status500InternalServerError)
+            .WithName("adminTwoFactorSetupConfirm")
+            .WithSummary("Setup step 2: prove the app holds the key")
+            .WithDescription(
+                "A right code returns the ten recovery codes, once, in plain text; two factor is not on yet. "
+                + "401 invalid_code for a wrong code (the ticket stays); 422 validation_failed when the setup "
+                + "was not started or is already confirmed.");
+
+        group.MapPost("/auth/2fa/setup/complete", SetupCompleteAsync)
+            .AllowAnonymous()
+            .Accepts<SetupCompleteRequest>("application/json")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status413PayloadTooLarge)
+            .Produces(StatusCodes.Status422UnprocessableEntity)
+            .Produces(StatusCodes.Status500InternalServerError)
+            .WithName("adminTwoFactorSetupComplete")
+            .WithSummary("Setup step 3: turn two factor on")
+            .WithDescription(
+                "Needs acknowledged: true after the confirm. Turns two factor on and opens the session in one "
+                + "transaction (204 with pf_session). 422 validation_failed when not acknowledged or not confirmed; "
+                + "401 session_expired when the ticket is over (the codes shown are then void).");
 
         group.MapPost("/auth/logout", LogoutAsync)
             .AllowAnonymous()
@@ -64,12 +153,12 @@ public sealed class AdminAuthEndpoints : IEndpointModule
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status500InternalServerError)
             .WithName("adminLogout")
-            .WithSummary("End the current session")
+            .WithSummary("End the current session or ticket")
             .WithDescription(
-                "Revokes the session of the cookie and clears the cookie. Answers 204 even when the "
-                + "cookie is missing, unknown or already over.");
+                "Revokes the session of the cookie, deletes the pending ticket and clears both cookies. "
+                + "Answers 204 even when a cookie is missing, unknown or already over.");
 
-        group.MapGet("/auth/session", GetSession)
+        group.MapGet("/auth/session", GetSessionAsync)
             .Produces<SessionResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status500InternalServerError)
@@ -77,14 +166,15 @@ public sealed class AdminAuthEndpoints : IEndpointModule
             .WithSummary("The current admin session")
             .WithDescription(
                 "401 unauthenticated without a cookie; 401 session_expired (and the cookie is cleared) "
-                + "when the cookie names no valid session.");
+                + "when the cookie names no valid session. Reports twoFactorEnabled, recoveryCodesRemaining "
+                + "and usedRecoveryCodeThisSession.");
     }
 
     private static async Task<IResult> LoginAsync(
         HttpContext http,
         IAdminIdentity identity,
-        IAdminSessions sessions,
-        AdminAuthSettings settings)
+        AdminAuthSettings settings,
+        TimeProvider clock)
     {
         var body = await ReadBodyAsync(http.Request, http.RequestAborted);
         if (body is null)
@@ -114,39 +204,253 @@ public sealed class AdminAuthEndpoints : IEndpointModule
             return new AdminProblem(StatusCodes.Status401Unauthorized, ErrorCodes.InvalidCredentials);
         }
 
-        var session = await sessions.CreateAsync(login.AccountId, http.RequestAborted);
-        AdminCookie.Set(http, settings, session.Token, session.ExpiresAt);
-        RequestEvent.Set(http, "login_succeeded");
-        return TypedResults.Ok(new LoginResponse(Next));
+        // The password step only gives a ticket; the session comes from the second step (BR11.1, BR19.1).
+        var ticket = await identity.BeginPendingAsync(login.AccountId, http.RequestAborted);
+        AdminPendingCookie.Set(http, settings, ticket.Token, ticket.ExpiresAt, clock.GetUtcNow());
+        var next = ticket.Next == LoginNext.Verify ? NextVerify : NextSetup;
+        RequestEvent.Set(http, $"login_{next}");
+        return TypedResults.Ok(new LoginResponse(next));
     }
 
-    private static async Task<IResult> LogoutAsync(HttpContext http, IAdminSessions sessions, AdminAuthSettings settings)
+    private static async Task<IResult> VerifyAsync(
+        HttpContext http,
+        IAdminIdentity identity,
+        IAdminSessions sessions,
+        AdminAuthSettings settings)
     {
-        // Any cookie, even a broken one, ends in 204 with the cookie cleared (BR3.4).
+        // The ticket comes first: a request with no cookie of the right shape costs no query (BR11.2).
+        if (TicketOf(http.Request) is not { } ticket)
+        {
+            return Expired(http, settings);
+        }
+
+        var parsed = await ReadObjectAsync(http);
+        if (parsed.Error is not null)
+        {
+            return parsed.Error;
+        }
+
+        using var document = parsed.Document!;
+        var kind = StringProperty(document.RootElement, "kind");
+        var code = StringProperty(document.RootElement, "code");
+        var kindValue = kind switch
+        {
+            "totp" => (SecondFactorKind?)SecondFactorKind.Totp,
+            "recovery" => SecondFactorKind.Recovery,
+            _ => null,
+        };
+        if (kindValue is null || !IsAcceptableCode(code))
+        {
+            RequestEvent.Set(http, "verify_invalid_input");
+            return new AdminProblem(StatusCodes.Status422UnprocessableEntity, ErrorCodes.ValidationFailed);
+        }
+
+        var outcome = await identity.VerifySecondFactorAsync(ticket, kindValue.Value, code!, http.RequestAborted);
+        return await FinishAsync(http, outcome, settings, sessions, kindValue == SecondFactorKind.Recovery ? "verify_recovery" : "verify_totp");
+    }
+
+    private static async Task<IResult> SetupStartAsync(HttpContext http, IAdminIdentity identity, AdminAuthSettings settings)
+    {
+        if (TicketOf(http.Request) is not { } ticket)
+        {
+            return Expired(http, settings);
+        }
+
+        var started = await identity.StartSetupAsync(ticket, http.RequestAborted);
+        if (started.Key is not { } key)
+        {
+            return Expired(http, settings);
+        }
+
+        RequestEvent.Set(http, "setup_started");
+        return TypedResults.Ok(new SetupStartResponse(key.Secret, key.OtpauthUri, key.ExpiresAt));
+    }
+
+    private static async Task<IResult> SetupConfirmAsync(HttpContext http, IAdminIdentity identity, AdminAuthSettings settings)
+    {
+        if (TicketOf(http.Request) is not { } ticket)
+        {
+            return Expired(http, settings);
+        }
+
+        var parsed = await ReadObjectAsync(http);
+        if (parsed.Error is not null)
+        {
+            return parsed.Error;
+        }
+
+        using var document = parsed.Document!;
+        var code = StringProperty(document.RootElement, "code");
+        if (!IsAcceptableCode(code))
+        {
+            RequestEvent.Set(http, "setup_invalid_input");
+            return new AdminProblem(StatusCodes.Status422UnprocessableEntity, ErrorCodes.ValidationFailed);
+        }
+
+        var confirmed = await identity.ConfirmSetupAsync(ticket, code!, http.RequestAborted);
+        switch (confirmed.Failure)
+        {
+            case TwoFactorFailure.None:
+                RequestEvent.Set(http, "setup_confirmed");
+                return TypedResults.Ok(new SetupConfirmResponse(confirmed.RecoveryCodes!));
+            case TwoFactorFailure.InvalidCode:
+                return InvalidCode(http, "setup_invalid_code");
+            case TwoFactorFailure.SessionExpired:
+                return Expired(http, settings);
+            default:
+                RequestEvent.Set(http, "setup_not_allowed");
+                return new AdminProblem(StatusCodes.Status422UnprocessableEntity, ErrorCodes.ValidationFailed);
+        }
+    }
+
+    private static async Task<IResult> SetupCompleteAsync(
+        HttpContext http,
+        IAdminIdentity identity,
+        IAdminSessions sessions,
+        AdminAuthSettings settings)
+    {
+        if (TicketOf(http.Request) is not { } ticket)
+        {
+            return Expired(http, settings);
+        }
+
+        var parsed = await ReadObjectAsync(http);
+        if (parsed.Error is not null)
+        {
+            return parsed.Error;
+        }
+
+        using var document = parsed.Document!;
+        var acknowledged = document.RootElement.TryGetProperty("acknowledged", out var value) && value.ValueKind == JsonValueKind.True;
+        if (!acknowledged)
+        {
+            RequestEvent.Set(http, "setup_not_acknowledged");
+            return new AdminProblem(StatusCodes.Status422UnprocessableEntity, ErrorCodes.ValidationFailed);
+        }
+
+        var outcome = await identity.CompleteSetupAsync(ticket, http.RequestAborted);
+        return await FinishAsync(http, outcome, settings, sessions, "setup_completed");
+    }
+
+    private static async Task<IResult> LogoutAsync(
+        HttpContext http,
+        IAdminIdentity identity,
+        IAdminSessions sessions,
+        AdminAuthSettings settings)
+    {
+        // Any cookie, even a broken one, ends in 204 with both cookies cleared (BR3.4, BR11.5).
         if (AdminCookie.TokenOf(http.Request) is { } token)
         {
             await sessions.RevokeAsync(token, http.RequestAborted);
         }
 
+        if (AdminPendingCookie.TokenOf(http.Request) is { } pending)
+        {
+            await identity.CancelPendingAsync(pending, http.RequestAborted);
+        }
+
         AdminCookie.Clear(http, settings);
+        AdminPendingCookie.Clear(http, settings);
         RequestEvent.Set(http, "logout");
         return TypedResults.NoContent();
     }
 
-    private static IResult GetSession(HttpContext http)
+    private static async Task<IResult> GetSessionAsync(HttpContext http, IAdminIdentity identity)
     {
         var user = http.User;
         var expires = DateTimeOffset.Parse(
             user.FindFirstValue(AdminSessionAuthenticationHandler.ExpiresAtClaim)!,
             CultureInfo.InvariantCulture,
             DateTimeStyles.RoundtripKind);
+        var accountId = Guid.Parse(user.FindFirstValue(AdminSessionAuthenticationHandler.AccountIdClaim)!);
+        var status = await identity.GetSecurityStatusAsync(accountId, http.RequestAborted);
 
         return TypedResults.Ok(new SessionResponse(
             user.FindFirstValue(ClaimTypes.Email)!,
-            TwoFactorEnabled: false,
-            RecoveryCodesRemaining: 0,
-            UsedRecoveryCodeThisSession: false,
+            status.TwoFactorEnabled,
+            status.RecoveryCodesRemaining,
+            user.FindFirstValue(AdminSessionAuthenticationHandler.UsedRecoveryCodeClaim) == "true",
             expires));
+    }
+
+    /// <summary>
+    /// One mapping of the outcome of a step that can end in a session. Every reason a code is not
+    /// accepted has the same answer, and every reason a ticket is not usable has the same answer (NFR1.17).
+    /// The purge of finished sessions runs after the commit and never fails the request (NFR8.9).
+    /// </summary>
+    private static async Task<IResult> FinishAsync(
+        HttpContext http,
+        SessionOutcome outcome,
+        AdminAuthSettings settings,
+        IAdminSessions sessions,
+        string successEvent)
+    {
+        switch (outcome.Failure)
+        {
+            case TwoFactorFailure.None:
+                AdminCookie.Set(http, settings, outcome.Session!.Token, outcome.Session.ExpiresAt);
+                AdminPendingCookie.Clear(http, settings);
+                RequestEvent.Set(http, successEvent);
+                await sessions.PurgeExpiredAsync(http.RequestAborted);
+                return TypedResults.NoContent();
+            case TwoFactorFailure.InvalidCode:
+                return InvalidCode(http, "verify_invalid_code");
+            case TwoFactorFailure.SessionExpired:
+                return Expired(http, settings);
+            default:
+                RequestEvent.Set(http, "setup_not_allowed");
+                return new AdminProblem(StatusCodes.Status422UnprocessableEntity, ErrorCodes.ValidationFailed);
+        }
+    }
+
+    private static AdminProblem InvalidCode(HttpContext http, string eventCode)
+    {
+        RequestEvent.Set(http, eventCode);
+        return new AdminProblem(StatusCodes.Status401Unauthorized, ErrorCodes.InvalidCode);
+    }
+
+    private static AdminProblem Expired(HttpContext http, AdminAuthSettings settings)
+    {
+        AdminPendingCookie.Clear(http, settings);
+        RequestEvent.Set(http, ErrorCodes.SessionExpired);
+        return new AdminProblem(StatusCodes.Status401Unauthorized, ErrorCodes.SessionExpired);
+    }
+
+    /// <summary>The ticket cookie when it has the shape of a ticket; anything else cannot be one.</summary>
+    private static string? TicketOf(HttpRequest request) =>
+        AdminPendingCookie.TokenOf(request) is { } token && PendingTicketCodec.IsWellFormed(token) ? token : null;
+
+    private static bool IsAcceptableCode(string? code) => !string.IsNullOrWhiteSpace(code) && code.Length <= MaxCodeLength;
+
+    private sealed record ParsedBody(JsonDocument? Document, IResult? Error);
+
+    /// <summary>Reads the 4 KB body as a JSON object; a 413 or a 400 is already an answer.</summary>
+    private static async Task<ParsedBody> ReadObjectAsync(HttpContext http)
+    {
+        var body = await ReadBodyAsync(http.Request, http.RequestAborted);
+        if (body is null)
+        {
+            RequestEvent.Set(http, "body_too_large");
+            return new ParsedBody(null, new AdminProblem(StatusCodes.Status413PayloadTooLarge, ErrorCodes.RequestTooLarge));
+        }
+
+        try
+        {
+            var document = JsonDocument.Parse(body);
+            if (document.RootElement.ValueKind == JsonValueKind.Object)
+            {
+                return new ParsedBody(document, null);
+            }
+
+            document.Dispose();
+        }
+        catch (JsonException)
+        {
+            // Falls through to the 400 below.
+        }
+
+        RequestEvent.Set(http, "body_malformed");
+        return new ParsedBody(null, new AdminProblem(StatusCodes.Status400BadRequest, ErrorCodes.BadRequest));
     }
 
     private static List<FieldError> Validate(string? email, string? password)

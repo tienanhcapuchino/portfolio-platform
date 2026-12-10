@@ -6,7 +6,13 @@ namespace Portfolio.UnitTests.Admin.Application;
 [Trait("Unit", "u1-password-login")]
 public sealed class AdminAuthSettingsTests
 {
-    private readonly Dictionary<string, string> _values = [];
+    // 32 bytes counting up: valid for the tests and not a secret.
+    private static readonly string ValidKey = Convert.ToBase64String(Enumerable.Range(1, 32).Select(value => (byte)value).ToArray());
+
+    private readonly Dictionary<string, string> _values = new()
+    {
+        [AdminAuthSettings.EncryptionKeyKey] = ValidKey,
+    };
 
     private AdminAuthSettings Load(bool isDevelopment = false) =>
         AdminAuthSettings.Load(key => _values.GetValueOrDefault(key), isDevelopment);
@@ -111,6 +117,68 @@ public sealed class AdminAuthSettingsTests
 
         Assert.Contains("AdminAuth__SecureCookie", error.Message);
         Assert.DoesNotContain("maybe-secret-text", error.ToString());
+    }
+
+    [Fact]
+    public void An_enabled_login_needs_an_encryption_key_of_32_bytes_and_it_is_read_once()
+    {
+        _values[AdminAuthSettings.EnabledKey] = "true";
+        _values[AdminAuthSettings.AllowedOriginKey] = "https://admin.example.test";
+
+        var settings = Load();
+
+        Assert.NotNull(settings.EncryptionKey);
+        Assert.Equal(32, settings.EncryptionKey!.Length);
+        Assert.Equal(1, settings.EncryptionKey[0]);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void A_missing_encryption_key_stops_the_start_while_the_login_is_enabled(string? value)
+    {
+        _values[AdminAuthSettings.EnabledKey] = "true";
+        _values[AdminAuthSettings.AllowedOriginKey] = "https://admin.example.test";
+        if (value is null)
+        {
+            _values.Remove(AdminAuthSettings.EncryptionKeyKey);
+        }
+        else
+        {
+            _values[AdminAuthSettings.EncryptionKeyKey] = value;
+        }
+
+        var error = Assert.Throws<ConfigurationException>(() => Load());
+
+        Assert.Contains("AdminAuth__EncryptionKey", error.Message);
+    }
+
+    [Theory]
+    [InlineData("this-is-not-base64-text!!")]
+    [InlineData("AAECAwQFBgcICQoLDA0ODw==")]
+    public void A_wrong_encryption_key_stops_the_start_and_the_message_does_not_hold_the_value(string value)
+    {
+        _values[AdminAuthSettings.EnabledKey] = "true";
+        _values[AdminAuthSettings.AllowedOriginKey] = "https://admin.example.test";
+        _values[AdminAuthSettings.EncryptionKeyKey] = value;
+
+        var error = Assert.Throws<ConfigurationException>(() => Load());
+
+        Assert.Contains("AdminAuth__EncryptionKey", error.Message);
+        Assert.DoesNotContain(value, error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_disabled_login_needs_no_encryption_key_and_the_settings_never_print_it()
+    {
+        _values.Remove(AdminAuthSettings.EncryptionKeyKey);
+        Assert.Null(Load().EncryptionKey);
+
+        _values[AdminAuthSettings.EnabledKey] = "true";
+        _values[AdminAuthSettings.AllowedOriginKey] = "https://admin.example.test";
+        _values[AdminAuthSettings.EncryptionKeyKey] = ValidKey;
+        Assert.DoesNotContain(ValidKey, Load().ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

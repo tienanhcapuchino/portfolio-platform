@@ -1,3 +1,5 @@
+using Portfolio.Application.Admin.TwoFactor;
+
 namespace Portfolio.Api.Http;
 
 /// <summary>
@@ -44,7 +46,12 @@ public sealed partial class ErrorHandlingMiddleware(RequestDelegate next, ILogge
         }
         catch (Exception exception)
         {
-            if (DatabaseFailure.TryDescribe(exception, out var errorType, out var sqlState))
+            if (exception is SecretProtectionException)
+            {
+                // A stored TOTP key that cannot be read: a system error with no data and no stack (BR17.3, NFR2.4).
+                LogSecretFailure();
+            }
+            else if (DatabaseFailure.TryDescribe(exception, out var errorType, out var sqlState))
             {
                 // Only the type and SQLSTATE: the message of a provider error can name the database host.
                 LogDatabaseFailure(errorType, sqlState);
@@ -80,6 +87,9 @@ public sealed partial class ErrorHandlingMiddleware(RequestDelegate next, ILogge
 
     [LoggerMessage(Level = LogLevel.Error, Message = "A database operation failed while processing a request: {ErrorType} {SqlState}")]
     private partial void LogDatabaseFailure(string errorType, string sqlState);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "A stored admin secret could not be decrypted; check AdminAuth__EncryptionKey or run reset-admin-2fa")]
+    private partial void LogSecretFailure();
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception while processing a request")]
     private partial void LogUnhandled(Exception exception);

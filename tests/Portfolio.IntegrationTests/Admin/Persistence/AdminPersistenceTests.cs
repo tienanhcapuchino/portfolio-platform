@@ -113,8 +113,8 @@ public sealed class AdminPersistenceTests(PostgresFixture postgres)
         var db = await ContentDb.CreateAsync(postgres);
         Assert.Equal(SeedAdminOutcome.Created, await Seeder(db).SeedAsync(Email, FakePassword, CancellationToken.None));
         var account = await AccountAsync(db);
-        var first = await Sessions(db).CreateAsync(account.Id, CancellationToken.None);
-        var second = await Sessions(db).CreateAsync(account.Id, CancellationToken.None);
+        var first = await Sessions(db).CreateAsync(account.Id, false, CancellationToken.None);
+        var second = await Sessions(db).CreateAsync(account.Id, false, CancellationToken.None);
         db.Clock.Advance(TimeSpan.FromMinutes(5));
 
         var outcome = await Seeder(db).SeedAsync($" {Email.ToUpperInvariant()} ", FakePassword + "-new", CancellationToken.None);
@@ -137,7 +137,7 @@ public sealed class AdminPersistenceTests(PostgresFixture postgres)
         await Seeder(db).SeedAsync(Email, FakePassword, CancellationToken.None);
         var account = await AccountAsync(db);
 
-        var issued = await Sessions(db).CreateAsync(account.Id, CancellationToken.None);
+        var issued = await Sessions(db).CreateAsync(account.Id, false, CancellationToken.None);
 
         var found = await Sessions(db).ValidateAsync(issued.Token, CancellationToken.None);
         Assert.NotNull(found);
@@ -157,7 +157,7 @@ public sealed class AdminPersistenceTests(PostgresFixture postgres)
     {
         var db = await ContentDb.CreateAsync(postgres);
         await Seeder(db).SeedAsync(Email, FakePassword, CancellationToken.None);
-        var issued = await Sessions(db).CreateAsync((await AccountAsync(db)).Id, CancellationToken.None);
+        var issued = await Sessions(db).CreateAsync((await AccountAsync(db)).Id, false, CancellationToken.None);
         var created = db.Clock.GetUtcNow();
 
         db.Clock.Advance(TimeSpan.FromSeconds(30));
@@ -181,9 +181,9 @@ public sealed class AdminPersistenceTests(PostgresFixture postgres)
         var db = await ContentDb.CreateAsync(postgres);
         await Seeder(db).SeedAsync(Email, FakePassword, CancellationToken.None);
         var accountId = (await AccountAsync(db)).Id;
-        var revoked = await Sessions(db).CreateAsync(accountId, CancellationToken.None);
-        var loggedOut = await Sessions(db).CreateAsync(accountId, CancellationToken.None);
-        var survivor = await Sessions(db).CreateAsync(accountId, CancellationToken.None);
+        var revoked = await Sessions(db).CreateAsync(accountId, false, CancellationToken.None);
+        var loggedOut = await Sessions(db).CreateAsync(accountId, false, CancellationToken.None);
+        var survivor = await Sessions(db).CreateAsync(accountId, false, CancellationToken.None);
 
         await Sessions(db).RevokeAsync(loggedOut.Token, CancellationToken.None);
         await Sessions(db).RevokeAsync("not a token", CancellationToken.None);
@@ -196,7 +196,7 @@ public sealed class AdminPersistenceTests(PostgresFixture postgres)
         Assert.Null(await Sessions(db).ValidateAsync(revoked.Token, CancellationToken.None));
         Assert.Null(await Sessions(db).ValidateAsync(survivor.Token, CancellationToken.None));
 
-        var idle = await Sessions(db).CreateAsync(accountId, CancellationToken.None);
+        var idle = await Sessions(db).CreateAsync(accountId, false, CancellationToken.None);
         db.Clock.Advance(TimeSpan.FromHours(8).Subtract(TimeSpan.FromSeconds(1)));
         Assert.NotNull(await Sessions(db).ValidateAsync(idle.Token, CancellationToken.None));
         db.Clock.Advance(TimeSpan.FromHours(8));
@@ -204,7 +204,7 @@ public sealed class AdminPersistenceTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task Creating_a_session_removes_at_most_100_finished_ones_and_leaves_the_rest()
+    public async Task Purging_removes_at_most_100_finished_sessions_and_creating_one_removes_none()
     {
         var db = await ContentDb.CreateAsync(postgres);
         await Seeder(db).SeedAsync(Email, FakePassword, CancellationToken.None);
@@ -220,10 +220,14 @@ public sealed class AdminPersistenceTests(PostgresFixture postgres)
             await context.SaveChangesAsync();
         }
 
-        var first = await Sessions(db).CreateAsync(accountId, CancellationToken.None);
+        var first = await Sessions(db).CreateAsync(accountId, false, CancellationToken.None);
 
+        // Creating only inserts (NFR8.8): the purge is a separate call after the commit.
+        Assert.Equal(121, await CountAsync(db));
+        await Sessions(db).PurgeExpiredAsync(CancellationToken.None);
         Assert.Equal(21, await CountAsync(db));
-        var second = await Sessions(db).CreateAsync(accountId, CancellationToken.None);
+        var second = await Sessions(db).CreateAsync(accountId, false, CancellationToken.None);
+        await Sessions(db).PurgeExpiredAsync(CancellationToken.None);
         Assert.Equal(2, await CountAsync(db));
         Assert.NotNull(await Sessions(db).ValidateAsync(first.Token, CancellationToken.None));
         Assert.NotNull(await Sessions(db).ValidateAsync(second.Token, CancellationToken.None));

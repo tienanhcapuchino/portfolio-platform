@@ -28,6 +28,8 @@ public sealed class AdminSessionAuthenticationHandler(
 
     public const string ExpiresAtClaim = "session_expires_at";
 
+    public const string UsedRecoveryCodeClaim = "used_recovery_code";
+
     private const string SessionExpired = ErrorCodes.SessionExpired;
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -51,6 +53,7 @@ public sealed class AdminSessionAuthenticationHandler(
                 new Claim(AccountIdClaim, session.AccountId.ToString()),
                 new Claim(ClaimTypes.Email, session.Email),
                 new Claim(ExpiresAtClaim, session.ExpiresAt.ToString("O", CultureInfo.InvariantCulture)),
+                new Claim(UsedRecoveryCodeClaim, session.UsedRecoveryCode ? "true" : "false"),
             ],
             SchemeName);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));

@@ -1,0 +1,16 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u2-two-factor",
+  "upstream_ids": ["NFR1","NFR2","NFR3","NFR4","NFR5","NFR6","NFR7","NFR8","NFR9"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.10, NFR1.11, NFR1.12, NFR1.13, NFR1.14, NFR1.15, NFR1.16, NFR1.17, NFR1.18, NFR1.19, NFR1.20" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.2, NFR2.3, NFR2.4, NFR2.5, NFR2.6" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.2" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.5" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.5, NFR5.6" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.6, NFR6.7, NFR6.4, NFR6.5" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.3" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.7, NFR8.8, NFR8.9, NFR8.10, NFR8.11, NFR8.12, NFR8.13" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.11, NFR9.12, NFR9.13, NFR9.14, NFR9.15, NFR9.16, NFR9.17" }
+  ]
+}

@@ -1,5 +1,7 @@
 # Unit of Work – đăng nhập admin và khung admin
 
+> **Cập nhật bởi u2-two-factor (2026-12-09):** cờ `ADMIN_TWO_FACTOR_REQUIRED` / `AdminAuth__TwoFactorRequired` và đường đăng nhập chỉ bằng mật khẩu mà tài liệu này mô tả **đã bị thay thế bởi U2**: `login` luôn chỉ cấp vé chờ (`pf_pending`), phiên chỉ do bước 2 hoặc thiết lập 2FA tạo ra. Biến mới là `ADMIN_ENCRYPTION_KEY` (bí mật). Xem `construction/u2-two-factor/` và `deploy/README.md` mục 1.8. Phần còn lại của tài liệu giữ nguyên là bản ghi của U1.
+
 Đầu vào: `components.md` và `decisions.md` (Domain Design), `requirements.md`, `stories.md`, `mockups.md`, `interaction-spec.md`, và [Q1]–[Q2] trong `units-generation-questions.md`. Bốn Unit theo lát cắt dọc của backlog gốc; mỗi Unit đi qua đủ API, giao diện và kiểm thử của phần mình. Mọi Unit nằm trong ảnh `api` và `admin` hiện có, không có dịch vụ mới. **Cổng deploy:** không deploy production trước khi U3 xong, vì khóa tài khoản và giới hạn tần suất là biện pháp duy nhất chống đoán mã TOTP 6 số; U4 có thể deploy sau. Quy trình nhánh [Q2]: PR tài liệu của nhánh `unit/u4-auth-admin-shell` (tên nhánh của intent, không phải Unit `u4-admin-shell`) merge vào `main` trước; mỗi Unit sau đó có nhánh `unit/<tên Unit>` từ `main` và PR riêng, với `ci.yml` và `test.yml` xanh trước khi merge. Mỗi Unit đo coverage ≥ 90% cho module đăng nhập mình thêm, chạy axe cho các màn mình dựng, và có E2E Playwright cho luồng của mình.
 
 ## Danh sách Unit

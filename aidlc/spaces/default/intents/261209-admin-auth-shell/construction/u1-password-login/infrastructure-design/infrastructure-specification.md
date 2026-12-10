@@ -1,5 +1,7 @@
 # Infrastructure Specification – u1-password-login
 
+> **Cập nhật bởi u2-two-factor (2026-12-09):** cờ `ADMIN_TWO_FACTOR_REQUIRED` / `AdminAuth__TwoFactorRequired` và đường đăng nhập chỉ bằng mật khẩu mà tài liệu này mô tả **đã bị thay thế bởi U2**: `login` luôn chỉ cấp vé chờ (`pf_pending`), phiên chỉ do bước 2 hoặc thiết lập 2FA tạo ra. Biến mới là `ADMIN_ENCRYPTION_KEY` (bí mật). Xem `construction/u2-two-factor/` và `deploy/README.md` mục 1.8. Phần còn lại của tài liệu giữ nguyên là bản ghi của U1.
+
 Đầu vào: các tài liệu NFR Design của Unit này, `components.md`, `functional-spec.md`, `contract-summary.md`, [Q1]–[Q3] trong `infrastructure-design-questions.md`, và hạ tầng hiện có (`deploy/docker-compose.yml`, `deploy/docker-compose.e2e.yml`, `deploy/admin/nginx.conf`, `deploy/README.md` mục 3.4, `deploy/remote/`). U1 không thêm dịch vụ, cổng hay container; nó thêm route Tunnel, ba biến cấu hình, hai bảng, một script vận hành và một cấu hình nginx cho E2E.
 
 ## Deployment

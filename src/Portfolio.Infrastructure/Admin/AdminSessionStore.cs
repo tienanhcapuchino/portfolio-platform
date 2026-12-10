@@ -13,18 +13,20 @@ public sealed partial class AdminSessionStore(PortfolioDbContext db, TimeProvide
     /// <summary>How many finished sessions one login removes (BR3.6).</summary>
     public const int CleanUpBatch = 100;
 
-    public async Task<IssuedSession> CreateAsync(Guid accountId, CancellationToken cancellationToken)
+    public async Task<IssuedSession> CreateAsync(Guid accountId, bool usedRecoveryCode, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var token = SessionToken.Generate();
-        var session = AdminSession.Start(accountId, SessionToken.Hash(token), now);
+        var session = AdminSession.Start(accountId, SessionToken.Hash(token), now, usedRecoveryCode);
 
+        // Only the insert: the caller may hold a transaction on the same context (NFR8.8).
         db.AdminSessions.Add(session);
         await db.SaveChangesAsync(cancellationToken);
-
-        await CleanUpAsync(now, cancellationToken);
         return new IssuedSession(token, session.ExpiresAt);
     }
+
+    public Task PurgeExpiredAsync(CancellationToken cancellationToken) =>
+        CleanUpAsync(clock.GetUtcNow(), cancellationToken);
 
     public async Task<AdminSessionInfo?> ValidateAsync(string token, CancellationToken cancellationToken)
     {
@@ -57,7 +59,12 @@ public sealed partial class AdminSessionStore(PortfolioDbContext db, TimeProvide
                 .ExecuteUpdateAsync(set => set.SetProperty(session => session.LastSeenAt, now), cancellationToken);
         }
 
-        return new AdminSessionInfo(row.Session.Id, row.Session.AccountId, row.Email, row.Session.ExpiresAt);
+        return new AdminSessionInfo(
+            row.Session.Id,
+            row.Session.AccountId,
+            row.Email,
+            row.Session.ExpiresAt,
+            row.Session.UsedRecoveryCode);
     }
 
     public async Task RevokeAsync(string token, CancellationToken cancellationToken)

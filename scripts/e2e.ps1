@@ -33,14 +33,19 @@ $stackBuild = if ($NoBuild) { @() } else { @('--build') }
 New-Item -ItemType Directory -Force -Path (Join-Path (Get-RepoRoot) 'test-results' 'e2e') | Out-Null
 
 $setSecret = Use-TestRevalidateSecret
+$setKey = Use-TestAdminEncryptionKey
 try {
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('up', '--detach') + $stackBuild + @('--wait', '--wait-timeout', '180', 'migrator', 'seq', 'api', 'web', 'admin'))
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('exec', '-T', 'api', 'dotnet', 'Portfolio.Api.dll', 'seed-sample'))
     # Fixed, made up account of the test stack (no real secret; the stack has no Cloudflare Access).
     # Same values as tests/e2e/support/admin-account.ts. The command reads them from variables.
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('exec', '-T', '-e', 'ADMIN_SEED_EMAIL=owner@example.test', '-e', 'ADMIN_SEED_PASSWORD=e2e-only-Password-4417', 'api', 'dotnet', 'Portfolio.Api.dll', 'seed-admin'))
+    # A database left by an earlier run may hold a second factor sealed with a key that no longer exists:
+    # start from an account without one, so the first spec sets it up through the page (also runs the command).
+    Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('exec', '-T', 'api', 'dotnet', 'Portfolio.Api.dll', 'reset-admin-2fa'))
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('--profile', 'e2e', 'run', '--rm', '--no-deps', '--build', 'e2e'))
 }
 finally {
     Clear-TestRevalidateSecret -Set $setSecret
+    Clear-TestAdminEncryptionKey -Set $setKey
 }
