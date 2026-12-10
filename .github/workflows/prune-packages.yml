@@ -1,0 +1,46 @@
+name: prune-packages
+
+# Keeps the 2 newest versions of every portfolio image on GHCR and deletes the rest. Manual only:
+# there is no schedule, run it from the Actions tab when the registry needs cleaning.
+# The commit that production runs is always among the newest, because it was just deployed.
+# Rolling back further than 2 versions means deploying that SHA again with deploy.yml.
+# Run it by hand with dry_run on first to see what would be deleted.
+on:
+  workflow_dispatch:
+    inputs:
+      keep:
+        description: How many of the newest versions to keep per image.
+        type: number
+        default: 2
+      dry_run:
+        description: Only list what would be deleted.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: prune-packages
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prune old versions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          KEEP: ${{ inputs.keep || 2 }}
+          # A manual run defaults to a dry run; untick dry_run to really delete.
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          $dry = $env:DRY_RUN -eq 'true'
+          pwsh -NoProfile -File scripts/deploy/prune-ghcr.ps1 -Keep ([int] $env:KEEP) -DryRun:$dry
+        shell: pwsh
