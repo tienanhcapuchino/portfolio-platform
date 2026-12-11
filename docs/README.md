@@ -48,6 +48,7 @@ Làm lại giao diện public site (`261207`): `u1-theme-dock-hero`, `u2-home-an
 | [operation/trang-thai-trien-khai.md](operation/trang-thai-trien-khai.md) | **Trạng thái triển khai production hiện tại** (cập nhật 11/12/2026), cấu hình đang chạy, việc còn lại, cách vận hành; điểm vào để làm tiếp |
 | [operation/huong-dan-cai-dat-production.md](operation/huong-dan-cai-dat-production.md) | Quy trình cài VPS, Cloudflare và GitHub từng bước, đã sửa theo lần chạy thật |
 | [public-site-redesign/](public-site-redesign/) | Intent `261207-public-site-redesign`: ideation, inception (yêu cầu, mockup, domain design, Unit), construction (ba Unit và Build and Test), verification |
+| [contact-form/](contact-form/) | Intent `261211-contact-form` (U8, đang làm): Ideation và toàn bộ Inception (đến Delivery Planning) đã duyệt (bản sao; bản gốc còn ở `aidlc/` vì các stage sau còn đọc); mỗi stage được duyệt sẽ thêm vào đây |
 | [admin-auth-shell/](admin-auth-shell/) | Intent `261209-admin-auth-shell`: ideation, inception (reverse engineering kèm `codekb/`, practices, yêu cầu, user story, mockup, domain design, Unit, hợp đồng, kế hoạch bolt), construction (`u1-password-login`, `u2-two-factor`, `u3-lockout-limits`, `u4-admin-shell`, mỗi Unit có `functional-design/`, `nfr-requirements/`, `nfr-design/`, `infrastructure-design/`, `code-generation/`; và `build-and-test/`), verification |
 
 ## Quy ước

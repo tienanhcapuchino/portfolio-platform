@@ -2,38 +2,38 @@
 
 ## Run Record
 
-- Date: 2026-12-09
-- Commit: 1a13922ebe28a1e80133df504bf5343e0717da30
+- Date: 2026-12-11
+- Commit: 62b6da4d461710fd06802f5e6b8705673f7c2838
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
-kind: full
-intent: admin-auth-shell
-fingerprint: f434b07b0804cd9b9d5393fe4814278a153ca6b9
+kind: partial
+intent: contact-form
+fingerprint: 2890f423b7e0385318a8bc442397886992279654
 analyzed:
   paths:
-    - ./
+    - src/
+    - apps/admin/src/
+    - apps/web/src/
+    - packages/api-client/
+    - deploy/
+    - tests/
   components:
     - Portfolio.Api
     - Portfolio.Application
     - Portfolio.Domain
     - Portfolio.Infrastructure
-    - Portfolio.DbTools
     - web
     - admin
     - "@portfolio/api-client"
-    - "@portfolio/design-tokens"
     - Deployment stack
-    - Quality gate and CI
     - Test suites
 shallow:
   paths:
-    - apps/web/src/
+    - ./
+    - src/Portfolio.DbTools/
     - packages/design-tokens/
-    - tests/e2e/
-    - tests/Portfolio.UnitTests/
-    - tests/Portfolio.IntegrationTests/
     - extras/odoo-school/
 ```
