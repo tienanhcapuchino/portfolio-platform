@@ -44,6 +44,10 @@ Sửa:
 
 Các lượt `verify.ps1` trước: lượt 1 đỏ ở test backend (403/404, `SeedSampleTests.Existing_records_are_never_overwritten...`; chạy riêng lớp này 19/19 qua và lượt 2, 3 đều qua, nên nghi chập chờn, chưa rõ nguyên nhân). Lượt 2 đỏ ở test script vì còn đòi 5 trang Lighthouse; đã sửa.
 
+## Cập nhật sau khi duyệt (11/12/2026)
+
+Các mục dưới đây ghi lúc sinh code. Sau đó: lỗi tràn ngang đã sửa trong `AdminShell.tsx` và E2E qua 126/126; máy dev thật ra có `deploy/.env` (E2E vẫn chạy trên database tạm); workflow `test.yml` đã qua trên CI; trang liên hệ đã deploy production với khóa Turnstile thật và chủ site đã kiểm.
+
 ## Còn mở
 
 - **E2E trượt**: `admin-u5-inbox.spec.ts` "narrow screen" tràn ngang 28px ở 360px. Đây là mã admin của u2, spec chưa từng chạy trước unit này; chưa sửa vì ngoài plan. Giả thuyết: huy hiệu chưa đọc trong nút menu của header `AdminShell.tsx`. `test.yml` sẽ đỏ ở E2E cho đến khi sửa.

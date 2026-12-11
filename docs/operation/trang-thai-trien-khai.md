@@ -21,10 +21,10 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 | Bảo vệ ở biên Cloudflare: Bot Fight Mode, WAF managed rules, rate limit `portfolio-public-per-ip` (Bước 12) | Đã bật ngày 09/12; kiểm rate limit bằng test song song chưa có kết quả ghi lại |
 | Biến `PUBLIC_BASE_URL` trong Environment `production` | **Chưa đặt** (Bot Fight Mode có thể chặn bước kiểm của runner; nếu bị chặn thì để trống) |
 | Trang admin (`portfolio-admin`): đăng nhập | **Xong ngày 10/12/2026**: U1–U3 (mật khẩu, 2FA, mã khôi phục, khóa tài khoản sau 5 lần sai, giới hạn tần suất) đã deploy; Access `portfolio-admin` và hai route trong tunnel `portfolio` đã tạo (route `^/api/admin/` → `http://api:8080` đứng trước route `http://admin:8080`); `gen-admin-key`, `seed-admin` đã chạy; `ADMIN_AUTH_ENABLED=true`; chủ site đã thiết lập 2FA và đăng nhập được. **U4 (khung quản trị và Turnstile) đã deploy ngày 11/12/2026**: đăng nhập có widget Cloudflare Turnstile ở bước 1; sau đăng nhập có khung quản trị (thanh bên 8 mục còn mờ, ô Security status gồm trạng thái 2FA và số mã khôi phục còn lại, đổi ngôn ngữ VI/EN, đổi giao diện sáng/tối), đã kiểm tay trên production. Các màn nhập nội dung (Profile, Projects, Blog…) chưa xây |
-| Form liên hệ | **Chưa có**: unit U8 (cần màn A4 Tin nhắn). Turnstile của trang đăng nhập admin đã có từ U4; U8 dùng lại khóa này hoặc tạo widget riêng cho trang công khai |
+| Form liên hệ (U8) | **Xong, đã deploy ngày 11/12/2026** (PR 27, SHA `4d1f0d3`): trang `/contact`, `/vi/contact` và màn Tin nhắn trong admin; `FEATURE_CONTACT=true`, `CONTACT_TURNSTILE_HOSTNAME=tienanh2709.id.vn`; dùng chung khóa Turnstile với trang đăng nhập. Chủ site đã kiểm trên production |
 | Nội dung site | Lệnh `seed-cv` đã merge vào `main` (PR 14) và nằm trong các bản deploy sau đó; **chưa xác nhận đã chạy trên production**: kiểm tra database, nếu chưa có nội dung thì chạy lệnh (xem `deploy/README.md`). Image cũ không có lệnh này và sẽ báo `address already in use` |
 | Giám sát uptime ngoài VPS | **Chưa làm** |
-| AI-DLC: giai đoạn Operation | Intent gốc `261202-portfolio-platform`: Deployment Pipeline, Environment Provisioning, Deployment Execution đã duyệt; bốn stage sau (Observability Setup, Incident Response, Performance Validation, Feedback & Optimization) chưa làm, sẽ làm khi các Unit U5–U10 xong. Intent `261209-admin-auth-shell` (U4) đã hoàn tất: các stage Operation bị bỏ qua vì deploy đã làm và ghi ở đây |
+| AI-DLC: giai đoạn Operation | Intent gốc `261202-portfolio-platform`: Deployment Pipeline, Environment Provisioning, Deployment Execution đã duyệt; bốn stage sau (Observability Setup, Incident Response, Performance Validation, Feedback & Optimization) chưa làm, sẽ làm khi các Unit U5–U10 xong. Intent `261209-admin-auth-shell` (U4) đã hoàn tất: các stage Operation bị bỏ qua vì deploy đã làm và ghi ở đây. Intent `261211-contact-form` (U8): **đã hoàn tất** ngày 11/12/2026 (Build and Test đã duyệt; CI, deploy làm ngoài quy trình nên các stage đó đánh dấu bỏ qua; Observability, Incident Response, Performance Validation, Feedback & Optimization chưa làm, gộp vào giai đoạn Operation của intent gốc) |
 
 ## Các phần việc đã làm xong
 
@@ -48,7 +48,11 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 - U4 (deploy 11/12/2026): widget Cloudflare Turnstile ở bước 1 đăng nhập; khung quản trị (thanh bên 8 mục còn mờ, Security status, nhắc mã khôi phục, VI/EN, sáng/tối, ngăn kéo trên màn hẹp). Đã kiểm tay trên production: đăng nhập qua widget và vào được trang chủ admin.
 - Cấu hình đi kèm: Access `portfolio-admin`; hai route tunnel (`^/api/admin/` → `http://api:8080` đứng trước `http://admin:8080`); `gen-admin-key`, `seed-admin` đã chạy; `ADMIN_AUTH_ENABLED=true`; widget Turnstile và hai khóa trong `/opt/portfolio/shared/.env`; chủ site đã thiết lập 2FA.
 
-**Chưa làm** (xem bảng ở đầu): các màn nhập nội dung của admin, form liên hệ (U8), nạp nội dung site (`seed-cv`), giám sát uptime ngoài VPS, `PUBLIC_BASE_URL`, chạy thật `prune-packages.yml`, kiểm rate limit bằng test song song, ghi kết quả Deployment Execution vào AI-DLC.
+**Form liên hệ (U8, deploy 11/12/2026)**
+- `POST /api/public/contact` (Turnstile, 3 tin mỗi giờ mỗi IP, honeypot, tự xóa tin sau 6 tháng), màn Tin nhắn trong admin (nhãn số tin chưa đọc), trang liên hệ song ngữ. Bật và tắt bằng `FEATURE_CONTACT`; chi tiết ở `deploy/README.md` mục 1.11.
+- Hai migration: bảng `contact_messages` và chỉ mục tin chưa đọc (chỉ thêm, rollback về image cũ vẫn chạy).
+
+**Chưa làm** (xem bảng ở đầu): các màn nhập nội dung của admin, nạp nội dung site (`seed-cv`), giám sát uptime ngoài VPS, `PUBLIC_BASE_URL`, chạy thật `prune-packages.yml`, kiểm rate limit bằng test song song, ghi kết quả Deployment Execution vào AI-DLC.
 
 ## Cấu hình đang chạy
 
@@ -83,7 +87,7 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 
 0. Nạp nội dung CV (nếu chưa nạp): `seed-cv` đã nằm trong image `api` đang chạy; kiểm tag image `api` (`docker ps`), rồi trên VPS dưới user `deploy`: `docker exec portfolio-api-1 dotnet Portfolio.Api.dll seed-cv` (thành công in `CV content written: N created, M skipped`).
 1. Đặt biến `PUBLIC_BASE_URL` = `https://tienanh2709.id.vn` trong Environment `production` (GitHub → Settings → Environments → production → Variables). Sau đó mỗi lần deploy tự kiểm trang công khai.
-2. Các Unit tiếp theo theo `bolt-plan.md`: U8 (liên hệ + Turnstile cho trang công khai + rate limit riêng `/api/public/contact`, sửa CSP cho `challenges.cloudflare.com`), rồi U5, U6, U7, U10, U9. U4 (đăng nhập, 2FA, khóa tài khoản, khung quản trị) và hạ tầng admin (Access `portfolio-admin`, hai route trong tunnel `portfolio`) đã xong và đang chạy. Có thể làm `portfolio-preview` theo `deploy/README.md` mục 3.4 nếu cần xem thử.
+2. Các Unit tiếp theo theo `bolt-plan.md`: U5, U6, U7, U10, U9. U8 (liên hệ), U4 (đăng nhập, 2FA, khóa tài khoản, khung quản trị) và hạ tầng admin (Access `portfolio-admin`, hai route trong tunnel `portfolio`) đã xong và đang chạy. Có thể làm `portfolio-preview` theo `deploy/README.md` mục 3.4 nếu cần xem thử.
 3. Nhập nội dung site qua admin (database `portfolio` chỉ có bảng).
 4. Giám sát uptime ngoài VPS cho `https://tienanh2709.id.vn/health/ready`.
 5. Dọn khóa riêng SSH còn trên VPS (`/root/.ssh/portfolio_deploy`) và trên máy chủ dự án.
