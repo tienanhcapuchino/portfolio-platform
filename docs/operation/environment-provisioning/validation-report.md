@@ -29,7 +29,7 @@ Mỗi lệnh dưới đây chỉ đọc. Khi chủ dự án chạy xong và báo
 | 4 | Cấu hình PostgreSQL không lỗi | `select * from pg_hba_file_rules where error is not null;` và `select name,error from pg_file_settings where error is not null;` | Rỗng (riêng dòng `listen_addresses` có thể báo cần khởi động lại) |
 | 5 | Subnet 172.30.0.0/24 chưa bị dùng | VPS: `docker network ls` và `docker network inspect` các mạng khác; `ip route` | Không mạng nào khác dùng |
 | 6 | Tường lửa | VPS: `ufw status verbose` | Chỉ 22/tcp (LIMIT) cộng các dòng `.11`–`.13` tới địa chỉ bridge cổng 5432 |
-| 7 | Odoo còn chạy | `docker ps --filter name=odoo-school`; `curl -sI https://odoo-school.tienanh2709.id.vn` | Container chạy; trả HTTP hợp lệ |
+| 7 | Odoo còn chạy | `docker ps --filter name=odoo-school`; `curl -sI https://odoo-platform.tienanh2709.id.vn` | Container chạy; trả HTTP hợp lệ |
 | 8 | GHCR công khai | VPS: `docker pull` một dòng `IMAGE_*` trong `releases/<sha>/release.env` mà không đăng nhập | Pull được |
 | 9 | Environment `production` | GitHub → Settings → Environments | Có người duyệt, chỉ nhánh `main`, đủ 5 secret |
 | 10 | Tunnel `portfolio` và Access | Cloudflare dashboard | Tunnel Healthy; ứng dụng Access có trước route tương ứng |

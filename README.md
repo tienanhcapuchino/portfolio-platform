@@ -2,7 +2,7 @@
 
 Website portfolio cá nhân cho một Senior Backend Developer: CV, blog kỹ thuật và case study dự án, song ngữ Việt/Anh, kèm API .NET và trang admin. Bản thân hệ thống cũng là một case study (API, CI/CD, hạ tầng bảo mật, quan sát được). Mục tiêu và phạm vi: [docs/vision.md](docs/vision.md).
 
-## Trạng thái hiện tại (10/12/2026)
+## Trạng thái hiện tại (11/12/2026)
 
 Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy production** tại `https://tienanh2709.id.vn` từ 08/12/2026 (Docker Compose project `portfolio` trên VPS dùng chung với Odoo, qua Cloudflare Tunnel); trạng thái và việc còn lại: [docs/operation/trang-thai-trien-khai.md](docs/operation/trang-thai-trien-khai.md).
 
@@ -10,10 +10,12 @@ Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy pr
 
 - Ba Unit đầu (đã duyệt, đã deploy): `u1-skeleton` (stack xuyên suốt), `u2-content-api` (mô hình nội dung và API đọc song ngữ), `u3-public-site` (trang public song ngữ, CV PDF).
 - `api` .NET: `/health`, `/health/ready`, API công khai, log có cấu trúc gửi Seq, giới hạn tần suất, migrator; `web` (Next.js) và `admin` (Vite + React); client API sinh từ OpenAPI.
-- **Đăng nhập admin** (công việc `261209-admin-auth-shell`, đã chạy thật ngày 10/12/2026 sau Cloudflare Access `portfolio-admin`): mật khẩu (`u1-password-login`), 2FA bằng TOTP kèm mã khôi phục (`u2-two-factor`), khóa tài khoản 60 phút sau 5 lần sai và giới hạn tần suất 10 yêu cầu mỗi phút (`u3-lockout-limits`). Trang sau đăng nhập hiện mới là lời chào kèm email.
+- **Đăng nhập admin** (công việc `261209-admin-auth-shell`, đã chạy thật ngày 10/12/2026 sau Cloudflare Access `portfolio-admin`): mật khẩu (`u1-password-login`), 2FA bằng TOTP kèm mã khôi phục (`u2-two-factor`), khóa tài khoản 60 phút sau 5 lần sai và giới hạn tần suất 10 yêu cầu mỗi phút (`u3-lockout-limits`). Đã deploy ngày 11/12/2026: khung quản trị (`u4-admin-shell`: thanh bên 8 mục còn mờ, ô Security status, nhắc mã khôi phục, VI/EN, sáng/tối) và widget Cloudflare Turnstile ở bước 1 đăng nhập, đã kiểm tay trên production.
+- **Làm lại giao diện public site** kiểu Magic UI (công việc `261207-public-site-redesign`, ba Unit `u1-theme-dock-hero`, `u2-home-and-cards`, `u3-pages-and-states`): xong, nằm trong bản deploy từ 08/12/2026 ([docs/public-site-redesign/](docs/public-site-redesign/)).
+- Lệnh `seed-cv` (nạp nội dung CV) và phần dự án trong CV PDF đã merge vào `main`.
 - Hạ tầng và quy trình: Docker Compose không publish port, `scripts/verify.ps1`, `ci.yml` tự chạy trên PR, `test.yml`, `deploy.yml`, `rollback.yml` chạy tay, `prune-packages.yml` dọn package GHCR (chạy tay), Dependabot.
 
-**Chưa có:** khung quản trị và quản lý nội dung trong admin (`u4-admin-shell` của công việc admin, rồi `u6`), liên hệ, media, blog, thống kê; nội dung site thật (lệnh `seed-cv` đã viết nhưng chưa nạp lên production).
+**Chưa có:** các màn quản lý nội dung trong admin (`u6`), liên hệ (`u8`), media (`u5`), blog (`u7`), kiểm tra trước ra mắt (`u10`), thống kê (`u9`); chưa xác nhận đã chạy `seed-cv` trên production (nội dung site thật).
 
 **Còn nợ:**
 
@@ -29,7 +31,7 @@ Mỗi bolt là một Unit, làm trên nhánh `unit/<tên>` và vào `main` qua P
 | 1 | U1 `u1-skeleton` | Lát cắt mỏng chạy xuyên suốt stack | Xong, đã deploy |
 | 2 | U2 `u2-content-api` | Mô hình nội dung và API đọc song ngữ | Xong, đã deploy |
 | 3 | U3 `u3-public-site` | Trang public song ngữ, CV PDF | Xong, đã deploy |
-| 4 | U4 `u4-auth-admin-shell` | Đăng nhập admin, 2FA, khung admin | Đăng nhập, 2FA và khóa tài khoản xong và đang chạy; khung admin (`u4-admin-shell`) tiếp theo |
+| 4 | U4 `u4-auth-admin-shell` | Đăng nhập admin, 2FA, khung admin | Xong, đã deploy (10–11/12/2026), làm bằng bốn Unit con: `u1-password-login`, `u2-two-factor`, `u3-lockout-limits`, `u4-admin-shell` |
 | 5 | U8 `u8-contact` | Form liên hệ chống lạm dụng, inbox | Chưa |
 | 6 | U5 `u5-media` | Tải và phục vụ ảnh | Chưa |
 | 7 | U6 `u6-admin-content` | Quản lý nội dung trong admin | Chưa |
@@ -107,7 +109,8 @@ Chuẩn bị PostgreSQL, branch protection và checklist deploy: [deploy/README.
 | Giao diện | [mockups.md](docs/inception/refined-mockups/mockups.md), [interaction-spec.md](docs/inception/refined-mockups/interaction-spec.md) |
 | Thiết kế và hợp đồng | [components.md](docs/inception/domain-design/components.md), [contract-summary.md](docs/inception/contract-design/contract-summary.md) |
 | Thiết kế chi tiết các Unit | [u1-skeleton](docs/construction/u1-skeleton/), [u2-content-api](docs/construction/u2-content-api/), [u3-public-site](docs/construction/u3-public-site/) |
-| Đăng nhập admin (yêu cầu, thiết kế, từng Unit) | [docs/admin-auth-shell/](docs/admin-auth-shell/) |
+| Đăng nhập và khung admin (yêu cầu, thiết kế, từng Unit) | [docs/admin-auth-shell/](docs/admin-auth-shell/) |
+| Làm lại giao diện public site | [docs/public-site-redesign/](docs/public-site-redesign/) |
 | Trạng thái production và việc còn lại | [trang-thai-trien-khai.md](docs/operation/trang-thai-trien-khai.md), [deploy/README.md](deploy/README.md) |
 | Guideline kỹ thuật ban đầu | [01-guideline-ky-thuat.md](docs/01-guideline-ky-thuat.md) |
 | VPS và Cloudflare | [02-runbook-cloudflare-vps.md](docs/02-runbook-cloudflare-vps.md) |
