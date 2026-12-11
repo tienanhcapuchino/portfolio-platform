@@ -1,8 +1,9 @@
 #Requires -Version 7
 <#
 .SYNOPSIS
-  Lighthouse against the running web container: five pages of the public site (home in both
-  languages, the project list, one case study, the CV), every category at least 95.
+  Lighthouse against the running web container: seven pages of the public site (home in both
+  languages, the project list, one case study, the CV, the contact page in both languages), every
+  category at least 95.
 .DESCRIPTION
   Uses the e2e stack (sample data, no tunnel), so the safety guard runs first and the sample data
   is loaded before the measurement.

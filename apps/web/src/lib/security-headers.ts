@@ -6,16 +6,26 @@ export interface PolicyOptions {
   readonly host?: string | null;
   /** Origin of the Umami script, when it is switched on (PS27); it is also where the counts go. */
   readonly umamiOrigin?: string | null;
+  /** The contact feature is on: Cloudflare Turnstile may load its script and its frame (NFR3.1). */
+  readonly turnstile?: boolean;
 }
+
+export const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
 
 export function contentSecurityPolicy({
   nonce,
   development,
   host,
   umamiOrigin,
+  turnstile,
 }: PolicyOptions): string {
   const script = ["'self'", `'nonce-${nonce}'`];
   const connect = ["'self'"];
+  const frame: string[] = [];
+  if (turnstile) {
+    script.push(TURNSTILE_ORIGIN);
+    frame.push(`frame-src 'self' ${TURNSTILE_ORIGIN}`);
+  }
   if (umamiOrigin) {
     script.push(umamiOrigin);
     connect.push(umamiOrigin);
@@ -34,6 +44,7 @@ export function contentSecurityPolicy({
     "img-src 'self' data:",
     "font-src 'self'",
     `connect-src ${connect.join(' ')}`,
+    ...frame,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

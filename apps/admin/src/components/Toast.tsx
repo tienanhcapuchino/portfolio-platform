@@ -13,14 +13,20 @@ import { useI18n } from '@/i18n/I18nProvider';
 /** How long a toast stays: 6 seconds, as in the mockup (BR30.1). */
 export const TOAST_MS = 6000;
 
+export interface ToastOptions {
+  /** For an error: the notice stays until it is closed, and it replaces an earlier one of this kind. */
+  persistent?: boolean;
+}
+
 interface ToastItem {
   id: number;
   text: string;
+  persistent: boolean;
 }
 
 export interface Toasts {
-  /** Shows a notice at the top right; it goes away by itself after 6 seconds. */
-  show: (text: string) => void;
+  /** Shows a notice at the top right; it goes away by itself after 6 seconds, unless it is persistent. */
+  show: (text: string, options?: ToastOptions) => void;
 }
 
 const ToastContext = createContext<Toasts | null>(null);
@@ -29,13 +35,16 @@ const ToastContext = createContext<Toasts | null>(null);
 function ToastView({ item, onClose }: { item: ToastItem; onClose: (id: number) => void }) {
   const { t } = useI18n();
   useEffect(() => {
+    if (item.persistent) {
+      return undefined;
+    }
     const timer = window.setTimeout(() => onClose(item.id), TOAST_MS);
     return () => window.clearTimeout(timer);
-  }, [item.id, onClose]);
+  }, [item.id, item.persistent, onClose]);
 
   return (
     <div
-      role="status"
+      role={item.persistent ? 'alert' : 'status'}
       className="flex items-start gap-3 rounded-md border border-border bg-card px-4 py-3 text-sm text-card-foreground shadow-md"
       data-testid="toast"
     >
@@ -62,10 +71,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setItems((current) => current.filter((item) => item.id !== id));
   }, []);
 
-  const show = useCallback((text: string) => {
+  const show = useCallback((text: string, options: ToastOptions = {}) => {
     next.current += 1;
     const id = next.current;
-    setItems((current) => [...current, { id, text }]);
+    const persistent = options.persistent ?? false;
+    setItems((current) => [
+      ...(persistent ? current.filter((item) => !item.persistent) : current),
+      { id, text, persistent },
+    ]);
   }, []);
 
   useEffect(() => {
@@ -74,7 +87,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }
     // Escape closes the newest notice, for a keyboard user.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      // While a dialog is open, Escape belongs to the dialog alone.
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
         setItems((current) => current.slice(0, -1));
       }
     };

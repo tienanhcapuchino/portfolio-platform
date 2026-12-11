@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Portfolio.Domain.Admin;
+using Portfolio.Domain.Contact;
 using Portfolio.Domain.Content;
 using Portfolio.Infrastructure.Admin;
+using Portfolio.Infrastructure.Contact;
 using Portfolio.Infrastructure.Content;
 
 namespace Portfolio.Infrastructure.Persistence;
@@ -48,11 +50,14 @@ public class PortfolioDbContext : DbContext
 
     public DbSet<SecurityEvent> SecurityEvents => Set<SecurityEvent>();
 
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyContentModel();
         modelBuilder.ApplyAdminModel();
+        modelBuilder.ApplyContactModel();
         modelBuilder.ApplyPortfolioConventions();
     }
 }

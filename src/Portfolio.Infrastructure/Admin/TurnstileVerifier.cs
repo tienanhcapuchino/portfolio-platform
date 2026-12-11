@@ -8,7 +8,7 @@ namespace Portfolio.Infrastructure.Admin;
 /// The real bot check of the login (BR32): one <c>POST</c> to Cloudflare <c>siteverify</c> with the secret
 /// key, the token of the widget and the client address. It never retries; a call waits at most
 /// <see cref="RequestTimeout"/> and at most <see cref="MaxConcurrent"/> calls run at once, a call that finds
-/// no place is <see cref="TurnstileResult.Unavailable"/> at once, without waiting (NFR1.31). Any failure of
+/// no place is <see cref="TurnstileResult.Capacity"/> at once, without waiting (NFR1.31). Any failure of
 /// the call is <see cref="TurnstileResult.Unavailable"/>, so the login stays closed. One structured line
 /// (<c>Kind</c>, <c>Result</c>) is written for every answer that is not <see cref="TurnstileResult.Passed"/>;
 /// the token, the secret key, the address and the email are never part of it (NFR2.12).
@@ -56,7 +56,10 @@ public sealed partial class TurnstileVerifier : ITurnstileVerifier, IDisposable
         _timeout = timeout ?? RequestTimeout;
     }
 
-    public async Task<TurnstileResult> VerifyAsync(string? token, string? remoteIp, CancellationToken cancellationToken)
+    public Task<TurnstileResult> VerifyAsync(string? token, string? remoteIp, CancellationToken cancellationToken) =>
+        VerifyForHostAsync(token, remoteIp, _settings.ExpectedHostname, cancellationToken);
+
+    public async Task<TurnstileResult> VerifyForHostAsync(string? token, string? remoteIp, string? expectedHostname, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(token))
         {
@@ -68,12 +71,12 @@ public sealed partial class TurnstileVerifier : ITurnstileVerifier, IDisposable
         if (!_places.Wait(0, CancellationToken.None))
         {
             LogWarning(KindUnavailable, "capacity");
-            return TurnstileResult.Unavailable;
+            return TurnstileResult.Capacity;
         }
 
         try
         {
-            return await CallAsync(token, remoteIp, cancellationToken);
+            return await CallAsync(token, remoteIp, expectedHostname, cancellationToken);
         }
         finally
         {
@@ -83,7 +86,7 @@ public sealed partial class TurnstileVerifier : ITurnstileVerifier, IDisposable
 
     public void Dispose() => _places.Dispose();
 
-    private async Task<TurnstileResult> CallAsync(string token, string? remoteIp, CancellationToken cancellationToken)
+    private async Task<TurnstileResult> CallAsync(string token, string? remoteIp, string? expectedHostname, CancellationToken cancellationToken)
     {
         try
         {
@@ -95,7 +98,7 @@ public sealed partial class TurnstileVerifier : ITurnstileVerifier, IDisposable
             response.EnsureSuccessStatusCode();
             await using var body = await response.Content.ReadAsStreamAsync(limit.Token);
             using var document = await JsonDocument.ParseAsync(body, cancellationToken: limit.Token);
-            return Interpret(document.RootElement);
+            return Interpret(document.RootElement, expectedHostname);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -129,7 +132,7 @@ public sealed partial class TurnstileVerifier : ITurnstileVerifier, IDisposable
         return new FormUrlEncodedContent(fields);
     }
 
-    private TurnstileResult Interpret(JsonElement root)
+    private TurnstileResult Interpret(JsonElement root, string? expectedHostname)
     {
         if (root.ValueKind != JsonValueKind.Object)
         {
@@ -139,22 +142,22 @@ public sealed partial class TurnstileVerifier : ITurnstileVerifier, IDisposable
 
         if (root.TryGetProperty("success", out var success) && success.ValueKind == JsonValueKind.True)
         {
-            return CheckHostname(root);
+            return CheckHostname(root, expectedHostname);
         }
 
         return Refused(ErrorCodes(root));
     }
 
-    private TurnstileResult CheckHostname(JsonElement root)
+    private TurnstileResult CheckHostname(JsonElement root, string? expectedHostname)
     {
         // The published test keys answer with a made-up host name, so they are exempt.
-        if (string.IsNullOrEmpty(_settings.ExpectedHostname) || _settings.UsesTestSecretKey)
+        if (string.IsNullOrEmpty(expectedHostname) || _settings.UsesTestSecretKey)
         {
             return TurnstileResult.Passed;
         }
 
         var hostname = root.TryGetProperty("hostname", out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-        if (string.Equals(hostname, _settings.ExpectedHostname, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(hostname, expectedHostname, StringComparison.OrdinalIgnoreCase))
         {
             return TurnstileResult.Passed;
         }
@@ -190,8 +193,10 @@ public sealed partial class TurnstileVerifier : ITurnstileVerifier, IDisposable
         var configuration = codes.FirstOrDefault(ConfigurationErrors.Contains);
         if (configuration is not null)
         {
-            LogError(KindRejected, configuration);
-            return TurnstileResult.Rejected;
+            // Not a fault of the visitor's token: the check cannot be made with these keys (BR5.2 of the contact
+            // form). The admin login answers the same 403 for this and for a rejected token.
+            LogError(KindUnavailable, configuration);
+            return TurnstileResult.Unavailable;
         }
 
         var token = codes.FirstOrDefault(TokenErrors.Contains);

@@ -34,4 +34,7 @@ public sealed class FakeTurnstileVerifier : ITurnstileVerifier
 
         return Task.FromResult(Next);
     }
+
+    public Task<TurnstileResult> VerifyForHostAsync(string? token, string? remoteIp, string? expectedHostname, CancellationToken cancellationToken) =>
+        VerifyAsync(token, remoteIp, cancellationToken);
 }

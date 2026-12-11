@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Portfolio.Domain.Contact;
 using Portfolio.Domain.Content;
 
 namespace Portfolio.Infrastructure.Content.Seeding;
@@ -20,6 +21,9 @@ public static class SampleContent
     public const int ScalePosts = 200;
     public const int ScaleExperiences = 50;
     public const int ScaleSkills = 200;
+
+    public const int SampleMessageCount = 23;
+    public const int SampleUnreadCount = 5;
 
     /// <summary>The cases BR6.3 lists, for U3 and the tests.</summary>
     public static SeedSet Standard(DateTimeOffset now)
@@ -153,8 +157,31 @@ public static class SampleContent
             Skill.Create(FixedId(SkillKey, 4), new SkillDraft(new LocalizedText("Docker (mẫu)", "Docker (sample)"), new LocalizedText("Hạ tầng", "Infrastructure"), 3)),
         };
 
-        return new SeedSet(SampleProfile(), experiences, skills, projects, posts, pages);
+        return new SeedSet(SampleProfile(), experiences, skills, projects, posts, pages)
+        {
+            Messages = Messages(now),
+        };
     }
+
+    /// <summary>
+    /// More than one page of the owner's inbox, one message an hour backwards: the newest five are unread, and
+    /// the newest holds text that looks like HTML, which the admin must show as plain text. The addresses are in
+    /// the reserved example.com domain.
+    /// </summary>
+    private static List<SampleMessage> Messages(DateTimeOffset now) =>
+        Enumerable.Range(1, SampleMessageCount)
+            .Select(index => new SampleMessage(
+                ContactMessage.Create(
+                    $"Sample sender {index:00}",
+                    $"sample-sender-{index:00}@example.com",
+                    index == 1
+                        ? "This is a sample message with <img src=x onerror=alert(1)> and <b>tags</b>.\n\nIts second paragraph is here. https://example.com"
+                        : $"This is sample message {index:00}, not a real message.",
+                    new string('0', ContactMessage.IpHashLength),
+                    new byte[ContactMessage.IpSaltBytes],
+                    now.AddHours(-index)),
+                Read: index > SampleUnreadCount))
+            .ToList();
 
     /// <summary>
     /// The set the read measurement uses (NFR9.10): published items in both languages with bodies

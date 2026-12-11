@@ -86,6 +86,36 @@ export const en = {
   'seo.cv.title': 'CV',
   'seo.cv.description': 'Curriculum vitae: experience, education and skills.',
   'seo.privacy.description': 'How this site treats your data.',
+  'seo.contact.description': 'Send me a message through the contact form.',
+  'contact.title': 'Contact',
+  'contact.intro': 'Send me a message and I will answer by email.',
+  'contact.name': 'Name',
+  'contact.email': 'Email',
+  'contact.body': 'Message',
+  'contact.required': '(required)',
+  'contact.send': 'Send',
+  'contact.sending': 'Sending…',
+  'contact.verification': 'Check that you are not a bot',
+  'contact.noScript': 'The contact form needs JavaScript to send a message.',
+  'contact.privacy':
+    'Your details are used only to reply to you; messages are deleted automatically after 6 months.',
+  'contact.error.required': 'Please fill in this field.',
+  'contact.error.tooShort': 'Write at least {min} characters.',
+  'contact.error.tooLong': 'Use at most {max} characters.',
+  'contact.error.invalidFormat': 'This field has characters or a format that are not accepted.',
+  'contact.error.email': 'Enter a valid email address, such as name@example.com.',
+  'contact.counter.remaining': '{count} characters left.',
+  'contact.counter.over': '{count} characters over the limit.',
+  'contact.toast.sent': 'Thank you, your message has been sent.',
+  'contact.toast.notVerified':
+    'The verification is not finished yet. Please wait a moment and press Send again.',
+  'contact.toast.verificationBroken':
+    'The verification could not be loaded. Press Send to try again.',
+  'contact.toast.rateLimited': 'You have sent too many messages. Please try again later.',
+  'contact.toast.rateLimitedMinutes':
+    'You have sent too many messages. Please try again in about {minutes} minutes.',
+  'contact.toast.failed': 'Your message could not be sent. Please try again later.',
+  'contact.toast.close': 'Close the notification',
 } as const;
 
 export type MessageKey = keyof typeof en;

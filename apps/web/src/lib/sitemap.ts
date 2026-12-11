@@ -46,6 +46,9 @@ export function sitemapEntries(projects: readonly ProjectSummary[]): SitemapEntr
   if (features().blog) {
     entries.push({ path: '/blog', locales: LOCALES });
   }
+  if (features().contact) {
+    entries.push({ path: '/contact', locales: LOCALES });
+  }
   for (const project of projects) {
     const locales = LOCALES.filter((locale) => pick(project.title, locale) !== null);
     if (locales.length > 0) {

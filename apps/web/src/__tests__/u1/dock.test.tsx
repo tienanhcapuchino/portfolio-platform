@@ -13,6 +13,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 const flags = (contact: boolean, blog: boolean) => {
   vi.stubEnv('FEATURE_CONTACT', contact ? 'true' : 'false');
+  vi.stubEnv('TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
   vi.stubEnv('FEATURE_BLOG', blog ? 'true' : 'false');
 };
 

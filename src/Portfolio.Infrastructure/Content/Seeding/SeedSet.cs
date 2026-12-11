@@ -1,3 +1,4 @@
+using Portfolio.Domain.Contact;
 using Portfolio.Domain.Content;
 
 namespace Portfolio.Infrastructure.Content.Seeding;
@@ -9,7 +10,17 @@ public sealed record SeedSet(
     IReadOnlyList<Skill> Skills,
     IReadOnlyList<Project> Projects,
     IReadOnlyList<Post> Posts,
-    IReadOnlyList<SitePage> Pages);
+    IReadOnlyList<SitePage> Pages)
+{
+    /// <summary>Made up contact messages; their key is the sender's email address.</summary>
+    public IReadOnlyList<SampleMessage> Messages { get; init; } = [];
+}
 
-/// <summary>How many records a seed run wrote and how many it left alone because their key existed.</summary>
-public sealed record SeedResult(int Created, int Skipped);
+/// <summary>A made up contact message and whether the owner has read it.</summary>
+public sealed record SampleMessage(ContactMessage Message, bool Read);
+
+/// <summary>
+/// How many records a seed run wrote and how many it left alone because their key existed. The contact
+/// messages are counted apart from the content.
+/// </summary>
+public sealed record SeedResult(int Created, int Skipped, int MessagesCreated = 0, int MessagesSkipped = 0);

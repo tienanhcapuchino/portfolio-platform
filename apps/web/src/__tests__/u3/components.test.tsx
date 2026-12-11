@@ -350,6 +350,7 @@ describe('header and footer', () => {
     expect(navItems('en').map((item) => item.id)).toEqual(['home', 'projects', 'cv']);
     vi.stubEnv('FEATURE_BLOG', '1');
     vi.stubEnv('FEATURE_CONTACT', '1');
+    vi.stubEnv('TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
 
     expect(navItems('vi').map((item) => item.href)).toEqual([
       '/vi',

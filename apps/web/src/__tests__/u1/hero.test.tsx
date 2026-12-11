@@ -58,6 +58,7 @@ describe('Hero with all the data (FR1.1)', () => {
 
   it('keeps the order of the DOM: name, tagline, summary, then the buttons', () => {
     vi.stubEnv('FEATURE_CONTACT', 'true');
+    vi.stubEnv('TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
     hero(profile());
 
     const order = [
@@ -166,6 +167,7 @@ describe('Hero and the feature flag of Contact (FR1.1)', () => {
 
   it('has a Contact button to the page of the language when the feature is on', () => {
     vi.stubEnv('FEATURE_CONTACT', 'true');
+    vi.stubEnv('TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
     hero(profile(), 'vi');
 
     expect(screen.getByTestId('hero-contact')).toHaveAttribute('href', '/vi/contact');

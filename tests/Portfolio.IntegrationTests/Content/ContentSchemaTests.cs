@@ -26,9 +26,9 @@ public sealed class ContentSchemaTests(PostgresFixture postgres)
 
         // The six content tables, plus the two tables the admin login migration (u1-password-login) adds and the
         // three of the second factor (u2-two-factor: pending_logins, recovery_codes, totp_credentials) and the security trail
-        // (u3-lockout-limits: security_events).
+        // (u3-lockout-limits: security_events) and the contact messages (u1-contact-api: contact_messages).
         Assert.Equal(
-            "__ef_migrations_history,admin_account,admin_session,experiences,pending_logins,posts,profile,projects,"
+            "__ef_migrations_history,admin_account,admin_session,contact_messages,experiences,pending_logins,posts,profile,projects,"
             + "recovery_codes,security_events,site_pages,skills,totp_credentials",
             tables);
         Assert.Equal(

@@ -3,20 +3,20 @@
 Each heading is a component name used in the Scope of Analysis block.
 
 ### Portfolio.Api
-- Responsibility: HTTP host, endpoint modules, middleware, rate-limit registration, OpenAPI/Scalar, seed CLI commands.
+- Responsibility: HTTP host, endpoint modules (Health, Content, Cv, `AdminAuthEndpoints`), middleware, rate-limit registration, OpenAPI/Scalar, admin session authentication (`AdminSessionAuthenticationHandler`, `AdminRequestFilter`, cookies), seed/reset CLI commands.
 - Depends on: Portfolio.Application, Portfolio.Infrastructure.
-- Auth relevance: pipeline order in `Program.cs` is the insertion point for authentication; no auth today.
+- Extension point: new feature = new `IEndpointModule` registered as a singleton in `Program.cs`; pipeline order fixed there.
 
 ### Portfolio.Application
-- Responsibility: `ApiSettings`, error model and codes, trusted proxies and client address, rate-limit limiter, ports for content, CV, health, revalidation.
+- Responsibility: `ApiSettings`, `AdminAuthSettings`, `TurnstileSettings` + `ITurnstileVerifier`, error model and codes, trusted proxies and client address, rate-limit limiter, ports for content, CV, health, revalidation, admin identity/sessions/audit, crypto helpers (PasswordHasher, SecretProtector, RecoveryCodeHasher, TotpGenerator, SessionToken).
 - Depends on: nothing internal.
 
 ### Portfolio.Domain
-- Responsibility: entities and rules for profile, experience, skill, project, post, site page; base `Entity`, `IAuditable`, `ISoftDeletable`.
-- Depends on: nothing. No user, credential or session entities.
+- Responsibility: entities and rules for profile, experience, skill, project, post, site page; admin entities (AdminAccount, AdminSession, PendingLogin, TotpCredential, RecoveryCode, SecurityEvent); base `Entity` (GUID v7), `IAuditable`, `ISoftDeletable`.
+- Depends on: nothing. No contact message entity yet.
 
 ### Portfolio.Infrastructure
-- Responsibility: `PortfolioDbContext`, migrations (2), auditing interceptor, role inspector, read retry, content reader and seeding, CV PDF (QuestPDF), logging (Serilog/Seq), HTTP revalidation notifier.
+- Responsibility: `PortfolioDbContext` (12 DbSets), migrations (5), auditing interceptor, role inspector, read retry, content reader and seeding, CV PDF (QuestPDF), logging (Serilog/Seq), HTTP revalidation notifier, admin services (`AdminIdentityService`, `AdminSessionStore`, `LoginAttemptGuard`, `SecurityAudit`, `SeedAdminService`, `TurnstileVerifier`) and `AdminModelConfiguration`.
 - Depends on: Portfolio.Application, Portfolio.Domain, Npgsql, EF Core.
 
 ### Portfolio.DbTools
@@ -24,12 +24,12 @@ Each heading is a component name used in the Scope of Analysis block.
 - Depends on: Portfolio.Infrastructure.
 
 ### web
-- Responsibility: public bilingual Next.js site, SEO, security headers/nonce proxy, revalidation endpoint, CV button.
+- Responsibility: public bilingual Next.js site (home, projects, project detail, CV, privacy, catch-all pages), SEO/sitemap, security headers/nonce proxy (`proxy.ts`, `security-headers.ts`), revalidation endpoint, CV button, floating dock nav (`SiteHeader.navItems`, `DockNav`), footer, feature flags (`lib/config.ts`). Contact: flag, dock entry, hero button and i18n keys exist; the `/contact` page does not.
 - Depends on: @portfolio/api-client, @portfolio/design-tokens.
 
 ### admin
-- Responsibility: static React SPA; today a placeholder reading runtime config; `createApi` helper.
-- Depends on: @portfolio/api-client, @portfolio/design-tokens, react, react-dom.
+- Responsibility: React SPA with router: `/login`, `/` inside `AdminShell` guarded by `RequireSession`; auth (`AuthProvider`, `authApi`, login, two-factor, setup, locked, `TurnstileWidget`), shell (header, `Sidebar` with eight dimmed items incl. Messages, `Drawer`, home page, recovery alerts, security summary), `I18nProvider` (vi/en), theme, toasts, ui primitives.
+- Depends on: @portfolio/api-client, @portfolio/design-tokens, react, react-dom, react-router.
 
 ### @portfolio/api-client
 - Responsibility: generated OpenAPI types and openapi-fetch client factory.
@@ -42,7 +42,7 @@ Each heading is a component name used in the Scope of Analysis block.
 - Responsibility: `deploy/` Compose files, Dockerfiles (api, web, admin, migrator, tools, e2e, lighthouse), admin nginx and runtime config, smoke/load tools, VPS `release.sh`.
 
 ### Quality gate and CI
-- Responsibility: `scripts/` PowerShell checks and `scripts/verify.ps1`; `.github/workflows` ci, test, deploy, rollback; Dependabot, gitleaks, Trivy.
+- Responsibility: `scripts/` PowerShell checks and `scripts/verify.ps1`; `.github/workflows` ci, test, deploy, rollback; Dependabot, gitleaks, Trivy. (Referenced; not re-scanned in this run.)
 
 ### Test suites
-- Responsibility: `tests/Portfolio.UnitTests` (14 test-file groups), `tests/Portfolio.IntegrationTests` (API, content, persistence, DbTools, public site; Testcontainers), `tests/e2e` (Playwright), UI tests under `apps/*/src/__tests__`.
+- Responsibility: `tests/Portfolio.UnitTests` (admin application/domain, settings, errors, network, rate limiting, content, CV), `tests/Portfolio.IntegrationTests` (Admin/Api with `AdminApiHost` + `FakeTurnstileVerifier`, Admin/Persistence, Api, Content, Persistence, DbTools, PublicSite; `ApiFactory`, `PostgresFixture`), `tests/e2e` (Playwright specs admin-u1..u4 and public u1-u3), UI tests under `apps/*/src/__tests__`.

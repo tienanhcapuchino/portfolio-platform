@@ -58,7 +58,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     const dictionary = dictionaries[lang];
     const t = (key: MessageKey, values: Record<string, string> = {}) =>
       Object.entries(values).reduce(
-        (text, [name, replacement]) => text.replaceAll(`{${name}}`, replacement),
+        // A function: a value typed by a visitor (a sender's name) is put in as it is, "$&" included.
+        (text, [name, replacement]) => text.replaceAll(`{${name}}`, () => replacement),
         dictionary[key],
       );
     const errorText = (code: string | undefined) => {

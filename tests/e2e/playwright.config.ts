@@ -56,5 +56,12 @@ export default defineConfig({
       dependencies: ['admin-lockout-totp'],
       use: { ...devices['Desktop Chrome'] },
     },
+    // After the lockout specs: it signs in with the same account, which must not be locked meanwhile.
+    {
+      name: 'admin-inbox',
+      testMatch: /admin-u5-inbox\.spec\.ts/,
+      dependencies: ['admin-lockout-recovery'],
+      use: { ...devices['Desktop Chrome'] },
+    },
   ],
 });

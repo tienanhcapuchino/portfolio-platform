@@ -62,14 +62,16 @@ afterEach(() => {
 });
 
 describe('the sidebar', () => {
-  it('has eight dimmed items that are not links, are skipped by Tab and do nothing when clicked', async () => {
+  it('has seven dimmed items that are not links, are skipped by Tab and do nothing when clicked', async () => {
     session();
     const user = userEvent.setup();
     renderApp('/');
     await screen.findByTestId('home-greeting');
 
     const items = screen.getAllByTestId('sidebar-item');
-    expect(items).toHaveLength(8);
+    // The eighth, Messages, is a real link (u2-admin-inbox).
+    expect(items).toHaveLength(7);
+    expect(screen.getByTestId('sidebar-messages')).toHaveAttribute('href', '/messages');
     for (const item of items) {
       expect(item).toHaveAttribute('role', 'link');
       expect(item).toHaveAttribute('aria-disabled', 'true');
@@ -157,7 +159,7 @@ describe('the drawer below 1024 px', () => {
     expect(drawer).toHaveAttribute('aria-modal', 'true');
     expect(screen.getByTestId('drawer-close')).toHaveFocus();
     expect(screen.getByTestId('menu-button').closest('[inert]')).not.toBeNull();
-    expect(within(drawer).getAllByTestId('sidebar-item')).toHaveLength(8);
+    expect(within(drawer).getAllByTestId('sidebar-item')).toHaveLength(7);
 
     // Forward from the last control goes round to the first; Shift+Tab from the first goes to the last.
     screen.getByTestId('sidebar-logout').focus();

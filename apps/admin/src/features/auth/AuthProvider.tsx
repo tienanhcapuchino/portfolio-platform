@@ -71,6 +71,12 @@ export interface Auth {
    * An expired session ends in L1 with a toast; any other answer changes nothing. There is no timer.
    */
   recheck: () => Promise<void>;
+  /**
+   * For the pages behind the session: take it before a call, and run it when that call answers 401. It ends the
+   * session that was open when the call began, with the same toast as `recheck`; a second 401 of that session, or
+   * the late 401 of an older session after a new login, does nothing. A 5xx answer must never run it.
+   */
+  sessionGuard: () => () => void;
 }
 
 /** The least time between two checks of the session (BR30.2). */
@@ -153,10 +159,22 @@ export function AuthProvider({
     );
   }, []);
 
+  const sessionGuard = useCallback(() => {
+    const started = generation.current;
+    return () => {
+      // Ending the session moves the generation on, so only the first of several 401 answers gets through.
+      if (mounted.current && started === generation.current) {
+        endSession('sessionExpired');
+      }
+    };
+  }, [endSession]);
+
   const loadSession = useCallback(
     async (keepShell: boolean) => {
+      const started = generation.current;
       const result = await api.getSession();
-      if (!mounted.current) {
+      // A session that ended while the details were loading is not opened, or ended, a second time.
+      if (!mounted.current || started !== generation.current) {
         return;
       }
       lastCheck.current = clock();
@@ -344,6 +362,7 @@ export function AuthProvider({
       logout,
       retry,
       recheck,
+      sessionGuard,
     }),
     [
       state,
@@ -357,6 +376,7 @@ export function AuthProvider({
       logout,
       retry,
       recheck,
+      sessionGuard,
     ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

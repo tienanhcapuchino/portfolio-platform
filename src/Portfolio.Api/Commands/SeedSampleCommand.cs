@@ -77,6 +77,7 @@ public static partial class SeedSampleCommand
             var set = scale ? SampleContent.Scale(now) : SampleContent.Standard(now);
             var result = await ContentSeeder.SeedAsync(db, set, cancellationToken);
             LogSeeded(logger, scale ? "scale" : "standard", result.Created, result.Skipped);
+            LogMessagesSeeded(logger, result.MessagesCreated, result.MessagesSkipped);
             return Succeeded;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -98,6 +99,9 @@ public static partial class SeedSampleCommand
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Sample data ({Set}) written: {Created} created, {Skipped} skipped because their key exists")]
     private static partial void LogSeeded(ILogger logger, string set, int created, int skipped);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Sample contact messages: {Created} created, {Skipped} skipped because their sender exists")]
+    private static partial void LogMessagesSeeded(ILogger logger, int created, int skipped);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Writing the sample data failed with {ErrorType}; nothing was written")]
     private static partial void LogFailed(ILogger logger, string errorType);

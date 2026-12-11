@@ -5,7 +5,7 @@ import type { RuntimeConfig } from '@/lib/config';
 export type SessionInfo = components['schemas']['SessionResponse'];
 
 /** Sent with every call: the API refuses a change without it (BR4.2). The browser adds the Origin itself. */
-const ADMIN_HEADERS = { 'X-Portfolio-Admin': '1' };
+export const ADMIN_HEADERS = { 'X-Portfolio-Admin': '1' };
 
 export type SessionResult =
   | { kind: 'ok'; session: SessionInfo }

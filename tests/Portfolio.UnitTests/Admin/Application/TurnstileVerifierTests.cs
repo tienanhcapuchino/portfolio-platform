@@ -57,8 +57,6 @@ public sealed class TurnstileVerifierTests
     [Theory]
     [InlineData("invalid-input-response", LogLevel.Information)]
     [InlineData("timeout-or-duplicate", LogLevel.Information)]
-    [InlineData("missing-input-secret", LogLevel.Error)]
-    [InlineData("invalid-input-secret", LogLevel.Error)]
     [InlineData("a-code-nobody-knows", LogLevel.Warning)]
     public async Task A_refusal_is_rejected_and_logged_at_the_level_of_its_code(string code, LogLevel level)
     {
@@ -70,6 +68,22 @@ public sealed class TurnstileVerifierTests
         var entry = Assert.Single(_log.Entries);
         Assert.Equal(level, entry.Level);
         Assert.Contains("rejected", entry.Text);
+    }
+
+    [Theory]
+    [InlineData("missing-input-secret")]
+    [InlineData("invalid-input-secret")]
+    public async Task A_wrong_secret_key_is_unavailable_with_an_error_line_because_the_check_cannot_be_made(string code)
+    {
+        _handler.Reply(HttpStatusCode.OK, $$"""{"success":false,"error-codes":["{{code}}"]}""");
+
+        var result = await Verify(Create());
+
+        Assert.Equal(TurnstileResult.Unavailable, result);
+        var entry = Assert.Single(_log.Entries);
+        Assert.Equal(LogLevel.Error, entry.Level);
+        Assert.Contains("unavailable", entry.Text);
+        Assert.Contains(code, entry.Text);
     }
 
     [Fact]
@@ -108,6 +122,22 @@ public sealed class TurnstileVerifierTests
         _handler.Reply(HttpStatusCode.OK, """{"success":true,"hostname":"ADMIN.example.test"}""");
 
         Assert.Equal(TurnstileResult.Passed, await Verify(Create(hostname: "admin.example.test")));
+    }
+
+    [Fact]
+    public async Task A_check_for_another_host_compares_that_host_and_never_the_one_of_the_login()
+    {
+        _handler.Reply(HttpStatusCode.OK, """{"success":true,"hostname":"public.example.test"}""");
+        using var verifier = Create(hostname: "admin.example.test");
+
+        Assert.Equal(
+            TurnstileResult.Passed,
+            await verifier.VerifyForHostAsync(TokenMarker, null, "public.example.test", CancellationToken.None));
+        Assert.Equal(TurnstileResult.Passed, await verifier.VerifyForHostAsync(TokenMarker, null, null, CancellationToken.None));
+        Assert.Equal(
+            TurnstileResult.Rejected,
+            await verifier.VerifyForHostAsync(TokenMarker, null, "elsewhere.example.test", CancellationToken.None));
+        Assert.Equal(TurnstileResult.Rejected, await Verify(verifier));
     }
 
     [Fact]
@@ -190,7 +220,7 @@ public sealed class TurnstileVerifierTests
     }
 
     [Fact]
-    public async Task The_twenty_first_concurrent_call_is_unavailable_at_once_and_places_come_back()
+    public async Task The_twenty_first_concurrent_call_is_capacity_at_once_and_places_come_back()
     {
         var gate = new TaskCompletionSource();
         _handler.Hold(gate.Task, """{"success":true}""");
@@ -201,7 +231,7 @@ public sealed class TurnstileVerifierTests
 
         var extra = await Verify(verifier);
 
-        Assert.Equal(TurnstileResult.Unavailable, extra);
+        Assert.Equal(TurnstileResult.Capacity, extra);
         Assert.Equal(TurnstileVerifier.MaxConcurrent, _handler.Requests.Count);
         Assert.Contains("capacity", Assert.Single(_log.Entries).Text);
 
@@ -213,7 +243,7 @@ public sealed class TurnstileVerifierTests
         _handler.Hold(gate2.Task, """{"success":true}""");
         var again = Enumerable.Range(0, TurnstileVerifier.MaxConcurrent).Select(_ => Verify(verifier)).ToList();
         await _handler.WaitForCallsAsync(TurnstileVerifier.MaxConcurrent * 2);
-        Assert.Equal(TurnstileResult.Unavailable, await Verify(verifier));
+        Assert.Equal(TurnstileResult.Capacity, await Verify(verifier));
         gate2.SetResult();
         await Task.WhenAll(again);
     }

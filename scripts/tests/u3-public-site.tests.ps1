@@ -52,10 +52,11 @@ Invoke-TestCase 'the e2e stack has no tunnel, so the web hands the public api on
     Assert-True ($compose -notmatch 'PROXY_PUBLIC_API') 'the production stack must never proxy the public api'
 }
 
-Invoke-TestCase 'Lighthouse measures five pages of the public site' {
+Invoke-TestCase 'Lighthouse measures seven pages of the public site' {
     $block = Get-ServiceBlock $compose 'lighthouse'
     $urls = [regex]::Matches($block, 'http://localhost:3000/[a-z/-]*')
-    Assert-Equal 5 $urls.Count
+    Assert-Equal 7 $urls.Count
+    Assert-True ($block -match 'localhost:3000/vi/contact') 'the contact page is measured'
     Assert-True ($block -match 'projects/sample-full') 'a case study is measured'
 }
 
