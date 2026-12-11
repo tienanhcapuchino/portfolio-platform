@@ -24,7 +24,7 @@
 
 1. Run của workflow xanh ở bước smoke (`/health/ready` và trang chủ trong mạng Compose).
 2. Khi `PUBLIC_BASE_URL` đã đặt: `/` và `/health/ready` qua tên miền trả 200.
-3. `odoo-school.tienanh2709.id.vn` vẫn trả lời.
+3. `odoo-platform.tienanh2709.id.vn` vẫn trả lời.
 4. Trên VPS: `/opt/portfolio/bin/release.sh status` cho thấy `current` đúng SHA mong muốn.
 
 ## Dọn dẹp và an toàn

@@ -22,9 +22,9 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 | Biến `PUBLIC_BASE_URL` trong Environment `production` | **Chưa đặt** (Bot Fight Mode có thể chặn bước kiểm của runner; nếu bị chặn thì để trống) |
 | Trang admin (`portfolio-admin`): đăng nhập | **Xong ngày 10/12/2026**: U1–U3 (mật khẩu, 2FA, mã khôi phục, khóa tài khoản sau 5 lần sai, giới hạn tần suất) đã deploy; Access `portfolio-admin` và hai route trong tunnel `portfolio` đã tạo (route `^/api/admin/` → `http://api:8080` đứng trước route `http://admin:8080`); `gen-admin-key`, `seed-admin` đã chạy; `ADMIN_AUTH_ENABLED=true`; chủ site đã thiết lập 2FA và đăng nhập được. **U4 (khung quản trị và Turnstile) đã deploy ngày 11/12/2026**: đăng nhập có widget Cloudflare Turnstile ở bước 1; sau đăng nhập có khung quản trị (thanh bên 8 mục còn mờ, ô Security status gồm trạng thái 2FA và số mã khôi phục còn lại, đổi ngôn ngữ VI/EN, đổi giao diện sáng/tối), đã kiểm tay trên production. Các màn nhập nội dung (Profile, Projects, Blog…) chưa xây |
 | Form liên hệ | **Chưa có**: unit U8 (cần màn A4 Tin nhắn). Turnstile của trang đăng nhập admin đã có từ U4; U8 dùng lại khóa này hoặc tạo widget riêng cho trang công khai |
-| Nội dung site | Lệnh `seed-cv` đã viết (nhánh `unit/seed-cv`, test trên GitHub xanh); **chưa nạp**: cần merge, deploy rồi chạy lệnh (xem `deploy/README.md`). Image cũ không có lệnh này và sẽ báo `address already in use` |
+| Nội dung site | Lệnh `seed-cv` đã merge vào `main` (PR 14) và nằm trong các bản deploy sau đó; **chưa xác nhận đã chạy trên production**: kiểm tra database, nếu chưa có nội dung thì chạy lệnh (xem `deploy/README.md`). Image cũ không có lệnh này và sẽ báo `address already in use` |
 | Giám sát uptime ngoài VPS | **Chưa làm** |
-| AI-DLC: giai đoạn Deployment Execution | Đang "parked"; chưa ghi kết quả vào workflow |
+| AI-DLC: giai đoạn Operation | Intent gốc `261202-portfolio-platform`: Deployment Pipeline, Environment Provisioning, Deployment Execution đã duyệt; bốn stage sau (Observability Setup, Incident Response, Performance Validation, Feedback & Optimization) chưa làm, sẽ làm khi các Unit U5–U10 xong. Intent `261209-admin-auth-shell` (U4) đã hoàn tất: các stage Operation bị bỏ qua vì deploy đã làm và ghi ở đây |
 
 ## Các phần việc đã làm xong
 
@@ -81,17 +81,17 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 
 ## Việc còn lại (theo thứ tự gợi ý)
 
-0. Nạp nội dung CV: merge `unit/seed-cv`, chạy deploy, kiểm tag image `api` đã đổi (`docker ps`), rồi trên VPS dưới user `deploy`: `docker exec portfolio-api-1 dotnet Portfolio.Api.dll seed-cv` (thành công in `CV content written: N created, M skipped`).
+0. Nạp nội dung CV (nếu chưa nạp): `seed-cv` đã nằm trong image `api` đang chạy; kiểm tag image `api` (`docker ps`), rồi trên VPS dưới user `deploy`: `docker exec portfolio-api-1 dotnet Portfolio.Api.dll seed-cv` (thành công in `CV content written: N created, M skipped`).
 1. Đặt biến `PUBLIC_BASE_URL` = `https://tienanh2709.id.vn` trong Environment `production` (GitHub → Settings → Environments → production → Variables). Sau đó mỗi lần deploy tự kiểm trang công khai.
-2. Trang admin. Thứ tự theo `bolt-plan.md`: xây U4 (`u4-auth-admin-shell`: đăng nhập, 2FA, khung quản trị) trước, rồi mới mở hạ tầng; sau đó U8 (liên hệ + Turnstile + rate limit riêng `/api/public/contact`, sửa CSP cho `challenges.cloudflare.com`), rồi U5, U6. Hạ tầng admin: gỡ route `portfolio-admin` cũ khỏi tunnel `vps-portfolio` (và CNAME còn sót), tạo ứng dụng Access `portfolio-admin`, thêm hai route ở tunnel `portfolio` (`^/api/admin/` → `http://api:8080`, rồi chung → `http://admin:8080`). Làm Access **trước** route. Cũng có thể làm `portfolio-preview` theo `deploy/README.md` mục 3.4 nếu cần xem thử.
+2. Các Unit tiếp theo theo `bolt-plan.md`: U8 (liên hệ + Turnstile cho trang công khai + rate limit riêng `/api/public/contact`, sửa CSP cho `challenges.cloudflare.com`), rồi U5, U6, U7, U10, U9. U4 (đăng nhập, 2FA, khóa tài khoản, khung quản trị) và hạ tầng admin (Access `portfolio-admin`, hai route trong tunnel `portfolio`) đã xong và đang chạy. Có thể làm `portfolio-preview` theo `deploy/README.md` mục 3.4 nếu cần xem thử.
 3. Nhập nội dung site qua admin (database `portfolio` chỉ có bảng).
 4. Giám sát uptime ngoài VPS cho `https://tienanh2709.id.vn/health/ready`.
 5. Dọn khóa riêng SSH còn trên VPS (`/root/.ssh/portfolio_deploy`) và trên máy chủ dự án.
 6. **Trước 22/12/2026:** ảnh admin dùng nginx 1.30.6 có 4 CVE CRITICAL chưa có bản vá trong ảnh nền; `.trivyignore` cho phép đến 22/12. Cập nhật digest `nginxinc/nginx-unprivileged:stable-alpine` trong `deploy/admin.Dockerfile` khi có nginx 1.30.7, rồi xóa 4 dòng trong `.trivyignore`.
 7. Chưa trả lời: pipeline GitLab của `odoo-school` còn chạy sau khi `authorized_keys` của user `deploy` bị ghi đè ở bước 1 không? Nếu hỏng, thêm lại khóa công khai cũ vào file đó bằng `>>`.
 8. Tùy chọn: nâng ảnh `cloudflared` trong `docker-compose.yml` (đang `2026.11.2`; trình cài ở CI là `2026.12.0`).
-9. Đóng giai đoạn: chạy `/aidlc --resume` để hoàn tất Deployment Execution trong AI-DLC (ghi kết quả triển khai thật), rồi chuyển tài liệu đã duyệt sang `docs/` theo quy tắc dự án.
-10. Sửa tài liệu cũ: các chỗ ghi hostname Odoo là `odoo-school.tienanh2709.id.vn` (`docs/02-runbook-cloudflare-vps.md`, `rollback-runbook.md`, `validation-report.md`) nên đọc là `odoo-platform.tienanh2709.id.vn`; sửa khi có dịp, bản gốc ở `aidlc/` là bản đúng nếu hai bản khác nhau.
+9. (Đã xong) Deployment Execution của intent gốc đã được ghi vào AI-DLC; tài liệu đã duyệt đã nằm ở `docs/operation/`.
+10. Hostname Odoo thật là `odoo-platform.tienanh2709.id.vn`; đã sửa trong `docs/` (`02-runbook-cloudflare-vps.md`, `rollback-runbook.md`, `validation-report.md`). Còn sót: tên file nginx ở dòng 34 của `docs/02-runbook-cloudflare-vps.md` và `extras/odoo-school/.gitlab-ci.yml` (code, chưa đụng); kiểm tên thật trên VPS rồi sửa.
 
 ## Cách vận hành thường ngày
 

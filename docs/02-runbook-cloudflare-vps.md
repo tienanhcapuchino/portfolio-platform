@@ -30,7 +30,7 @@ flowchart TB
 | Cloudflare Zero Trust | Gói Free ($0, tối đa 50 seat) |
 | Tunnel | `vps-portfolio`, connector `cloudflared` 2026.11.2 chạy dạng systemd service |
 | Site 1 | `tienanh2709.id.vn` và `www.tienanh2709.id.vn` (Nginx) |
-| Site 2 | `odoo-school.tienanh2709.id.vn` (Nginx → Odoo container `odoo-school`, `--network host`) |
+| Site 2 | `odoo-platform.tienanh2709.id.vn` (Nginx → Odoo container `odoo-school`, `--network host`) |
 | Nginx config | `/etc/nginx/sites-enabled/`: `00-default.conf`, `tienanh2709.id.vn.conf`, `odoo-school.tienanh2709.id.vn.conf` |
 | Backup config Nginx | `/root/nginx-backup-<ngày>` |
 
@@ -80,7 +80,7 @@ Nginx có `return 301` sang HTTPS nên route phải trỏ `https://localhost:443
 
 | Thứ tự | Hostname | Service URL | HTTP Host Header | Origin Server Name | No TLS Verify |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `odoo-school.tienanh2709.id.vn` | `https://localhost:443` | `odoo-school.tienanh2709.id.vn` | `odoo-school.tienanh2709.id.vn` | Bật |
+| 1 | `odoo-platform.tienanh2709.id.vn` | `https://localhost:443` | `odoo-platform.tienanh2709.id.vn` | `odoo-platform.tienanh2709.id.vn` | Bật |
 | 2 | `tienanh2709.id.vn` | `https://localhost:443` | `tienanh2709.id.vn` | `tienanh2709.id.vn` | Bật |
 | 3 | `www.tienanh2709.id.vn` | `https://localhost:443` | `tienanh2709.id.vn` | `tienanh2709.id.vn` | Bật |
 
@@ -172,7 +172,7 @@ File `.gitlab-ci.yml` đầy đủ đã sửa: `extras/odoo-school/.gitlab-ci.ym
 ## Kiểm tra, xử lý sự cố, rollback
 
 ```bash
-for h in odoo-school.tienanh2709.id.vn tienanh2709.id.vn www.tienanh2709.id.vn; do
+for h in odoo-platform.tienanh2709.id.vn tienanh2709.id.vn www.tienanh2709.id.vn; do
   echo "== $h"; curl -sI https://$h | grep -iE "^HTTP|cf-ray|location"
 done
 systemctl status cloudflared --no-pager
