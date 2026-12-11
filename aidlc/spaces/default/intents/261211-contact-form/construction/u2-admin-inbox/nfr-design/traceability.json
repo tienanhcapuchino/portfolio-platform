@@ -1,0 +1,23 @@
+{
+  "stage": "nfr-design",
+  "unit": "u2-admin-inbox",
+  "upstream_ids": ["NFR5.1", "NFR5.2", "NFR5.3", "NFR1.1", "NFR1.2", "NFR1.3", "NFR1.4", "NFR1.5", "NFR1.6", "NFR1.7", "NFR10.1", "NFR10.2", "NFR7.1", "NFR10.3", "NFR10.4", "NFR10.5"],
+  "coverage": [
+    { "id": "NFR5.1", "status": "OK", "target": "performance-design.md: không thêm thư viện" },
+    { "id": "NFR5.2", "status": "OK", "target": "performance-design.md: chỉ mục và truy vấn 20 dòng" },
+    { "id": "NFR5.3", "status": "OK", "target": "performance-design.md: chỉ mục một phần cho tin chưa đọc" },
+    { "id": "NFR1.1", "status": "OK", "target": "security-design.md: log" },
+    { "id": "NFR1.2", "status": "OK", "target": "security-design.md: nhóm admin" },
+    { "id": "NFR1.3", "status": "OK", "target": "security-design.md: nhóm admin" },
+    { "id": "NFR1.4", "status": "OK", "target": "security-design.md: hình dạng phản hồi" },
+    { "id": "NFR1.5", "status": "OK", "target": "security-design.md: chống XSS" },
+    { "id": "NFR1.6", "status": "OK", "target": "security-design.md: dữ liệu ở trình duyệt" },
+    { "id": "NFR1.7", "status": "OK", "target": "security-design.md: seed-sample" },
+    { "id": "NFR10.1", "status": "OK", "target": "scalability-design.md" },
+    { "id": "NFR10.2", "status": "OK", "target": "scalability-design.md" },
+    { "id": "NFR7.1", "status": "OK", "target": "reliability-design.md: migration chỉ mục" },
+    { "id": "NFR10.3", "status": "OK", "target": "reliability-design.md: lỗi lưu trữ" },
+    { "id": "NFR10.4", "status": "OK", "target": "reliability-design.md: lỗi xác thực" },
+    { "id": "NFR10.5", "status": "OK", "target": "reliability-design.md: lặp thao tác" }
+  ]
+}
