@@ -222,7 +222,7 @@ sudo -u postgres psql -d portfolio -c "SELECT occurred_at, type FROM security_ev
 ### 1.10. Xác minh bot Turnstile (u4-admin-shell)
 
 - **Tác dụng**: trang đăng nhập admin có widget Cloudflare Turnstile; api kiểm token bằng `siteverify` trước khi khóa tài khoản hay băm mật khẩu. Lỗi (token sai, hết hạn, Cloudflare không trả lời) trả `403 turnstile_failed`, không tăng bộ đếm sai và không ghi `security_events`. Chỉ có một cách tắt: `TURNSTILE_ENABLED=false` (không dùng ở production, `release.sh preflight` chặn).
-- **Tạo widget** (Cloudflare dashboard, Turnstile): chế độ Managed, hostname `portfolio-admin.tienanh2709.id.vn`. Lấy Site key và Secret key.
+- **Tạo widget** (Cloudflare dashboard, Turnstile): chế độ Managed. Ở ô hostname, nhập tên miền cha `tienanh2709.id.vn` (Cloudflare chỉ nhận tên miền gốc ở đây; widget cũng chạy trên subdomain `portfolio-admin.tienanh2709.id.vn`). Lấy Site key và Secret key.
 - **Đặt biến** trong `/opt/portfolio/shared/.env` (quyền 600, không bao giờ commit): `TURNSTILE_SECRET_KEY=<secret key>` và `TURNSTILE_SITE_KEY=<site key>`; tùy chọn `TURNSTILE_EXPECTED_HOSTNAME=portfolio-admin.tienanh2709.id.vn`. Site key đi tới cả admin (`config.js` lúc chạy) và api; secret key chỉ tới api.
 - **Thứ tự deploy**: đặt hai khóa vào `.env` trước, rồi mới chạy `deploy.yml`. Khi `ADMIN_AUTH_ENABLED=true`, `release.sh preflight` dừng với thông báo rõ nếu thiếu một khóa, khóa có ký tự lạ hoặc `TURNSTILE_ENABLED=false` (không in giá trị khóa). Rollback về SHA trước U4 không bị chặn.
 - **Tra lỗi**: trong Seq tìm theo `Kind` (`turnstile`) và `Result` (`Rejected`, `Unavailable`); log chỉ có mã lỗi đã biết của Cloudflare, không có token. `missing-input-secret` / `invalid-input-secret` nghĩa là secret key sai.

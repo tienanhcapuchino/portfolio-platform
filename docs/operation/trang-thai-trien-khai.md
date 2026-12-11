@@ -1,4 +1,4 @@
-# Trạng thái triển khai production (cập nhật 09/12/2026)
+# Trạng thái triển khai production (cập nhật 11/12/2026)
 
 Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. Cách cài từng bước: [huong-dan-cai-dat-production.md](huong-dan-cai-dat-production.md). Nguồn chuẩn về cấu hình: `deploy/README.md` mục 3.
 
@@ -20,11 +20,35 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 | Redirect Rule `www` → apex | Xong (điều kiện Hostname = `www.tienanh2709.id.vn`) |
 | Bảo vệ ở biên Cloudflare: Bot Fight Mode, WAF managed rules, rate limit `portfolio-public-per-ip` (Bước 12) | Đã bật ngày 09/12; kiểm rate limit bằng test song song chưa có kết quả ghi lại |
 | Biến `PUBLIC_BASE_URL` trong Environment `production` | **Chưa đặt** (Bot Fight Mode có thể chặn bước kiểm của runner; nếu bị chặn thì để trống) |
-| Trang admin (`portfolio-admin`): đăng nhập | **Xong ngày 10/12/2026**: U1–U3 (mật khẩu, 2FA, mã khôi phục, khóa tài khoản sau 5 lần sai, giới hạn tần suất) đã deploy; Access `portfolio-admin` và hai route trong tunnel `portfolio` đã tạo (route `^/api/admin/` → `http://api:8080` đứng trước route `http://admin:8080`); `gen-admin-key`, `seed-admin` đã chạy; `ADMIN_AUTH_ENABLED=true`; chủ site đã thiết lập 2FA và đăng nhập được. Khung quản trị và nhập nội dung thuộc U4 (chưa xây); trang sau đăng nhập hiện mới chỉ có lời chào kèm email |
-| Form liên hệ và Turnstile | **Chưa có**: unit U8, làm sau U4 (cần màn A4 Tin nhắn) |
+| Trang admin (`portfolio-admin`): đăng nhập | **Xong ngày 10/12/2026**: U1–U3 (mật khẩu, 2FA, mã khôi phục, khóa tài khoản sau 5 lần sai, giới hạn tần suất) đã deploy; Access `portfolio-admin` và hai route trong tunnel `portfolio` đã tạo (route `^/api/admin/` → `http://api:8080` đứng trước route `http://admin:8080`); `gen-admin-key`, `seed-admin` đã chạy; `ADMIN_AUTH_ENABLED=true`; chủ site đã thiết lập 2FA và đăng nhập được. **U4 (khung quản trị và Turnstile) đã deploy ngày 11/12/2026**: đăng nhập có widget Cloudflare Turnstile ở bước 1; sau đăng nhập có khung quản trị (thanh bên 8 mục còn mờ, ô Security status gồm trạng thái 2FA và số mã khôi phục còn lại, đổi ngôn ngữ VI/EN, đổi giao diện sáng/tối), đã kiểm tay trên production. Các màn nhập nội dung (Profile, Projects, Blog…) chưa xây |
+| Form liên hệ | **Chưa có**: unit U8 (cần màn A4 Tin nhắn). Turnstile của trang đăng nhập admin đã có từ U4; U8 dùng lại khóa này hoặc tạo widget riêng cho trang công khai |
 | Nội dung site | Lệnh `seed-cv` đã viết (nhánh `unit/seed-cv`, test trên GitHub xanh); **chưa nạp**: cần merge, deploy rồi chạy lệnh (xem `deploy/README.md`). Image cũ không có lệnh này và sẽ báo `address already in use` |
 | Giám sát uptime ngoài VPS | **Chưa làm** |
 | AI-DLC: giai đoạn Deployment Execution | Đang "parked"; chưa ghi kết quả vào workflow |
+
+## Các phần việc đã làm xong
+
+**Hạ tầng VPS và Cloudflare**
+- User `deploy` và SSH qua Cloudflare Access cho CI; GitHub Environment `production` (5 secret, người duyệt).
+- PostgreSQL: role và database `portfolio`, `pg_hba.conf`, phép thử cách ly đạt (5 database khác bị từ chối).
+- Tunnel `portfolio` (Healthy), `cloudflared`, Seq (Access `portfolio-logs`, mật khẩu, khóa ingest và read).
+- Chuyển apex `tienanh2709.id.vn` và `www` sang tunnel `portfolio`; Redirect Rule `www` → apex.
+- Bảo vệ ở biên (đã bật 09/12): Bot Fight Mode, WAF managed rules, rate limit `portfolio-public-per-ip`.
+
+**CI/CD**
+- `test.yml`, `deploy.yml`, `rollback.yml` (chạy tay) đã chạy thật; deploy gồm migrator, api, web, admin, smoke test và promote.
+
+**Site công khai**
+- Site portfolio chạy production tại `https://tienanh2709.id.vn`, đã thay site cũ.
+
+**Trang admin (`portfolio-admin.tienanh2709.id.vn`)**
+- U1: đăng nhập bằng mật khẩu.
+- U2: 2FA (TOTP) và mã khôi phục.
+- U3: khóa tài khoản sau 5 lần sai, giới hạn tần suất.
+- U4 (deploy 11/12/2026): widget Cloudflare Turnstile ở bước 1 đăng nhập; khung quản trị (thanh bên 8 mục còn mờ, Security status, nhắc mã khôi phục, VI/EN, sáng/tối, ngăn kéo trên màn hẹp). Đã kiểm tay trên production: đăng nhập qua widget và vào được trang chủ admin.
+- Cấu hình đi kèm: Access `portfolio-admin`; hai route tunnel (`^/api/admin/` → `http://api:8080` đứng trước `http://admin:8080`); `gen-admin-key`, `seed-admin` đã chạy; `ADMIN_AUTH_ENABLED=true`; widget Turnstile và hai khóa trong `/opt/portfolio/shared/.env`; chủ site đã thiết lập 2FA.
+
+**Chưa làm** (xem bảng ở đầu): các màn nhập nội dung của admin, form liên hệ (U8), nạp nội dung site (`seed-cv`), giám sát uptime ngoài VPS, `PUBLIC_BASE_URL`, chạy thật `prune-packages.yml`, kiểm rate limit bằng test song song, ghi kết quả Deployment Execution vào AI-DLC.
 
 ## Cấu hình đang chạy
 
