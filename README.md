@@ -12,10 +12,11 @@ Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy pr
 - `api` .NET: `/health`, `/health/ready`, API công khai, log có cấu trúc gửi Seq, giới hạn tần suất, migrator; `web` (Next.js) và `admin` (Vite + React); client API sinh từ OpenAPI.
 - **Đăng nhập admin** (công việc `261209-admin-auth-shell`, đã chạy thật ngày 10/12/2026 sau Cloudflare Access `portfolio-admin`): mật khẩu (`u1-password-login`), 2FA bằng TOTP kèm mã khôi phục (`u2-two-factor`), khóa tài khoản 60 phút sau 5 lần sai và giới hạn tần suất 10 yêu cầu mỗi phút (`u3-lockout-limits`). Đã deploy ngày 11/12/2026: khung quản trị (`u4-admin-shell`: thanh bên 8 mục còn mờ, ô Security status, nhắc mã khôi phục, VI/EN, sáng/tối) và widget Cloudflare Turnstile ở bước 1 đăng nhập, đã kiểm tay trên production.
 - **Làm lại giao diện public site** kiểu Magic UI (công việc `261207-public-site-redesign`, ba Unit `u1-theme-dock-hero`, `u2-home-and-cards`, `u3-pages-and-states`): xong, nằm trong bản deploy từ 08/12/2026 ([docs/public-site-redesign/](docs/public-site-redesign/)).
+- **Form liên hệ** (công việc `261211-contact-form`, đã deploy ngày 11/12/2026): trang `/contact` song ngữ có Turnstile và giới hạn tần suất, hộp thư trong admin, tự xóa tin sau 6 tháng ([docs/contact-form/](docs/contact-form/)).
 - Lệnh `seed-cv` (nạp nội dung CV) và phần dự án trong CV PDF đã merge vào `main`.
 - Hạ tầng và quy trình: Docker Compose không publish port, `scripts/verify.ps1`, `ci.yml` tự chạy trên PR, `test.yml`, `deploy.yml`, `rollback.yml` chạy tay, `prune-packages.yml` dọn package GHCR (chạy tay), Dependabot.
 
-**Chưa có:** các màn quản lý nội dung trong admin (`u6`), liên hệ (`u8`), media (`u5`), blog (`u7`), kiểm tra trước ra mắt (`u10`), thống kê (`u9`); chưa xác nhận đã chạy `seed-cv` trên production (nội dung site thật).
+**Chưa có:** các màn quản lý nội dung trong admin (`u6`), media (`u5`), blog (`u7`), kiểm tra trước ra mắt (`u10`), thống kê (`u9`); chưa xác nhận đã chạy `seed-cv` trên production (nội dung site thật).
 
 **Còn nợ:**
 
@@ -32,7 +33,7 @@ Mỗi bolt là một Unit, làm trên nhánh `unit/<tên>` và vào `main` qua P
 | 2 | U2 `u2-content-api` | Mô hình nội dung và API đọc song ngữ | Xong, đã deploy |
 | 3 | U3 `u3-public-site` | Trang public song ngữ, CV PDF | Xong, đã deploy |
 | 4 | U4 `u4-auth-admin-shell` | Đăng nhập admin, 2FA, khung admin | Xong, đã deploy (10–11/12/2026), làm bằng bốn Unit con: `u1-password-login`, `u2-two-factor`, `u3-lockout-limits`, `u4-admin-shell` |
-| 5 | U8 `u8-contact` | Form liên hệ chống lạm dụng, inbox | Chưa |
+| 5 | U8 `u8-contact` | Form liên hệ chống lạm dụng, inbox | Xong, đã deploy (11/12/2026), làm bằng ba Unit con: `u1-contact-api`, `u2-admin-inbox`, `u3-contact-page` |
 | 6 | U5 `u5-media` | Tải và phục vụ ảnh | Chưa |
 | 7 | U6 `u6-admin-content` | Quản lý nội dung trong admin | Chưa |
 | 8 | U7 `u7-blog` | Blog song ngữ | Chưa |
@@ -111,6 +112,7 @@ Chuẩn bị PostgreSQL, branch protection và checklist deploy: [deploy/README.
 | Thiết kế chi tiết các Unit | [u1-skeleton](docs/construction/u1-skeleton/), [u2-content-api](docs/construction/u2-content-api/), [u3-public-site](docs/construction/u3-public-site/) |
 | Đăng nhập và khung admin (yêu cầu, thiết kế, từng Unit) | [docs/admin-auth-shell/](docs/admin-auth-shell/) |
 | Làm lại giao diện public site | [docs/public-site-redesign/](docs/public-site-redesign/) |
+| Form liên hệ (yêu cầu, thiết kế, từng Unit) | [docs/contact-form/](docs/contact-form/) |
 | Trạng thái production và việc còn lại | [trang-thai-trien-khai.md](docs/operation/trang-thai-trien-khai.md), [deploy/README.md](deploy/README.md) |
 | Guideline kỹ thuật ban đầu | [01-guideline-ky-thuat.md](docs/01-guideline-ky-thuat.md) |
 | VPS và Cloudflare | [02-runbook-cloudflare-vps.md](docs/02-runbook-cloudflare-vps.md) |

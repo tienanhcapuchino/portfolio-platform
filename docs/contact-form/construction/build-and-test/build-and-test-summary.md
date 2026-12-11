@@ -4,7 +4,7 @@ Nguồn: code-generation-plan, unit-test-instructions và code-summary của `u1
 
 ## Trạng thái
 
-Build và test đạt trên mã hiện tại theo lượt `verify.ps1` chốt u3 và E2E 126/126. Chưa sẵn sàng đánh dấu hoàn tất bước: Lighthouse chưa có bằng chứng lưu lại.
+Build và test đạt: lượt `verify.ps1` chốt u3, E2E 126/126, và workflow `test.yml` trên CI (lượt 48806385488, commit `59308c1`, thành công, gồm verify, Trivy, E2E, Lighthouse, smoke). Đã merge (PR 27) và deploy ngày 11/12/2026 (lượt 48811490554, SHA `4d1f0d3`); chủ site đã kiểm trên production. Chủ dự án đã duyệt bước này ngày 11/12/2026.
 
 ## Target Verification Matrix
 
@@ -20,13 +20,10 @@ Build và test đạt trên mã hiện tại theo lượt `verify.ps1` chốt u3
 | T-U3-A11Y | u3 NFR4.1 (axe), NFR4.2 | không lỗi axe nghiêm trọng; gửi được bằng bàn phím | đạt | E2E (Chromium) | build-and-test | Met |
 | T-U3-LOAD | u3 NFR5.3, 5.4 | không gọi Cloudflare trước khi gõ; không xê dịch | đạt | Vitest, E2E (Chromium) | build-and-test | Met |
 | T-U3-COVNEW | u3 NFR6.1, 6.2 | web mới ≥ 80%; E2E các luồng | web 98,14% toàn bộ; E2E đạt | verify, E2E | build-and-test | Met |
-| T-LH | u3 NFR5.1, NFR4.1; team.md | Lighthouse ≥ 95 | Chưa đo lại ở bước này. Builder báo qua cả 7 trang, `/contact` 96, `/vi/contact` 99 (Performance) | không lưu output | build-and-test | Unverified |
-| T-CI | Testing Contract | test chạy trong CI trước khi merge | – | CI Pipeline, bước sau trong kế hoạch | ci-pipeline | N/A |
+| T-LH | u3 NFR5.1, NFR4.1; team.md | Lighthouse ≥ 95 | Bước Lighthouse trên CI đạt | `test.yml` lượt 48806385488 | build-and-test | Met |
+| T-CI | Testing Contract | test chạy trong CI trước khi merge | `test.yml` xanh trước khi merge PR 27 | lượt 48806385488 | ci-pipeline | Met |
 
 ## Còn mở
 
-- Đo lại Lighthouse để có bằng chứng.
-- Chưa chạy `test.yml` (Trivy, smoke), chưa thử khóa Turnstile thật, ảnh chuẩn E2E tạo trên máy dev.
 - Kiểm tra độ phủ yêu cầu chéo unit (`cross-unit-traceability.md`) chưa làm.
-- Trước khi bật `FEATURE_CONTACT` ở production: kiểm nội dung `/privacy`, đặt `CONTACT_TURNSTILE_HOSTNAME`.
-- `code-summary.md` của u3 còn ghi E2E đỏ và máy không có `deploy/.env`; cả hai không còn đúng.
+- Nội dung `/privacy` chưa được xác nhận có nói về tin nhắn liên hệ.
