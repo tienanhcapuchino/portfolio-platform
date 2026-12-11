@@ -21,9 +21,21 @@ export interface Features {
 export function features(): Features {
   return {
     blog: truthy(process.env.FEATURE_BLOG),
-    contact: truthy(process.env.FEATURE_CONTACT),
+    // The form cannot work without the key of its bot check, so both decide (NFR1.3).
+    contact: truthy(process.env.FEATURE_CONTACT) && turnstileSiteKey() !== null,
     rss: truthy(process.env.FEATURE_RSS),
   };
+}
+
+/** The public site key of Cloudflare Turnstile; null when it is empty or holds other characters. */
+export function turnstileSiteKey(): string | null {
+  const key = process.env.TURNSTILE_SITE_KEY ?? '';
+  return /^[0-9A-Za-z_-]+$/.test(key) ? key : null;
+}
+
+/** Contact is asked for but cannot be offered: the flag is on without a usable site key. */
+export function contactMisconfigured(): boolean {
+  return truthy(process.env.FEATURE_CONTACT) && turnstileSiteKey() === null;
 }
 
 /** Where the API is, from inside the Compose network. */

@@ -71,9 +71,30 @@ public static class ContentSeeder
             Add(item, pageSlugs.Add(item.Slug));
         }
 
+        var emails = set.Messages.Select(item => item.Message.Email).ToList();
+        var existing = (await db.ContactMessages
+                .Where(message => emails.Contains(message.Email))
+                .Select(message => message.Email)
+                .ToListAsync(cancellationToken))
+            .ToHashSet(StringComparer.Ordinal);
+        var messages = set.Messages.Where(item => !existing.Contains(item.Message.Email)).ToList();
+        db.ContactMessages.AddRange(messages.Select(item => item.Message));
+
         await db.SaveChangesAsync(cancellationToken);
+
+        // Only the new ones: a message the owner marked unread stays unread on a second run.
+        var read = messages.Where(item => item.Read).Select(item => item.Message.Id).ToList();
+        if (read.Count > 0)
+        {
+            await db.ContactMessages
+                .Where(message => read.Contains(message.Id))
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(message => message.ReadAt, message => message.ReceivedAt),
+                    cancellationToken);
+        }
+
         await transaction.CommitAsync(cancellationToken);
-        return new SeedResult(created, skipped);
+        return new SeedResult(created, skipped, messages.Count, set.Messages.Count - messages.Count);
     }
 
     private static async Task<HashSet<string>> SlugsAsync(IQueryable<string> slugs, CancellationToken cancellationToken) =>

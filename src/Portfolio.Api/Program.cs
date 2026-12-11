@@ -9,10 +9,12 @@ using Portfolio.Api.Http;
 using Portfolio.Api.RateLimiting;
 using Portfolio.Application.Admin;
 using Portfolio.Application.Configuration;
+using Portfolio.Application.Contact;
 using Portfolio.Application.Health;
 using Portfolio.Application.Network;
 using Portfolio.Application.Revalidation;
 using Portfolio.Infrastructure.Admin;
+using Portfolio.Infrastructure.Contact;
 using Portfolio.Infrastructure.Cv;
 using Portfolio.Infrastructure.Logging;
 using Portfolio.Infrastructure.Persistence;
@@ -109,6 +111,12 @@ var turnstile = generatingDocument
         builder.Environment.IsEnvironment("E2E") || builder.Environment.IsEnvironment("Testing"),
         adminAuth.Enabled);
 
+// The public contact form: off unless Contact__Enabled says otherwise. In production the limit must be 3 requests
+// an hour, and an enabled form needs the Turnstile secret key; a wrong value stops the start (BR2.3, BR5.2).
+var contact = generatingDocument
+    ? ContactSettings.Disabled
+    : ContactSettings.Load(key => builder.Configuration[key], builder.Environment.IsProduction(), builder.Environment.IsDevelopment());
+
 var connectionString = PortfolioConnectionString.BuildForApi(settings.ConnectionString);
 
 builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
@@ -141,13 +149,18 @@ builder.Services.AddPortfolioOpenApi();
 builder.Services.AddSingleton(settings.TrustedProxies);
 builder.Services.AddPortfolioAdminAuth(adminAuth, turnstile);
 builder.Services.AddPortfolioAdminSessionAuthentication();
+builder.Services.AddPortfolioContact(contact);
 builder.Services.AddSingleton<IEndpointModule, HealthEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, ContentEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, CvEndpoints>();
+// Always mapped, also while the form is off (a 404 then), and listed in the OpenAPI document.
+builder.Services.AddSingleton<IEndpointModule, ContactEndpoints>();
 // The admin endpoints exist only while the login is enabled (BR3.7); the OpenAPI document always lists them.
 if (generatingDocument || adminAuth.Enabled)
 {
     builder.Services.AddSingleton<IEndpointModule, AdminAuthEndpoints>();
+    // The owner's inbox of the contact form, behind the same login.
+    builder.Services.AddSingleton<IEndpointModule, InboxEndpoints>();
 }
 
 var app = builder.Build();

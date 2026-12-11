@@ -30,11 +30,16 @@ public static class ErrorCodes
     public const string MethodNotAllowed = "method_not_allowed";
     public const string RequestTooLarge = "request_too_large";
 
+    // Added by the contact form (u1-contact-api): no trusted address, the bot check could not be made, the message could not be stored.
+    public const string UntrustedClient = "untrusted_client";
+    public const string VerificationUnavailable = "verification_unavailable";
+    public const string StorageUnavailable = "storage_unavailable";
+
     public static IReadOnlyList<string> All { get; } =
     [
         ValidationFailed, InvalidCredentials, AccountLocked, InvalidCode, SessionExpired, SlugTaken,
         VersionConflict, MediaInUse, UnsupportedMediaType, FileTooLarge, TurnstileFailed, RateLimited,
         CvUnavailable, ChecklistIncomplete, NotFound, InternalError, BadRequest, Unauthenticated,
-        Forbidden, MethodNotAllowed, RequestTooLarge,
+        Forbidden, MethodNotAllowed, RequestTooLarge, UntrustedClient, VerificationUnavailable, StorageUnavailable,
     ];
 }

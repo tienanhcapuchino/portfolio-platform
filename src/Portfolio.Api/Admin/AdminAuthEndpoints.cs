@@ -76,10 +76,7 @@ public sealed class AdminAuthEndpoints : IEndpointModule
 
     public void Map(IEndpointRouteBuilder endpoints)
     {
-        var group = endpoints.MapGroup("/api/admin")
-            .RequireAuthorization(AdminSessionAuthenticationHandler.PolicyName)
-            .AddEndpointFilter<AdminRequestFilter>()
-            .WithTags("Admin");
+        var group = endpoints.MapAdminGroup();
 
         group.MapPost("/auth/login", LoginAsync)
             .AllowAnonymous()

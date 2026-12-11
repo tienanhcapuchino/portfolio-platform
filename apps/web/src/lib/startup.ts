@@ -1,4 +1,5 @@
 import { getCvAvailability, getProfilePage, getProjects } from '@/lib/api/content';
+import { contactMisconfigured } from '@/lib/config';
 import { logger } from '@/lib/logger';
 
 export const MIN_SECRET_LENGTH = 32;
@@ -16,6 +17,20 @@ export function assertRevalidateSecret(env: Record<string, string | undefined>):
   if (!secret || secret.length < MIN_SECRET_LENGTH) {
     throw new Error(
       `REVALIDATE_SECRET must be set to at least ${MIN_SECRET_LENGTH} characters in production`,
+    );
+  }
+}
+
+/**
+ * Says once, at the start, that the contact page stays off although FEATURE_CONTACT is on. The
+ * message names the variables, never a value.
+ */
+export function checkContactSettings(): void {
+  if (contactMisconfigured()) {
+    logger().log(
+      'error',
+      'FEATURE_CONTACT is on but TURNSTILE_SITE_KEY is empty or holds other characters: the contact page stays off',
+      { route: 'startup', outcome: 'misconfigured' },
     );
   }
 }

@@ -1,18 +1,20 @@
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Outlet, Route, Routes } from 'react-router';
 import { ToastProvider } from '@/components/Toast';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import type { AuthApi } from '@/features/auth/authApi';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RequireSession, SessionStatusGate } from '@/features/auth/SessionGate';
+import { InboxProvider } from '@/features/messages/InboxProvider';
+import { MessagesScreen } from '@/features/messages/MessagesScreen';
 import { AdminShell } from '@/features/shell/AdminShell';
 import { HomePage } from '@/features/shell/HomePage';
 import { I18nProvider } from '@/i18n/I18nProvider';
 import type { RuntimeConfig } from './lib/config';
 
 /**
- * The admin: the login (L1) and the minimal home page behind a session. It must be rendered inside
- * a router. Every route but the login needs a session; later Units add their pages inside the shell.
+ * The admin: the login (L1), and behind a session the home page and the messages of the contact form.
+ * It must be rendered inside a router. Every route but the login needs a session.
  */
 export function App({ config, api }: { config: RuntimeConfig | null; api?: AuthApi }) {
   if (!config) {
@@ -34,16 +36,21 @@ export function App({ config, api }: { config: RuntimeConfig | null; api?: AuthA
             <SessionStatusGate>
               <Routes>
                 <Route path="/login" element={<LoginPage />} />
+                {/* One frame for every page behind the session, so that it and the unread number stay. */}
                 <Route
-                  path="/"
                   element={
                     <RequireSession>
-                      <AdminShell>
-                        <HomePage />
-                      </AdminShell>
+                      <InboxProvider config={config}>
+                        <AdminShell>
+                          <Outlet />
+                        </AdminShell>
+                      </InboxProvider>
                     </RequireSession>
                   }
-                />
+                >
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/messages/:id?" element={<MessagesScreen />} />
+                </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </SessionStatusGate>

@@ -10,7 +10,8 @@ import {
   type ShownExperience,
 } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
-import type { Locale } from '@/lib/config';
+import { features, type Locale } from '@/lib/config';
+import { localizedPath } from '@/lib/locale-path';
 import { resolveLocale, type LocaleParams } from '@/lib/page-data';
 import { buildMetadata } from '@/lib/seo';
 
@@ -84,6 +85,18 @@ export default async function CvPage(props: LocaleParams) {
         {fullName ? <p className="muted">{fullName}</p> : null}
         <CvAction locale={locale} availability={cv} testId="cv-page-download" />
       </header>
+      {/* A `div`, not a `p`: the colour of links in paragraphs would hide the text of the button. */}
+      {features().contact ? (
+        <div>
+          <a
+            className="button button-primary"
+            href={localizedPath(locale, '/contact')}
+            data-testid="cv-contact"
+          >
+            {t('home.hero.contact')}
+          </a>
+        </div>
+      ) : null}
       {summary ? (
         <section className="reveal" aria-labelledby="cv-summary">
           <h2 id="cv-summary">{t('cv.summary')}</h2>

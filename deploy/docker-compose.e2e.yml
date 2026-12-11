@@ -25,6 +25,11 @@ services:
       # them only in the E2E environment. The widget calls siteverify for real, so the runner needs the network.
       Turnstile__SecretKey: 1x0000000000000000000000000000000AA
       Turnstile__SiteKey: 1x00000000000000000000AA
+      # u3-contact-page: the contact form is on here. The limit is raised (production: 3 an hour) and the host of the
+      # token is not compared, as the test keys answer with a made up one.
+      Contact__Enabled: 'true'
+      Contact__PermitLimit: '1000'
+      Contact__ExpectedHostname: ''
 
   admin:
     environment:
@@ -39,8 +44,11 @@ services:
 
   web:
     environment:
-      # No tunnel here: the web hands /api/public/* (the CV download) on to the api.
+      # No tunnel here: the web hands /api/public/* (the CV download, the contact form) on to the api.
       PROXY_PUBLIC_API: '1'
+      # u3-contact-page: the page is on, with the site key Cloudflare publishes for tests (not a secret).
+      FEATURE_CONTACT: 'true'
+      TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       PRODUCTION_CASE_STUDY_SLUG: sample-full
 
   seq:

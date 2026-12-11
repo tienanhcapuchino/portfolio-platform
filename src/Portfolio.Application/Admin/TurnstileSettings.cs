@@ -2,7 +2,7 @@ using Portfolio.Application.Configuration;
 
 namespace Portfolio.Application.Admin;
 
-/// <summary>The three answers of the bot check of the admin login (BR32.2).</summary>
+/// <summary>The answers of the bot check (BR32.2 of the admin login, BR5.1 and BR5.2 of the contact form).</summary>
 public enum TurnstileResult
 {
     /// <summary>Cloudflare accepted the token.</summary>
@@ -11,8 +11,15 @@ public enum TurnstileResult
     /// <summary>The token is not valid: wrong, used, expired or for another host.</summary>
     Rejected,
 
-    /// <summary>The check could not be made: no answer in time, a network error or too many calls at once.</summary>
+    /// <summary>The check could not be made: no answer in time or a network error.</summary>
     Unavailable,
+
+    /// <summary>
+    /// The check was not tried because every place of the verifier was taken. Like <see cref="Unavailable"/> it is a
+    /// fault of the server and not of the visitor; it is told apart so that the contact form can give its counted
+    /// request back (NFR5.5). The admin login treats it like <see cref="Unavailable"/>.
+    /// </summary>
+    Capacity,
 }
 
 /// <summary>
@@ -23,7 +30,15 @@ public interface ITurnstileVerifier
 {
     /// <param name="token">The token the widget gave; null or empty is rejected without a call.</param>
     /// <param name="remoteIp">The trusted client address, or null when it is not known; never logged.</param>
+    /// <remarks>The host name compared is the one of the admin login (<see cref="TurnstileSettings.ExpectedHostname"/>).</remarks>
     Task<TurnstileResult> VerifyAsync(string? token, string? remoteIp, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The same check, with the same keys and the same places, for a widget on another page: the contact form of the
+    /// public site. Only <paramref name="expectedHostname"/> is compared, never the host name of the admin login.
+    /// </summary>
+    /// <param name="expectedHostname">The host name of the page of the widget; null or empty compares nothing.</param>
+    Task<TurnstileResult> VerifyForHostAsync(string? token, string? remoteIp, string? expectedHostname, CancellationToken cancellationToken);
 }
 
 /// <summary>

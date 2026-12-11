@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { apiBaseUrl, internalHosts, proxyPublicApi, umami } from '@/lib/config';
+import { apiBaseUrl, features, internalHosts, proxyPublicApi, umami } from '@/lib/config';
 import { isNeutralPath, localeOfPath } from '@/lib/locale-path';
 import { contentSecurityPolicy, staticSecurityHeaders } from '@/lib/security-headers';
 
@@ -18,6 +18,7 @@ export function proxy(request: NextRequest) {
     development: process.env.NODE_ENV !== 'production',
     host: request.headers.get('host'),
     umamiOrigin: umami()?.origin,
+    turnstile: features().contact,
   });
 
   const withHeaders = (response: NextResponse) => {

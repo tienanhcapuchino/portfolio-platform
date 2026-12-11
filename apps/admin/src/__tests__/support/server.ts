@@ -1,8 +1,16 @@
 import { HttpResponse, http } from 'msw';
 import { setupServer } from 'msw/node';
 
-/** The API the tests talk to. A request nobody described fails the test (see setup.ts). */
-export const server = setupServer();
+export const MESSAGES_URL = '*/api/admin/messages';
+export const UNREAD_COUNT_URL = '*/api/admin/messages/unread-count';
+
+/**
+ * The API the tests talk to. A request nobody described fails the test (see setup.ts). The one default is the
+ * unread number, which the frame asks for behind every session; a test that cares replaces it.
+ */
+export const server = setupServer(
+  http.get(UNREAD_COUNT_URL, () => HttpResponse.json({ count: 0 })),
+);
 
 export const SESSION_URL = '*/api/admin/auth/session';
 export const LOGIN_URL = '*/api/admin/auth/login';

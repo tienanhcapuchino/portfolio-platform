@@ -120,6 +120,8 @@ api nghe ở `http://localhost:5000` (mặc định mà web dùng khi không có
 
 Lệnh `seed-sample` của api nạp dữ liệu mẫu song ngữ vào database của stack. Nó chỉ chạy khi `ASPNETCORE_ENVIRONMENT` đúng bằng `Development`, `Testing` hoặc `E2E` (phân biệt hoa thường); môi trường khác thì từ chối với mã thoát 1. Chạy lại không tạo trùng (khóa là slug). `scripts/e2e.ps1` tự gọi lệnh này sau khi stack khỏe.
 
+Bộ mặc định (không có `--scale`) còn tạo 23 tin nhắn liên hệ giả cho màn Tin nhắn của admin (người gửi `sample-sender-NN@example.com`, 5 tin mới nhất chưa đọc, một tin chứa chuỗi giống HTML). Khóa của tin là email người gửi: chạy lại không tạo trùng và không đổi trạng thái đã đọc; tin đã xóa được tạo lại. Production bị từ chối như trên, nên không có tin mẫu ở production.
+
 Lệnh `seed-cv` của api nạp nội dung thật từ CV của chủ site (hồ sơ, kinh nghiệm, kỹ năng, 3 dự án; nguồn: `src/Portfolio.Infrastructure/Content/Seeding/CvContent.cs`). Khác `seed-sample`, nó dùng được trên production và chỉ chạy khi người dùng gọi tay (api, migrator và deploy không bao giờ gọi). Nó chỉ tạo mới: bản ghi đã tồn tại (khóa là slug hoặc id cố định) được giữ nguyên, nên chạy lại hoặc chạy sau khi đã sửa trong admin không ghi đè gì. Hồ sơ chỉ được tạo khi bảng `profile` còn trống. Trên VPS, dưới user `deploy`:
 
 ```bash
@@ -149,11 +151,12 @@ Biến mới của `deploy/.env` (xem `.env.example`):
 | `SITE_URL`, `SITE_NAME` | web | Địa chỉ công khai (canonical, sitemap) và tên dự phòng. |
 | `UMAMI_WEBSITE_ID`, `UMAMI_SCRIPT_ORIGIN` | web | Bật Umami chỉ khi có cả hai; mặc định tắt. |
 | `PRODUCTION_CASE_STUDY_SLUG` | web | Slug case study "trang này là một hệ thống production". |
-| `FEATURE_BLOG`, `FEATURE_CONTACT`, `FEATURE_RSS` | web | Mặc định `false`; U7 và U8 bật. |
+| `FEATURE_BLOG`, `FEATURE_CONTACT`, `FEATURE_RSS` | web (`FEATURE_CONTACT` cả api, xem 1.11) | Mặc định `false`; U7 và U8 bật. |
+| `TURNSTILE_SITE_KEY` | web, admin, api | Khóa công khai. Trang liên hệ của web chỉ bật khi `FEATURE_CONTACT=true` **và** có khóa này (xem 1.11). |
 
 Tải CV đi thẳng từ trình duyệt tới api qua route tunnel hiện có `^/api/public/` (không có route `/cv.pdf` trong web). Stack e2e, Lighthouse và đo tải không có tunnel, nên `docker-compose.e2e.yml` đặt `PROXY_PUBLIC_API=1` cho web để nó chuyển `/api/public/*` sang api; production không đặt biến này. Route `/internal/revalidate` của web chỉ nhận từ mạng Compose (host nằm trong `INTERNAL_HOSTS`, không có header `CF-*`), mọi truy cập qua tunnel nhận 404.
 
-`scripts/e2e.ps1` và `scripts/lighthouse.ps1` tự đặt một **hằng số kiểm thử** cho `REVALIDATE_SECRET` khi shell chưa có (không phải bí mật, chỉ cho stack không có dữ liệu thật) rồi gỡ đi sau khi chạy. Lighthouse đo 5 trang (trang chủ en và vi, danh sách dự án, một case study, CV), mỗi hạng mục trung vị phải ≥ 95.
+`scripts/e2e.ps1` và `scripts/lighthouse.ps1` tự đặt một **hằng số kiểm thử** cho `REVALIDATE_SECRET` khi shell chưa có (không phải bí mật, chỉ cho stack không có dữ liệu thật) rồi gỡ đi sau khi chạy. Lighthouse đo 7 trang (trang chủ en và vi, danh sách dự án, một case study, CV, trang liên hệ en và vi), mỗi hạng mục trung vị phải ≥ 95.
 
 Đo tải trang công khai (chỉ máy dev):
 
@@ -228,7 +231,39 @@ sudo -u postgres psql -d portfolio -c "SELECT occurred_at, type FROM security_ev
 - **Tra lỗi**: trong Seq tìm theo `Kind` (`turnstile`) và `Result` (`Rejected`, `Unavailable`); log chỉ có mã lỗi đã biết của Cloudflare, không có token. `missing-input-secret` / `invalid-input-secret` nghĩa là secret key sai.
 - **Khi Cloudflare ngừng hoạt động**: không ai đăng nhập được qua trang (fail-closed). Lối vào dự phòng: trên VPS chạy `release.sh seed-admin` không giúp vượt bước này; cách xử lý là đặt tạm `TURNSTILE_ENABLED=false` rồi `docker compose up -d api`, bỏ ngay khi Cloudflare hoạt động lại (preflight sẽ chặn lần deploy tiếp theo nếu quên).
 - **Rollback về U3**: deploy lại SHA của U3; image cũ bỏ qua các biến Turnstile, trang cũ không có widget.
-- **Cục bộ và E2E**: stack e2e dùng khóa thử Cloudflare công bố (site key `1x00000000000000000000AA`, secret key thử), api chỉ chấp nhận khóa thử ở môi trường `E2E`/`Testing`; `scripts/e2e.ps1` cần mạng tới `challenges.cloudflare.com`. Lighthouse hiện chỉ đo năm trang web công khai; trang đăng nhập admin chưa được đo (hoãn đến sau khi hoàn thành admin page).
+- **Cục bộ và E2E**: stack e2e dùng khóa thử Cloudflare công bố (site key `1x00000000000000000000AA`, secret key thử), api chỉ chấp nhận khóa thử ở môi trường `E2E`/`Testing`; `scripts/e2e.ps1` cần mạng tới `challenges.cloudflare.com`. Lighthouse hiện chỉ đo các trang web công khai; trang đăng nhập admin chưa được đo (hoãn đến sau khi hoàn thành admin page).
+
+### 1.11. Form liên hệ công khai (u1-contact-api)
+
+- **Tác dụng**: `POST /api/public/contact` nhận tin nhắn từ trang liên hệ. Mặc định **tắt**: khi `FEATURE_CONTACT` không phải `true`, api trả `404 not_found` trước mọi kiểm tra khác và không đếm gì. `docker-compose.yml` nối `FEATURE_CONTACT` thành `Contact__Enabled` của api (web đọc cùng cờ).
+- **Biến `Contact__*` của api** (không biến nào là bí mật; chỉ `Contact__Enabled` và `Contact__ExpectedHostname` có biến Compose, các biến còn lại để mặc định):
+
+| Cấu hình | Mặc định | Ghi chú |
+|---|---|---|
+| `Contact__Enabled` | `false` | Từ `FEATURE_CONTACT`. Bật mà thiếu `Turnstile__SecretKey` thì api không khởi động (ngoại trừ môi trường Development). Ở production, bật mà dùng khóa thử Cloudflare công bố cũng không khởi động. |
+| `Contact__ExpectedHostname` | trống | Từ `CONTACT_TURNSTILE_HOSTNAME`. Tên máy của trang liên hệ (site công khai, ví dụ `tienanh2709.id.vn`); api từ chối (403) token tạo trên tên máy khác. Trống thì form không so tên máy. Không dùng chung với `TURNSTILE_EXPECTED_HOSTNAME` của đăng nhập admin. |
+| `Contact__PermitLimit` | `3` | Số yêu cầu mỗi giờ cho mỗi IP (IPv6 gộp theo /64). Production từ chối khởi động nếu khác 3. |
+| `Contact__Window` | `01:00:00` | Cửa sổ cố định bắt đầu ở yêu cầu đầu tiên của IP. Production từ chối khởi động nếu khác 1 giờ. |
+| `Contact__MaxTrackedClients` | `100000` | Trần số IP bộ đếm trong bộ nhớ; đầy thì bỏ cửa sổ cũ nhất, không từ chối IP mới. |
+| `Contact__TurnstileConcurrency` | `10` | Số lệnh gọi Turnstile cùng lúc của form (1 đến 20); nhỏ hơn trần 20 dùng chung với đăng nhập admin. |
+
+- **Xác minh bot**: dùng `TURNSTILE_SECRET_KEY` (và widget ở trang liên hệ) như đăng nhập admin; form luôn kiểm token, kể cả khi `TURNSTILE_ENABLED=false`. `TURNSTILE_EXPECTED_HOSTNAME` (mục 1.10) chỉ áp cho đăng nhập admin; tên máy của form là `CONTACT_TURNSTILE_HOSTNAME`, nên đặt `CONTACT_TURNSTILE_HOSTNAME=tienanh2709.id.vn` trong `shared/.env` khi bật form. Api không gửi IP người gửi cho Cloudflare. Hết thời gian chờ 5 giây, Cloudflare báo lỗi hoặc secret key sai trả `503 verification_unavailable` (không lưu tin).
+- **IP**: bộ đếm dùng `CF-Connecting-IP`, chỉ tin khi kết nối đến từ proxy tin cậy (`ClientAddress__TrustedProxies`, ở đây là cloudflared). Không có IP tin cậy trả `400 untrusted_client`.
+- **Dữ liệu**: bảng `contact_messages` (migration `AddContactMessages`, chỉ thêm bảng nên tương thích ngược: image của SHA trước vẫn chạy). Không lưu IP thô, chỉ `ip_hash` (SHA-256 của salt riêng và IP) và `ip_salt`. Tác vụ nền trong api xóa tin quá 6 tháng lịch mỗi ngày lúc 18:00 UTC (01:00 UTC+7), không chạy khi khởi động; chỉ log số tin đã xóa. Bản sao lưu cơ sở dữ liệu có thể giữ tin lâu hơn 6 tháng theo vòng đời sao lưu.
+- **Tra lỗi**: trong Seq lọc theo `EventCode`: `stored`, `honeypot`, `rate_limited`, `validation_failed`, `turnstile_rejected`, `turnstile_unavailable`, `turnstile_capacity`, `storage_unavailable`, `rejected_early` (404 cờ tắt, 413, 400 JSON sai) và `untrusted_client`. Log không bao giờ có tên, email, nội dung hay IP.
+- **Quay lui**: đặt `FEATURE_CONTACT=false` rồi `up` lại api: endpoint trả 404, bảng và dữ liệu cũ vẫn còn và tác vụ xóa vẫn chạy.
+- **Cục bộ và E2E**: `docker-compose.e2e.yml` bật form cho api (`Contact__Enabled=true`, `Contact__PermitLimit=1000`, `Contact__ExpectedHostname` trống) và cho web (`FEATURE_CONTACT=true`, khóa thử công khai của Cloudflare). Không cần giả lập IP: yêu cầu đi qua web nên api coi địa chỉ của web là người gửi. Mỗi lượt E2E gửi thật một tin vào database của stack.
+
+**Trang liên hệ trên web (u3-contact-page)**
+
+- **Bật khi nào**: `FEATURE_CONTACT=true` **và** `TURNSTILE_SITE_KEY` chỉ gồm `0-9 A-Z a-z _ -`. Một giá trị này quyết định trang `/contact` và `/vi/contact`, mục Liên hệ trên dock, nút "Liên hệ với tôi" ở trang chủ và CV, sitemap, và phần `https://challenges.cloudflare.com` trong `script-src` và `frame-src` của CSP. Thiếu khóa khi cờ bật: web để trang tắt (404) và ghi một lỗi lúc khởi động, chỉ nêu tên biến.
+- **Cách bật ở production** (trong `/opt/portfolio/shared/.env`, quyền 600):
+  1. Kiểm trang `/privacy` (nội dung do chủ site soạn, lưu trong database) **đã nói về tin nhắn liên hệ**: thu thập tên, email, nội dung; giữ 6 tháng rồi tự xóa; có dùng Cloudflare Turnstile. Làm bước này trước khi bật.
+  2. Đảm bảo widget Turnstile (mục 1.10) có tên miền `tienanh2709.id.vn`; đặt `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` và `CONTACT_TURNSTILE_HOSTNAME=tienanh2709.id.vn`.
+  3. Đặt `FEATURE_CONTACT=true` rồi chạy lại `deploy.yml` (hoặc `up` api và web của release hiện tại).
+  4. Kiểm tay: mở `/contact`, gửi một tin, xem tin trong hộp thư admin.
+- **Quay lui**: `FEATURE_CONTACT=false` rồi `up` api và web: trang trả 404, lối vào ẩn, CSP về như cũ.
+- **Riêng tư**: trang không dùng cookie hay localStorage cho form, không ghi gì vào console; script của Cloudflare chỉ được tải khi người xem bắt đầu nhập hoặc bấm Gửi.
 
 ## 2. GitHub: branch protection
 

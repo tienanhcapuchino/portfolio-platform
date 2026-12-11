@@ -1026,6 +1026,149 @@ html {
   }
 }
 
+/* ---- Contact page: one column of at most 640px. ---- */
+.contact {
+  max-width: 40rem;
+  margin-inline: auto;
+}
+
+.contact-form {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.contact-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.contact-field label {
+  font-weight: 500;
+}
+
+/* `scroll-margin-top` keeps a focused field clear of the notification at the top. */
+.contact-field input,
+.contact-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--pf-input);
+  border-radius: var(--pf-radius-md);
+  background: var(--pf-card);
+  color: var(--pf-card-foreground);
+  font: inherit;
+  scroll-margin-top: 6rem;
+}
+
+.contact-field textarea {
+  resize: vertical;
+}
+
+.contact-field [aria-invalid='true'] {
+  border-width: 2px;
+  border-color: var(--pf-foreground);
+}
+
+/* The error is words with a sign before them; it does not rely on a colour (NFR4.2). */
+.contact-error {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.contact-error::before {
+  content: '\26A0';
+  margin-right: 0.375rem;
+}
+
+.contact-counter {
+  align-self: flex-end;
+  font-size: 0.875rem;
+}
+
+/* The honeypot: out of the screen, not `display: none`, which some bots skip. */
+.contact-trap {
+  position: absolute;
+  left: -200vw;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* The height of the widget is kept free before it is there and when it fails (NFR5.4). */
+.contact-turnstile {
+  min-height: 65px;
+  /* The frame of the widget is inline: without this, the space under a line of text is added to it. */
+  line-height: 0;
+}
+
+/* A link inside a line of text is told by its underline, not by its colour alone. */
+.contact-note a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.contact-submit {
+  align-self: flex-start;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+}
+
+.contact-submit:disabled,
+.contact-submit[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.contact-toast {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  width: min(30rem, calc(100% - 2rem));
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border: 2px solid var(--pf-primary);
+  border-radius: var(--pf-radius-md);
+  background: var(--pf-card);
+  color: var(--pf-card-foreground);
+  box-shadow: var(--pf-shadow-md);
+  transform: translateX(-50%);
+}
+
+.contact-toast[data-kind='error'] {
+  border-color: var(--pf-foreground);
+}
+
+.contact-toast p {
+  flex: 1;
+  margin: 0;
+}
+
+.contact-toast-close {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: var(--pf-radius-md);
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.contact-toast-close:hover {
+  background: var(--pf-muted);
+}
+
 /* The bottom padding keeps the last link of the footer above the dock at the end of the page. */
 .site-footer {
   display: flex;

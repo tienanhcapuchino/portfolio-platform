@@ -65,6 +65,12 @@ services:
       Turnstile__SecretKey: ${TURNSTILE_SECRET_KEY:-}
       Turnstile__SiteKey: ${TURNSTILE_SITE_KEY:-}
       Turnstile__ExpectedHostname: ${TURNSTILE_EXPECTED_HOSTNAME:-}
+      # u1-contact-api: the public contact form (POST /api/public/contact). Off until FEATURE_CONTACT is true (the web
+      # reads the same flag); while it is on, the api does not start in production without Turnstile__SecretKey. The
+      # limit (3 requests an hour for an address) is fixed in production and has no variable here.
+      Contact__Enabled: ${FEATURE_CONTACT:-false}
+      # The host of the contact page (the public site), compared with the host of the bot token. Not the admin one above.
+      Contact__ExpectedHostname: ${CONTACT_TURNSTILE_HOSTNAME:-}
     extra_hosts: *host-database
     depends_on:
       migrator:
@@ -107,6 +113,9 @@ services:
       # Blog, contact and the feed are switched on by their own Units.
       FEATURE_BLOG: ${FEATURE_BLOG:-false}
       FEATURE_CONTACT: ${FEATURE_CONTACT:-false}
+      # u3-contact-page: the public site key of the bot check; the contact page stays off without it. Only the
+      # public key: the secret key goes to the api alone.
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
       FEATURE_RSS: ${FEATURE_RSS:-false}
       NODE_OPTIONS: --max-old-space-size=224
     networks:
@@ -269,14 +278,16 @@ services:
       dockerfile: deploy/lighthouse.Dockerfile
     profiles: [lighthouse]
     environment:
-      # Five pages of the public site, measured one after the other (sample data of the e2e stack).
+      # Seven pages of the public site, measured one after the other (sample data of the e2e stack).
       # The admin sign-in page is not measured yet: the docs leave it to after the admin page is done.
       LIGHTHOUSE_URLS: >-
         http://localhost:3000/,
         http://localhost:3000/vi,
         http://localhost:3000/projects,
         http://localhost:3000/projects/sample-full,
-        http://localhost:3000/cv
+        http://localhost:3000/cv,
+        http://localhost:3000/contact,
+        http://localhost:3000/vi/contact
     network_mode: service:web
     restart: 'no'
     shm_size: 256m

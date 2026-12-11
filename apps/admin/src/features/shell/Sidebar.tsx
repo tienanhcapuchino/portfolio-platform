@@ -1,17 +1,21 @@
+import { NavLink } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { useInbox } from '@/features/messages/InboxProvider';
+import { UnreadBadge } from '@/features/messages/UnreadBadge';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
+import { cn } from '@/lib/cn';
 
-/** The eight pages that later Units add; at U4 they are only shown, dimmed (BR26.1). */
-export const SIDEBAR_ITEMS: readonly MessageKey[] = [
-  'nav.profile',
-  'nav.experience',
-  'nav.skills',
-  'nav.projects',
-  'nav.blog',
-  'nav.media',
-  'nav.messages',
-  'nav.launchCheck',
+/** The pages of the sidebar in order. One with a path exists; the others are only shown, dimmed (BR26.1). */
+export const SIDEBAR_ITEMS: readonly { key: MessageKey; to?: string }[] = [
+  { key: 'nav.profile' },
+  { key: 'nav.experience' },
+  { key: 'nav.skills' },
+  { key: 'nav.projects' },
+  { key: 'nav.blog' },
+  { key: 'nav.media' },
+  { key: 'nav.messages', to: '/messages' },
+  { key: 'nav.launchCheck' },
 ];
 
 /**
@@ -35,23 +39,65 @@ export function SidebarItem({ labelKey }: { labelKey: MessageKey }) {
   );
 }
 
-/** The navigation of the admin: eight dimmed items and Sign out. Shown fixed from 1024 px and inside the drawer below it. */
+/** The Messages page, with the number of unread messages. */
+function MessagesLink({
+  labelKey,
+  to,
+  onNavigate,
+}: {
+  labelKey: MessageKey;
+  to: string;
+  onNavigate?: () => void;
+}) {
+  const { t } = useI18n();
+  const { unread } = useInbox();
+  return (
+    <li>
+      <NavLink
+        to={to}
+        onClick={onNavigate}
+        className={({ isActive }) =>
+          cn(
+            'flex min-h-11 items-center justify-between gap-2 rounded-md px-3 text-sm hover:bg-muted',
+            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+            isActive && 'bg-muted font-semibold',
+          )
+        }
+        data-testid="sidebar-messages"
+      >
+        {t(labelKey)}
+        <UnreadBadge count={unread} />
+      </NavLink>
+    </li>
+  );
+}
+
+/**
+ * The navigation of the admin: its pages and Sign out. Shown fixed from 1024 px and inside the drawer below it,
+ * which `onNavigate` closes.
+ */
 export function Sidebar({
   onLogout,
   signingOut,
   logoutFailed,
+  onNavigate,
 }: {
   onLogout: () => void;
   signingOut: boolean;
   logoutFailed: boolean;
+  onNavigate?: () => void;
 }) {
   const { t } = useI18n();
   return (
     <nav aria-label={t('nav.label')} className="flex flex-col gap-2" data-testid="sidebar">
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {SIDEBAR_ITEMS.map((key) => (
-          <SidebarItem key={key} labelKey={key} />
-        ))}
+        {SIDEBAR_ITEMS.map(({ key, to }) =>
+          to ? (
+            <MessagesLink key={key} labelKey={key} to={to} onNavigate={onNavigate} />
+          ) : (
+            <SidebarItem key={key} labelKey={key} />
+          ),
+        )}
       </ul>
       <div className="border-t border-border pt-2">
         <Button

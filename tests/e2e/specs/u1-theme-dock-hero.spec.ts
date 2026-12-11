@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectNoHorizontalOverflow } from '../support/page-checks';
 
 // Unit u1-theme-dock-hero: the dock, its auto-hide, the footer under it, the hero with long names,
-// the `.reveal` entrance and the reference screenshots. The e2e stack leaves FEATURE_CONTACT and
-// FEATURE_BLOG at their defaults; the checks below hold for whichever entries the dock has.
+// the `.reveal` entrance and the reference screenshots. The e2e stack has FEATURE_CONTACT on and
+// leaves FEATURE_BLOG at its default; the checks below hold for whichever entries the dock has.
 
 const dockOf = (page: Page) => page.getByTestId('site-header');
 

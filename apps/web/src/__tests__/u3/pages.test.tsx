@@ -154,6 +154,7 @@ describe('home page', () => {
 
   it('shows the Vietnamese text, links with the prefix, and no card of a project without Vietnamese', async () => {
     vi.stubEnv('FEATURE_CONTACT', 'true');
+    vi.stubEnv('TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
     await show(HomePage(params('vi')));
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tiến Anh');

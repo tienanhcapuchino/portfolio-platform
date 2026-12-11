@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useInbox } from '@/features/messages/InboxProvider';
+import { UnreadBadge } from '@/features/messages/UnreadBadge';
 import { useI18n } from '@/i18n/I18nProvider';
 import { ThemeToggle } from '@/theme/ThemeProvider';
 import { Drawer } from './Drawer';
@@ -20,6 +22,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const { state, logout } = useAuth();
   const { t } = useI18n();
   const wide = useWideScreen();
+  const { unread } = useInbox();
   const [menuOpen, setMenuOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -41,17 +44,20 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <div data-testid="admin-shell">
       {/* While the drawer is open the page behind it cannot take the focus or be read (BR26.2). */}
       <div className="flex min-h-screen flex-col" inert={drawerShown}>
-        <header className="flex items-center justify-between gap-4 border-b border-border px-4 py-3 sm:px-6">
+        <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3 sm:gap-4 sm:px-6">
           <div className="flex items-center gap-2">
             {!wide && (
               <Button
                 variant="ghost"
+                className="relative"
                 aria-haspopup="dialog"
                 aria-expanded={drawerShown}
                 data-testid="menu-button"
                 onClick={() => setDrawerOpen(true)}
               >
                 {t('nav.openMenu')}
+                {/* Over the corner: in the row it would push the header past a 360 px screen. */}
+                <UnreadBadge count={unread} className="absolute -right-1 -top-1" />
               </Button>
             )}
             <span className="font-semibold" data-testid="admin-logo">
@@ -116,6 +122,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       {drawerShown && (
         <Drawer onClose={() => setDrawerOpen(false)}>
           <Sidebar
+            onNavigate={() => setDrawerOpen(false)}
             onLogout={() => void signOut()}
             signingOut={signingOut}
             logoutFailed={logoutFailed}

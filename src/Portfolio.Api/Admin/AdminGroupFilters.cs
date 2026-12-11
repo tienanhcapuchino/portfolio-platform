@@ -14,6 +14,19 @@ public sealed class AdminProblem(int status, string code, IReadOnlyList<FieldErr
     public Task ExecuteAsync(HttpContext httpContext) => ProblemWriter.WriteAsync(httpContext, status, code, errors);
 }
 
+public static class AdminGroup
+{
+    /// <summary>
+    /// The one way an endpoint gets under <c>/api/admin</c>: a session is required (unless an endpoint allows
+    /// anonymous) and <see cref="AdminRequestFilter"/> runs, so no module can forget either.
+    /// </summary>
+    public static RouteGroupBuilder MapAdminGroup(this IEndpointRouteBuilder endpoints) =>
+        endpoints.MapGroup("/api/admin")
+            .RequireAuthorization(AdminSessionAuthenticationHandler.PolicyName)
+            .AddEndpointFilter<AdminRequestFilter>()
+            .WithTags("Admin");
+}
+
 /// <summary>
 /// The guard of the <c>/api/admin</c> group, run before the endpoint reads its body (NFR1.5, NFR1.8, NFR1.9):
 /// a request that changes data needs the <c>X-Portfolio-Admin: 1</c> header and an <c>Origin</c> equal
