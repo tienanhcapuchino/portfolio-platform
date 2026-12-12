@@ -49,6 +49,25 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             builder.UseSetting(key, value);
         }
 
+        if (Environment == "Production")
+        {
+            // Production needs the media store settings to start; the tests that are not about the store get an unreachable one.
+            var unreachable = Portfolio.IntegrationTests.Support.RustFsFixture.Unreachable();
+            foreach (var (key, value) in new Dictionary<string, string>
+            {
+                [Portfolio.Application.Media.MediaSettings.EndpointKey] = unreachable.Endpoint,
+                [Portfolio.Application.Media.MediaSettings.BucketKey] = unreachable.Bucket,
+                [Portfolio.Application.Media.MediaSettings.AccessKeyKey] = unreachable.AccessKey,
+                [Portfolio.Application.Media.MediaSettings.SecretKeyKey] = unreachable.SecretKey,
+            })
+            {
+                if (!Settings.ContainsKey(key))
+                {
+                    builder.UseSetting(key, value);
+                }
+            }
+        }
+
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<ILogEventSink>(Log);

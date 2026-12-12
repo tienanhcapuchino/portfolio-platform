@@ -18,6 +18,9 @@ public interface IPublicContentReader
     /// <summary>Null when no public project has the slug, whatever the reason.</summary>
     Task<Project?> FindProjectAsync(string slug, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>The alt text of a cover image; null when the image does not exist (U5).</summary>
+    Task<CoverAlt?> FindCoverAltAsync(Guid mediaId, CancellationToken cancellationToken);
+
     /// <summary>Null when no public post has the slug, whatever the reason.</summary>
     Task<Post?> FindPostAsync(string slug, DateTimeOffset now, CancellationToken cancellationToken);
 
@@ -45,7 +48,15 @@ public sealed record ProjectListRow(
     bool Featured,
     Guid? CoverMediaId,
     bool HasVietnamese,
-    bool HasEnglish);
+    bool HasEnglish,
+    string? CoverAltVi = null,
+    string? CoverAltEn = null);
+
+/// <summary>The description of a cover image in both languages (empty when the owner wrote none, BR6.3).</summary>
+public sealed record CoverAlt(string Vi, string En)
+{
+    public static CoverAlt Empty { get; } = new(string.Empty, string.Empty);
+}
 
 /// <summary>A row of the post list; see <see cref="ProjectListRow"/>.</summary>
 public sealed record PostListRow(

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { LanguageNotice } from '@/components/layout/LanguageNotice';
+import { ProjectCover } from '@/components/pages/ProjectCover';
 import { MarkdownContent } from '@/components/markdown/MarkdownContent';
 import { safeUrl } from '@/components/markdown/safe-url';
 import { getProject } from '@/lib/api/content';
@@ -102,17 +103,7 @@ export default async function ProjectPage(props: Props) {
           ))}
         </ul>
       ) : null}
-      {cover ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={cover.publicPath}
-          alt={pick(cover.alt, locale) ?? ''}
-          width={960}
-          height={540}
-          decoding="async"
-          className="project-cover"
-        />
-      ) : null}
+      <ProjectCover cover={cover} title={title} locale={locale} variant="detail" />
       {metrics.length > 0 ? (
         <section aria-labelledby="metrics-heading">
           <h2 id="metrics-heading">{t('project.metrics')}</h2>

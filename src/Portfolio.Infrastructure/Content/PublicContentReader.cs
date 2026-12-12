@@ -15,6 +15,9 @@ public sealed class PublicContentReader(PortfolioDbContext db, ReadRetryPolicy r
 {
     public static readonly TimeSpan Deadline = TimeSpan.FromMilliseconds(1500);
 
+    /// <summary>How long a cancelled read may take to let go of its connection before the request ends (real time).</summary>
+    public static readonly TimeSpan UnwindGrace = TimeSpan.FromMilliseconds(100);
+
     public Task<ProfileData> GetProfileAsync(CancellationToken cancellationToken) =>
         ReadAsync(
             async token =>
@@ -49,8 +52,18 @@ public sealed class PublicContentReader(PortfolioDbContext db, ReadRetryPolicy r
                     item.Featured,
                     item.CoverMediaId,
                     item.Title.Vi != null && item.Body.Vi != null,
-                    item.Title.En != null && item.Body.En != null))
+                    item.Title.En != null && item.Body.En != null,
+                    db.MediaAssets.Where(media => media.Id == item.CoverMediaId).Select(media => media.AltVi).FirstOrDefault(),
+                    db.MediaAssets.Where(media => media.Id == item.CoverMediaId).Select(media => media.AltEn).FirstOrDefault()))
                 .ToListAsync(token),
+            cancellationToken);
+
+    public Task<CoverAlt?> FindCoverAltAsync(Guid mediaId, CancellationToken cancellationToken) =>
+        ReadAsync(
+            token => db.MediaAssets.AsNoTracking()
+                .Where(media => media.Id == mediaId)
+                .Select(media => new CoverAlt(media.AltVi, media.AltEn))
+                .FirstOrDefaultAsync(token),
             cancellationToken);
 
     public Task<IReadOnlyList<PostListRow>> ListPostsAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
@@ -125,6 +138,7 @@ public sealed class PublicContentReader(PortfolioDbContext db, ReadRetryPolicy r
         }
         catch (TimeoutException)
         {
+            await LetCancelledWorkUnwindAsync(deadline, work);
             throw new ContentReadTimeoutException();
         }
         catch (Exception exception) when (deadline.IsCancellationRequested && !requestAborted.IsCancellationRequested)
@@ -133,5 +147,25 @@ public sealed class PublicContentReader(PortfolioDbContext db, ReadRetryPolicy r
             // matters. The inner exception stays for the log, which prints only its type.
             throw new ContentReadTimeoutException("The content read did not finish within its deadline.", exception);
         }
+    }
+
+    /// <summary>
+    /// The request ends right after the deadline and its scope closes the connection of the abandoned work; a connection that is
+    /// still opening cannot be closed (Npgsql: "Can't close, connection is in state Connecting"). The work is cancelled first,
+    /// then given a moment of real time to leave that state. It never waits for a database that does not answer.
+    /// </summary>
+    private static async Task LetCancelledWorkUnwindAsync(CancellationTokenSource deadline, Task work)
+    {
+        try
+        {
+            await deadline.CancelAsync();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The work has already ended and released its sources.
+            return;
+        }
+
+        await Task.WhenAny(work, Task.Delay(UnwindGrace, TimeProvider.System));
     }
 }

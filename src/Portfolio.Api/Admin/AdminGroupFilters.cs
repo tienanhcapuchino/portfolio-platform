@@ -9,9 +9,14 @@ namespace Portfolio.Api.Admin;
 public sealed record AdminBodyLimit(int Bytes);
 
 /// <summary>An error answer the admin endpoints and filters return.</summary>
-public sealed class AdminProblem(int status, string code, IReadOnlyList<FieldError>? errors = null) : IResult
+public sealed class AdminProblem(
+    int status,
+    string code,
+    IReadOnlyList<FieldError>? errors = null,
+    IReadOnlyList<ProblemUsage>? usages = null,
+    string? target = null) : IResult
 {
-    public Task ExecuteAsync(HttpContext httpContext) => ProblemWriter.WriteAsync(httpContext, status, code, errors);
+    public Task ExecuteAsync(HttpContext httpContext) => ProblemWriter.WriteAsync(httpContext, status, code, errors, usages, target);
 }
 
 public static class AdminGroup

@@ -4,7 +4,8 @@ import { cn } from '@/lib/cn';
 type Variant = 'primary' | 'ghost';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-primary text-primary-foreground hover:opacity-90',
+  // The hover must not fade the button: at 90% opacity the text on the primary colour falls under 4.5:1 (axe, WCAG AA).
+  primary: 'bg-primary text-primary-foreground hover:underline',
   ghost: 'bg-transparent text-foreground hover:bg-muted',
 };
 

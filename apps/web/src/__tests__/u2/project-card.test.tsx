@@ -40,9 +40,9 @@ describe('ProjectCard cover (FR2.3)', () => {
     expect(within(eager).getByTestId('media-image')).toHaveAttribute('loading', 'eager');
   });
 
-  it('keeps an empty alternative text when the cover has none in this language', () => {
+  it('uses the name of the project when the cover has no alternative text in this language (BR6.3)', () => {
     const view = card({}, project({ cover: { publicPath: '/media/a.png', alt: L(null, null) } }));
-    expect(within(view).getByTestId('media-image')).toHaveAttribute('alt', '');
+    expect(within(view).getByTestId('media-image')).toHaveAttribute('alt', 'Alpha');
   });
 
   it('shows the 16:9 stand-in when there is no cover, and no image', () => {

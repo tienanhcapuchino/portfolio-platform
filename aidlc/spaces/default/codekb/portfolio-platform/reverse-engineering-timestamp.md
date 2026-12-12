@@ -2,16 +2,16 @@
 
 ## Run Record
 
-- Date: 2026-12-11
-- Commit: 62b6da4d461710fd06802f5e6b8705673f7c2838
+- Date: 2026-12-12
+- Commit: 4bb3c4a0b21e011196f8a29adf6979a6bd955560
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: contact-form
-fingerprint: 2890f423b7e0385318a8bc442397886992279654
+intent: u5-media
+fingerprint: d70a3b8f8244e3684db09585a6cd5ea05fbaa9e0
 analyzed:
   paths:
     - src/
@@ -19,7 +19,7 @@ analyzed:
     - apps/web/src/
     - packages/api-client/
     - deploy/
-    - tests/
+    - scripts/
   components:
     - Portfolio.Api
     - Portfolio.Application
@@ -29,10 +29,11 @@ analyzed:
     - admin
     - "@portfolio/api-client"
     - Deployment stack
-    - Test suites
+    - Quality gate and CI
 shallow:
   paths:
     - ./
+    - tests/
     - src/Portfolio.DbTools/
     - packages/design-tokens/
     - extras/odoo-school/

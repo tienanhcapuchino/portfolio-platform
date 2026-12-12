@@ -1,5 +1,5 @@
 import type { ProjectSummary } from '@portfolio/api-client';
-import { MediaPlaceholder } from '@/components/pages/MediaPlaceholder';
+import { ProjectCover } from '@/components/pages/ProjectCover';
 import type { Locale } from '@/lib/config';
 import { cardMetrics, pick } from '@/lib/content/localized';
 import { localizedPath } from '@/lib/locale-path';
@@ -35,10 +35,12 @@ export function ProjectCard({
       className={reveal ? 'project-card reveal' : 'project-card'}
       data-testid={`project-card-${project.slug}`}
     >
-      <MediaPlaceholder
-        variant="cover"
+      <ProjectCover
+        cover={cover}
+        title={title}
+        locale={locale}
+        variant="card"
         priority={priority}
-        image={cover ? { publicPath: cover.publicPath, alt: pick(cover.alt, locale) ?? '' } : null}
       />
       <h3>
         <a

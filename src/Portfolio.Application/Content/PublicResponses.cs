@@ -9,7 +9,7 @@ public sealed record Localized(string? Vi, string? En)
     public static Localized None { get; } = new(null, null);
 }
 
-/// <summary>An image of the media library. Media does not exist yet, so no response carries one.</summary>
+/// <summary>An image of the media library: the public path and the alt text in both languages (only the project cover has one so far).</summary>
 public sealed record ImageResponse(string PublicPath, Localized Alt);
 
 public sealed record LinkResponse(string Kind, string? Label, string Url);

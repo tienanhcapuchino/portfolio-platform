@@ -43,8 +43,9 @@ New-Item -ItemType Directory -Force -Path (Join-Path (Get-RepoRoot) 'test-result
 
 $setSecret = Use-TestRevalidateSecret
 $setKey = Use-TestAdminEncryptionKey
+$setRustFs = Use-TestRustFsKeys
 try {
-    Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('up', '--detach') + $stackBuild + @('--wait', '--wait-timeout', '180', 'migrator', 'seq', 'api', 'web', 'admin'))
+    Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('up', '--detach') + $stackBuild + @('--wait', '--wait-timeout', '180', 'migrator', 'seq', 'rustfs', 'api', 'web', 'admin'))
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('exec', '-T', 'api', 'dotnet', 'Portfolio.Api.dll', 'seed-sample'))
     # Fixed, made up account of the test stack (no real secret; the stack has no Cloudflare Access).
     # Same values as tests/e2e/support/admin-account.ts. The command reads them from variables.
@@ -57,4 +58,5 @@ try {
 finally {
     Clear-TestRevalidateSecret -Set $setSecret
     Clear-TestAdminEncryptionKey -Set $setKey
+    Clear-TestRustFsKeys -Set $setRustFs
 }

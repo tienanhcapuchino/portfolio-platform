@@ -682,6 +682,10 @@ html {
   object-fit: cover;
 }
 
+.project-cover.media-placeholder {
+  display: block;
+}
+
 .tags {
   display: flex;
   flex-wrap: wrap;
@@ -711,6 +715,11 @@ html {
    pushed to the foot so cards of one row end alike. */
 .project-card .media-cover.media-placeholder {
   aspect-ratio: 3 / 1;
+}
+
+/* A cover that failed to load keeps the height of a picture, so the card does not jump. */
+.project-card .media-cover.media-placeholder.media-cover-failed {
+  aspect-ratio: 16 / 9;
 }
 
 .project-card h3 {

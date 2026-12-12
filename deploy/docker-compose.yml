@@ -71,6 +71,14 @@ services:
       Contact__Enabled: ${FEATURE_CONTACT:-false}
       # The host of the contact page (the public site), compared with the host of the bot token. Not the admin one above.
       Contact__ExpectedHostname: ${CONTACT_TURNSTILE_HOSTNAME:-}
+      # u5-media: the image store (RustFS, S3 compatible, reachable inside the network only). The keys are secrets from
+      # the env file only. The api does not wait for the store (no depends_on): without it an upload answers 503 and
+      # everything else works. In production the api does not start without Media__Endpoint and both keys.
+      Media__Endpoint: http://rustfs:9000
+      Media__Bucket: ${MEDIA_BUCKET:-portfolio-media}
+      Media__AccessKey: ${RUSTFS_ACCESS_KEY:?set RUSTFS_ACCESS_KEY}
+      Media__SecretKey: ${RUSTFS_SECRET_KEY:?set RUSTFS_SECRET_KEY}
+      Media__MaxConcurrentProcessing: ${MEDIA_MAX_CONCURRENT_PROCESSING:-1}
     extra_hosts: *host-database
     depends_on:
       migrator:
@@ -206,6 +214,36 @@ services:
     cpus: 0.25
     logging: *logging
 
+  rustfs:
+    # The image store of u5-media (S3 compatible). Pinned to the version the owner chose, 1.0.7, by tag and digest
+    # (never latest). Runs as the user of the image (uid 10001, not root). The web console (port 9001) is switched off;
+    # only the S3 port 9000 listens, inside the network: nothing is published. Files live in the volume mediadata.
+    image: rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?set RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?set RUSTFS_SECRET_KEY}
+      RUSTFS_CONSOLE_ENABLE: 'false'
+    volumes:
+      - mediadata:/data
+    networks:
+      portfolio:
+        ipv4_address: 172.30.0.14
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /logs:uid=10001
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:9000/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 3s
+    mem_limit: 192m
+    cpus: 1
+    logging: *logging
+
   cloudflared:
     image: cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
     profiles: [edge]
@@ -308,3 +346,5 @@ networks:
 volumes:
   seqdata:
     name: portfolio_seqdata
+  mediadata:
+    name: portfolio_mediadata
