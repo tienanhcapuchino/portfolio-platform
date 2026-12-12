@@ -72,7 +72,7 @@ test('wide screen: upload, public file, cover on the site, blocked delete, then 
   await page.getByTestId('media-alt-en').fill('Test cover image');
   await expectNoSeriousAccessibilityViolations(page);
   await page.getByTestId('media-alt-save').click();
-  await expect(page.getByTestId('toast')).toContainText('Description saved');
+  await expect(page.getByTestId('toast').filter({ hasText: 'Description saved' })).toBeVisible();
 
   // Set it as the cover of the first project.
   await openMenu(page, 'set-cover');
@@ -84,7 +84,8 @@ test('wide screen: upload, public file, cover on the site, blocked delete, then 
   await expectNoSeriousAccessibilityViolations(page);
   await choice.check();
   await page.getByTestId('media-cover-confirm').click();
-  await expect(page.getByTestId('toast')).toContainText('Cover set for');
+  // An earlier toast can still be on screen, so the one wanted is picked by its text.
+  await expect(page.getByTestId('toast').filter({ hasText: 'Cover set for' })).toBeVisible();
   await expect(card(page).getByTestId('media-card-usage')).toContainText('Used in 1');
 
   // The delete is blocked and names the project.
@@ -129,12 +130,12 @@ test('wide screen: upload, public file, cover on the site, blocked delete, then 
   await openMenu(page, 'remove-cover');
   await page.getByTestId('media-cover-choice').first().check();
   await page.getByTestId('media-cover-confirm').click();
-  await expect(page.getByTestId('toast')).toContainText('Cover removed from');
+  await expect(page.getByTestId('toast').filter({ hasText: 'Cover removed from' })).toBeVisible();
   await expect(card(page).getByTestId('media-card-usage')).toHaveText('Not used');
 
   await openMenu(page, 'delete');
   await page.getByTestId('media-delete-confirm').click();
-  await expect(page.getByTestId('toast')).toContainText(`Deleted ${name}`);
+  await expect(page.getByTestId('toast').filter({ hasText: `Deleted ${name}` })).toBeVisible();
   await expect(card(page)).toHaveCount(0);
   const gone = await request.get(`${WEB_URL}${publicPath}`);
   expect(gone.status()).toBe(404);
