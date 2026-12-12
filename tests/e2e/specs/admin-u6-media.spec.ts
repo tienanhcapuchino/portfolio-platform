@@ -18,6 +18,8 @@ const PNG_1X1 = Buffer.from(
 );
 const WEB_URL = process.env.WEB_URL ?? 'http://web:3000';
 
+// `sample-vietnamese-only` of the seed: published, and the only one with this title (its page is `/vi/projects`).
+const SAMPLE_PROJECT = 'Dự án mẫu chỉ có tiếng Việt';
 const name = `e2e-cover-${Date.now()}.png`;
 const card = (page: Page) => page.getByTestId('media-card').filter({ hasText: name });
 
@@ -74,13 +76,17 @@ test('wide screen: upload, public file, cover on the site, blocked delete, then 
   await page.getByTestId('media-alt-save').click();
   await expect(page.getByTestId('toast').filter({ hasText: 'Description saved' })).toBeVisible();
 
-  // Set it as the cover of the first project.
+  // Set it as the cover of the sample project that is published and has a title of its own (the other sample projects
+  // share one title, so a card of the site could belong to another project than the one chosen here).
+  const projectName = SAMPLE_PROJECT;
   await openMenu(page, 'set-cover');
   await expect(page.getByTestId('media-cover-dialog')).toBeVisible();
   await expect(page.getByRole('group', { name: 'Choose a project' })).toBeVisible();
-  const choice = page.getByTestId('media-cover-choice').first();
+  const choice = page
+    .locator('label')
+    .filter({ hasText: projectName })
+    .getByTestId('media-cover-choice');
   await expect(choice).toBeVisible();
-  const projectName = (await choice.locator('xpath=..').innerText()).trim();
   await expectNoSeriousAccessibilityViolations(page);
   await choice.check();
   await page.getByTestId('media-cover-confirm').click();
@@ -104,11 +110,11 @@ test('wide screen: upload, public file, cover on the site, blocked delete, then 
   const site = await page.context().newPage();
   const projectCard = site
     .locator('[data-testid^="project-card-"]')
-    .filter({ hasText: projectName.split(' (')[0]! });
+    .filter({ hasText: projectName });
   await expect
     .poll(
       async () => {
-        await site.goto(`${WEB_URL}/projects`);
+        await site.goto(`${WEB_URL}/vi/projects`);
         return projectCard.first().getByTestId('media-image').count();
       },
       { timeout: 60_000, intervals: [1000, 2000, 5000] },

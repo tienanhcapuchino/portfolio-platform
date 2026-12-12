@@ -1,7 +1,7 @@
 'use client';
 
 import type { ProjectSummary } from '@portfolio/api-client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MediaPlaceholder } from '@/components/pages/MediaPlaceholder';
 import type { Locale } from '@/lib/config';
 import { pick } from '@/lib/content/localized';
@@ -32,6 +32,16 @@ export function ProjectCover({
   priority = false,
 }: ProjectCoverProps) {
   const [failed, setFailed] = useState(false);
+  const picture = useRef<HTMLImageElement>(null);
+
+  // The picture comes in the HTML of the server: when it fails before the page is hydrated, `onError` never fires, so
+  // a picture that has already finished without any pixel is taken as failed here.
+  useEffect(() => {
+    const image = picture.current;
+    if (image && image.complete && image.naturalWidth === 0) {
+      setFailed(true);
+    }
+  }, []);
 
   if (!cover) {
     return variant === 'card' ? <MediaPlaceholder variant="cover" /> : null;
@@ -55,6 +65,7 @@ export function ProjectCover({
   return variant === 'card' ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      ref={picture}
       className="media-cover"
       src={cover.publicPath}
       alt={alt}
@@ -68,6 +79,7 @@ export function ProjectCover({
   ) : (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      ref={picture}
       className="project-cover"
       src={cover.publicPath}
       alt={alt}
