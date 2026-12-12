@@ -1,0 +1,37 @@
+{
+  "stage": "user-stories",
+  "upstream_ids": [
+    "FR7.1", "FR7.2", "FR7.3", "FR7.4", "FR7.5", "FR7.6", "FR7.7", "FR7.8", "FR7.9", "FR7.10", "FR7.11", "FR7.12",
+    "FR7C.1", "FR7C.2", "FR7C.3", "FR7C.4", "FR7C.5", "FR7C.6", "FR7A.1",
+    "NFR2", "NFR6", "NFR9", "NFR12", "NFR13", "NFR14", "NFR15", "NFR16"
+  ],
+  "coverage": [
+    { "id": "FR7.1", "status": "OK", "target": "US7.1" },
+    { "id": "FR7.2", "status": "OK", "target": "US7.1" },
+    { "id": "FR7.3", "status": "OK", "target": "US7.1" },
+    { "id": "FR7.4", "status": "OK", "target": "US7.2" },
+    { "id": "FR7.5", "status": "OK", "target": "US7.1" },
+    { "id": "FR7.6", "status": "OK", "target": "US7.1" },
+    { "id": "FR7.7", "status": "OK", "target": "US7.2" },
+    { "id": "FR7.8", "status": "OK", "target": "US7.1" },
+    { "id": "FR7.9", "status": "OK", "target": "US7.2" },
+    { "id": "FR7.10", "status": "OK", "target": "US7.3" },
+    { "id": "FR7.11", "status": "OK", "target": "US7.3" },
+    { "id": "FR7.12", "status": "OK", "target": "US7.3" },
+    { "id": "FR7C.1", "status": "OK", "target": "US7.4" },
+    { "id": "FR7C.2", "status": "OK", "target": "US7.4" },
+    { "id": "FR7C.3", "status": "OK", "target": "US7.5" },
+    { "id": "FR7C.4", "status": "OK", "target": "US7.6" },
+    { "id": "FR7C.5", "status": "OK", "target": "US7.6" },
+    { "id": "FR7C.6", "status": "OK", "target": "US7.6" },
+    { "id": "FR7A.1", "status": "OK", "target": "US7.7" },
+    { "id": "NFR2", "status": "OK", "target": "US7.4, US7.5" },
+    { "id": "NFR6", "status": "OK", "target": "US7.1, US7.3, US7.4, US7.5" },
+    { "id": "NFR9", "status": "Deferred", "target": "nfr-requirements" },
+    { "id": "NFR12", "status": "Deferred", "target": "nfr-design" },
+    { "id": "NFR13", "status": "OK", "target": "US7.1" },
+    { "id": "NFR14", "status": "OK", "target": "US7.1" },
+    { "id": "NFR15", "status": "OK", "target": "US7.6" },
+    { "id": "NFR16", "status": "OK", "target": "US7.2, US7.3, US7.4, US7.5" }
+  ]
+}

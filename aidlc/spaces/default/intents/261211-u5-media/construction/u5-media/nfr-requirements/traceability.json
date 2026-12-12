@@ -1,0 +1,15 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u5-media",
+  "upstream_ids": ["NFR2", "NFR6", "NFR9", "NFR12", "NFR13", "NFR14", "NFR15", "NFR16"],
+  "coverage": [
+    { "id": "NFR2", "status": "OK", "target": "NFR2.1" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.1, NFR6.2, NFR6.3, NFR6.4, NFR6.5, NFR6.6, NFR6.7" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.1, NFR9.2" },
+    { "id": "NFR12", "status": "OK", "target": "NFR12.1, NFR12.2" },
+    { "id": "NFR13", "status": "OK", "target": "NFR13.1, NFR13.2, NFR13.3, NFR13.4, NFR13.5, NFR13.6, NFR13.7, NFR13.8, NFR13.9, NFR13.10, NFR13.11, NFR13.12, NFR13.13, NFR13.14, NFR13.15" },
+    { "id": "NFR14", "status": "OK", "target": "NFR14.1" },
+    { "id": "NFR15", "status": "OK", "target": "NFR15.1" },
+    { "id": "NFR16", "status": "OK", "target": "NFR16.1" }
+  ]
+}

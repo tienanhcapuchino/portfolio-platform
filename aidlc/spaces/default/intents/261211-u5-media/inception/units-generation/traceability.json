@@ -1,0 +1,15 @@
+{
+  "stage": "units-generation",
+  "upstream_ids": ["US3.15", "US3.16", "US7.1", "US7.3", "US7.2", "US7.4", "US7.5", "US7.6", "US7.7"],
+  "coverage": [
+    { "id": "US3.15", "status": "OK", "target": "U5" },
+    { "id": "US3.16", "status": "OK", "target": "U5" },
+    { "id": "US7.1", "status": "OK", "target": "U5" },
+    { "id": "US7.2", "status": "OK", "target": "U5" },
+    { "id": "US7.3", "status": "OK", "target": "U5" },
+    { "id": "US7.4", "status": "OK", "target": "U5" },
+    { "id": "US7.5", "status": "OK", "target": "U5" },
+    { "id": "US7.6", "status": "OK", "target": "U5" },
+    { "id": "US7.7", "status": "OK", "target": "U5" }
+  ]
+}
