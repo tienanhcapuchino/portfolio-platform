@@ -47,7 +47,16 @@ public sealed class ContentEndpoints : IEndpointModule
                 var project = IsPossibleSlug(slug)
                     ? await reader.FindProjectAsync(slug, clock.GetUtcNow(), http.RequestAborted)
                     : null;
-                return project is null ? PublicJson.NotFound() : PublicJson.Respond(http, PublicContentMapper.ToDetail(project));
+                if (project is null)
+                {
+                    return PublicJson.NotFound();
+                }
+
+                // The alt text of the cover is read only when the project has a cover (BR6.3).
+                var coverAlt = project.CoverMediaId is { } coverId
+                    ? await reader.FindCoverAltAsync(coverId, http.RequestAborted)
+                    : null;
+                return PublicJson.Respond(http, PublicContentMapper.ToDetail(project, coverAlt));
             })
             .Produces<ProjectDetail>(StatusCodes.Status200OK, PublicJson.ContentType)
             .WithPublicReadResponses(notFound: true)

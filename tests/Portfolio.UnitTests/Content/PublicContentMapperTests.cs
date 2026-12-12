@@ -94,7 +94,9 @@ public sealed class PublicContentMapperTests
         Assert.Equal(new Localized("Nhãn", null), Assert.Single(summary.Metrics).Label);
         Assert.Equal(["a", "b"], summary.Tags);
         Assert.True(summary.Featured);
-        Assert.Null(summary.Cover);
+        // The row carries a cover id: the path comes from the id and the alt is a Localized pair, empty when none was written.
+        Assert.NotNull(summary.Cover);
+        Assert.Equal(new Localized(string.Empty, string.Empty), summary.Cover.Alt);
     }
 
     [Fact]

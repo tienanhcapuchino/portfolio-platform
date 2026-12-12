@@ -11,12 +11,14 @@ using Portfolio.Application.Admin;
 using Portfolio.Application.Configuration;
 using Portfolio.Application.Contact;
 using Portfolio.Application.Health;
+using Portfolio.Application.Media;
 using Portfolio.Application.Network;
 using Portfolio.Application.Revalidation;
 using Portfolio.Infrastructure.Admin;
 using Portfolio.Infrastructure.Contact;
 using Portfolio.Infrastructure.Cv;
 using Portfolio.Infrastructure.Logging;
+using Portfolio.Infrastructure.Media;
 using Portfolio.Infrastructure.Persistence;
 using Portfolio.Infrastructure.Revalidation;
 using Serilog;
@@ -117,6 +119,12 @@ var contact = generatingDocument
     ? ContactSettings.Disabled
     : ContactSettings.Load(key => builder.Configuration[key], builder.Environment.IsProduction(), builder.Environment.IsDevelopment());
 
+// The image library: without Media__Endpoint it is off outside production (uploads answer 503); in production a missing
+// endpoint, key or a wrong value stops the start, and a message names only the variable (NFR6.3, NFR13.6).
+var media = generatingDocument
+    ? MediaSettings.Disabled
+    : MediaSettings.Load(key => builder.Configuration[key], builder.Environment.IsProduction());
+
 var connectionString = PortfolioConnectionString.BuildForApi(settings.ConnectionString);
 
 builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
@@ -150,9 +158,12 @@ builder.Services.AddSingleton(settings.TrustedProxies);
 builder.Services.AddPortfolioAdminAuth(adminAuth, turnstile);
 builder.Services.AddPortfolioAdminSessionAuthentication();
 builder.Services.AddPortfolioContact(contact);
+builder.Services.AddPortfolioMedia(media);
 builder.Services.AddSingleton<IEndpointModule, HealthEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, ContentEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, CvEndpoints>();
+// The WebP file of an image, public and cached for a year (contract C16).
+builder.Services.AddSingleton<IEndpointModule, PublicMediaEndpoints>();
 // Always mapped, also while the form is off (a 404 then), and listed in the OpenAPI document.
 builder.Services.AddSingleton<IEndpointModule, ContactEndpoints>();
 // The admin endpoints exist only while the login is enabled (BR3.7); the OpenAPI document always lists them.
@@ -161,6 +172,9 @@ if (generatingDocument || adminAuth.Enabled)
     builder.Services.AddSingleton<IEndpointModule, AdminAuthEndpoints>();
     // The owner's inbox of the contact form, behind the same login.
     builder.Services.AddSingleton<IEndpointModule, InboxEndpoints>();
+    // The image library and the cover of a project, behind the same login.
+    builder.Services.AddSingleton<IEndpointModule, MediaEndpoints>();
+    builder.Services.AddSingleton<IEndpointModule, ProjectCoverEndpoints>();
 }
 
 var app = builder.Build();

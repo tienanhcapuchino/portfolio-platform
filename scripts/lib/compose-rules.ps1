@@ -2,7 +2,7 @@
 # "docker compose config --format json --no-interpolate", read as hashtables.
 
 $script:HostPathServices = @('api', 'migrator', 'db-isolation-check')
-$script:LongRunningWithHealthCheck = @('api', 'web', 'admin', 'seq')
+$script:LongRunningWithHealthCheck = @('api', 'web', 'admin', 'seq', 'rustfs')
 $script:OnDemandProfiles = @('checks', 'lighthouse', 'e2e', 'load')
 $script:SecretVariables = @{
     PORTFOLIO_CONNECTION_STRING = @('api', 'migrator', 'db-isolation-check')
@@ -12,12 +12,14 @@ $script:SecretVariables = @{
     TURNSTILE_SECRET_KEY        = @('api')
     SEQ_READ_API_KEY            = @('smoke')
     SEQ_ADMIN_PASSWORD          = @('seq', 'seq-init')
+    RUSTFS_ACCESS_KEY           = @('api', 'rustfs')
+    RUSTFS_SECRET_KEY           = @('api', 'rustfs')
     TUNNEL_TOKEN                = @()
 }
-$script:PlainVariables = @('GHCR_OWNER', 'TAG', 'ASPNETCORE_ENVIRONMENT', 'SEQ_NO_AUTH', 'SITE_URL', 'SITE_NAME', 'UMAMI_WEBSITE_ID', 'UMAMI_SCRIPT_ORIGIN', 'PRODUCTION_CASE_STUDY_SLUG', 'FEATURE_BLOG', 'FEATURE_CONTACT', 'FEATURE_RSS', 'ADMIN_AUTH_ENABLED', 'ADMIN_ALLOWED_ORIGIN', 'ADMIN_PASSWORD_ITERATIONS', 'ADMIN_SECURE_COOKIE', 'TURNSTILE_ENABLED', 'TURNSTILE_SITE_KEY', 'TURNSTILE_EXPECTED_HOSTNAME', 'CONTACT_TURNSTILE_HOSTNAME')
+$script:PlainVariables = @('GHCR_OWNER', 'TAG', 'ASPNETCORE_ENVIRONMENT', 'SEQ_NO_AUTH', 'SITE_URL', 'SITE_NAME', 'UMAMI_WEBSITE_ID', 'UMAMI_SCRIPT_ORIGIN', 'PRODUCTION_CASE_STUDY_SLUG', 'FEATURE_BLOG', 'FEATURE_CONTACT', 'FEATURE_RSS', 'ADMIN_AUTH_ENABLED', 'ADMIN_ALLOWED_ORIGIN', 'ADMIN_PASSWORD_ITERATIONS', 'ADMIN_SECURE_COOKIE', 'TURNSTILE_ENABLED', 'TURNSTILE_SITE_KEY', 'TURNSTILE_EXPECTED_HOSTNAME', 'CONTACT_TURNSTILE_HOSTNAME', 'MEDIA_BUCKET', 'MEDIA_MAX_CONCURRENT_PROCESSING')
 # The three secret keys Cloudflare publishes for tests. Not secrets: the api accepts them only in the E2E environment.
 $script:PublishedTurnstileTestSecrets = @('1x0000000000000000000000000000000AA', '2x0000000000000000000000000000000AA', '3x0000000000000000000000000000000AA')
-$script:ReservedMemoryMb = 448      # kept free for Umami and RustFS of later Units
+$script:ReservedMemoryMb = 256      # kept free for Umami of a later Unit (RustFS of u5-media is in the stack now)
 $script:StackMemoryLimitMb = 2560   # 2.5 GB
 $script:MaxCpus = 2
 

@@ -265,6 +265,19 @@ sudo -u postgres psql -d portfolio -c "SELECT occurred_at, type FROM security_ev
 - **Quay lui**: `FEATURE_CONTACT=false` rồi `up` api và web: trang trả 404, lối vào ẩn, CSP về như cũ.
 - **Riêng tư**: trang không dùng cookie hay localStorage cho form, không ghi gì vào console; script của Cloudflare chỉ được tải khi người xem bắt đầu nhập hoặc bấm Gửi.
 
+### 1.12. Thư viện ảnh và ảnh bìa dự án (u5-media)
+
+- **Tác dụng**: admin tải ảnh lên (JPEG, PNG, WebP, GIF, tối đa 5 MB), api đổi thành một file WebP (cạnh dài tối đa 2000 px, chất lượng 80, bỏ EXIF) rồi lưu vào RustFS. Ảnh mở công khai ở `GET /api/public/media/{id}.webp` (`Cache-Control: public, max-age=31536000, immutable`), đặt làm ảnh bìa của dự án qua `PUT /api/admin/projects/{id}/cover`. Không có đường nào phục vụ file gốc.
+- **Service `rustfs`** (`docker-compose.yml`): image `rustfs/rustfs:1.0.7` ghim theo tag và digest `sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c` (không dùng `latest`; đổi phiên bản là một thay đổi có chủ đích, kiểm lại cổng, đường dẫn dữ liệu và điểm sức khỏe). Địa chỉ 172.30.0.14, không publish port (S3 ở cổng 9000 trong mạng Compose; console cổng 9001 tắt bằng `RUSTFS_CONSOLE_ENABLE=false`), người dùng của image (uid 10001, không phải root), `read_only` với tmpfs cho `/tmp` và `/logs`, dữ liệu ở volume `portfolio_mediadata` (`/data`), `mem_limit: 192m`, healthcheck `wget http://127.0.0.1:9000/health`. Truy cập ẩn danh bị từ chối (403): chỉ api có khóa.
+- **Biến môi trường** (`shared/.env`, quyền 600): `RUSTFS_ACCESS_KEY` và `RUSTFS_SECRET_KEY` là **bí mật**, bắt buộc (Compose không chạy khi thiếu; chỉ `rustfs` và `api` nhận). `MEDIA_BUCKET` (mặc định `portfolio-media`) và `MEDIA_MAX_CONCURRENT_PROCESSING` (mặc định 1, tối đa 4) không phải bí mật. **Sao lưu hai khóa cùng `.env`**: đổi khóa sau này thì api mất quyền vào ảnh đã lưu cho tới khi cả hai service nhận khóa mới.
+- **Api không chờ RustFS** (không `depends_on`): khi kho ảnh chưa sẵn sàng, tải ảnh lên trả `503 storage_unavailable` và mọi phần khác vẫn chạy. Ở production, api không khởi động nếu thiếu `Media__Endpoint`, `Media__AccessKey` hoặc `Media__SecretKey` (thông báo chỉ nêu tên biến). Api tự tạo bucket khi khởi động (thử lại mỗi 10 giây).
+- **Dọn file mồ côi**: tác vụ nền xóa file trong kho không có bản ghi trong database và cũ hơn 24 giờ (mỗi ngày lúc 03:00 UTC). Một file xóa dở khi xóa ảnh cũng thành mồ côi và được dọn ở lượt sau.
+- **Hạn mức và RAM**: kho tối đa 2 GB (vượt thì tải lên trả `422 storage_quota_exceeded`); api đổi từng ảnh một (`MEDIA_MAX_CONCURRENT_PROCESSING=1`), ảnh rất lớn (tối đa 40 triệu điểm ảnh) cần tới khoảng 200 MB RAM tạm thời. RustFS nghỉ dùng khoảng 33 đến 42 MiB.
+- **Cloudflare**: chủ site thêm Cache Rule cho `/api/public/media/*` (Eligible for cache, tôn trọng `Cache-Control` của origin) khi deploy; rule hiện có chỉ cache `/_next/static/*`. Host `portfolio-preview` không có route `/api/public/` nên **không hiện ảnh** (đã chấp nhận). Trang admin hiện ảnh thu nhỏ qua chính host admin, nên route của `portfolio-admin` tới api phải là `^/api/(admin|public/media)/` (xem mục 3.4).
+- **Dữ liệu**: migration `AddMedia` thêm bảng `media` và `media_usages`, và khóa ngoại `projects.cover_media_id` tới `media` (RESTRICT). Vì bảng `media` mới rỗng nên migration đặt `cover_media_id` đang có về NULL trước khi thêm khóa ngoại. Cột và bảng chỉ thêm nên image của SHA trước vẫn chạy trên schema mới khi rollback (nó không đọc bảng mới).
+- **Tra lỗi**: trong Seq tìm dòng `Media upload` (kết quả, số byte vào và ra, số điểm ảnh, thời gian xử lý và chờ, `traceId`; không có tên file, nội dung hay khóa). Mỗi 15 phút api ghi tổng dung lượng và số ảnh, và cảnh báo khi dùng từ 80% hạn mức.
+- **Quay lui**: bỏ `rustfs` khỏi stack thì ảnh công khai trả 503 và thẻ dự án hiện khối trung tính; dữ liệu trong volume `portfolio_mediadata` vẫn còn.
+
 ## 2. GitHub: branch protection
 
 > Repo dùng object format **sha1** (`git rev-parse --show-object-format`), được chuyển từ sha256 ngày 03/12/2026. Hash commit ghi trong `aidlc/` trước lần chuyển không còn khớp với lịch sử hiện tại.
@@ -292,7 +305,7 @@ Bố cục trên VPS, trong `/opt/portfolio` (chủ `deploy`): `bin/release.sh` 
 - [ ] GitHub Environment `production`: **Required reviewers** = chủ dự án; **Deployment branches** = chỉ `main`. Secret: `SSH_PRIVATE_KEY`, `SSH_KNOWN_HOSTS` (đúng một dòng `<DEPLOY_HOST> ssh-ed25519 AAAA...`, phần đầu dòng trùng `DEPLOY_HOST`; không dùng `ssh-keyscan`), `DEPLOY_HOST` (tên máy của route SSH qua Access), `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (service token của Access). Biến `PUBLIC_BASE_URL`: để trống; đặt `https://tienanh2709.id.vn` **sau khi chuyển apex** để mỗi lần deploy kiểm thêm `/` và `/health/ready` qua tên miền (nếu Bot Fight Mode chặn runner thì gỡ biến).
 - [ ] Chạy `deploy.yml` chế độ `prepare` (chọn `main`): test, build, quét Trivy, đẩy ảnh lên GHCR, chép `releases/<sha>` lên VPS. Không pull, không khởi động gì.
 - [ ] **Trước lần pull đầu:** đặt các package GHCR `portfolio-platform-*` thành **công khai** (package mới tạo là riêng tư; chúng chỉ xuất hiện sau lần đẩy ảnh đầu ở bước trên) và tạo `shared/.env`.
-- [ ] `shared/.env` từ `.env.example`: `ASPNETCORE_ENVIRONMENT=Production`, `PORTFOLIO_CONNECTION_STRING`, `SEQ_NO_AUTH=false`, `SEQ_ADMIN_PASSWORD` (đặt trước lần khởi động Seq đầu tiên), `REVALIDATE_SECRET`, `SITE_URL`, `COMPOSE_PROFILES=edge`. `GHCR_OWNER` và `TAG` do `release.env` đặt cho từng release (có trong `.env` cũng không sao). Quyền 600.
+- [ ] `shared/.env` từ `.env.example`: `ASPNETCORE_ENVIRONMENT=Production`, `PORTFOLIO_CONNECTION_STRING`, `SEQ_NO_AUTH=false`, `SEQ_ADMIN_PASSWORD` (đặt trước lần khởi động Seq đầu tiên), `REVALIDATE_SECRET`, `RUSTFS_ACCESS_KEY`, `RUSTFS_SECRET_KEY` (u5-media, bí mật, sao lưu cùng `.env`), `SITE_URL`, `COMPOSE_PROFILES=edge`. `GHCR_OWNER` và `TAG` do `release.env` đặt cho từng release (có trong `.env` cũng không sao). Quyền 600.
 - [ ] Tạo tunnel Cloudflare **mới** tên `portfolio`; token vào `shared/.env.cloudflared` (quyền 600). Không bao giờ dùng token của `vps-portfolio`.
 - [ ] Kiểm VPS pull được ảnh mà không đăng nhập: `docker pull` một dòng `IMAGE_*` trong `releases/<sha>/release.env`.
 
@@ -350,7 +363,7 @@ Trong thư mục release, mọi lệnh theo dạng `docker compose --project-nam
 | 1 | `portfolio-logs.tienanh2709.id.vn` | `http://seq:80` | Trước lần deploy đầu, sau Access |
 | 2 | `portfolio-preview.tienanh2709.id.vn` `^/internal/` | `http_status:404` | Sau Access |
 | 3 | `portfolio-preview.tienanh2709.id.vn` | `http://web:3000` | Sau Access; gỡ sau khi chuyển apex đạt |
-| 4 | `portfolio-admin.tienanh2709.id.vn` `^/api/admin/` | `http://api:8080` | Lần deploy đầu, sau Access |
+| 4 | `portfolio-admin.tienanh2709.id.vn` `^/api/(admin\|public/media)/` | `http://api:8080` | Lần deploy đầu, sau Access (u5-media thêm `public/media` để trang admin hiện ảnh thu nhỏ) |
 | 5 | `portfolio-admin.tienanh2709.id.vn` | `http://admin:8080` | Lần deploy đầu, sau Access |
 | 6 | `tienanh2709.id.vn` `^/internal/` | `http_status:404` | Chuyển apex |
 | 7 | `tienanh2709.id.vn` `^/health/ready$` | `http://api:8080` | Chuyển apex |

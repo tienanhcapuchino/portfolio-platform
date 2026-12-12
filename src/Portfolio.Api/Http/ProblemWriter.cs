@@ -9,13 +9,17 @@ public static class ProblemWriter
         HttpContext context,
         int status,
         string? code = null,
-        IReadOnlyList<FieldError>? errors = null)
+        IReadOnlyList<FieldError>? errors = null,
+        IReadOnlyList<ProblemUsage>? usages = null,
+        string? target = null)
     {
         var problem = ProblemDocument.Create(
             status,
             code ?? ErrorMap.CodeForFrameworkStatus(status),
             RequestTrace.IdOf(context),
-            errors);
+            errors,
+            usages,
+            target);
 
         context.Response.StatusCode = status;
 

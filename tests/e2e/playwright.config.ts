@@ -63,5 +63,14 @@ export default defineConfig({
       dependencies: ['admin-lockout-recovery'],
       use: { ...devices['Desktop Chrome'] },
     },
+    // u5-media: signs in with the same account, so it runs after the inbox spec. It also waits for the public specs
+    // ('chromium', with the reference screenshots): it sets a cover on a sample project for a while, and a screenshot
+    // taken in that time would differ.
+    {
+      name: 'admin-media',
+      testMatch: /admin-u6-media\.spec\.ts/,
+      dependencies: ['admin-inbox', 'chromium'],
+      use: { ...devices['Desktop Chrome'] },
+    },
   ],
 });

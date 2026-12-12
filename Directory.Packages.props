@@ -4,6 +4,11 @@
     <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Only an S3 client for RustFS (u5-media); no AWS service is used. -->
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.4.3" />
+    <!-- Image decoding and WebP encoding (MIT). ImageSharp was the first choice but its Release build needs a paid or registered Six Labors license key. -->
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     <PackageVersion Include="EFCore.NamingConventions" Version="10.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.15" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />

@@ -33,3 +33,29 @@ function Clear-TestAdminEncryptionKey {
     param([bool]$Set)
     if ($Set) { Remove-Item Env:ADMIN_ENCRYPTION_KEY -ErrorAction SilentlyContinue }
 }
+
+function Use-TestRustFsKeys {
+    <#
+    .SYNOPSIS
+      Gives the Compose call the access key and the secret key of the image store (RustFS) of the test stack:
+      random values made now, for this run only, never written anywhere. Does nothing for a key the caller (or
+      deploy/.env of the runner) already has. Returns whether it set any.
+    #>
+    $set = $false
+    foreach ($name in 'RUSTFS_ACCESS_KEY', 'RUSTFS_SECRET_KEY') {
+        if (-not [Environment]::GetEnvironmentVariable($name)) {
+            $bytes = [System.Security.Cryptography.RandomNumberGenerator]::GetBytes(20)
+            [Environment]::SetEnvironmentVariable($name, [Convert]::ToHexString($bytes).ToLowerInvariant())
+            $set = $true
+        }
+    }
+    return $set
+}
+
+function Clear-TestRustFsKeys {
+    param([bool]$Set)
+    if ($Set) {
+        Remove-Item Env:RUSTFS_ACCESS_KEY -ErrorAction SilentlyContinue
+        Remove-Item Env:RUSTFS_SECRET_KEY -ErrorAction SilentlyContinue
+    }
+}

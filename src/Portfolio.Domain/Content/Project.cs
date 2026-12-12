@@ -61,10 +61,13 @@ public sealed class Project : PublishableContent, ISoftDeletable
 
     public string? DemoUrl { get; private set; }
 
-    /// <summary>Refers to a media asset of a later Unit; there is no foreign key yet.</summary>
+    /// <summary>The cover image (a media asset). Empty means no cover; it always matches the media usage row (BR4.1).</summary>
     public Guid? CoverMediaId { get; private set; }
 
     public DateTimeOffset? DeletedAt { get; set; }
+
+    /// <summary>Sets or clears the cover; the usage row is changed by the caller in the same transaction.</summary>
+    public void SetCover(Guid? mediaId) => CoverMediaId = mediaId;
 
     public static Project Create(ProjectDraft draft) => new(draft);
 }

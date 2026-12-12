@@ -32,10 +32,11 @@ public static class PublicContentMapper
             TagNames(row.Tags),
             Metrics(row.Metrics, languages),
             row.Featured,
-            NoImage);
+            Cover(row.CoverMediaId, row.CoverAltVi, row.CoverAltEn));
     }
 
-    public static ProjectDetail ToDetail(Project project)
+    /// <param name="coverAlt">The alt text of the cover image, when the project has one.</param>
+    public static ProjectDetail ToDetail(Project project, CoverAlt? coverAlt = null)
     {
         ArgumentNullException.ThrowIfNull(project);
         var languages = new Languages(project.HasVietnamese, project.HasEnglish);
@@ -48,7 +49,7 @@ public static class PublicContentMapper
             TagNames(project.Tags),
             Metrics(project.Metrics, languages),
             project.Featured,
-            NoImage,
+            Cover(project.CoverMediaId, coverAlt?.Vi, coverAlt?.En),
             languages.Pick(project.Body),
             new ProductionSystemResponse(
                 languages.Pick(block.Scale),
@@ -137,8 +138,17 @@ public static class PublicContentMapper
             .Select(metric => new MetricResponse(languages.Pick(metric.Label), metric.Value))
             .ToList();
 
-    // Media does not exist yet (U5), so no cover and no avatar has a public path to give.
+    // Posts and the avatar get their images in later Units (U6, U7); only the cover of a project has one today.
     private static ImageResponse? NoImage => null;
+
+    /// <summary>
+    /// The public cover of a project (BR6.3): the path comes from the image id, the alt text is always an object with both
+    /// languages and is empty when none was written, so the web falls back to the project name.
+    /// </summary>
+    private static ImageResponse? Cover(Guid? mediaId, string? altVi, string? altEn) =>
+        mediaId is { } id
+            ? new ImageResponse(Portfolio.Domain.Media.MediaAsset.PublicPathOf(id), new Localized(altVi ?? string.Empty, altEn ?? string.Empty))
+            : null;
 
     private readonly record struct Languages(bool Vietnamese, bool English)
     {

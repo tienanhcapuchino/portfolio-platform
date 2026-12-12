@@ -26,6 +26,15 @@ async function fakeStack(faults = {}) {
       logins.push({ method, headers, body: JSON.parse(body) });
       return faults.loginAnswer ?? { status: 403, body: { code: 'turnstile_failed' } };
     }
+    if (/^\/api\/public\/media\/[0-9a-f-]{36}\.webp$/.test(url.pathname)) {
+      return (
+        faults.mediaAnswer ?? {
+          status: 404,
+          headers: { 'content-type': 'application/problem+json' },
+          body: { code: 'not_found' },
+        }
+      );
+    }
     if (url.pathname.startsWith('/smoke-probe-')) {
       return { status: 404, body: { traceId: faults.traceId ?? traceId } };
     }
@@ -162,3 +171,18 @@ test('needs the allowed origin to test the admin login', () =>
   withStack({}, async (stack) => {
     await assert.rejects(run(stack, { adminAuthEnabled: true }), /ADMIN_ALLOWED_ORIGIN/);
   }));
+
+test('fails when the public file of an unknown image is not a 404 problem (u5-media)', async () => {
+  await withStack({ mediaAnswer: { status: 200, body: {} } }, async (stack) => {
+    await assert.rejects(run(stack), /public file of an unknown image answered 200/);
+  });
+  await withStack(
+    { mediaAnswer: { status: 404, headers: { 'content-type': 'text/html' }, body: '<p>x</p>' } },
+    async (stack) => {
+      await assert.rejects(run(stack), /not problem\+json/);
+    },
+  );
+  await withStack({ mediaAnswer: { status: 500, body: {} } }, async (stack) => {
+    await assert.rejects(run(stack), /answered 500/);
+  });
+});

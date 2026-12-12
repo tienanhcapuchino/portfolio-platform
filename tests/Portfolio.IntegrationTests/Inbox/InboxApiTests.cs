@@ -64,7 +64,7 @@ public sealed class InboxApiTests(PostgresFixture postgres)
 
                 Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
                 Assert.Equal(code, await CodeOf(response));
-                Assert.DoesNotContain("7731", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+                Assert.DoesNotContain("private-", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
             }
         }
 
@@ -227,7 +227,7 @@ public sealed class InboxApiTests(PostgresFixture postgres)
         var log = host.Factory.Log.AllText;
         Assert.Contains("42P01", log, StringComparison.Ordinal);
         Assert.Contains($"Contact message deletion: {message.Id} \"failed\"", log, StringComparison.Ordinal);
-        Assert.DoesNotContain("7731", log, StringComparison.Ordinal);
+        Assert.DoesNotContain("private-", log, StringComparison.Ordinal);
         Assert.DoesNotContain("contact_messages", log, StringComparison.Ordinal);
     }
 
@@ -248,7 +248,7 @@ public sealed class InboxApiTests(PostgresFixture postgres)
         var log = host.Factory.Log.AllText;
         Assert.Contains($"Contact message deletion: {message.Id} \"deleted\"", log, StringComparison.Ordinal);
         Assert.Contains($"Contact message deletion: {message.Id} \"not_found\"", log, StringComparison.Ordinal);
-        Assert.DoesNotContain("7731", log, StringComparison.Ordinal);
+        Assert.DoesNotContain("private-", log, StringComparison.Ordinal);
         Assert.DoesNotContain(InboxData.Hash, log, StringComparison.Ordinal);
     }
 

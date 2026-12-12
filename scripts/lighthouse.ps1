@@ -24,6 +24,7 @@ $files = @('--file', (Join-Path (Get-RepoRoot) 'deploy' 'docker-compose.e2e.yml'
 $stackBuild = if ($NoBuild) { @() } else { @('--build') }
 $setSecret = Use-TestRevalidateSecret
 $setKey = Use-TestAdminEncryptionKey
+$setRustFs = Use-TestRustFsKeys
 try {
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('up', '--detach') + $stackBuild + @('--wait', '--wait-timeout', '180', 'migrator', 'seq', 'api', 'web'))
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('exec', '-T', 'api', 'dotnet', 'Portfolio.Api.dll', 'seed-sample'))
@@ -32,4 +33,5 @@ try {
 finally {
     Clear-TestRevalidateSecret -Set $setSecret
     Clear-TestAdminEncryptionKey -Set $setKey
+    Clear-TestRustFsKeys -Set $setRustFs
 }

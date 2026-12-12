@@ -6,14 +6,14 @@ import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
 import { cn } from '@/lib/cn';
 
-/** The pages of the sidebar in order. One with a path exists; the others are only shown, dimmed (BR26.1). */
+/** The pages of the sidebar in order. Those with a path exist; the others are only shown, dimmed (BR26.1). */
 export const SIDEBAR_ITEMS: readonly { key: MessageKey; to?: string }[] = [
   { key: 'nav.profile' },
   { key: 'nav.experience' },
   { key: 'nav.skills' },
   { key: 'nav.projects' },
   { key: 'nav.blog' },
-  { key: 'nav.media' },
+  { key: 'nav.media', to: '/media' },
   { key: 'nav.messages', to: '/messages' },
   { key: 'nav.launchCheck' },
 ];
@@ -35,6 +35,37 @@ export function SidebarItem({ labelKey }: { labelKey: MessageKey }) {
         {t(labelKey)}
         <span className="sr-only"> ({t('nav.soon')})</span>
       </div>
+    </li>
+  );
+}
+
+/** A page of the sidebar without a number: a link, the current one in bold. */
+function PageLink({
+  labelKey,
+  to,
+  onNavigate,
+}: {
+  labelKey: MessageKey;
+  to: string;
+  onNavigate?: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <li>
+      <NavLink
+        to={to}
+        onClick={onNavigate}
+        className={({ isActive }) =>
+          cn(
+            'flex min-h-11 items-center rounded-md px-3 text-sm hover:bg-muted',
+            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+            isActive && 'bg-muted font-semibold',
+          )
+        }
+        data-testid={`sidebar-${to.slice(1)}`}
+      >
+        {t(labelKey)}
+      </NavLink>
     </li>
   );
 }
@@ -92,8 +123,10 @@ export function Sidebar({
     <nav aria-label={t('nav.label')} className="flex flex-col gap-2" data-testid="sidebar">
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {SIDEBAR_ITEMS.map(({ key, to }) =>
-          to ? (
+          to && key === 'nav.messages' ? (
             <MessagesLink key={key} labelKey={key} to={to} onNavigate={onNavigate} />
+          ) : to ? (
+            <PageLink key={key} labelKey={key} to={to} onNavigate={onNavigate} />
           ) : (
             <SidebarItem key={key} labelKey={key} />
           ),

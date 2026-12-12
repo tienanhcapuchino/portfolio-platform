@@ -1,5 +1,6 @@
 // Smoke test of the running stack, executed in a container inside the Compose network, so no
 // port has to be published. Exits non zero when any check fails.
+import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 export const limits = {
@@ -74,6 +75,19 @@ export async function runSmoke({
     'home page has no main heading (the page did not render its content)',
   );
   log('ok  home page 200 with its content');
+
+  // u5-media: the public file of an image that does not exist is a 404 problem, never the single page app or a 5xx.
+  const missing = await get(`${apiUrl}/api/public/media/${randomUUID()}.webp`);
+  check(
+    missing.status === 404,
+    `the public file of an unknown image answered ${missing.status}, expected 404`,
+  );
+  check(
+    (missing.headers.get('content-type') ?? '').startsWith('application/problem+json'),
+    'the 404 of an unknown image is not problem+json',
+  );
+  await missing.arrayBuffer();
+  log('ok  public file of an unknown image answers 404 problem+json');
 
   if (adminAuthEnabled) {
     // The bot check of the login (u4-admin-shell): a made up token must be refused with 403 turnstile_failed. The

@@ -25,7 +25,7 @@ public class PostgresFixture : IAsyncLifetime
 
     public virtual Task InitializeAsync() => Container.StartAsync();
 
-    public async Task DisposeAsync() => await Container.DisposeAsync();
+    public virtual async Task DisposeAsync() => await Container.DisposeAsync();
 
     public async Task ExecuteAsAdminAsync(string sql, string database = "postgres")
     {

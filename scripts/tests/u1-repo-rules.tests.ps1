@@ -403,3 +403,31 @@ Invoke-TestCase 'node tests of the deployment scripts pass' {
 }
 
 exit (Complete-TestRun)
+
+# --- u5-media: the image store ------------------------------------------------------------------------
+
+Invoke-TestCase 'the image store keys are secrets that reach only rustfs and the api, and rustfs is pinned, closed and bounded (u5-media)' {
+    foreach ($name in 'RUSTFS_ACCESS_KEY', 'RUSTFS_SECRET_KEY') {
+        Assert-Equal -Expected 'rustfs,api' -Actual ($script:SecretVariables[$name] -join ',') -Because "$name must reach only rustfs and the api"
+    }
+    foreach ($name in 'MEDIA_BUCKET', 'MEDIA_MAX_CONCURRENT_PROCESSING') {
+        Assert-True ($name -in $script:PlainVariables) "$name is not classified as a plain variable"
+    }
+    $services = (Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml'))['services']
+    $rustfs = $services['rustfs']
+    Assert-Equal -Expected 'rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c' -Actual $rustfs['image'] -Because 'the image is pinned by tag and digest, never latest'
+    Assert-True (-not $rustfs.Contains('ports')) 'rustfs must not publish a port'
+    Assert-Equal -Expected '192m' -Actual $rustfs['mem_limit']
+    Assert-Equal -Expected 'false' -Actual "$($rustfs['environment']['RUSTFS_CONSOLE_ENABLE'])" -Because 'the web console stays off'
+    Assert-True ($rustfs['read_only']) 'rustfs runs with a read only file system'
+    Assert-True ('rustfs' -in $script:LongRunningWithHealthCheck) 'rustfs needs a health check'
+    Assert-True (-not $services['api'].Contains('depends_on') -or -not $services['api']['depends_on'].Contains('rustfs')) 'the api must not wait for rustfs'
+    foreach ($name in 'web', 'admin', 'migrator', 'seq') {
+        $variables = @(Get-ReferencedVariables -Node $services[$name])
+        Assert-True ('RUSTFS_SECRET_KEY' -notin $variables -and 'RUSTFS_ACCESS_KEY' -notin $variables) "$name must not receive the image store keys"
+    }
+    $leaky = @{ web = @{ environment = @{ Media__SecretKey = '${RUSTFS_SECRET_KEY:-}' } } }
+    Assert-Contains -Items @(Test-ServiceVariables -Name 'web' -Service $leaky['web']) -Pattern 'must not receive the secret RUSTFS_SECRET_KEY'
+    Assert-Equal -Expected 256 -Actual $script:ReservedMemoryMb -Because 'the reserve shrinks to 256 MB once RustFS is in the stack'
+    Assert-Equal -Expected @() -Actual @(Test-ComposeModel -Model (Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml'))) -Because 'the real stack satisfies every rule'
+}

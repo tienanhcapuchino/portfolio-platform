@@ -35,11 +35,17 @@ public static class ErrorCodes
     public const string VerificationUnavailable = "verification_unavailable";
     public const string StorageUnavailable = "storage_unavailable";
 
+    // Added by the media library (u5-media): an image too big to decode, a project in the trash, the 2 GB ceiling.
+    public const string ImageTooLargeToProcess = "image_too_large_to_process";
+    public const string ProjectDeleted = "project_deleted";
+    public const string StorageQuotaExceeded = "storage_quota_exceeded";
+
     public static IReadOnlyList<string> All { get; } =
     [
         ValidationFailed, InvalidCredentials, AccountLocked, InvalidCode, SessionExpired, SlugTaken,
         VersionConflict, MediaInUse, UnsupportedMediaType, FileTooLarge, TurnstileFailed, RateLimited,
         CvUnavailable, ChecklistIncomplete, NotFound, InternalError, BadRequest, Unauthenticated,
         Forbidden, MethodNotAllowed, RequestTooLarge, UntrustedClient, VerificationUnavailable, StorageUnavailable,
+        ImageTooLargeToProcess, ProjectDeleted, StorageQuotaExceeded,
     ];
 }
