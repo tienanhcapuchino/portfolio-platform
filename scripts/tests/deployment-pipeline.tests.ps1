@@ -148,10 +148,10 @@ Invoke-TestCase 'the cloudflared installer checks a pinned checksum' {
 $sha = 'a' * 40
 $owner = 'tienanhcapuchino'
 function New-ImageMap {
-    param([string]$Owner = $owner)
+    param([string]$Owner = $owner, [string]$Digest = ('b' * 64))
     $map = @{}
     foreach ($name in @('web', 'admin', 'api', 'migrator', 'tools')) {
-        $map[$name] = "ghcr.io/$Owner/portfolio-platform-$name@sha256:$('b' * 64)"
+        $map[$name] = "ghcr.io/$Owner/portfolio-platform-$name@sha256:$Digest"
     }
     $map
 }
@@ -297,10 +297,10 @@ function Invoke-Release {
 function Get-DockerCalls { param($Server) if (Test-Path $Server.Log) { @(Get-Content -LiteralPath $Server.Log) } else { @() } }
 
 function New-FakeRelease {
-    param($Server, [string]$Sha, [int]$AgeMinutes = 0)
+    param($Server, [string]$Sha, [int]$AgeMinutes = 0, [string]$Digest = ('b' * 64))
     $dir = Join-Path $Server.Dir 'releases' $Sha
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
-    [System.IO.File]::WriteAllText((Join-Path $dir 'release.env'), (ConvertTo-ReleaseEnv -Sha $Sha -Owner $owner -Images (New-ImageMap)), [System.Text.UTF8Encoding]::new($false))
+    [System.IO.File]::WriteAllText((Join-Path $dir 'release.env'), (ConvertTo-ReleaseEnv -Sha $Sha -Owner $owner -Images (New-ImageMap -Digest $Digest)), [System.Text.UTF8Encoding]::new($false))
     Set-Content -LiteralPath (Join-Path $dir 'docker-compose.yml') -Value 'name: portfolio'
     (Get-Item -LiteralPath $dir).LastWriteTime = (Get-Date).AddMinutes(-$AgeMinutes)
 }
@@ -740,7 +740,7 @@ Invoke-TestCase 'pull fetches every image by digest and tags it with the SHA' {
     }
 
     # The two third-party images (pinned by digest in the compose file) are fetched too, because up never pulls.
-    Assert-Contains -Items $calls -Pattern ' pull --quiet seq cloudflared$'
+    Assert-Contains -Items $calls -Pattern ' pull --quiet seq rustfs cloudflared$'
 }
 
 Invoke-TestCase 'every compose call is bound to the project portfolio and never publishes or prunes' {
@@ -756,7 +756,7 @@ Invoke-TestCase 'every compose call is bound to the project portfolio and never 
     foreach ($call in $calls) {
         Assert-True ($call -match '^compose --project-name portfolio --env-file \S+/shared/\.env --file \S+/releases/[0-9a-f]{40}/docker-compose\.yml ') "not project bound: $call"
     }
-    Assert-Contains -Items $calls -Pattern ' up --detach --wait --wait-timeout 240 --pull never migrator seq api web admin cloudflared$'
+    Assert-Contains -Items $calls -Pattern ' up --detach --wait --wait-timeout 240 --pull never migrator seq rustfs api web admin cloudflared$'
     Assert-Contains -Items $calls -Pattern ' run --rm --no-deps -T migrator$'
     Assert-Contains -Items $calls -Pattern ' --profile checks run --rm --no-deps -T smoke$'
 }
@@ -787,14 +787,19 @@ Invoke-TestCase 'check names the way back when the release was cleaned up' {
     Assert-True ($result.Output -match 'skip_tests')
 }
 
-Invoke-TestCase 'prune keeps current, previous and the three newest releases, and their images' {
+Invoke-TestCase 'prune keeps the directories of current, previous and the three newest releases, and the images of current only' {
     $server = New-Server 'prune'
     $shas = 1..7 | ForEach-Object { New-Sha (100 + $_) }
-    for ($i = 0; $i -lt $shas.Count; $i++) { New-FakeRelease $server $shas[$i] -AgeMinutes (($shas.Count - $i) * 10) }
+    # Every release has a digest of its own: the digit of its position, repeated.
+    $digests = 0..6 | ForEach-Object { "$_" * 64 }
+    for ($i = 0; $i -lt $shas.Count; $i++) { New-FakeRelease $server $shas[$i] -AgeMinutes (($shas.Count - $i) * 10) -Digest $digests[$i] }
     # shas[6] is the newest. current is an old one, previous another old one.
     Assert-Equal -Expected 0 -Actual (Invoke-Release $server @('promote', $shas[0])).Code
     Assert-Equal -Expected 0 -Actual (Invoke-Release $server @('promote', $shas[1])).Code
-    $images = foreach ($s in $shas) { foreach ($name in @('web', 'api')) { "ghcr.io/$owner/portfolio-platform-$name`:$s" } }
+    # docker image ls prints the tag and the digest reference of each image: both must go for the space to be free.
+    $images = for ($i = 0; $i -lt $shas.Count; $i++) {
+        foreach ($name in @('web', 'api')) { "ghcr.io/$owner/portfolio-platform-$name`:$($shas[$i]) ghcr.io/$owner/portfolio-platform-$name@sha256:$($digests[$i])" }
+    }
     Write-LfFile -Path $server.Images -Lines @($images)
     $result = Invoke-Release $server @('prune')
     Assert-Equal -Expected 0 -Actual $result.Code -Because $result.Output
@@ -805,10 +810,16 @@ Invoke-TestCase 'prune keeps current, previous and the three newest releases, an
         Assert-Equal -Expected ($kept -contains $s) -Actual $exists -Because "release $s"
     }
     $calls = Get-DockerCalls $server
-    foreach ($s in $shas) {
-        $removed = @($calls | Where-Object { $_ -like "image rm *:$s" }).Count
-        if ($kept -contains $s) { Assert-Equal -Expected 0 -Actual $removed -Because "images of kept release $s must stay" }
-        else { Assert-Equal -Expected 2 -Actual $removed -Because "images of release $s must go" }
+    for ($i = 0; $i -lt $shas.Count; $i++) {
+        $tags = @($calls | Where-Object { $_ -like "image rm *:$($shas[$i])" }).Count
+        $digestRefs = @($calls | Where-Object { $_ -like "image rm *@sha256:$($digests[$i])" }).Count
+        if ($i -eq 1) {
+            Assert-Equal -Expected 0 -Actual ($tags + $digestRefs) -Because 'the images of the current release must stay'
+        }
+        else {
+            Assert-Equal -Expected 2 -Actual $tags -Because "the tags of release $i must go"
+            Assert-Equal -Expected 2 -Actual $digestRefs -Because "the digest references of release $i must go"
+        }
     }
     $prunes = @($calls | Where-Object { $_ -like 'image prune*' })
     Assert-Equal -Expected 1 -Actual $prunes.Count
