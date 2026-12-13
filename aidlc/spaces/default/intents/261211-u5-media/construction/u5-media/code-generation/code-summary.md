@@ -71,3 +71,16 @@ Lỗi tìm thấy khi chạy lần đầu và cách sửa:
 5. Ảnh công khai không có rate limit riêng (bộ đếm `public-read` dùng chung có thể làm nghẽn các lần đọc trang); dựa vào cache Cloudflare.
 6. Vài chỉnh sửa nhỏ bằng `sed -i` thay vì công cụ Edit (đổi chữ trong file test, tick checkbox kế hoạch).
 7. `docker-compose.e2e.yml` không cần sửa (kế thừa `rustfs` từ file chính); phần cần cho e2e nằm ở `e2e.ps1`, `test-secret.ps1` và `nginx.e2e.conf`.
+
+## 6. Kết quả trên production (2026-12-13)
+
+Đã deploy bằng `deploy.yml` và kiểm bằng tay trên `tienanh2709.id.vn`:
+- Admin: màn hình Media tải được một ảnh JPEG (2000×1333, 103 KB sau khi chuyển WebP); thẻ ảnh hiện "Used in 1" sau khi đặt làm ảnh bìa.
+- Site công khai: trang `/projects` hiện ảnh bìa trong thẻ của dự án đó; các dự án còn lại giữ khối trung tính.
+
+Các điểm phát sinh ở lần deploy đầu (đã sửa trong cùng Unit):
+- Lần deploy đầu dùng `release.sh` cũ, không kéo và không khởi động `rustfs`, nên màn hình Media báo "image storage is temporarily unavailable" cho đến khi khởi động tay container `rustfs`. `release.sh` nay có `rustfs` trong `pull` và `up`.
+- `release.sh prune` chỉ gỡ tag `<sha>`, còn tham chiếu digest vẫn giữ ảnh trên đĩa, nên không giải phóng dung lượng. Nay nó gỡ cả hai tham chiếu và chỉ giữ ảnh của bản đang chạy; thư mục release (có `release.env`) vẫn giữ `current`, `previous` và 3 bản mới nhất, vì rollback kéo lại ảnh từ GHCR.
+- Workflow `test` cần `RUSTFS_ACCESS_KEY` và `RUSTFS_SECRET_KEY` trong `deploy/.env` của bước smoke (đã thêm).
+
+**Chưa kiểm trên production**: header `cf-cache-status: HIT` của ảnh sau Cache Rule; RAM thật của `rustfs` và `api` khi có tải; phép thử hai ảnh 40 triệu điểm ảnh dưới `mem_limit` 448m; sao lưu volume `portfolio_mediadata` lên R2 (thuộc Operation).
