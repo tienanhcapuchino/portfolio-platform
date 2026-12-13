@@ -1,0 +1,607 @@
+{
+  "stage": "code-generation",
+  "unit": "u6-admin-content",
+  "version": 1,
+  "writes": [
+    {
+      "path": "Directory.Packages.props"
+    },
+    {
+      "path": "apps/admin/src/App.tsx"
+    },
+    {
+      "path": "apps/admin/src/__tests__/content/drafts.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/__tests__/content/experiences.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/__tests__/content/fakeContent.ts"
+    },
+    {
+      "path": "apps/admin/src/__tests__/content/limits-i18n.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/__tests__/content/markdown-editor.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/__tests__/content/pages.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/__tests__/content/profile.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/__tests__/content/project-editor.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/__tests__/content/projects.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/__tests__/content/skills.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/__tests__/shell/u4-shell.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/__tests__/u1/container-files.test.ts"
+    },
+    {
+      "path": "apps/admin/src/components/ui/button.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/ConfirmDialog.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/ConflictDialog.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/DraftRestoreBanner.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/ExperienceDialog.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/ExperienceListPage.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/LanguageTabs.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/MarkdownEditor.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/MediaPickerDialog.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/Pagination.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/PreviewFrame.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/ProfileLinksEditor.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/ProfilePage.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/ProjectEditorPage.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/ProjectListPage.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/ProjectRowMenu.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/PublishDialog.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/SaveStatus.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/SitePageEditorPage.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/SitePageListPage.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/SkillEditorDialog.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/SkillListPage.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/TextField.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/TrashView.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/content/contentApi.ts"
+    },
+    {
+      "path": "apps/admin/src/features/content/draftKeys.ts"
+    },
+    {
+      "path": "apps/admin/src/features/content/format.ts"
+    },
+    {
+      "path": "apps/admin/src/features/content/issueText.ts"
+    },
+    {
+      "path": "apps/admin/src/features/content/limits.ts"
+    },
+    {
+      "path": "apps/admin/src/features/content/useContentApi.ts"
+    },
+    {
+      "path": "apps/admin/src/features/content/useDraftBackup.ts"
+    },
+    {
+      "path": "apps/admin/src/features/content/useLoaded.ts"
+    },
+    {
+      "path": "apps/admin/src/features/media/InUseDialog.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/media/ModalDialog.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/shell/Sidebar.tsx"
+    },
+    {
+      "path": "apps/admin/src/i18n/contentMessages.ts"
+    },
+    {
+      "path": "apps/admin/src/i18n/messages.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/draftStorage.ts"
+    },
+    {
+      "path": "apps/web/package.json"
+    },
+    {
+      "path": "apps/web/src/__tests__/contact/config.test.ts"
+    },
+    {
+      "path": "apps/web/src/__tests__/u1/headers.test.ts"
+    },
+    {
+      "path": "apps/web/src/__tests__/u2/home-sections.test.tsx"
+    },
+    {
+      "path": "apps/web/src/__tests__/u2/project-card.test.tsx"
+    },
+    {
+      "path": "apps/web/src/__tests__/u3-pages/projects-pages.test.tsx"
+    },
+    {
+      "path": "apps/web/src/__tests__/u3/helpers.test.ts"
+    },
+    {
+      "path": "apps/web/src/__tests__/u3/pages.test.tsx"
+    },
+    {
+      "path": "apps/web/src/__tests__/u5-media/project-cover.test.tsx"
+    },
+    {
+      "path": "apps/web/src/__tests__/u6-admin-content/csp-report.test.ts"
+    },
+    {
+      "path": "apps/web/src/__tests__/u6-admin-content/language-notice.test.tsx"
+    },
+    {
+      "path": "apps/web/src/__tests__/u6-admin-content/markdown/samples.test.tsx"
+    },
+    {
+      "path": "apps/web/src/__tests__/u6-admin-content/refresh-and-components.test.tsx"
+    },
+    {
+      "path": "apps/web/src/app/[locale]/privacy/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/[locale]/projects/[slug]/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/internal/csp-report/route.ts"
+    },
+    {
+      "path": "apps/web/src/components/markdown/MarkdownContent.tsx"
+    },
+    {
+      "path": "apps/web/src/components/markdown/directives.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/content.ts"
+    },
+    {
+      "path": "apps/web/src/lib/content/localized.ts"
+    },
+    {
+      "path": "apps/web/src/lib/csp-report.ts"
+    },
+    {
+      "path": "apps/web/src/lib/logger.ts"
+    },
+    {
+      "path": "apps/web/src/lib/revalidation.ts"
+    },
+    {
+      "path": "apps/web/src/lib/security-headers.ts"
+    },
+    {
+      "path": "apps/web/src/proxy.ts"
+    },
+    {
+      "path": "contracts/markdown/README.md"
+    },
+    {
+      "path": "contracts/markdown/allowlist.json"
+    },
+    {
+      "path": "contracts/markdown/samples/basic.expected.html"
+    },
+    {
+      "path": "contracts/markdown/samples/basic.md"
+    },
+    {
+      "path": "contracts/markdown/samples/code-fence.expected.html"
+    },
+    {
+      "path": "contracts/markdown/samples/code-fence.md"
+    },
+    {
+      "path": "contracts/markdown/samples/components.expected.html"
+    },
+    {
+      "path": "contracts/markdown/samples/components.md"
+    },
+    {
+      "path": "contracts/markdown/samples/external-image.errors.json"
+    },
+    {
+      "path": "contracts/markdown/samples/external-image.expected.html"
+    },
+    {
+      "path": "contracts/markdown/samples/external-image.md"
+    },
+    {
+      "path": "contracts/markdown/samples/figure-bad-src.errors.json"
+    },
+    {
+      "path": "contracts/markdown/samples/figure-bad-src.expected.html"
+    },
+    {
+      "path": "contracts/markdown/samples/figure-bad-src.md"
+    },
+    {
+      "path": "contracts/markdown/samples/javascript-url.expected.html"
+    },
+    {
+      "path": "contracts/markdown/samples/javascript-url.md"
+    },
+    {
+      "path": "contracts/markdown/samples/library-image.expected.html"
+    },
+    {
+      "path": "contracts/markdown/samples/library-image.md"
+    },
+    {
+      "path": "contracts/markdown/samples/nested.errors.json"
+    },
+    {
+      "path": "contracts/markdown/samples/nested.expected.html"
+    },
+    {
+      "path": "contracts/markdown/samples/nested.md"
+    },
+    {
+      "path": "contracts/markdown/samples/raw-html.expected.html"
+    },
+    {
+      "path": "contracts/markdown/samples/raw-html.md"
+    },
+    {
+      "path": "contracts/markdown/samples/text-colon.expected.html"
+    },
+    {
+      "path": "contracts/markdown/samples/text-colon.md"
+    },
+    {
+      "path": "contracts/markdown/samples/unclosed.errors.json"
+    },
+    {
+      "path": "contracts/markdown/samples/unclosed.expected.html"
+    },
+    {
+      "path": "contracts/markdown/samples/unclosed.md"
+    },
+    {
+      "path": "contracts/markdown/samples/unknown-component.errors.json"
+    },
+    {
+      "path": "contracts/markdown/samples/unknown-component.expected.html"
+    },
+    {
+      "path": "contracts/markdown/samples/unknown-component.md"
+    },
+    {
+      "path": "deploy/.env.example"
+    },
+    {
+      "path": "deploy/README.md"
+    },
+    {
+      "path": "deploy/admin/40-runtime-config.sh"
+    },
+    {
+      "path": "deploy/admin/nginx.conf"
+    },
+    {
+      "path": "deploy/admin/nginx.e2e.conf"
+    },
+    {
+      "path": "deploy/api.Dockerfile"
+    },
+    {
+      "path": "deploy/docker-compose.yml"
+    },
+    {
+      "path": "deploy/migrator.Dockerfile"
+    },
+    {
+      "path": "deploy/web.Dockerfile"
+    },
+    {
+      "path": "deploy/smoke/smoke.mjs"
+    },
+    {
+      "path": "packages/api-client/openapi/portfolio-api.json"
+    },
+    {
+      "path": "packages/api-client/src/schema.d.ts"
+    },
+    {
+      "path": "pnpm-lock.yaml"
+    },
+    {
+      "path": "scripts/lib/compose-rules.ps1"
+    },
+    {
+      "path": "scripts/tests/u1-repo-rules.tests.ps1"
+    },
+    {
+      "path": "scripts/tests/u1/smoke.test.mjs"
+    },
+    {
+      "path": "src/Portfolio.Api/Admin/AdminGroupFilters.cs"
+    },
+    {
+      "path": "src/Portfolio.Api/Endpoints/ContentEndpoints.cs"
+    },
+    {
+      "path": "src/Portfolio.Api/Endpoints/ContentWriteHttp.cs"
+    },
+    {
+      "path": "src/Portfolio.Api/Endpoints/OtherContentAdminEndpoints.cs"
+    },
+    {
+      "path": "src/Portfolio.Api/Endpoints/ProjectAdminEndpoints.cs"
+    },
+    {
+      "path": "src/Portfolio.Api/Http/ProblemWriter.cs"
+    },
+    {
+      "path": "src/Portfolio.Api/Program.cs"
+    },
+    {
+      "path": "src/Portfolio.Api/appsettings.json"
+    },
+    {
+      "path": "src/Portfolio.Api/packages.lock.json"
+    },
+    {
+      "path": "src/Portfolio.Application/Content/Admin/AdminContentMapper.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Content/Admin/AdminContentModels.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Content/Admin/AdminContentSupport.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Content/Admin/ContentPreviewService.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Content/Admin/IAdminContentRepositories.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Content/Admin/ProfileExperienceSkillServices.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Content/Admin/ProjectAdminService.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Content/Admin/SitePageAdminService.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Content/Markdown/MarkdownAllowlist.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Content/Markdown/MarkdownRenderer.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Content/PublicContentMapper.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Content/PublicResponses.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Errors/ErrorCodes.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Errors/ProblemDocument.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Media/IMediaRepository.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/Portfolio.Application.csproj"
+    },
+    {
+      "path": "src/Portfolio.Application/Revalidation/RevalidationTags.cs"
+    },
+    {
+      "path": "src/Portfolio.Application/packages.lock.json"
+    },
+    {
+      "path": "src/Portfolio.DbTools/packages.lock.json"
+    },
+    {
+      "path": "src/Portfolio.Domain/Content/ContentEntity.cs"
+    },
+    {
+      "path": "src/Portfolio.Domain/Content/ContentIssue.cs"
+    },
+    {
+      "path": "src/Portfolio.Domain/Content/Experience.cs"
+    },
+    {
+      "path": "src/Portfolio.Domain/Content/LanguagePublishableContent.cs"
+    },
+    {
+      "path": "src/Portfolio.Domain/Content/Profile.cs"
+    },
+    {
+      "path": "src/Portfolio.Domain/Content/Project.cs"
+    },
+    {
+      "path": "src/Portfolio.Domain/Content/PublicVisibility.cs"
+    },
+    {
+      "path": "src/Portfolio.Domain/Content/PublicationByLanguage.cs"
+    },
+    {
+      "path": "src/Portfolio.Domain/Content/PublishableContent.cs"
+    },
+    {
+      "path": "src/Portfolio.Domain/Content/SitePage.cs"
+    },
+    {
+      "path": "src/Portfolio.Domain/Content/Skill.cs"
+    },
+    {
+      "path": "src/Portfolio.Domain/Media/MediaUsage.cs"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Content/Admin/AdminContentRegistration.cs"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Content/Admin/ExperienceAndSkillAdminRepositories.cs"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Content/Admin/PageAndProfileAdminRepositories.cs"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Content/Admin/ProjectAdminRepository.cs"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Content/ContentModelConfiguration.cs"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Content/PublicContentReader.cs"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Media/MediaModelConfiguration.cs"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Media/MediaRepository.cs"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Media/MediaUsageRegistrar.cs"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Media/ProjectCoverRepository.cs"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Media/ProjectCoverWriter.cs"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Persistence/Migrations/20261213123231_AddAdminContent.Designer.cs"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Persistence/Migrations/20261213123231_AddAdminContent.cs"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/Persistence/Migrations/PortfolioDbContextModelSnapshot.cs"
+    },
+    {
+      "path": "src/Portfolio.Infrastructure/packages.lock.json"
+    },
+    {
+      "path": "tests/Portfolio.IntegrationTests/AdminContent/Api/AdminContentApiTests.cs"
+    },
+    {
+      "path": "tests/Portfolio.IntegrationTests/AdminContent/Application/ContentHarness.cs"
+    },
+    {
+      "path": "tests/Portfolio.IntegrationTests/AdminContent/Application/OtherContentServicesTests.cs"
+    },
+    {
+      "path": "tests/Portfolio.IntegrationTests/AdminContent/Application/ProjectAdminServiceTests.cs"
+    },
+    {
+      "path": "tests/Portfolio.IntegrationTests/AdminContent/Persistence/AdminContentRepositoryTests.cs"
+    },
+    {
+      "path": "tests/Portfolio.IntegrationTests/AdminContent/Persistence/AdminContentSchemaTests.cs"
+    },
+    {
+      "path": "tests/Portfolio.IntegrationTests/Content/ContentApiTests.cs"
+    },
+    {
+      "path": "tests/Portfolio.IntegrationTests/Content/ContentDb.cs"
+    },
+    {
+      "path": "tests/Portfolio.IntegrationTests/Content/ContentSchemaTests.cs"
+    },
+    {
+      "path": "tests/Portfolio.IntegrationTests/Media/MediaSchemaTests.cs"
+    },
+    {
+      "path": "tests/Portfolio.IntegrationTests/packages.lock.json"
+    },
+    {
+      "path": "tests/Portfolio.UnitTests/AdminContent/Domain/OtherContentWriteRulesTests.cs"
+    },
+    {
+      "path": "tests/Portfolio.UnitTests/AdminContent/Domain/ProjectWriteRulesTests.cs"
+    },
+    {
+      "path": "tests/Portfolio.UnitTests/AdminContent/Markdown/MarkdownSampleTests.cs"
+    },
+    {
+      "path": "tests/Portfolio.UnitTests/Content/PublicContentMapperTests.cs"
+    },
+    {
+      "path": "tests/Portfolio.UnitTests/packages.lock.json"
+    },
+    {
+      "path": "tests/e2e/playwright.config.ts"
+    },
+    {
+      "path": "tests/e2e/specs/admin-u6-editor.spec.ts"
+    },
+    {
+      "path": "tests/e2e/specs/admin-u6-profile-experience-skill.spec.ts"
+    },
+    {
+      "path": "tests/e2e/specs/admin-u6-projects.spec.ts"
+    },
+    {
+      "path": "tests/e2e/specs/web-u6-content.spec.ts"
+    }
+  ]
+}

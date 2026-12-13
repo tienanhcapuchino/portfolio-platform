@@ -65,6 +65,7 @@ internal static class ContentModelConfiguration
         Localized(skill, item => item.Name, "name", Skill.NameMaxLength);
         Localized(skill, item => item.Group, "group", Skill.NameMaxLength);
         skill.Property(item => item.DisplayOrder);
+        skill.HasIndex(item => new { item.DisplayOrder, item.Id }).HasDatabaseName("ix_skills_display_order_id");
         skill.Property(item => item.Version);
     }
 
@@ -76,6 +77,7 @@ internal static class ContentModelConfiguration
             NotBlank(table, "projects", "title", "summary", "body", "scale", "architecture", "trade_offs", "measured_results");
         });
         Publishable(project);
+        LanguagePublication(project, "projects");
         Localized(project, item => item.Summary, "summary", Project.SummaryMaxLength);
         project.ComplexProperty(item => item.ProductionSystem, block =>
         {
@@ -92,6 +94,8 @@ internal static class ContentModelConfiguration
         project.Property(item => item.DemoUrl).HasMaxLength(ContentRules.UrlMaxLength);
         project.Property(item => item.CoverMediaId);
         project.Property(item => item.DeletedAt);
+        // The admin list (20 rows a page, newest change first) reads in index order (NFR17).
+        project.HasIndex(item => new { item.UpdatedAt, item.Id }).HasDatabaseName("ix_projects_updated_at_id").IsDescending(true, true);
     }
 
     private static void ConfigurePost(EntityTypeBuilder<Post> post)
@@ -116,6 +120,7 @@ internal static class ContentModelConfiguration
             NotBlank(table, "site_pages", "title", "body");
         });
         Publishable(page);
+        LanguagePublication(page, "site_pages");
     }
 
     private static void Publishable<T>(EntityTypeBuilder<T> item)
@@ -133,6 +138,37 @@ internal static class ContentModelConfiguration
         Localized(item, content => content.Title, "title", PublishableContent.TitleMaxLength);
         Localized(item, content => content.Body, "body", PublishableContent.BodyMaxLength);
     }
+
+    /// <summary>
+    /// The publication per language (Q3): two states and two first-publication instants. The columns default to draft and null, so a
+    /// release that does not know them still inserts rows (NFR12.1); the old general status stays and is written alongside (BR2.8).
+    /// </summary>
+    private static void LanguagePublication<T>(EntityTypeBuilder<T> item, string table)
+        where T : LanguagePublishableContent
+    {
+        item.ToTable(table, builder =>
+        {
+            builder.HasCheckConstraint($"ck_{table}_vi_visible", "vi_visible IN ('draft', 'published')");
+            builder.HasCheckConstraint($"ck_{table}_en_visible", "en_visible IN ('draft', 'published')");
+        });
+        item.ComplexProperty(content => content.Publication, publication =>
+        {
+            publication.IsRequired();
+            Visible(publication.Property(value => value.ViVisible), "vi_visible");
+            Visible(publication.Property(value => value.EnVisible), "en_visible");
+            publication.Property(value => value.ViFirstPublishedAt).HasColumnName("vi_first_published_at");
+            publication.Property(value => value.EnFirstPublishedAt).HasColumnName("en_first_published_at");
+        });
+    }
+
+    private static void Visible(ComplexTypePropertyBuilder<LanguageVisibility> property, string column) =>
+        property
+            .HasColumnName(column)
+            .HasMaxLength(16)
+            .HasDefaultValueSql("'draft'")
+            .HasConversion(
+                state => state == LanguageVisibility.Published ? "published" : "draft",
+                text => text == "published" ? LanguageVisibility.Published : LanguageVisibility.Draft);
 
     private static string StatusText(PublicationStatus status) => status switch
     {

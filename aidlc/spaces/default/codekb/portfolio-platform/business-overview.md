@@ -2,43 +2,50 @@
 
 ## Business Context
 
-portfolio-platform is the personal portfolio of a senior backend developer, in production at `https://tienanh2709.id.vn` since 2026-12-08 on a shared VPS (Docker Compose behind a Cloudflare Tunnel). It doubles as a showcase: the site presents itself as a "production system" case study. Detailed vision and decisions live in `docs/vision.md`, `docs/technical-environment.md` and `docs/01-guideline-ky-thuat.md` (pointers only). The admin console (`portfolio-admin` host, behind Cloudflare Access) has a working login and shell since U1-U4 and, since U8, an inbox for contact messages (deployed).
+portfolio-platform là portfolio cá nhân của một lập trình viên backend cấp senior, chạy production tại `https://tienanh2709.id.vn` từ 2026-12-08 trên VPS dùng chung (Docker Compose sau Cloudflare Tunnel). Site tự trình bày như một case study "hệ thống đang chạy". Tầm nhìn và các quyết định nằm ở `docs/vision.md`, `docs/technical-environment.md`, `docs/01-guideline-ky-thuat.md` (chỉ để tham chiếu). Màn hình quản trị (host `portfolio-admin`, sau Cloudflare Access) đã có đăng nhập, khung shell (U1-U4), hộp thư tin nhắn liên hệ (U8) và thư viện ảnh (U5, đã chạy production).
 
 ## Business Transactions
 
-- **Visitor reads the portfolio**: the public site (`apps/web`) renders profile, experience, skills, projects (case studies) and static pages in English and Vietnamese from the read-only public API. Every `cover` / `avatar` image field in the public responses is `null` today; the web already knows how to draw an image when one arrives (see "Media today" below).
-- **Visitor downloads a CV**: PDF generated on demand (QuestPDF) in a chosen language; availability flags decide whether the button shows; a download event is published after a complete response.
-- **Owner publishes content** (today only through seed commands `SeedSampleCommand` / `SeedCvCommand`; no content write API (no `/api/admin/projects`) and no admin content UI exists yet; that belongs to a later unit, U6).
-- **Owner signs in to the admin** (built, intent `admin-auth-shell`): email + password with Cloudflare Turnstile, TOTP or recovery code (second step, mandatory setup on first login), lockout after repeated failures, session cookie, logout, and a shell with a home page and a sidebar of dimmed future pages.
-- **Content change notification**: the API tells the web which cache tags changed (signed message) so pages revalidate (`RevalidationTags`).
-- **Visitor contacts the owner and the owner reads the inbox (U8, built, intent `contact-form`)**: a contact endpoint (`ContactEndpoints.cs`), six admin endpoints `/api/admin/messages*` (`InboxEndpoints.cs`), tables from migrations `AddContactMessages` and `AddContactMessageUnreadIndex`, and an admin `Messages` page (`features/messages/`, route `/messages`). The web contact page itself was not re-read in this run.
-- **Owner manages media (U5, NOT built, this intent)**: the target is upload of an image in the admin, conversion to WebP with EXIF removed, storage in RustFS (S3 compatible), a media list, attaching an image as a project cover, and refusing to delete an image that is in use. Nothing of this exists in code yet, only placeholders (below).
+- **Khách đọc portfolio**: site public (`apps/web`) hiển thị profile, kinh nghiệm, kỹ năng, dự án (case study) và trang tĩnh bằng tiếng Việt và tiếng Anh từ API public chỉ đọc. Ảnh `cover`/`avatar` trong response public: `cover` của dự án có giá trị khi dự án có ảnh (mapper ghép `publicPath` và alt từ bảng `media`); `avatar` và cover của bài viết vẫn là `null` (`PublicContentMapper.NoImage`).
+- **Khách tải CV**: PDF sinh theo yêu cầu (QuestPDF), chọn ngôn ngữ; cờ khả dụng quyết định có hiện nút hay không.
+- **Chủ site quản lý nội dung (U6, CHƯA xây, intent này)**: hiện chỉ có lệnh seed (`SeedSampleCommand`, `SeedCvCommand`) để đưa nội dung vào. Không có endpoint ghi nội dung (không có `/api/admin/projects`, `/api/admin/profile`, ...), không có phương thức sửa trong domain (mọi entity chỉ có `Create`), không có màn hình admin nội dung. Sidebar có các mục mờ `nav.profile`, `nav.experience`, `nav.skills`, `nav.projects` chưa có đường dẫn.
+- **Chủ site đăng nhập admin** (đã xây): email + mật khẩu + Turnstile, TOTP hoặc mã khôi phục, khóa tài khoản khi sai nhiều lần, cookie phiên, đăng xuất, shell có trang chủ và sidebar.
+- **Chủ site quản lý ảnh (U5, đã xây, đã deploy)**: tải ảnh lên, đổi sang WebP không metadata, lưu RustFS, danh sách ảnh có số lần dùng, sửa alt song ngữ, xóa ảnh (bị chặn khi còn dùng), đặt/bỏ cover của dự án. Đây là bên cung cấp điểm đăng ký ảnh mà U6 phải dùng (xem "Media đối với U6").
+- **Thông báo thay đổi nội dung**: API gửi thông điệp có chữ ký tới web để làm mới cache theo tag (`RevalidationTags`), gọi sau khi lưu thành công và không bao giờ làm hỏng lần lưu.
+- **Khách liên hệ, chủ site đọc hộp thư (U8, đã xây)**: `ContactEndpoints`, 6 endpoint `/api/admin/messages*`, trang admin `/messages`.
 
-## Media today (U5 starting point, evidence from the code)
+## Mô hình nội dung hiện có (nền cho U6)
 
-- The domain already names the references: `Project.CoverMediaId`, `Post.CoverMediaId`, `Profile.AvatarMediaId` (all `Guid?`, no foreign key, comment says "refers to a media asset of a later Unit").
-- The public contract already has the shape: `ImageResponse(string PublicPath, Localized Alt)` and `ImageResponse? Cover` on project and post responses, but `PublicContentMapper` returns `NoImage => null` for all of them.
-- The public site already renders a cover when present (`MediaPlaceholder`, `ProjectCard`, project detail page); the admin sidebar already has a dimmed `nav.media` item.
-- Missing: a `media` table, any storage service (no `rustfs` in Compose), any S3 or image-processing library, any media endpoint, any endpoint that sets a project cover.
+- **Profile** (tối đa một dòng): `FullName` bắt buộc ít nhất một ngôn ngữ, `Headline`, `Summary`, danh sách `Links` (email dùng `mailto:`, loại khác dùng http/https), `AvatarMediaId`. Không có trạng thái xuất bản: luôn công khai.
+- **Experience** (loại Work hoặc Education), **Skill**: không có trạng thái xuất bản và không có slug; thứ tự hiển thị bằng `DisplayOrder` (Skill: thứ tự chạy trên toàn bộ, không theo nhóm). Không xóa mềm; xóa là xóa thật.
+- **Project**, **SitePage** (và **Post**, ngoài phạm vi U6): kế thừa `PublishableContent`: slug dùng chung hai ngôn ngữ, trạng thái Draft/Scheduled/Published, `ScheduledAt`, `PublishedAt`, `Title` và `Body` song ngữ. Một ngôn ngữ "tồn tại" chỉ khi có cả title và body (BR2.1); item công khai khi Published, hoặc Scheduled đã tới giờ, và có ít nhất một ngôn ngữ đầy đủ. Slug đổi được cho tới khi item từng công khai (BR3.2); slug của SitePage luôn cố định. Project có thêm Summary, khối "production system" 4 phần, Metrics, Tags, Featured, RepositoryUrl, DemoUrl, CoverMediaId và xóa mềm (`DeletedAt`).
+- `Version` (bắt đầu 1) và `CreatedAt`/`UpdatedAt` có ở mọi entity nội dung; chưa có cơ chế khóa phiên bản.
+
+## Media đối với U6
+
+- `IMediaUsageRegistrar` (contract C9) là điểm Content báo cho Media nơi nào đang dùng ảnh; nó tham gia transaction của cùng `PortfolioDbContext`. Hiện chỉ loại sử dụng `project` tồn tại (ràng buộc CHECK ở DB), tối đa một ảnh (cover) cho mỗi dự án.
+- Đã có endpoint đặt/bỏ cover tách riêng (`/api/admin/projects/{id}/cover`) và màn hình thư viện ảnh làm việc đó; U6 phải hòa hợp với chúng, không làm lại.
+- Xóa ảnh bị chặn bởi bảng `media_usages` (kể cả dự án đã xóa mềm) và bởi khóa ngoại RESTRICT.
 
 ## Business Dictionary
 
-- **Unit (U1..U8)**: AI-DLC unit of work: U1 skeleton, U2 content API/home, U3 public pages/CV, U4 auth + admin shell (done), U8 contact (done), U5 media (this intent), U6 admin content management (later).
-- **Public content**: profile, experiences, skills, projects, posts, site pages that are published (status + schedule) and not soft-deleted.
-- **Media asset**: an uploaded image stored as WebP in object storage and described by a `media` row (to be created by U5); referenced by cover/avatar ids.
-- **C1 / C10 / C11**: contract numbers for the public content API, the error format and the CV downloaded event.
-- **PS** / **SD** / **BR** / **NFR**: requirement ids of the public-site, security and admin-auth designs referenced in code comments.
-- **Turnstile**: Cloudflare's bot check used by the admin login and the contact form.
+- **Unit (U1..U8)**: đơn vị công việc AI-DLC: U1 skeleton, U2 content API/trang chủ, U3 trang public/CV, U4 auth + admin shell, U5 media (xong), U8 liên hệ (xong), U6 quản lý nội dung admin (intent này).
+- **Nội dung public**: profile, experience, skill, project, post, site page đã xuất bản (theo trạng thái và lịch) và chưa xóa mềm.
+- **Media asset**: ảnh WebP trong object storage, mô tả bằng một dòng `media`; được tham chiếu qua `CoverMediaId`/`AvatarMediaId` và bảng `media_usages`.
+- **C1 / C5c / C6 / C9 / C10**: số hợp đồng: API content public, cover của dự án, thư viện ảnh, đăng ký sử dụng ảnh, định dạng lỗi.
+- **BR / NFR / ADR / PS / SD**: mã yêu cầu và quyết định trong chú thích mã nguồn.
+- **Turnstile**: kiểm tra bot của Cloudflare cho đăng nhập và form liên hệ.
 
 ## Component Level Business Descriptions
 
-- **Portfolio.Api**: exposes read-only public HTTP endpoints, the contact endpoint, the admin auth and inbox endpoints (when admin is enabled), security headers, rate limits, one error format, CLI commands (seed-sample, seed-cv, seed-admin, reset-admin-2fa).
-- **Portfolio.Application**: rules, settings validation and ports (content, CV, health, revalidation, admin identity/sessions/audit, Turnstile, contact); no I/O. Holds the public response records (`PublicResponses.cs`) and the mapper that decides what `cover` is.
-- **Portfolio.Domain**: content model with validation (incl. the unlinked media ids) and the admin model (account, session, pending login, TOTP, recovery codes, security events), contact message.
-- **Portfolio.Infrastructure**: PostgreSQL storage, CV rendering, logging, revalidation call, admin identity/session/audit services, the real Turnstile call, contact storage; the natural home of an S3 storage adapter and image processing.
-- **Portfolio.DbTools**: applies database migrations at deploy time and verifies database isolation from other apps.
-- **web**: the public site. **admin**: the owner console (login, shell, messages inbox; media page is for U5).
+- **Portfolio.Api**: endpoint public chỉ đọc, endpoint liên hệ, endpoint admin (auth, inbox, media, cover dự án) khi admin bật, header bảo mật, giới hạn tốc độ, một định dạng lỗi, lệnh CLI seed/reset.
+- **Portfolio.Application**: quy tắc, validate cấu hình, port (content, CV, health, revalidation, admin, Turnstile, contact, media); use case media; mapper public.
+- **Portfolio.Domain**: mô hình nội dung có validate, mô hình media, admin, contact.
+- **Portfolio.Infrastructure**: PostgreSQL, CV, logging, gọi revalidation, S3 store và xử lý ảnh, dịch vụ nền của media và contact, dịch vụ admin, Turnstile.
+- **admin**: console của chủ site: login, shell, tin nhắn, thư viện ảnh; sẽ thêm màn hình quản lý nội dung (A1 danh sách, A2 trình sửa).
+- **@portfolio/api-client**: client typed dùng chung cho web và admin.
+- **web**, **Portfolio.DbTools**, hạ tầng triển khai: ngoài vùng quét lần này (xem phần còn lại của kho).
 
 ## Constraints that shape the business
 
-Single production environment, manual deploys, no AWS services, shared VPS with Odoo that must not be disturbed, no published ports, secrets only in GitHub Environments or `.env` (mode 600), no secrets, passwords, codes, cookies or addresses in logs. For U5 specifically: a fixed stack memory budget (2240 of 2560 MB used, 448 MB of it reserved for Umami and RustFS), backward-compatible migrations (rollback to an older SHA must still run), and a Content-Security-Policy that today allows images only from the page origin.
+Một môi trường production, deploy tay, không dùng AWS, VPS dùng chung với Odoo không được ảnh hưởng, không publish port, secret chỉ ở GitHub Environments hoặc `.env` quyền 600, không để secret/mật khẩu/mã/cookie/địa chỉ trong log. Cho U6: migration phải tương thích ngược (rollback về SHA cũ vẫn chạy), thay đổi lưu xong mới được báo web làm mới cache, và mọi endpoint ghi admin phải qua `MapAdminGroup()` (phiên, CSRF header + Origin, `no-store`).

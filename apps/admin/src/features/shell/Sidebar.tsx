@@ -8,10 +8,11 @@ import { cn } from '@/lib/cn';
 
 /** The pages of the sidebar in order. Those with a path exist; the others are only shown, dimmed (BR26.1). */
 export const SIDEBAR_ITEMS: readonly { key: MessageKey; to?: string }[] = [
-  { key: 'nav.profile' },
-  { key: 'nav.experience' },
-  { key: 'nav.skills' },
-  { key: 'nav.projects' },
+  { key: 'nav.profile', to: '/profile' },
+  { key: 'nav.experience', to: '/experiences' },
+  { key: 'nav.skills', to: '/skills' },
+  { key: 'nav.projects', to: '/projects' },
+  { key: 'nav.pages', to: '/pages' },
   { key: 'nav.blog' },
   { key: 'nav.media', to: '/media' },
   { key: 'nav.messages', to: '/messages' },

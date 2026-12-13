@@ -428,6 +428,8 @@ Invoke-TestCase 'the image store keys are secrets that reach only rustfs and the
     }
     $leaky = @{ web = @{ environment = @{ Media__SecretKey = '${RUSTFS_SECRET_KEY:-}' } } }
     Assert-Contains -Items @(Test-ServiceVariables -Name 'web' -Service $leaky['web']) -Pattern 'must not receive the secret RUSTFS_SECRET_KEY'
-    Assert-Equal -Expected 256 -Actual $script:ReservedMemoryMb -Because 'the reserve shrinks to 256 MB once RustFS is in the stack'
+    Assert-Equal -Expected 128 -Actual $script:ReservedMemoryMb -Because 'the reserve shrinks to 128 MB once the api has 640m (u6-admin-content)'
+    Assert-Equal -Expected '640m' -Actual $services['api']['mem_limit'] -Because 'u6-admin-content raised the api limit (Markdown rendering and previews)'
+    Assert-Equal -Expected 2560 -Actual ($script:StackMemoryLimitMb) -Because 'the ceiling of the stack is not lowered or raised to let a step pass'
     Assert-Equal -Expected @() -Actual @(Test-ComposeModel -Model (Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml'))) -Because 'the real stack satisfies every rule'
 }

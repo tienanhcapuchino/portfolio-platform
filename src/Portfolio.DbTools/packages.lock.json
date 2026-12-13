@@ -395,6 +395,7 @@
       "portfolio.application": {
         "type": "Project",
         "dependencies": {
+          "Markdig": "[1.6.0, )",
           "Microsoft.Extensions.Logging.Abstractions": "[10.0.15, )",
           "Portfolio.Domain": "[1.0.0, )",
           "System.Threading.RateLimiting": "[10.0.15, )"
@@ -440,6 +441,12 @@
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.1, 11.0.0)",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.1"
         }
+      },
+      "Markdig": {
+        "type": "CentralTransitive",
+        "requested": "[1.6.0, )",
+        "resolved": "1.6.0",
+        "contentHash": "rJEpDfPM8wrfXUgkNejjg2bJN9bciy44uVyRwKUI+92CnSmbaLeJTLPYcCdvgM4RFsKrhs8d2H2hO78yZpMl3g=="
       },
       "Microsoft.EntityFrameworkCore": {
         "type": "CentralTransitive",

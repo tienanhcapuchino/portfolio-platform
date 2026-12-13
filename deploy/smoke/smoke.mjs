@@ -89,6 +89,25 @@ export async function runSmoke({
   await missing.arrayBuffer();
   log('ok  public file of an unknown image answers 404 problem+json');
 
+  // u6-admin-content: every published project says in which languages it is published (BR2.4), so the site can show
+  // "not available in this language" instead of a 404. An older api (rolled back) has no such list.
+  const projects = await get(`${apiUrl}/api/public/projects`);
+  check(
+    projects.status === 200,
+    `the public project list answered ${projects.status}, expected 200`,
+  );
+  const projectList = await projects.json().catch(() => null);
+  check(Array.isArray(projectList), 'the public project list is not a JSON array');
+  check(
+    projectList.every(
+      (item) =>
+        Array.isArray(item.availableLanguages) &&
+        item.availableLanguages.every((language) => language === 'en' || language === 'vi'),
+    ),
+    'a project of the public list has no valid availableLanguages',
+  );
+  log('ok  public project list carries availableLanguages');
+
   if (adminAuthEnabled) {
     // The bot check of the login (u4-admin-shell): a made up token must be refused with 403 turnstile_failed. The
     // body is valid, so the answer shows the check is wired in; the values are markers, not a real account.

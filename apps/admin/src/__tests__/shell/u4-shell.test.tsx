@@ -62,15 +62,18 @@ afterEach(() => {
 });
 
 describe('the sidebar', () => {
-  it('has six dimmed items that are not links, are skipped by Tab and do nothing when clicked', async () => {
+  it('has two dimmed items (Blog and Launch check) that are not links, are skipped by Tab and do nothing when clicked', async () => {
     session();
     const user = userEvent.setup();
     renderApp('/');
     await screen.findByTestId('home-greeting');
 
     const items = screen.getAllByTestId('sidebar-item');
-    // Messages (u2-admin-inbox) and Media (u5-media) are real links.
-    expect(items).toHaveLength(6);
+    // Messages (u2-admin-inbox), Media (u5-media) and the content screens (u6-admin-content) are real links.
+    expect(items).toHaveLength(2);
+    for (const page of ['profile', 'experiences', 'skills', 'projects', 'pages']) {
+      expect(screen.getByTestId('sidebar-' + page)).toHaveAttribute('href', '/' + page);
+    }
     expect(screen.getByTestId('sidebar-messages')).toHaveAttribute('href', '/messages');
     expect(screen.getByTestId('sidebar-media')).toHaveAttribute('href', '/media');
     for (const item of items) {
@@ -160,7 +163,7 @@ describe('the drawer below 1024 px', () => {
     expect(drawer).toHaveAttribute('aria-modal', 'true');
     expect(screen.getByTestId('drawer-close')).toHaveFocus();
     expect(screen.getByTestId('menu-button').closest('[inert]')).not.toBeNull();
-    expect(within(drawer).getAllByTestId('sidebar-item')).toHaveLength(6);
+    expect(within(drawer).getAllByTestId('sidebar-item')).toHaveLength(2);
 
     // Forward from the last control goes round to the first; Shift+Tab from the first goes to the last.
     screen.getByTestId('sidebar-logout').focus();

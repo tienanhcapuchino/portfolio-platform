@@ -6,7 +6,7 @@ import type {
   ProjectSummary,
   SkillResponse,
 } from '@portfolio/api-client';
-import type { Locale } from '@/lib/config';
+import { LOCALES, type Locale } from '@/lib/config';
 
 /**
  * The text of a bilingual value in the language, or null when it has none or only blanks (PS2).
@@ -15,6 +15,20 @@ import type { Locale } from '@/lib/config';
 export function pick(text: Localized | null | undefined, locale: Locale): string | null {
   const value = text?.[locale];
   return typeof value === 'string' && value.trim() !== '' ? value : null;
+}
+
+/**
+ * The languages an item is published in, from `availableLanguages` of the API (BR2.4, U6): it is what decides whether the other
+ * language is offered. An answer without the list (an older API) falls back to the languages whose title has text.
+ */
+export function availableLocales(item: {
+  readonly title: Localized;
+  readonly availableLanguages?: readonly string[];
+}): Locale[] {
+  const listed = item.availableLanguages;
+  return LOCALES.filter((language) =>
+    listed ? listed.includes(language) : pick(item.title, language) !== null,
+  );
 }
 
 /** An item "has" a language when its title has (PS3). */

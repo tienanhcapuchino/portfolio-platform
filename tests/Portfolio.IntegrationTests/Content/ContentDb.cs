@@ -35,6 +35,9 @@ public sealed class ContentDb
         return created;
     }
 
+    /// <summary>A handle on a database that is not migrated (or only to an earlier migration).</summary>
+    public static ContentDb ForDatabase(TestDatabase database) => new(database, new FakeTimeProvider(Start));
+
     public PortfolioDbContext NewContext(params IInterceptor[] interceptors)
     {
         var options = new DbContextOptionsBuilder<PortfolioDbContext>();

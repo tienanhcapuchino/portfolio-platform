@@ -133,16 +133,38 @@ public sealed class MediaRepository(PortfolioDbContext context) : IMediaReposito
 
 internal static class MediaQueries
 {
-    /// <summary>Where an image is used. The project of a usage is read with soft deleted ones too (BR3.3).</summary>
+    /// <summary>
+    /// Where an image is used, each place once even when it uses the image in more than one role (BR10.4). The project of a usage is
+    /// read with soft deleted ones too (BR3.3); pages and the profile are listed as well (U6).
+    /// </summary>
     public static async Task<IReadOnlyList<MediaUsageItem>> UsagesOfAsync(PortfolioDbContext context, Guid mediaId, CancellationToken cancellationToken)
     {
-        var rows = await (
+        var projects = await (
             from usage in context.MediaUsages.AsNoTracking()
             where usage.MediaId == mediaId && usage.UsedByKind == MediaUsageKinds.Project
             join project in context.Projects.IgnoreQueryFilters().AsNoTracking() on usage.UsedById equals project.Id
-            orderby project.Title.Vi ?? project.Title.En ?? project.Slug, project.Id
             select new { project.Id, Title = project.Title.Vi ?? project.Title.En ?? project.Slug, Deleted = project.DeletedAt != null })
+            .Distinct()
             .ToListAsync(cancellationToken);
-        return rows.Select(row => new MediaUsageItem(MediaUsageKinds.Project, row.Id, row.Title, row.Deleted)).ToList();
+        var pages = await (
+            from usage in context.MediaUsages.AsNoTracking()
+            where usage.MediaId == mediaId && usage.UsedByKind == MediaUsageKinds.SitePage
+            join page in context.SitePages.AsNoTracking() on usage.UsedById equals page.Id
+            select new { page.Id, Title = page.Title.Vi ?? page.Title.En ?? page.Slug })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        var profiles = await (
+            from usage in context.MediaUsages.AsNoTracking()
+            where usage.MediaId == mediaId && usage.UsedByKind == MediaUsageKinds.Profile
+            join profile in context.Profiles.AsNoTracking() on usage.UsedById equals profile.Id
+            select new { profile.Id, Title = profile.FullName.Vi ?? profile.FullName.En ?? "Profile" })
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        return projects.OrderBy(row => row.Title, StringComparer.Ordinal).ThenBy(row => row.Id)
+            .Select(row => new MediaUsageItem(MediaUsageKinds.Project, row.Id, row.Title, row.Deleted))
+            .Concat(pages.OrderBy(row => row.Title, StringComparer.Ordinal).Select(row => new MediaUsageItem(MediaUsageKinds.SitePage, row.Id, row.Title, false)))
+            .Concat(profiles.Select(row => new MediaUsageItem(MediaUsageKinds.Profile, row.Id, row.Title, false)))
+            .ToList();
     }
 }

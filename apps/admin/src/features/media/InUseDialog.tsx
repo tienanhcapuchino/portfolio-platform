@@ -31,6 +31,13 @@ export function InUseDialog({
             className="break-words"
           >
             {usage.title}
+            {/* A policy page or the profile is named as such; a project, the common case, is not (BR10.4). */}
+            {usage.kind === 'sitepage' && (
+              <span className="text-muted-foreground"> {t('media.inUse.kindPage')}</span>
+            )}
+            {usage.kind === 'profile' && (
+              <span className="text-muted-foreground"> {t('media.inUse.kindProfile')}</span>
+            )}
             {usage.deleted && (
               <span className="text-muted-foreground"> {t('media.inUse.deletedProject')}</span>
             )}

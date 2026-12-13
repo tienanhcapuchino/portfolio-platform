@@ -41,17 +41,17 @@ public abstract class PublishableContent : ContentEntity
         Body = ContentRules.Localized(body, BodyMaxLength, "body");
     }
 
-    public string Slug { get; private set; } = string.Empty;
+    public string Slug { get; protected set; } = string.Empty;
 
-    public PublicationStatus Status { get; private set; }
+    public PublicationStatus Status { get; protected set; }
 
     public DateTimeOffset? ScheduledAt { get; private set; }
 
-    public DateTimeOffset? PublishedAt { get; private set; }
+    public DateTimeOffset? PublishedAt { get; protected set; }
 
-    public LocalizedText Title { get; private set; } = LocalizedText.Empty;
+    public LocalizedText Title { get; protected set; } = LocalizedText.Empty;
 
-    public LocalizedText Body { get; private set; } = LocalizedText.Empty;
+    public LocalizedText Body { get; protected set; } = LocalizedText.Empty;
 
     /// <summary>
     /// Slugs of this kind never change (the static pages). The default allows a change until the

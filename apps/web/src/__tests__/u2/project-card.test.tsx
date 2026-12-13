@@ -13,6 +13,7 @@ const project = (patch: Partial<ProjectSummary> = {}): ProjectSummary => ({
   metrics: [{ label: L('RPS', 'RPS'), value: '1200' }],
   featured: true,
   cover: { publicPath: '/media/alpha.png', alt: L('Alpha cover', 'Bìa Alpha') },
+  availableLanguages: ['en', 'vi'],
   ...patch,
 });
 

@@ -16,6 +16,7 @@ using Portfolio.Application.Network;
 using Portfolio.Application.Revalidation;
 using Portfolio.Infrastructure.Admin;
 using Portfolio.Infrastructure.Contact;
+using Portfolio.Infrastructure.Content.Admin;
 using Portfolio.Infrastructure.Cv;
 using Portfolio.Infrastructure.Logging;
 using Portfolio.Infrastructure.Media;
@@ -159,6 +160,8 @@ builder.Services.AddPortfolioAdminAuth(adminAuth, turnstile);
 builder.Services.AddPortfolioAdminSessionAuthentication();
 builder.Services.AddPortfolioContact(contact);
 builder.Services.AddPortfolioMedia(media);
+// The write side of projects, pages, profile, experiences and skills, and the Markdown preview (U6).
+builder.Services.AddPortfolioAdminContent();
 builder.Services.AddSingleton<IEndpointModule, HealthEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, ContentEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, CvEndpoints>();
@@ -175,6 +178,13 @@ if (generatingDocument || adminAuth.Enabled)
     // The image library and the cover of a project, behind the same login.
     builder.Services.AddSingleton<IEndpointModule, MediaEndpoints>();
     builder.Services.AddSingleton<IEndpointModule, ProjectCoverEndpoints>();
+    // Content writes of the owner: projects, pages, profile, experiences, skills and the preview.
+    builder.Services.AddSingleton<IEndpointModule, ProjectAdminEndpoints>();
+    builder.Services.AddSingleton<IEndpointModule, SitePageAdminEndpoints>();
+    builder.Services.AddSingleton<IEndpointModule, ProfileAdminEndpoints>();
+    builder.Services.AddSingleton<IEndpointModule, ExperienceAdminEndpoints>();
+    builder.Services.AddSingleton<IEndpointModule, SkillAdminEndpoints>();
+    builder.Services.AddSingleton<IEndpointModule, ContentPreviewEndpoints>();
 }
 
 var app = builder.Build();

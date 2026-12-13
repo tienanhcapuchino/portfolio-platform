@@ -33,9 +33,9 @@ public sealed class ContentSchemaTests(PostgresFixture postgres)
             + "recovery_codes,security_events,site_pages,skills,totp_credentials",
             tables);
         Assert.Equal(
-            "architecture_en,architecture_vi,body_en,body_vi,cover_media_id,created_at,deleted_at,demo_url,featured,id,"
+            "architecture_en,architecture_vi,body_en,body_vi,cover_media_id,created_at,deleted_at,demo_url,en_first_published_at,en_visible,featured,id,"
             + "measured_results_en,measured_results_vi,metrics,published_at,repository_url,scale_en,scale_vi,scheduled_at,"
-            + "slug,status,summary_en,summary_vi,tags,title_en,title_vi,trade_offs_en,trade_offs_vi,updated_at,version",
+            + "slug,status,summary_en,summary_vi,tags,title_en,title_vi,trade_offs_en,trade_offs_vi,updated_at,version,vi_first_published_at,vi_visible",
             projectColumns);
         await using var context = db.NewContext();
         Assert.Equal(["20261202092113_InitialBaseline"], (await context.Database.GetAppliedMigrationsAsync()).Take(1));

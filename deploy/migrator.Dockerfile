@@ -10,6 +10,8 @@ COPY src/Portfolio.Application/Portfolio.Application.csproj src/Portfolio.Applic
 COPY src/Portfolio.Infrastructure/Portfolio.Infrastructure.csproj src/Portfolio.Infrastructure/packages.lock.json src/Portfolio.Infrastructure/
 COPY src/Portfolio.DbTools/Portfolio.DbTools.csproj src/Portfolio.DbTools/packages.lock.json src/Portfolio.DbTools/
 RUN dotnet restore src/Portfolio.DbTools/Portfolio.DbTools.csproj --locked-mode && dotnet tool restore
+# Embedded into Portfolio.Application as the list of allowed Markdown components (shared with the web).
+COPY contracts/markdown/allowlist.json contracts/markdown/allowlist.json
 COPY src src
 RUN dotnet publish src/Portfolio.DbTools/Portfolio.DbTools.csproj -c Release -o /out --no-restore -p:UseAppHost=false
 # The bundle needs runtime specific packages, so it restores on its own (not in locked mode).

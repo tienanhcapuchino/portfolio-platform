@@ -3,7 +3,12 @@
     <ProjectReference Include="..\Portfolio.Domain\Portfolio.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Markdig" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <PackageReference Include="System.Threading.RateLimiting" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The list of allowed Markdown shared with the public site (contracts/markdown, BR4.1). -->
+    <EmbeddedResource Include="..\..\contracts\markdown\allowlist.json" LogicalName="Portfolio.Markdown.allowlist.json" />
   </ItemGroup>
 </Project>

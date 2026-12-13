@@ -26,7 +26,7 @@ Bốn công việc (intent) AI-DLC, mỗi công việc có bản ghi riêng tron
 | 4 | U4 `u4-auth-admin-shell` | Xong, đã deploy: `u1-password-login`, `u2-two-factor`, `u3-lockout-limits` (10/12), `u4-admin-shell` (11/12) |
 | 5 | U8 `u8-contact` | Xong, đã deploy (11/12): `u1-contact-api`, `u2-admin-inbox`, `u3-contact-page` |
 | 6 | U5 `u5-media` | Xong, đã deploy (13/12): ảnh tải lên và ảnh bìa dự án chạy trên production; còn đo RAM RustFS, thử OOM 40 megapixel và sao lưu volume ảnh lên R2 |
-| 7 | U6 `u6-admin-content` | Chưa |
+| 7 | U6 `u6-admin-content` | Đang làm: Ideation và Inception đã duyệt; bốn bước thiết kế Construction đã duyệt (13/12), chưa bắt đầu code-generation |
 | 8 | U7 `u7-blog` | Chưa |
 | 9 | U10 `u10-launch-readiness` | Chưa |
 | 10 | U9 `u9-analytics` | Chưa |
@@ -51,6 +51,7 @@ Làm lại giao diện public site (`261207`): `u1-theme-dock-hero`, `u2-home-an
 | [public-site-redesign/](public-site-redesign/) | Intent `261207-public-site-redesign`: ideation, inception (yêu cầu, mockup, domain design, Unit), construction (ba Unit và Build and Test), verification |
 | [contact-form/](contact-form/) | Intent `261211-contact-form` (U8, đã deploy): Ideation và toàn bộ Inception (đến Delivery Planning) đã duyệt, và Construction của các Unit `u1-contact-api`, `u2-admin-inbox`, `u3-contact-page` (duyệt 11/12: [construction/u1-contact-api/](contact-form/construction/u1-contact-api/), [construction/u2-admin-inbox/](contact-form/construction/u2-admin-inbox/), [construction/u3-contact-page/](contact-form/construction/u3-contact-page/)), cùng [construction/build-and-test/](contact-form/construction/build-and-test/) |
 | [u5-media/](u5-media/) | Intent `261211-u5-media` (U5, đã deploy 13/12): Ideation, Inception và Code Generation (kèm checkpoint của Unit) đã duyệt; ảnh tải lên và ảnh bìa dự án chạy trên production; còn đo RAM RustFS khi có tải, thử OOM 40 megapixel và sao lưu volume ảnh lên R2 |
+| [u6-admin-content/](u6-admin-content/) | Intent `261213-u6-admin-content` (U6, đang làm): Ideation đã duyệt (intent-capture, scope-definition, approval-handoff; bốn stage còn lại bỏ qua vì không áp dụng) và kiểm tra chuyển giai đoạn; Inception đang chạy (requirements-analysis, user-stories, refined-mockups, domain-design, units-generation, contract-design, delivery-planning đã duyệt); Construction: functional-design, nfr-requirements, nfr-design, infrastructure-design đã duyệt (13/12), dừng trước code-generation; sau NFR Requirements, danh sách Dự án và Kỹ năng phân trang 20 dòng nên stories, requirements, contract-summary và mockups đã sửa và đồng bộ lại |
 | [admin-auth-shell/](admin-auth-shell/) | Intent `261209-admin-auth-shell`: ideation, inception (reverse engineering kèm `codekb/`, practices, yêu cầu, user story, mockup, domain design, Unit, hợp đồng, kế hoạch bolt), construction (`u1-password-login`, `u2-two-factor`, `u3-lockout-limits`, `u4-admin-shell`, mỗi Unit có `functional-design/`, `nfr-requirements/`, `nfr-design/`, `infrastructure-design/`, `code-generation/`; và `build-and-test/`), verification |
 
 ## Quy ước

@@ -27,11 +27,11 @@ afterEach(() => {
 const request = () =>
   new NextRequest('http://localhost:3000/', { headers: { host: 'localhost:3000' } });
 
-/** The policy as it was before the contact page existed (NFR3.1). */
+/** The policy as it was before the contact page existed (NFR3.1), with the report address of U6 at its end. */
 const OFF_POLICY =
   "default-src 'self'; script-src 'self' 'nonce-n'; style-src 'self' 'unsafe-inline'; " +
   "img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; " +
-  "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+  "base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri /internal/csp-report";
 
 describe('when contact is on (NFR1.3)', () => {
   it.each([

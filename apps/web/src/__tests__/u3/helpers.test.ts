@@ -57,6 +57,7 @@ const project = (
   ],
   featured,
   cover: null,
+  availableLanguages: ['en', 'vi'],
 });
 
 describe('i18n', () => {

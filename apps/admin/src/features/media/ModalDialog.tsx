@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, ReactNode, SyntheticEvent } from 'react';
+import { cn } from '@/lib/cn';
 
 /**
  * The frame of every dialog of the media page: a modal `<dialog>` of the browser (so the focus stays inside and the page
@@ -11,6 +12,7 @@ export function ModalDialog({
   title,
   testId,
   role = 'dialog',
+  size = 'md',
   busy = false,
   onClose,
   children,
@@ -19,6 +21,8 @@ export function ModalDialog({
   title: string;
   testId: string;
   role?: 'dialog' | 'alertdialog';
+  /** `lg` for the dialogs of the content editors (two columns, a grid of images). */
+  size?: 'md' | 'lg';
   busy?: boolean;
   onClose: () => void;
   children: ReactNode;
@@ -66,7 +70,10 @@ export function ModalDialog({
       ref={dialog}
       role={role}
       aria-labelledby={titleId}
-      className="m-auto w-[calc(100vw-2rem)] max-w-md rounded-lg border border-border bg-card p-4 text-card-foreground shadow-md backdrop:bg-foreground/40"
+      className={cn(
+        'm-auto max-h-[90vh] w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-border bg-card p-4 text-card-foreground shadow-md backdrop:bg-foreground/40',
+        size === 'lg' ? 'max-w-4xl' : 'max-w-md',
+      )}
       data-testid={testId}
       onKeyDown={onKeyDown}
       onCancel={cancel}

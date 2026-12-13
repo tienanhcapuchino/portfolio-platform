@@ -6,6 +6,13 @@ import type { AuthApi } from '@/features/auth/authApi';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RequireSession, SessionStatusGate } from '@/features/auth/SessionGate';
 import { InboxProvider } from '@/features/messages/InboxProvider';
+import { ExperienceListPage } from '@/features/content/ExperienceListPage';
+import { ProfilePage } from '@/features/content/ProfilePage';
+import { ProjectEditorPage } from '@/features/content/ProjectEditorPage';
+import { ProjectListPage } from '@/features/content/ProjectListPage';
+import { SitePageEditorPage } from '@/features/content/SitePageEditorPage';
+import { SitePageListPage } from '@/features/content/SitePageListPage';
+import { SkillListPage } from '@/features/content/SkillListPage';
 import { MediaPage } from '@/features/media/MediaPage';
 import { MessagesScreen } from '@/features/messages/MessagesScreen';
 import { AdminShell } from '@/features/shell/AdminShell';
@@ -14,7 +21,7 @@ import { I18nProvider } from '@/i18n/I18nProvider';
 import type { RuntimeConfig } from './lib/config';
 
 /**
- * The admin: the login (L1), and behind a session the home page, the messages of the contact form and the media library.
+ * The admin: the login (L1), and behind a session the home page, the messages of the contact form, the media library and the content screens of U6.
  * It must be rendered inside a router. Every route but the login needs a session.
  */
 export function App({ config, api }: { config: RuntimeConfig | null; api?: AuthApi }) {
@@ -52,6 +59,13 @@ export function App({ config, api }: { config: RuntimeConfig | null; api?: AuthA
                   <Route path="/" element={<HomePage />} />
                   <Route path="/messages/:id?" element={<MessagesScreen />} />
                   <Route path="/media" element={<MediaPage config={config} />} />
+                  <Route path="/projects" element={<ProjectListPage config={config} />} />
+                  <Route path="/projects/:id" element={<ProjectEditorPage config={config} />} />
+                  <Route path="/pages" element={<SitePageListPage config={config} />} />
+                  <Route path="/pages/:id" element={<SitePageEditorPage config={config} />} />
+                  <Route path="/profile" element={<ProfilePage config={config} />} />
+                  <Route path="/experiences" element={<ExperienceListPage config={config} />} />
+                  <Route path="/skills" element={<SkillListPage config={config} />} />
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>

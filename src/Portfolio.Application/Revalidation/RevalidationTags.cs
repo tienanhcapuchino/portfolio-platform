@@ -18,6 +18,7 @@ public static class RevalidationTags
 
     private const string ProjectPrefix = "project:";
     private const string PostPrefix = "post:";
+    private const string PagePrefix = "page:";
 
     /// <summary>Profile, experiences and skills: added, changed, removed or reordered.</summary>
     public static RevalidationRequest ForProfileChange() => new(tags: [Profile]);
@@ -28,6 +29,9 @@ public static class RevalidationTags
 
     /// <summary>A static page.</summary>
     public static RevalidationRequest ForPageChange() => new(tags: [Pages, Sitemap]);
+
+    /// <summary>A static page by slug: the list of pages, the page itself and the sitemap (C8u).</summary>
+    public static RevalidationRequest ForPageChange(string slug) => new(tags: [Pages, PagePrefix + slug, Sitemap]);
 
     /// <summary>A post, with the feed and the sitemap.</summary>
     public static RevalidationRequest ForPostChange(string slug, string? previousSlug = null) =>
@@ -43,7 +47,8 @@ public static class RevalidationTags
 
         return tag is Projects or Posts or Profile or Pages or Rss or Sitemap
             || (tag.StartsWith(ProjectPrefix, StringComparison.Ordinal) && ContentRules.IsValidSlug(tag[ProjectPrefix.Length..]))
-            || (tag.StartsWith(PostPrefix, StringComparison.Ordinal) && ContentRules.IsValidSlug(tag[PostPrefix.Length..]));
+            || (tag.StartsWith(PostPrefix, StringComparison.Ordinal) && ContentRules.IsValidSlug(tag[PostPrefix.Length..]))
+            || (tag.StartsWith(PagePrefix, StringComparison.Ordinal) && ContentRules.IsValidSlug(tag[PagePrefix.Length..]));
     }
 
     private static List<string> Distinct(IEnumerable<string?> tags) =>

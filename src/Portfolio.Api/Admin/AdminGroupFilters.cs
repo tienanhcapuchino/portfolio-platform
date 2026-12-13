@@ -14,9 +14,11 @@ public sealed class AdminProblem(
     string code,
     IReadOnlyList<FieldError>? errors = null,
     IReadOnlyList<ProblemUsage>? usages = null,
-    string? target = null) : IResult
+    string? target = null,
+    object? current = null,
+    SlugConflict? conflict = null) : IResult
 {
-    public Task ExecuteAsync(HttpContext httpContext) => ProblemWriter.WriteAsync(httpContext, status, code, errors, usages, target);
+    public Task ExecuteAsync(HttpContext httpContext) => ProblemWriter.WriteAsync(httpContext, status, code, errors, usages, target, current, conflict);
 }
 
 public static class AdminGroup

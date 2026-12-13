@@ -70,6 +70,59 @@ public sealed class Experience : ContentEntity
 
     public static Experience Create(ExperienceDraft draft) => new(draft);
 
+    /// <summary>The save rules of U6 (BR6.1): both languages for the required text, the limits, and an end month not before the start.</summary>
+    public static List<ContentIssue> Validate(ExperienceDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        var issues = new List<ContentIssue>();
+        if (!Enum.IsDefined(draft.Kind))
+        {
+            issues.Add(new ContentIssue("kind", ContentIssue.Invalid));
+        }
+
+        ContentChecks.BothLanguages(issues, "organization", draft.Organization, NameMaxLength);
+        ContentChecks.BothLanguages(issues, "role", draft.Role, NameMaxLength);
+        ContentChecks.Length(issues, "description", draft.Description, DescriptionMaxLength);
+        foreach (var achievement in draft.Achievements)
+        {
+            ContentChecks.BothLanguages(issues, "achievements", achievement, AchievementMaxLength);
+        }
+
+        if (draft.EndMonth is { } end && FirstDay(end) < FirstDay(draft.StartMonth))
+        {
+            issues.Add(new ContentIssue("endMonth", ContentIssue.Invalid));
+        }
+
+        return issues;
+    }
+
+    /// <summary>Saves the entry and raises the version by one; the position is not touched. Nothing changes when an issue is returned.</summary>
+    public IReadOnlyList<ContentIssue> Update(ExperienceDraft draft)
+    {
+        var issues = Validate(draft);
+        if (issues.Count > 0)
+        {
+            return issues;
+        }
+
+        Kind = draft.Kind;
+        Organization = draft.Organization;
+        Role = draft.Role;
+        StartMonth = FirstDay(draft.StartMonth);
+        EndMonth = draft.EndMonth is { } end ? FirstDay(end) : null;
+        Description = draft.Description ?? LocalizedText.Empty;
+        Achievements = draft.Achievements.ToList();
+        NextVersion();
+        return [];
+    }
+
+    /// <summary>Moves the entry to a position of the list (BR6.4) and raises its version.</summary>
+    public void MoveTo(int position)
+    {
+        DisplayOrder = ContentRules.DisplayOrder(position);
+        NextVersion();
+    }
+
     /// <summary>For fixed sample identifiers.</summary>
     public static Experience Create(Guid id, ExperienceDraft draft) => new(draft) { Id = id };
 

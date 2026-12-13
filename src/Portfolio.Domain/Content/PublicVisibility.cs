@@ -24,6 +24,24 @@ public static class PublicVisibility
             && ((item.Title.Vi != null && item.Body.Vi != null) || (item.Title.En != null && item.Body.En != null));
     }
 
+    /// <summary>
+    /// A project or page is public when at least one language is published and has its text (BR2.8). The status of each language
+    /// decides, not the old general status (a scheduled item whose time has come still counts, as before); an item in the trash is
+    /// hidden by the query filter before this runs.
+    /// </summary>
+    public static Expression<Func<T, bool>> IsPublicInAnyLanguage<T>(DateTimeOffset now)
+        where T : LanguagePublishableContent
+    {
+        var instant = now.ToUniversalTime();
+        return item =>
+            (item.Title.Vi != null && item.Body.Vi != null
+                && (item.Publication.ViVisible == LanguageVisibility.Published
+                    || (item.Status == PublicationStatus.Scheduled && item.ScheduledAt <= instant)))
+            || (item.Title.En != null && item.Body.En != null
+                && (item.Publication.EnVisible == LanguageVisibility.Published
+                    || (item.Status == PublicationStatus.Scheduled && item.ScheduledAt <= instant)));
+    }
+
     /// <summary>The date shown and sorted on: <c>publishedAt</c> if there is one, else <c>scheduledAt</c> (BR1.3).</summary>
     public static Expression<Func<T, DateTimeOffset?>> EffectivePublishedAt<T>()
         where T : PublishableContent =>

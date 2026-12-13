@@ -97,7 +97,8 @@ services:
       retries: 3
       start_period: 40s
       start_interval: 3s
-    mem_limit: 448m
+    # u6-admin-content: 448m -> 640m (Markdown rendering, 5 concurrent previews); the reserve of compose-rules.ps1 shrank to match.
+    mem_limit: 640m
     cpus: 2
     logging: *logging
 
@@ -153,6 +154,8 @@ services:
       API_URL: /
       # The public site key of the widget, the same value as the api gets; empty turns the widget off.
       TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      # u6-admin-content: absolute address of the CSP report route of the web (report-uri of the admin policy); empty means none.
+      CSP_REPORT_URL: ${CSP_REPORT_URL:-}
     networks:
       - portfolio
     restart: unless-stopped

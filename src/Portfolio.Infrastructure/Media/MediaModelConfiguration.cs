@@ -55,17 +55,22 @@ internal static class MediaModelConfiguration
     private static void ConfigureUsage(EntityTypeBuilder<MediaUsage> usage)
     {
         usage.ToTable("media_usages", table =>
-            table.HasCheckConstraint("ck_media_usages_kind", "used_by_kind IN ('project')"));
-        usage.HasKey(item => new { item.MediaId, item.UsedByKind, item.UsedById });
+            {
+                table.HasCheckConstraint("ck_media_usages_kind", "used_by_kind IN ('project', 'sitepage', 'profile')");
+                table.HasCheckConstraint("ck_media_usages_role", "role IN ('cover', 'body', 'avatar')");
+            });
+        usage.HasKey(item => new { item.MediaId, item.UsedByKind, item.UsedById, item.Role });
+        // The default keeps a release that does not know the column writing cover rows (backward compatible, BR14.6).
+        usage.Property(item => item.Role).HasMaxLength(10).HasDefaultValue(MediaUsageRoles.Cover);
         usage.Property(item => item.UsedByKind).HasMaxLength(20);
         usage.HasOne<MediaAsset>()
             .WithMany()
             .HasForeignKey(item => item.MediaId)
             .OnDelete(DeleteBehavior.Restrict);
-        // A project has one cover, so one usage row (ADR-001); post and profile (later Units) have their own rules.
+        // A project has one cover (a row with role cover); its images inside the text are rows with role body, as many as needed.
         usage.HasIndex(item => new { item.UsedByKind, item.UsedById })
             .HasDatabaseName(OneCoverPerProjectIndexName)
             .IsUnique()
-            .HasFilter("used_by_kind = 'project'");
+            .HasFilter("role = 'cover'");
     }
 }

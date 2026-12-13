@@ -29,6 +29,7 @@ const summary = (slug: string, tags: string[] = ['dotnet', 'sql']): ProjectSumma
   metrics: [{ label: L('RPS', 'RPS'), value: '1200' }],
   featured: true,
   cover: { publicPath: '/media/c.png', alt: L('cover', 'bìa') },
+  availableLanguages: ['en', 'vi'],
 });
 
 const detail = (overrides: Partial<ProjectDetail> = {}): ProjectDetail => ({
