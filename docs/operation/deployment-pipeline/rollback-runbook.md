@@ -6,7 +6,7 @@
 
 - Mỗi release nằm trong `/opt/portfolio/releases/<sha>/` cùng ảnh gắn tag cục bộ `<sha>`; `current` và `previous` là hai tệp văn bản chứa SHA.
 - Migration tương thích ngược, nên release cũ chạy được trên schema mới. Rollback **không** chạy migrator và không đảo migration.
-- Giữ 3 release gần nhất (luôn gồm `current` và `previous`).
+- Giữ thư mục của 3 release gần nhất (luôn gồm `current` và `previous`); chỉ ảnh của `current` nằm trên VPS, rollback kéo lại ảnh cũ từ GHCR theo digest.
 
 ## Tình huống và cách quay lại
 

@@ -37,7 +37,7 @@ Mọi lệnh Docker gắn với project `portfolio`; không publish port; không
 
 ## Dọn dẹp
 
-Giữ `current`, `previous` và 3 release mới nhất cùng ảnh của chúng; gỡ đích danh các tag `<sha>` còn lại của `ghcr.io/*/portfolio-platform-*`, rồi `docker image prune` có bộ lọc label `io.portfolio.project=portfolio`; cuối cùng kiểm ảnh của mọi release được giữ còn nguyên (mất thì job lỗi).
+Giữ thư mục của `current`, `previous` và 3 release mới nhất (vài KB, có `release.env` để pull lại), nhưng chỉ giữ ảnh của `current`: gỡ mọi tag `<sha>` và mọi tham chiếu digest còn lại của `ghcr.io/*/portfolio-platform-*` (ảnh cũ được kéo lại từ GHCR khi rollback), rồi `docker image prune` có bộ lọc label `io.portfolio.project=portfolio`; cuối cùng kiểm ảnh của `current` còn nguyên (mất thì job lỗi).
 
 ## Sources
 

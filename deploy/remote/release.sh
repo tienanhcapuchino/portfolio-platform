@@ -277,7 +277,7 @@ list_releases_newest_first() {
 
 cmd_prune() {
   local -a keep=()
-  local entry count=0 sha name keep_tags=' ' ref remove_failed=0
+  local entry count=0 name var ref remove_failed=0
 
   [[ -n "$(current_sha)" ]] && keep+=("$(current_sha)")
   [[ -n "$(previous_sha)" ]] && keep+=("$(previous_sha)")
@@ -288,7 +288,7 @@ cmd_prune() {
   done < <(list_releases_newest_first)
 
   local keep_list=" ${keep[*]} "
-  # Release directories first, then the images no kept release uses.
+  # The directories of old releases first (a few kilobytes each), then the images.
   while IFS= read -r entry; do
     [[ -z "$entry" ]] && continue
     if [[ "$keep_list" != *" $entry "* ]]; then
@@ -297,35 +297,55 @@ cmd_prune() {
     fi
   done < <(list_releases_newest_first)
 
-  for sha in "${keep[@]}"; do
-    [[ -f "$(release_dir "$sha")/release.env" ]] || continue
-    keep_tags+="$(release_tag "$sha") "
-  done
+  # Images: only the release that runs keeps its images. A release that is not current costs disk and nothing else:
+  # rollback runs check, pull and up, and the pull fetches the images again from GHCR by the digests in the
+  # release.env that stays in releases/<sha> (a few kilobytes). An image has two references here, the local tag
+  # <sha> and the digest it was pulled by, and only when both are gone is its space free.
+  local cur kept_refs=' ' line one
+  cur="$(current_sha)"
+  if [[ -n "$cur" && -f "$(release_dir "$cur")/release.env" ]]; then
+    kept_refs+="$(
+      load_release "$cur"
+      for name in "${IMAGE_NAMES[@]}"; do
+        var="IMAGE_${name^^}"
+        printf '%s %s ' "$(image_ref "$name")" "${!var:-}"
+      done
+    )"
+  fi
 
-  while IFS= read -r ref; do
-    [[ -z "$ref" ]] && continue
-    local tag="${ref##*:}"
-    [[ "$tag" =~ ^[0-9a-f]{40}$ ]] || continue
-    if [[ "$keep_tags" != *" $tag "* ]]; then
-      log "remove image $ref"
-      "$DOCKER" image rm "$ref" >/dev/null || remove_failed=1
-    fi
-  done < <("$DOCKER" image ls --filter 'reference=ghcr.io/*/portfolio-platform-*' --format '{{.Repository}}:{{.Tag}}')
+  while IFS= read -r line; do
+    [[ -z "$line" ]] && continue
+    for ref in $line; do
+      [[ "$ref" == *':<none>' || "$ref" == *'@<none>' ]] && continue
+      if [[ "$ref" == *@sha256:* ]]; then
+        :
+      else
+        [[ "${ref##*:}" =~ ^[0-9a-f]{40}$ ]] || continue
+      fi
+      if [[ "$kept_refs" != *" $ref "* ]]; then
+        log "remove image $ref"
+        if ! "$DOCKER" image rm "$ref" >/dev/null 2>&1; then
+          # The other reference of the same image may have taken it away already.
+          one="$("$DOCKER" image inspect "$ref" 2>/dev/null || true)"
+          [[ -n "$one" ]] && remove_failed=1
+        fi
+      fi
+    done
+  done < <("$DOCKER" image ls --digests --filter 'reference=ghcr.io/*/portfolio-platform-*' --format '{{.Repository}}:{{.Tag}} {{.Repository}}@{{.Digest}}')
 
   # Dangling leftovers of portfolio builds only. Never a prune without the label filter.
   "$DOCKER" image prune --force --filter "label=$PROJECT_LABEL" >/dev/null || true
 
-  # The images of the kept releases must have survived the cleanup (rollback depends on them).
-  for sha in "${keep[@]}"; do
-    [[ -f "$(release_dir "$sha")/release.env" ]] || continue
+  # The images of the release that runs must have survived the cleanup.
+  if [[ -n "$cur" && -f "$(release_dir "$cur")/release.env" ]]; then
     (
-      load_release "$sha"
+      load_release "$cur"
       for name in "${IMAGE_NAMES[@]}"; do
         "$DOCKER" image inspect "$(image_ref "$name")" >/dev/null 2>&1 ||
-          die "the image of $name for kept release $sha is gone"
+          die "the image of $name for the current release $cur is gone"
       done
     )
-  done
+  fi
   (( remove_failed == 0 )) || log 'some old images could not be removed; they are left in place'
   log 'prune finished'
 }
