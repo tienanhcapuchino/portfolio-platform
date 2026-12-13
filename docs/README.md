@@ -13,7 +13,7 @@ Bốn công việc (intent) AI-DLC, mỗi công việc có bản ghi riêng tron
 
 | Intent | Trạng thái | Tài liệu |
 | --- | --- | --- |
-| `261202-portfolio-platform` (chương trình gốc, 10 Unit) | Đang chạy: U1–U4 và U8 xong, đã deploy; U5, U6, U7, U9, U10 chưa làm. Operation: ba stage đầu (Deployment Pipeline, Environment Provisioning, Deployment Execution) đã duyệt, bốn stage sau chưa làm | `ideation/`, `inception/`, `construction/`, `operation/`, `verification/` |
+| `261202-portfolio-platform` (chương trình gốc, 10 Unit) | Đang chạy: U1–U5 và U8 xong, đã deploy; U6, U7, U9, U10 chưa làm. Operation: ba stage đầu (Deployment Pipeline, Environment Provisioning, Deployment Execution) đã duyệt, bốn stage sau chưa làm | `ideation/`, `inception/`, `construction/`, `operation/`, `verification/` |
 | `261207-public-site-redesign` | Hoàn tất, đã deploy (nằm trong bản deploy 08/12/2026) | [public-site-redesign/](public-site-redesign/) |
 | `261209-admin-auth-shell` (thay Unit U4 gốc, tách bốn Unit con) | Hoàn tất, đã deploy (10–11/12/2026); các stage Operation bỏ qua vì deploy đã làm | [admin-auth-shell/](admin-auth-shell/) |
 | `261211-contact-form` (U8, ba Unit con) | Hoàn tất, đã deploy (11/12/2026); các stage từ CI Pipeline trở đi đánh dấu bỏ qua | [contact-form/](contact-form/) |
@@ -25,7 +25,7 @@ Bốn công việc (intent) AI-DLC, mỗi công việc có bản ghi riêng tron
 | 3 | U3 `u3-public-site` | Xong, đã deploy |
 | 4 | U4 `u4-auth-admin-shell` | Xong, đã deploy: `u1-password-login`, `u2-two-factor`, `u3-lockout-limits` (10/12), `u4-admin-shell` (11/12) |
 | 5 | U8 `u8-contact` | Xong, đã deploy (11/12): `u1-contact-api`, `u2-admin-inbox`, `u3-contact-page` |
-| 6 | U5 `u5-media` | Code xong, `verify.ps1` và workflow `test` xanh (E2E, Lighthouse, smoke); chờ deploy (cần `RUSTFS_ACCESS_KEY` và `RUSTFS_SECRET_KEY` trong `shared/.env` của VPS) |
+| 6 | U5 `u5-media` | Xong, đã deploy (13/12): ảnh tải lên và ảnh bìa dự án chạy trên production; còn đo RAM RustFS, thử OOM 40 megapixel và sao lưu volume ảnh lên R2 |
 | 7 | U6 `u6-admin-content` | Chưa |
 | 8 | U7 `u7-blog` | Chưa |
 | 9 | U10 `u10-launch-readiness` | Chưa |
@@ -50,7 +50,7 @@ Làm lại giao diện public site (`261207`): `u1-theme-dock-hero`, `u2-home-an
 | [operation/huong-dan-cai-dat-production.md](operation/huong-dan-cai-dat-production.md) | Quy trình cài VPS, Cloudflare và GitHub từng bước, đã sửa theo lần chạy thật |
 | [public-site-redesign/](public-site-redesign/) | Intent `261207-public-site-redesign`: ideation, inception (yêu cầu, mockup, domain design, Unit), construction (ba Unit và Build and Test), verification |
 | [contact-form/](contact-form/) | Intent `261211-contact-form` (U8, đã deploy): Ideation và toàn bộ Inception (đến Delivery Planning) đã duyệt, và Construction của các Unit `u1-contact-api`, `u2-admin-inbox`, `u3-contact-page` (duyệt 11/12: [construction/u1-contact-api/](contact-form/construction/u1-contact-api/), [construction/u2-admin-inbox/](contact-form/construction/u2-admin-inbox/), [construction/u3-contact-page/](contact-form/construction/u3-contact-page/)), cùng [construction/build-and-test/](contact-form/construction/build-and-test/) |
-| [u5-media/](u5-media/) | Intent `261211-u5-media` (U5, chờ deploy): Ideation và Inception đã duyệt; Construction: đã duyệt Code Generation và checkpoint của Unit; code xong, `verify.ps1` và workflow `test` (E2E, Lighthouse, smoke, SkiaSharp trên Alpine) xanh; còn đo RAM RustFS và thử OOM 40 megapixel cho Build and Test |
+| [u5-media/](u5-media/) | Intent `261211-u5-media` (U5, đã deploy 13/12): Ideation, Inception và Code Generation (kèm checkpoint của Unit) đã duyệt; ảnh tải lên và ảnh bìa dự án chạy trên production; còn đo RAM RustFS khi có tải, thử OOM 40 megapixel và sao lưu volume ảnh lên R2 |
 | [admin-auth-shell/](admin-auth-shell/) | Intent `261209-admin-auth-shell`: ideation, inception (reverse engineering kèm `codekb/`, practices, yêu cầu, user story, mockup, domain design, Unit, hợp đồng, kế hoạch bolt), construction (`u1-password-login`, `u2-two-factor`, `u3-lockout-limits`, `u4-admin-shell`, mỗi Unit có `functional-design/`, `nfr-requirements/`, `nfr-design/`, `infrastructure-design/`, `code-generation/`; và `build-and-test/`), verification |
 
 ## Quy ước
