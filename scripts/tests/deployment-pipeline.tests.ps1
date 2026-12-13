@@ -740,7 +740,7 @@ Invoke-TestCase 'pull fetches every image by digest and tags it with the SHA' {
     }
 
     # The two third-party images (pinned by digest in the compose file) are fetched too, because up never pulls.
-    Assert-Contains -Items $calls -Pattern ' pull --quiet seq cloudflared$'
+    Assert-Contains -Items $calls -Pattern ' pull --quiet seq rustfs cloudflared$'
 }
 
 Invoke-TestCase 'every compose call is bound to the project portfolio and never publishes or prunes' {
@@ -756,7 +756,7 @@ Invoke-TestCase 'every compose call is bound to the project portfolio and never 
     foreach ($call in $calls) {
         Assert-True ($call -match '^compose --project-name portfolio --env-file \S+/shared/\.env --file \S+/releases/[0-9a-f]{40}/docker-compose\.yml ') "not project bound: $call"
     }
-    Assert-Contains -Items $calls -Pattern ' up --detach --wait --wait-timeout 240 --pull never migrator seq api web admin cloudflared$'
+    Assert-Contains -Items $calls -Pattern ' up --detach --wait --wait-timeout 240 --pull never migrator seq rustfs api web admin cloudflared$'
     Assert-Contains -Items $calls -Pattern ' run --rm --no-deps -T migrator$'
     Assert-Contains -Items $calls -Pattern ' --profile checks run --rm --no-deps -T smoke$'
 }

@@ -131,10 +131,11 @@ cmd_pull() {
     # A local tag with the SHA keeps the image findable and protected from the cleanup.
     "$DOCKER" tag "$ref" "$(image_ref "$name")"
   done
-  # seq and cloudflared come from public registries (pinned by digest in docker-compose.yml) and "up"
+  # seq, rustfs and cloudflared come from public registries (pinned by digest in docker-compose.yml) and "up"
   # runs with --pull never, so they are fetched here, in the same step as the images of the project.
-  log 'pull seq and cloudflared'
-  compose pull --quiet seq cloudflared
+  # A service of a public image added to docker-compose.yml belongs in this list and in "up".
+  log 'pull seq, rustfs and cloudflared'
+  compose pull --quiet seq rustfs cloudflared
 }
 
 cmd_preflight() {
@@ -214,7 +215,7 @@ cmd_migrate() {
 
 cmd_up() {
   load_release "$SHA"
-  compose up --detach --wait --wait-timeout 240 --pull never migrator seq api web admin cloudflared
+  compose up --detach --wait --wait-timeout 240 --pull never migrator seq rustfs api web admin cloudflared
 }
 
 cmd_seq_init() {
