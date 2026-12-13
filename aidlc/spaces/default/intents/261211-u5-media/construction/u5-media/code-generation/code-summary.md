@@ -2,7 +2,7 @@
 
 Scope `feature`, kiểu `service` + `ui`, nhánh `unit/u5-media`, test-after (standard). Sàn 80% line coverage và các ngưỡng NFR không bị hạ.
 
-**Trạng thái kiểm chứng (đọc trước):** `pwsh -File scripts/verify.ps1` **xanh hoàn toàn** (2026-12-12, sau khi sửa các lỗi ở mục 4): compose rules, quét secret, build `-warnaserror`, hợp đồng API, test backend (645 đơn vị, 473 tích hợp), script test, lint, format, typecheck, UI test (design-tokens 58, web 550, admin 251), sàn coverage (backend 94,64%, đăng nhập admin 94,73%, web 98,16%, admin 94,44%) và dung lượng bundle. **Chưa chạy**: E2E Playwright (2 spec mới), phép đo RAM RustFS khi có tải, phép thử hai ảnh 40 triệu điểm ảnh dưới `mem_limit` và thử native SkiaSharp trên `aspnet:10.0-alpine` (mục 3, 4).
+**Trạng thái kiểm chứng (đọc trước):** `pwsh -File scripts/verify.ps1` **xanh hoàn toàn** (2026-12-12, sau khi sửa các lỗi ở mục 4): compose rules, quét secret, build `-warnaserror`, hợp đồng API, test backend (645 đơn vị, 473 tích hợp), script test, lint, format, typecheck, UI test (design-tokens 58, web 550, admin 251), sàn coverage (backend 94,64%, đăng nhập admin 94,73%, web 98,16%, admin 94,44%) và dung lượng bundle. **Cập nhật 2026-12-13:** workflow GitHub `test` đã xanh trên nhánh `unit/u5-media`: E2E Playwright (kể cả hai spec mới, có tải ảnh lên và đặt ảnh bìa thật nên SkiaSharp chạy được trên `aspnet:10.0-alpine`), Lighthouse và smoke. Cùng đợt đó sửa: màu nút chính khi rê chuột (axe), spec chọn dự án mẫu cố định, `ProjectCover` nhận ảnh lỗi trước khi hydrate, `test.yml` thêm hai khóa RustFS cho bước smoke, và `release.sh` pull và khởi động `rustfs`. **Còn lại cho Build and Test**: phép đo RAM RustFS khi có tải và phép thử hai ảnh 40 triệu điểm ảnh dưới `mem_limit` 448m (mục 3, 4).
 
 ## 1. Đã xây dựng
 
@@ -37,7 +37,7 @@ Hạ tầng và script
 - Kế hoạch dùng ImageSharp. Bản 4.1.4 và 3.2.1 **không build được ở cấu hình Release** ("No Six Labors license found ... require a valid license"), dù Debug chỉ cảnh báo; bản 3.1.12 build được nhưng có khoảng 6 lỗ hổng đã biết (NU1902/NU1903, lỗi khi `TreatWarningsAsErrors`). Ảnh Docker build bằng `dotnet publish -c Release`, nên ImageSharp cần khóa giấy phép của Six Labors (giấy phép chia đôi: Apache-2.0 cho mã nguồn mở/doanh thu nhỏ nhưng build vẫn đòi khóa lấy từ sixlabors.com).
 - Chủ dự án đã duyệt giữ SkiaSharp (2026-12-12), với hai điều kiện: giữ kiểm tra điểm ảnh trước khi giải mã và `MaxConcurrentProcessing` = 1; chạy thử native trên `aspnet:10.0-alpine` ở lần E2E đầu và chạy test OOM dưới `mem_limit` 448m (NFR13.14). Nếu native không chạy trên Alpine thì cân nhắc lại ImageSharp kèm khóa giấy phép.
 - Quyết định: thay bằng **SkiaSharp 4.159.0 (MIT)** + `SkiaSharp.NativeAssets.Linux.NoDependencies` (đúng phương án B của Q1 ở NFR Design). Đổi nằm sau `IImageProcessor`; build Release của Infrastructure thành công và test xử lý ảnh (40 test đơn vị Media) đạt trước thời điểm dừng chạy test.
-- Gói native có `runtimes/linux-musl-x64`, nhưng **chưa chạy thử trên ảnh `aspnet:10.0-alpine`** thật. Cần kiểm ở lần E2E (tải một ảnh lên stack Docker).
+- Gói native có `runtimes/linux-musl-x64`, nhưng đã chạy thử trên ảnh `aspnet:10.0-alpine` thật ở workflow `test` (2026-12-13): spec E2E tải một ảnh lên stack Docker và nhận lại WebP công khai.
 - Chủ dự án nên xác nhận việc đổi thư viện này.
 
 ## 4. Kết quả lệnh và các lỗi đã sửa khi chạy `verify.ps1`
