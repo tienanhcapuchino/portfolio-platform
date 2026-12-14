@@ -218,7 +218,8 @@ describe('deleting a message (US3.3)', () => {
 
     expect(await screen.findByTestId('toast')).toHaveTextContent('Deleted');
     await waitFor(() => expect(rows()).toHaveLength(2));
-    expect(screen.getByTestId('detail-choose')).toBeInTheDocument();
+    // The route goes back to the list a moment after the rows change: wait for the "choose" text, do not read it at once.
+    expect(await screen.findByTestId('detail-choose')).toBeInTheDocument();
     await waitFor(() => expect(rows()[1]).toHaveFocus());
     expect(rows()[1]).toHaveTextContent('Sender 3');
   });
