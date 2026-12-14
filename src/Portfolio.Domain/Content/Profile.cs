@@ -43,4 +43,34 @@ public sealed class Profile : ContentEntity
     public Guid? AvatarMediaId { get; private set; }
 
     public static Profile Create(ProfileDraft draft) => new(draft);
+
+    /// <summary>The save rules of U6: a name in both languages (BR5.2), the limits, and no two links in one position (BR5.5).</summary>
+    public static List<ContentIssue> Validate(ProfileDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(draft);
+        var issues = new List<ContentIssue>();
+        ContentChecks.BothLanguages(issues, "fullName", draft.FullName, FullNameMaxLength);
+        ContentChecks.Length(issues, "headline", draft.Headline, HeadlineMaxLength);
+        ContentChecks.Length(issues, "summary", draft.Summary, SummaryMaxLength);
+        ContentChecks.Guard(issues, () => ContentRules.Ordered(draft.Links, link => link.DisplayOrder, "links"));
+        return issues;
+    }
+
+    /// <summary>Saves the profile and raises the version by one; nothing changes when an issue is returned.</summary>
+    public IReadOnlyList<ContentIssue> Update(ProfileDraft draft)
+    {
+        var issues = Validate(draft);
+        if (issues.Count > 0)
+        {
+            return issues;
+        }
+
+        FullName = draft.FullName;
+        Headline = draft.Headline ?? LocalizedText.Empty;
+        Summary = draft.Summary ?? LocalizedText.Empty;
+        Links = ContentRules.Ordered(draft.Links, link => link.DisplayOrder, "links");
+        AvatarMediaId = draft.AvatarMediaId;
+        NextVersion();
+        return [];
+    }
 }

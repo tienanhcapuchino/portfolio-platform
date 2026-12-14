@@ -24,6 +24,7 @@ const project = (slug: string, patch: Partial<ProjectSummary> = {}): ProjectSumm
   metrics: [{ label: L('RPS', 'RPS'), value: '1200' }],
   featured: true,
   cover: { publicPath: `/media/${slug}.png`, alt: L('cover', 'bìa') },
+  availableLanguages: ['en', 'vi'],
   ...patch,
 });
 

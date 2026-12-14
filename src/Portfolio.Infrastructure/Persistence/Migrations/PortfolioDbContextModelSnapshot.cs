@@ -827,6 +827,35 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                                 });
                         });
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Publication", "Portfolio.Domain.Content.Project.Publication#PublicationByLanguage", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<DateTimeOffset?>("EnFirstPublishedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("en_first_published_at");
+
+                            b1.Property<string>("EnVisible")
+                                .IsRequired()
+                                .ValueGeneratedOnAdd()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("en_visible")
+                                .HasDefaultValueSql("'draft'");
+
+                            b1.Property<DateTimeOffset?>("ViFirstPublishedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("vi_first_published_at");
+
+                            b1.Property<string>("ViVisible")
+                                .IsRequired()
+                                .ValueGeneratedOnAdd()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("vi_visible")
+                                .HasDefaultValueSql("'draft'");
+                        });
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Summary", "Portfolio.Domain.Content.Project.Summary#LocalizedText", b1 =>
                         {
                             b1.IsRequired();
@@ -867,8 +896,14 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_projects_slug");
 
+                    b.HasIndex("UpdatedAt", "Id")
+                        .IsDescending()
+                        .HasDatabaseName("ix_projects_updated_at_id");
+
                     b.ToTable("projects", null, t =>
                         {
+                            t.HasCheckConstraint("ck_projects_en_visible", "en_visible IN ('draft', 'published')");
+
                             t.HasCheckConstraint("ck_projects_published_at", "status <> 'published' OR published_at IS NOT NULL");
 
                             t.HasCheckConstraint("ck_projects_scheduled_at", "status <> 'scheduled' OR scheduled_at IS NOT NULL");
@@ -876,6 +911,8 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_projects_status", "status IN ('draft', 'scheduled', 'published')");
 
                             t.HasCheckConstraint("ck_projects_text_not_blank", "(title_vi IS NULL OR title_vi ~ '[^[:space:]]') AND (title_en IS NULL OR title_en ~ '[^[:space:]]') AND (summary_vi IS NULL OR summary_vi ~ '[^[:space:]]') AND (summary_en IS NULL OR summary_en ~ '[^[:space:]]') AND (body_vi IS NULL OR body_vi ~ '[^[:space:]]') AND (body_en IS NULL OR body_en ~ '[^[:space:]]') AND (scale_vi IS NULL OR scale_vi ~ '[^[:space:]]') AND (scale_en IS NULL OR scale_en ~ '[^[:space:]]') AND (architecture_vi IS NULL OR architecture_vi ~ '[^[:space:]]') AND (architecture_en IS NULL OR architecture_en ~ '[^[:space:]]') AND (trade_offs_vi IS NULL OR trade_offs_vi ~ '[^[:space:]]') AND (trade_offs_en IS NULL OR trade_offs_en ~ '[^[:space:]]') AND (measured_results_vi IS NULL OR measured_results_vi ~ '[^[:space:]]') AND (measured_results_en IS NULL OR measured_results_en ~ '[^[:space:]]')");
+
+                            t.HasCheckConstraint("ck_projects_vi_visible", "vi_visible IN ('draft', 'published')");
                         });
                 });
 
@@ -933,6 +970,35 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                                 .HasColumnName("body_vi");
                         });
 
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Publication", "Portfolio.Domain.Content.SitePage.Publication#PublicationByLanguage", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<DateTimeOffset?>("EnFirstPublishedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("en_first_published_at");
+
+                            b1.Property<string>("EnVisible")
+                                .IsRequired()
+                                .ValueGeneratedOnAdd()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("en_visible")
+                                .HasDefaultValueSql("'draft'");
+
+                            b1.Property<DateTimeOffset?>("ViFirstPublishedAt")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("vi_first_published_at");
+
+                            b1.Property<string>("ViVisible")
+                                .IsRequired()
+                                .ValueGeneratedOnAdd()
+                                .HasMaxLength(16)
+                                .HasColumnType("character varying(16)")
+                                .HasColumnName("vi_visible")
+                                .HasDefaultValueSql("'draft'");
+                        });
+
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Title", "Portfolio.Domain.Content.SitePage.Title#LocalizedText", b1 =>
                         {
                             b1.IsRequired();
@@ -957,6 +1023,8 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
 
                     b.ToTable("site_pages", null, t =>
                         {
+                            t.HasCheckConstraint("ck_site_pages_en_visible", "en_visible IN ('draft', 'published')");
+
                             t.HasCheckConstraint("ck_site_pages_published_at", "status <> 'published' OR published_at IS NOT NULL");
 
                             t.HasCheckConstraint("ck_site_pages_scheduled_at", "status <> 'scheduled' OR scheduled_at IS NOT NULL");
@@ -964,6 +1032,8 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_site_pages_status", "status IN ('draft', 'scheduled', 'published')");
 
                             t.HasCheckConstraint("ck_site_pages_text_not_blank", "(title_vi IS NULL OR title_vi ~ '[^[:space:]]') AND (title_en IS NULL OR title_en ~ '[^[:space:]]') AND (body_vi IS NULL OR body_vi ~ '[^[:space:]]') AND (body_en IS NULL OR body_en ~ '[^[:space:]]')");
+
+                            t.HasCheckConstraint("ck_site_pages_vi_visible", "vi_visible IN ('draft', 'published')");
                         });
                 });
 
@@ -1021,6 +1091,9 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_skills");
+
+                    b.HasIndex("DisplayOrder", "Id")
+                        .HasDatabaseName("ix_skills_display_order_id");
 
                     b.ToTable("skills", null, t =>
                         {
@@ -1124,17 +1197,26 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("used_by_id");
 
-                    b.HasKey("MediaId", "UsedByKind", "UsedById")
+                    b.Property<string>("Role")
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("cover")
+                        .HasColumnName("role");
+
+                    b.HasKey("MediaId", "UsedByKind", "UsedById", "Role")
                         .HasName("pk_media_usages");
 
                     b.HasIndex("UsedByKind", "UsedById")
                         .IsUnique()
                         .HasDatabaseName("ux_media_usages_project")
-                        .HasFilter("used_by_kind = 'project'");
+                        .HasFilter("role = 'cover'");
 
                     b.ToTable("media_usages", null, t =>
                         {
-                            t.HasCheckConstraint("ck_media_usages_kind", "used_by_kind IN ('project')");
+                            t.HasCheckConstraint("ck_media_usages_kind", "used_by_kind IN ('project', 'sitepage', 'profile')");
+
+                            t.HasCheckConstraint("ck_media_usages_role", "role IN ('cover', 'body', 'avatar')");
                         });
                 });
 

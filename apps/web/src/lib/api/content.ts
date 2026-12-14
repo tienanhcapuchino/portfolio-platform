@@ -11,14 +11,14 @@ import { apiFetch, type ApiResult } from '@/lib/api/api-fetch';
  * Every read of content goes through here, and nowhere else calls the API (PD1). The tags of one
  * address are always the same set, so whichever page fetched it first, a change announced for any
  * of its tags refreshes it: profile and CV flags `profile`; the project list `projects` and
- * `sitemap`; a project `project:<slug>` and `projects`; the policy page `pages` and `sitemap`.
+ * `sitemap`; a project `project:<slug>` and `projects`; a policy page `pages`, `sitemap` and `page:<slug>` (U6).
  *
  * No `traceparent` is sent: the headers of a fetch are part of its cache key, so a header that
  * differs for each request would make every read a cache miss.
  */
 export const PROFILE_TAGS = ['profile'] as const;
 export const PROJECT_LIST_TAGS = ['projects', 'sitemap'] as const;
-export const PAGE_TAGS = ['pages', 'sitemap'] as const;
+export const pageTags = (slug: string) => ['pages', 'sitemap', `page:${slug}`] as const;
 export const projectTags = (slug: string) => [`project:${slug}`, 'projects'] as const;
 
 export const getProfilePage = (route: string): Promise<ApiResult<ProfilePage>> =>
@@ -35,7 +35,7 @@ export const getProject = (slug: string, route: string): Promise<ApiResult<Proje
 
 export const getPage = (slug: string, route: string): Promise<ApiResult<SitePageDetail>> =>
   apiFetch<SitePageDetail>(`/api/public/pages/${encodeURIComponent(slug)}`, {
-    tags: PAGE_TAGS,
+    tags: pageTags(slug),
     route,
   });
 

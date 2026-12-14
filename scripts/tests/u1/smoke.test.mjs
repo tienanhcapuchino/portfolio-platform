@@ -35,6 +35,16 @@ async function fakeStack(faults = {}) {
         }
       );
     }
+    if (url.pathname === '/api/public/projects') {
+      return (
+        faults.projectsAnswer ?? {
+          body: [
+            { slug: 'a', availableLanguages: ['en', 'vi'] },
+            { slug: 'b', availableLanguages: ['en'] },
+          ],
+        }
+      );
+    }
     if (url.pathname.startsWith('/smoke-probe-')) {
       return { status: 404, body: { traceId: faults.traceId ?? traceId } };
     }
@@ -104,6 +114,21 @@ for (const [name, faults, expected] of [
   ['a problem without a trace id', { traceId: 'nope' }, /no trace id/],
   ['a request that never reaches Seq', { logMissing: true }, /not found in Seq/],
   ['a refused log query', { seqStatus: 401 }, /SEQ_READ_API_KEY/],
+  [
+    'a project list without availableLanguages (an api that was rolled back)',
+    { projectsAnswer: { body: [{ slug: 'a' }] } },
+    /availableLanguages/,
+  ],
+  [
+    'a project list with a language the site does not have',
+    { projectsAnswer: { body: [{ slug: 'a', availableLanguages: ['fr'] }] } },
+    /availableLanguages/,
+  ],
+  [
+    'a failing project list',
+    { projectsAnswer: { status: 500, body: {} } },
+    /project list answered 500/,
+  ],
 ]) {
   test(`fails on ${name}`, () =>
     withStack(faults, async (stack) => {

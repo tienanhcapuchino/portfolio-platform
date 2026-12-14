@@ -10,6 +10,9 @@ export interface PolicyOptions {
   readonly turnstile?: boolean;
 }
 
+/** Where the browser sends a violation of this policy (U6); the admin sends its own to the same route. */
+export const CSP_REPORT_URI = '/internal/csp-report';
+
 export const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
 
 export function contentSecurityPolicy({
@@ -49,6 +52,7 @@ export function contentSecurityPolicy({
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
+    `report-uri ${CSP_REPORT_URI}`,
   ].join('; ');
 }
 

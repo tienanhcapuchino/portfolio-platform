@@ -88,7 +88,7 @@ public sealed class ContentApiTests(PostgresFixture postgres)
 
         Assert.Equal(JsonValueKind.Array, list.RootElement.ValueKind);
         Assert.Equal(
-            ["cover", "featured", "metrics", "publishedAt", "slug", "summary", "tags", "title"],
+            ["availableLanguages", "cover", "featured", "metrics", "publishedAt", "slug", "summary", "tags", "title"],
             list.RootElement[0].EnumerateObject().Select(property => property.Name).Order());
         Assert.Equal("case-study", detail.RootElement.GetProperty("slug").GetString());
         Assert.Equal("Title case-study", detail.RootElement.GetProperty("title").GetProperty("en").GetString());

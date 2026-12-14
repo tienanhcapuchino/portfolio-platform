@@ -11,7 +11,9 @@ public static class ProblemWriter
         string? code = null,
         IReadOnlyList<FieldError>? errors = null,
         IReadOnlyList<ProblemUsage>? usages = null,
-        string? target = null)
+        string? target = null,
+        object? current = null,
+        SlugConflict? conflict = null)
     {
         var problem = ProblemDocument.Create(
             status,
@@ -19,7 +21,9 @@ public static class ProblemWriter
             RequestTrace.IdOf(context),
             errors,
             usages,
-            target);
+            target,
+            current,
+            conflict);
 
         context.Response.StatusCode = status;
 

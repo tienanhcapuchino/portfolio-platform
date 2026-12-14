@@ -56,7 +56,7 @@ public sealed class ContentEndpoints : IEndpointModule
                 var coverAlt = project.CoverMediaId is { } coverId
                     ? await reader.FindCoverAltAsync(coverId, http.RequestAborted)
                     : null;
-                return PublicJson.Respond(http, PublicContentMapper.ToDetail(project, coverAlt));
+                return PublicJson.Respond(http, PublicContentMapper.ToDetail(project, coverAlt, clock.GetUtcNow()));
             })
             .Produces<ProjectDetail>(StatusCodes.Status200OK, PublicJson.ContentType)
             .WithPublicReadResponses(notFound: true)
@@ -90,7 +90,7 @@ public sealed class ContentEndpoints : IEndpointModule
                 var page = IsPossibleSlug(slug)
                     ? await reader.FindPageAsync(slug, clock.GetUtcNow(), http.RequestAborted)
                     : null;
-                return page is null ? PublicJson.NotFound() : PublicJson.Respond(http, PublicContentMapper.ToDetail(page));
+                return page is null ? PublicJson.NotFound() : PublicJson.Respond(http, PublicContentMapper.ToDetail(page, clock.GetUtcNow()));
             })
             .Produces<SitePageDetail>(StatusCodes.Status200OK, PublicJson.ContentType)
             .WithPublicReadResponses(notFound: true)

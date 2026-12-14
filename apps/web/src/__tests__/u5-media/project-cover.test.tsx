@@ -99,6 +99,7 @@ describe('ProjectCard uses the cover', () => {
     metrics: [],
     featured: false,
     cover: cover('', ''),
+    availableLanguages: ['en', 'vi'],
   };
 
   it('falls back to the project name for the alternative text', () => {

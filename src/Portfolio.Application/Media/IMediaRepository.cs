@@ -51,8 +51,11 @@ public interface IProjectCoverRepository
 /// </summary>
 public interface IMediaUsageRegistrar
 {
-    /// <summary>Replaces the whole list of images this item uses; calling it again is safe.</summary>
+    /// <summary>Replaces the list of images this item uses as its cover; calling it again is safe.</summary>
     Task RegisterAsync(IReadOnlyCollection<Guid> mediaIds, string usedByKind, Guid usedById, CancellationToken cancellationToken);
+
+    /// <summary>Replaces the images this item uses in one role (cover, body or avatar) and no other role (BR10.1).</summary>
+    Task RegisterAsync(IReadOnlyCollection<Guid> mediaIds, string usedByKind, Guid usedById, string role, CancellationToken cancellationToken);
 
     /// <summary>Removes every usage of this item (also when the item is deleted for good).</summary>
     Task UnregisterAsync(string usedByKind, Guid usedById, CancellationToken cancellationToken);

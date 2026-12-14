@@ -39,7 +39,7 @@ public sealed class PublicContentReader(PortfolioDbContext db, ReadRetryPolicy r
     public Task<IReadOnlyList<ProjectListRow>> ListProjectsAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
         ReadAsync<IReadOnlyList<ProjectListRow>>(
             async token => await db.Projects.AsNoTracking()
-                .Where(PublicVisibility.IsPublic<Project>(now))
+                .Where(PublicVisibility.IsPublicInAnyLanguage<Project>(now))
                 .OrderByDescending(PublicVisibility.EffectivePublishedAt<Project>())
                 .ThenBy(item => item.Slug)
                 .Select(item => new ProjectListRow(
@@ -51,8 +51,8 @@ public sealed class PublicContentReader(PortfolioDbContext db, ReadRetryPolicy r
                     item.Metrics,
                     item.Featured,
                     item.CoverMediaId,
-                    item.Title.Vi != null && item.Body.Vi != null,
-                    item.Title.En != null && item.Body.En != null,
+                    item.Title.Vi != null && item.Body.Vi != null && (item.Publication.ViVisible == LanguageVisibility.Published || (item.Status == PublicationStatus.Scheduled && item.ScheduledAt <= now)),
+                    item.Title.En != null && item.Body.En != null && (item.Publication.EnVisible == LanguageVisibility.Published || (item.Status == PublicationStatus.Scheduled && item.ScheduledAt <= now)),
                     db.MediaAssets.Where(media => media.Id == item.CoverMediaId).Select(media => media.AltVi).FirstOrDefault(),
                     db.MediaAssets.Where(media => media.Id == item.CoverMediaId).Select(media => media.AltEn).FirstOrDefault()))
                 .ToListAsync(token),
@@ -87,7 +87,7 @@ public sealed class PublicContentReader(PortfolioDbContext db, ReadRetryPolicy r
     public Task<Project?> FindProjectAsync(string slug, DateTimeOffset now, CancellationToken cancellationToken) =>
         ReadAsync(
             token => db.Projects.AsNoTracking()
-                .Where(PublicVisibility.IsPublic<Project>(now))
+                .Where(PublicVisibility.IsPublicInAnyLanguage<Project>(now))
                 .Where(item => item.Slug == slug)
                 .FirstOrDefaultAsync(token),
             cancellationToken);
@@ -103,7 +103,7 @@ public sealed class PublicContentReader(PortfolioDbContext db, ReadRetryPolicy r
     public Task<SitePage?> FindPageAsync(string slug, DateTimeOffset now, CancellationToken cancellationToken) =>
         ReadAsync(
             token => db.SitePages.AsNoTracking()
-                .Where(PublicVisibility.IsPublic<SitePage>(now))
+                .Where(PublicVisibility.IsPublicInAnyLanguage<SitePage>(now))
                 .Where(item => item.Slug == slug)
                 .FirstOrDefaultAsync(token),
             cancellationToken);

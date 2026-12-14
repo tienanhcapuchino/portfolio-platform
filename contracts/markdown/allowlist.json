@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "description": "The one list of what the Markdown of the site may contain. Content (.NET) embeds this file and PublicSite (Next.js) imports it; both run the samples in samples/ against it (BR4.1).",
+  "elements": [
+    "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "blockquote", "code", "pre",
+    "table", "thead", "tbody", "tr", "th", "td", "a", "img", "em", "strong", "del", "hr", "br"
+  ],
+  "linkSchemes": ["http", "https", "mailto"],
+  "imagePathPattern": "^/media/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+  "maxFieldLength": 100000,
+  "components": {
+    "note": { "tag": "aside", "attributes": [] },
+    "warning": { "tag": "aside", "attributes": [] },
+    "figure": {
+      "tag": "figure",
+      "attributes": [
+        { "name": "src", "required": true, "kind": "mediaPath" },
+        { "name": "alt", "required": false, "kind": "text", "maxLength": 200 }
+      ]
+    }
+  }
+}

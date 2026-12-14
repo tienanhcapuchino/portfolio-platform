@@ -4,7 +4,7 @@ export const MAX_BODY_BYTES = 4096;
 export const MAX_SKEW_SECONDS = 60;
 export const MIN_SECRET_LENGTH = 32;
 const STATIC_TAGS = new Set(['projects', 'posts', 'profile', 'pages', 'rss', 'sitemap']);
-const ITEM_TAG = /^(project|post):[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const ITEM_TAG = /^(project|post|page):[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** The tags the API may announce (C8); anything else is ignored, so a signed message cannot flush arbitrary cache keys. */
 export const isKnownTag = (tag: unknown): tag is string =>

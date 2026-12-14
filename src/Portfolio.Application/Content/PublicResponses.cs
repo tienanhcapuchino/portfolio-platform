@@ -48,7 +48,8 @@ public sealed record ProjectSummary(
     IReadOnlyList<string> Tags,
     IReadOnlyList<MetricResponse> Metrics,
     bool Featured,
-    ImageResponse? Cover);
+    ImageResponse? Cover,
+    IReadOnlyList<string> AvailableLanguages);
 
 /// <summary>The "running system" block of a case study.</summary>
 public sealed record ProductionSystemResponse(
@@ -69,7 +70,8 @@ public sealed record ProjectDetail(
     Localized Body,
     ProductionSystemResponse ProductionSystemBlock,
     string? RepositoryUrl,
-    string? DemoUrl);
+    string? DemoUrl,
+    IReadOnlyList<string> AvailableLanguages);
 
 public sealed record PostSummary(
     string Slug,
@@ -94,4 +96,5 @@ public sealed record SitePageDetail(
     DateTimeOffset PublishedAt,
     DateTimeOffset UpdatedAt,
     Localized Title,
-    Localized Body);
+    Localized Body,
+    IReadOnlyList<string> AvailableLanguages);

@@ -21,7 +21,8 @@ describe('security headers', () => {
     expect(headers.get('Content-Security-Policy')).toBe(
       `default-src 'self'; script-src 'self' 'nonce-${nonceOf(headers.get('Content-Security-Policy')!)}'; ` +
         "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; " +
-        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; " +
+        'report-uri /internal/csp-report',
     );
     expect(headers.get('Strict-Transport-Security')).toBe('max-age=31536000');
     expect(headers.get('X-Content-Type-Options')).toBe('nosniff');

@@ -4,11 +4,11 @@
 
 ### System Overview
 
-A small monorepo with four deployable images (web, admin, api, migrator) plus supporting containers (Seq log store, cloudflared edge, on-demand tools) in one Docker Compose project `portfolio`. PostgreSQL runs on the VPS host and is reached via `host.docker.internal`. Internet traffic enters only through Cloudflare Tunnel; no service publishes a port. The admin host is additionally protected by Cloudflare Access, and its `/api/admin/` path is routed to the api before the nginx route. There is no object storage service yet: `deploy/docker-compose.yml` has no `rustfs` service (long-running services today: api 448m, web 448m, admin 64m, seq 704m, seq-init 64m, cloudflared 64m; migrator 256m runs once).
+Monorepo nhỏ có bốn image triển khai (web, admin, api, migrator) cùng các container hỗ trợ (Seq, cloudflared, rustfs, công cụ theo yêu cầu) trong một project Docker Compose `portfolio`. PostgreSQL chạy trên host VPS, truy cập qua `host.docker.internal`. Lưu lượng internet chỉ vào qua Cloudflare Tunnel; không dịch vụ nào publish port. Host admin có thêm Cloudflare Access, và đường `/api/admin/` được route tới api trước nginx. Từ U5 có dịch vụ `rustfs` (S3, image pin theo tag + digest, `mem_limit 192m`, volume `mediadata`, console tắt) mà api gọi qua `Media__Endpoint`; ảnh được phục vụ qua api (`GET /api/public/media/{id}.webp`, cache một năm `immutable`), không qua CDN riêng.
 
 ### Architectural Style
 
-Modular monolith API with simplified Clean Architecture (Api -> Application <- Infrastructure, Domain at the centre), Minimal API endpoint modules, and two separate front ends (Next.js SSR site and static Vite SPA served by nginx). Evidence: project references in `src/Portfolio.Api/Portfolio.Api.csproj`, `IEndpointModule` registration in `Program.cs`, `deploy/docker-compose.yml`.
+Modular monolith API theo Clean Architecture rút gọn (Api -> Application <- Infrastructure, Domain ở giữa), Minimal API chia module `IEndpointModule`, và hai front end tách biệt (Next.js SSR và SPA Vite phục vụ bởi nginx). Bằng chứng: tham chiếu project trong `Portfolio.Api.csproj`, đăng ký `IEndpointModule` trong `Program.cs`, `deploy/docker-compose.yml`.
 
 ### Component Relationships
 
@@ -27,42 +27,46 @@ flowchart LR
   API -->|siteverify| TS[Cloudflare Turnstile]
   API --> SEQ[Seq]
   WEB --> SEQ
-  API -.->|U5 planned: S3 PutObject, DeleteObject| RFS[(rustfs - not in compose yet)]
-  CF -.->|U5 planned: media host or /media/*| RFS
+  API -->|S3 put, get, delete, list| RFS[(rustfs bucket)]
 ```
 
-Text fallback: visitors reach web and the api (public paths) through the tunnel; the owner reaches the admin SPA and `/api/admin/` through Access and the tunnel; web reads the api over the internal network; api and migrator use the host PostgreSQL; the api calls Cloudflare siteverify for login and contact; api notifies web to revalidate; api, web and migrator log to Seq. Dashed edges are U5 targets that do not exist yet: the api would write images to a RustFS container over the Compose network, and the tunnel would serve images straight from RustFS (guideline `docs/01-guideline-ky-thuat.md` line 386 expects `https://cdn.<domain>/media/<key>`), not through the api. In the e2e stack there is no tunnel: web proxies `/api/public/*` (PROXY_PUBLIC_API=1) and the admin nginx proxies `/api/` to the api.
+Text fallback: khách vào web và api (đường public) qua tunnel; chủ site vào SPA admin và `/api/admin/` qua Access và tunnel; web đọc api qua mạng nội bộ; api và migrator dùng PostgreSQL trên host; api gọi siteverify của Cloudflare cho đăng nhập và liên hệ; api báo web làm mới cache; api ghi và đọc ảnh WebP trong RustFS qua mạng Compose; api, web, migrator ghi log vào Seq. Trong stack e2e không có tunnel: web proxy `/api/public/*` (`PROXY_PUBLIC_API=1`) và nginx admin proxy `/api/` tới api.
 
 ### Data Flow
 
-Request pipeline of the API (`Program.cs`): SecurityHeadersMiddleware -> RequestSummaryMiddleware -> ErrorHandlingMiddleware -> routing -> rate limiter -> authentication (default scheme "Nobody", authenticates no one) -> authorization -> endpoint. Admin endpoints are built with `endpoints.MapAdminGroup()` (`Admin/AdminGroupFilters.cs`), which attaches `RequireAuthorization("AdminOnly")` (scheme `AdminSession`, reads the `pf_session` cookie, looks the SHA-256 of the token up in `admin_session`) and `AdminRequestFilter` (CSRF signal `X-Portfolio-Admin: 1` plus `Origin` equal to `AdminAuth__AllowedOrigin` for writes, `Cache-Control: no-store`, body limit). The body limit defaults to `AdminRequestFilter.DefaultMaxBodyBytes = 4096` and is raised per endpoint with the metadata `AdminBodyLimit(int Bytes)`; the Kestrel limit and the body-read loop both read it through `MaxBodyBytesOf`. Admin modules are mapped only inside `if (generatingDocument || adminAuth.Enabled)` in `Program.cs`. Reads go through `IPublicContentReader` (scoped, EF Core, read retry policy and timeout via `ReadAsync`, 2 second budget from the web); the reader projects `CoverMediaId` for lists but never joins a media table. `PublicContentMapper` turns rows into `PublicResponses` records and returns `NoImage => null` for every `Cover`/`Avatar`. Errors leave only as `application/problem+json` documents with stable codes (`ProblemWriter`, `ErrorCodes`). Settings are loaded and validated once at start-up (`ApiSettings.Load`, `AdminAuthSettings.Load`, `TurnstileSettings.Load`, `ContactSettings.Load`), throwing `ConfigurationException` naming variables, never values.
+Pipeline request của API (`Program.cs`): SecurityHeadersMiddleware -> RequestSummaryMiddleware -> ErrorHandlingMiddleware -> routing -> rate limiter -> authentication (scheme mặc định "Nobody" không xác thực ai) -> authorization -> endpoint. Endpoint admin dựng bằng `endpoints.MapAdminGroup()` (`Admin/AdminGroupFilters.cs`): `RequireAuthorization("AdminOnly")` (scheme `AdminSession`, đọc cookie `pf_session`, tra SHA-256 token trong bảng phiên) cùng `AdminRequestFilter` (với method ghi: header `X-Portfolio-Admin: 1` và `Origin` bằng `AdminAuth__AllowedOrigin`; `Cache-Control: no-store`; giới hạn body). Giới hạn body mặc định `AdminRequestFilter.DefaultMaxBodyBytes = 4096`, nâng riêng từng endpoint bằng metadata `AdminBodyLimit(int Bytes)` (upload ảnh dùng 5 MB + 64 KB); Kestrel và vòng đọc body đều đọc qua `MaxBodyBytesOf`. Module admin chỉ được map trong khối `if (generatingDocument || adminAuth.Enabled)` của `Program.cs`.
+
+Đọc public đi qua `IPublicContentReader` (scoped, EF Core, `ReadRetryPolicy` và hạn 1,5 giây cho một lần đọc). Điều kiện "công khai" có đúng một định nghĩa: `PublicVisibility.IsPublic` (biểu thức dịch được sang SQL và dạng compile cho đối tượng trong bộ nhớ). Reader ghép bảng `media` để lấy alt của cover trong danh sách dự án (hai truy vấn con) và `FindCoverAltAsync` cho trang chi tiết. `PublicContentMapper` dựng `PublicResponses`; ngôn ngữ không tồn tại cho một item thì mọi trường song ngữ của nó là null, API không bao giờ lấy ngôn ngữ này thay cho ngôn ngữ kia. Lỗi chỉ ra ngoài dưới dạng `application/problem+json` với mã ổn định (`ProblemWriter`, `ErrorCodes`; `AdminProblem` là `IResult` dùng trong endpoint admin, mang được `errors`, `usages`, `target`).
+
+Ghi dữ liệu: `AuditingInterceptor` gán `CreatedAt/UpdatedAt` và đổi lệnh xóa của entity `ISoftDeletable` thành đánh dấu `DeletedAt`. Chỉ `Project` và `Post` xóa mềm. Cặp văn bản song ngữ lưu thành hai cột `<tên>_vi`, `<tên>_en` (complex property), có CHECK không để trống (khoảng trắng) ở DB; danh sách con (`Links`, `Achievements`, `Metrics`, `Tags`) lưu JSON. Cài đặt đọc và kiểm tra một lần lúc khởi động (`ApiSettings.Load`, `AdminAuthSettings.Load`, `TurnstileSettings.Load`, `ContactSettings.Load`, `MediaSettings.Load`), lỗi chỉ nêu tên biến, không nêu giá trị.
 
 ### Key Design Decisions
 
-- Application-assigned GUID v7 keys (`Entity`), snake_case naming, `created_at`/`updated_at` via `AuditingInterceptor`, soft delete via query filter (posts, projects; `ModelConventions`). A count of references that must include soft-deleted rows needs `IgnoreQueryFilters()`.
-- Database role must be unprivileged (`RoleInspector`); connection pool limits forced in code (`PortfolioConnectionString`); migrations must be backward compatible (rollback does not downgrade the schema, so an older image must still run on the newer schema).
-- OpenAPI document generated at build time (branch `generatingDocument`, assembly `GetDocument.Insider`), committed copy compared by `scripts/checks/contract.ps1`; TS client generated from it. The admin endpoints are always listed in the document even when disabled at runtime.
-- Rate limiting via named, config-driven policies; start-up fails if an endpoint names an unconfigured policy.
-- Admin login is off by default (`AdminAuth__Enabled`); when off, `/api/admin` is a plain 404. Admin sessions are server-side rows keyed by a hashed random token; the encryption key (32 bytes, env only) protects TOTP secrets and keys recovery-code HMACs.
-- Bot check (Turnstile) sits after input validation and before the lock gate and password hashing; a refusal counts as nothing and writes no security event.
-- Security trail rows hold no free text; logs never carry passwords, codes, tickets, cookies, emails or addresses.
-- Runtime config for the SPA written at container start into `/tmp/config.js` (read-only image).
-- Security headers defined in exactly one place per tier (API middleware `SecurityHeadersMiddleware.cs`, admin nginx `deploy/admin/nginx.conf` and `nginx.e2e.conf`, web `apps/web/src/lib/security-headers.ts`). All three currently carry `img-src 'self' data:`.
-- Feature gating of public pages by env flag (`FEATURE_CONTACT` etc.) read at call time in web.
-- Compose is policed by `scripts/lib/compose-rules.ps1`: no `ports`, `mem_limit`, `logging`, `read_only`, healthcheck interval >= 30 s for services in `LongRunningWithHealthCheck`, every variable classified in `SecretVariables` or `PlainVariables`, and a total memory budget `StackMemoryLimitMb = 2560` with `ReservedMemoryMb = 448` "kept free for Umami and RustFS of later Units". Current sum is 448 + 448 + 448 + 64 + 704 + 64 + 64 = 2240 MB, so 320 MB are free before the reserve is touched.
+- Khóa GUID v7 do ứng dụng gán (`Entity`), tên snake_case, soft delete qua query filter (`ModelConventions`); đếm tham chiếu phải gồm cả dòng đã xóa mềm thì cần `IgnoreQueryFilters()`. Slug có chỉ mục duy nhất trên mọi dòng, gồm cả dòng đã xóa mềm, so sánh theo collation "C".
+- Role DB phải không đặc quyền (`RoleInspector`); giới hạn pool ép trong code; migration phải tương thích ngược (rollback không hạ schema).
+- Tài liệu OpenAPI sinh lúc build (nhánh `generatingDocument`, assembly `GetDocument.Insider`), bản commit được `scripts/checks/contract.ps1` so; client TS sinh từ đó. Endpoint admin luôn có trong tài liệu dù tắt lúc chạy.
+- Rate limit theo policy có tên cấu hình sẵn; thiếu policy thì khởi động thất bại.
+- Đăng nhập admin tắt mặc định (`AdminAuth__Enabled`); khi tắt `/api/admin` là 404 thường. Phiên là dòng trong DB, khóa bằng token ngẫu nhiên đã băm.
+- Domain đóng: setter private, tạo bằng `Create(Draft)` có validate (`ContentValidationException` mang tên trường); entity chưa có phương thức sửa nào ngoại trừ `Project.SetCover`. `PublishableContent` đã có sẵn các quy tắc cho thao tác ghi: `ChangeSlug` (khóa slug khi từng công khai, SitePage luôn khóa), `FixPublicationDate`, `PublishedAtOnPublish`, `HasBeenPublic`.
+- Khóa phiên bản chưa có: `ContentEntity.Version` bắt đầu 1, chỉ là cột thường; mã lỗi `version_conflict`, `slug_taken`, `checklist_incomplete` đã khai báo trong `ErrorCodes` nhưng chưa nơi nào dùng.
+- Nhất quán Media (ADR-002): ghi cover và dòng `media_usages` cùng một transaction; thứ tự khóa luôn là hàng ảnh trước, hàng dự án sau (`SELECT ... FOR UPDATE`); `IMediaUsageRegistrar` dùng chính `PortfolioDbContext` của lời gọi nên nhập vào transaction đang mở của Content, không tự mở transaction (contract C9). Khóa ngoại `media_usages.media_id` và `projects.cover_media_id` là RESTRICT làm lưới an toàn cuối.
+- Revalidation (contract C8): `IRevalidationNotifier` chỉ được gọi sau khi lưu xong; thông báo giao cho tác vụ nền, tối đa 3 lần thử, thất bại chỉ là cảnh báo. Tag do `RevalidationTags` dựng: `ForProfileChange()`, `ForProjectChange(slug, previousSlug)`, `ForPageChange()` (không nhận slug), `ForPostChange(...)`.
+- Header bảo mật định nghĩa ở đúng một chỗ mỗi tầng; CSP `img-src 'self' data:` vì ảnh được phục vụ từ chính gốc của trang qua `/api/public/media/...`.
+- Có dịch vụ nền trong tiến trình api: `MediaBucketInitializer`, `OrphanCleaner` (3 giờ UTC), `MediaMetricsReporter`, `ContactPurgeService`, `ContactRateLimiterReporter`. Chưa có job chuyển bài hẹn giờ sang đã xuất bản: trạng thái hẹn giờ được suy ra lúc đọc.
+- Compose được `scripts/lib/compose-rules.ps1` kiểm: không `ports`, `mem_limit`, `logging`, `read_only`, healthcheck interval >= 30 s, mọi biến phân loại `SecretVariables`/`PlainVariables`, ngân sách bộ nhớ.
 
 ### Improvement Opportunities
 
-- No background execution exists (no hosted service); retention and other periodic work have no home yet. The read-only api container makes a hosted service in the api process the least invasive option, but this is a design decision for the intent that needs it.
-- Media is the next boundary to draw (U5): a storage port in Application (`IMediaStorage`) with an S3 adapter in Infrastructure keeps unit tests independent of RustFS and keeps the exit to Garage or R2 open; a `media` table with foreign keys from the three reference columns; an upload endpoint with an explicit `AdminBodyLimit`; image decoding bounded by size and pixel count because the api container has 448 MB, is `read_only` and has a tmpfs `/tmp`.
-- No endpoint writes a project (no `/api/admin/projects`, U6). Setting or clearing a cover therefore needs its own endpoint and a domain method on `Project` (`CoverMediaId` has a private setter and only `Create(ProjectDraft)` exists); it must emit `RevalidationTags.ForProjectChange(slug)`. The boundary should be drawn so U6 does not redo it.
-- The memory reserve and the CSP are two cross-cutting limits that U5 must change deliberately (RustFS must fit in 320 MB or the reserve must be lowered with matching script tests; the CSP must allow exactly one media origin or the media must be served from the page origin).
-- Admin SPA has a list/detail pattern in `features/messages/` but no shared dialog component and no multipart upload helper yet.
-- The web does not load Turnstile on every page; its CSP and proxy are the single place to change.
+- Tầng ghi nội dung chưa tồn tại và là việc của U6: phương thức sửa trong domain, một use case/repository ghi (đặt trong Application/Infrastructure theo mẫu `MediaService`/`MediaRepository`), một module endpoint `/api/admin/{profile,experiences,skills,projects,pages}`, khóa phiên bản, xử lý trùng slug. Endpoint ghi nội dung phải khai `AdminBodyLimit` lớn hơn 4 KB (body tới 100.000 ký tự mỗi ngôn ngữ) và khớp giới hạn của Cloudflare/nginx.
+- Hai đường ghi `CoverMediaId` của dự án (endpoint cover của U5 và form dự án của U6) phải dùng cùng một mã đăng ký usage và cùng thứ tự khóa; nếu không `media_usages` có thể lệch với `projects.cover_media_id`.
+- `media_usages` chỉ chấp nhận `used_by_kind = 'project'` (CHECK ở DB) và có chỉ mục duy nhất một dòng trên mỗi dự án; thêm avatar của Profile hay ảnh trong thân bài cần migration tương thích ngược và sửa `MediaUsageKinds`.
+- Admin SPA có mẫu danh sách/chi tiết (`features/messages`), mẫu hộp thoại (`features/media/ModalDialog`) và mẫu `call()` trả về union kết quả không ném lỗi (`mediaApi.ts`), nhưng chưa có thành phần dùng chung cho form dài, textarea, select, tab ngôn ngữ, hay xem trước markdown; `ModalDialog` và `pageOf` nằm trong thư mục feature khác nên bị import chéo.
+- Chưa có job xuất bản hẹn giờ: khi U6 cho đặt `Scheduled`, tag cache của web không tự đổi vào đúng giờ (trang public được tính theo `now` mỗi lần đọc, nhưng cache của web chỉ hết hạn theo tag hoặc thời gian).
+- `RevalidationTags.ForPageChange()` không có slug; với trang tĩnh thì tag `pages` chung là đủ nhưng cần kiểm tra phía web.
 
 ## Interaction Diagrams
 
-### Public site reads content
+### Khách đọc nội dung public
 
 ```mermaid
 sequenceDiagram
@@ -73,51 +77,76 @@ sequenceDiagram
   B->>W: GET /projects/x
   W->>A: GET /api/public/projects/x (internal URL)
   A->>A: SecurityHeaders, RequestSummary, ErrorHandling, RateLimiter(public-read)
-  A->>D: query published, not deleted (selects CoverMediaId, no media join)
-  D-->>A: rows
-  A->>A: PublicContentMapper (Cover = NoImage = null)
+  A->>D: query IsPublic(now), slug
+  D-->>A: project row
+  A->>D: FindCoverAlt(coverMediaId) if cover
+  D-->>A: alt vi, en
+  A->>A: PublicContentMapper (languages exist only with title and body)
   A-->>W: 200 JSON + ETag
   W-->>B: HTML (cached, tagged for revalidation)
 ```
 
-Text fallback: browser asks web; web fetches the api over the Compose network; api applies middleware and the `public-read` limit, queries PostgreSQL for public rows (the cover id is read as a plain column) and returns JSON with an ETag in which `cover` is null; web renders and caches the page.
+Text fallback: trình duyệt hỏi web; web gọi api qua mạng Compose; api áp middleware và giới hạn `public-read`, truy vấn các hàng đang công khai tại `now`, đọc thêm alt của cover nếu có, mapper chỉ giữ ngôn ngữ nào có đủ title và body; web render và cache với tag.
 
-### Project cover image, current and U5 target
+### Đặt cover dự án (U5, đã có) và điểm U6 phải nối vào
 
 ```mermaid
-flowchart TD
-  subgraph Today
-    P1[projects.cover_media_id plain Guid] --> M1[PublicContentMapper NoImage null]
-    M1 --> R1[ImageResponse cover null]
-    R1 --> W1[ProjectCard and project page draw MediaPlaceholder]
-  end
-  subgraph U5_target
-    A1[admin Media page upload] --> E1[POST /api/admin/media AdminBodyLimit]
-    E1 --> IP[validate magic bytes, limit pixels, strip EXIF, encode WebP]
-    IP --> ST[IMediaStorage S3 adapter] --> RF[(rustfs bucket media)]
-    IP --> MT[(media table)]
-    A1 --> E2[PUT or DELETE /api/admin/projects/id/cover]
-    E2 --> DM[Project domain method set or clear cover] --> RV[RevalidationTags.ForProjectChange slug]
-    MT --> RD[PublicContentReader joins media for public_path and alt]
-    RD --> MP[PublicContentMapper builds ImageResponse]
-    MP --> W2[web draws img from public base URL]
-  end
+sequenceDiagram
+  participant UI as admin Media page
+  participant E as ProjectCoverEndpoints
+  participant S as ProjectCoverService
+  participant R as ProjectCoverRepository
+  participant D as PostgreSQL
+  participant N as IRevalidationNotifier
+  UI->>E: PUT /api/admin/projects/id/cover {mediaId}
+  E->>S: SetCoverAsync
+  S->>R: SetCoverAsync
+  R->>D: BEGIN; lock media row; lock project row
+  R->>D: project.SetCover; delete old usage; insert usage; COMMIT
+  R-->>S: Changed, slug, previous
+  S->>N: NotifyAsync(ForProjectChange(slug)) after commit
+  S-->>E: outcome
+  E-->>UI: 200 / 404 target / 409 project_deleted
 ```
 
-Text fallback: today `projects.cover_media_id` is a plain nullable Guid, the mapper returns `null` for the cover and the web draws a placeholder. In the U5 target the admin uploads an image to a new admin media endpoint; the api checks the file by content, bounds its pixels, removes EXIF, encodes WebP, stores it through a storage port in RustFS and records a `media` row; a separate endpoint sets or clears the project cover through a new domain method and emits the project revalidation tag; the public reader joins `media` so the mapper can return an `ImageResponse` and the web draws the image (needs CSP and public URL decided). Names of new endpoints are proposals from the scan, not decided.
+Text fallback: màn hình thư viện ảnh gọi PUT cover; service nhờ repository mở một transaction, khóa hàng ảnh rồi hàng dự án, đổi `CoverMediaId`, thay dòng `media_usages` rồi commit; chỉ sau commit mới gọi notifier với tag của dự án; lỗi báo web không hoàn tác bản lưu. Một endpoint ghi dự án của U6 phải giữ cùng thứ tự khóa và gọi `IMediaUsageRegistrar.RegisterAsync/UnregisterAsync` trong cùng transaction với lần ghi `projects`.
 
-### Delete protection of an image
+### Xóa ảnh được bảo vệ
 
 ```mermaid
 flowchart LR
-  DEL[DELETE /api/admin/media/id] --> CNT[count references: profiles.avatar_media_id, projects.cover_media_id, posts.cover_media_id]
-  CNT -->|IgnoreQueryFilters to include soft deleted rows| DEC{in use?}
-  DEC -->|yes| CONF[409 style problem, image kept]
-  DEC -->|no| RM[delete row and object]
-  FK[FK ON DELETE RESTRICT] -.safety net.-> DEC
+  DEL[DELETE /api/admin/media/id] --> LK[lock media row, count media_usages]
+  LK --> DEC{usages exist?}
+  DEC -->|yes| CONF[409 media_in_use with usages list, soft deleted projects flagged]
+  DEC -->|no| RM[delete row, commit, then delete file]
+  FK[FK RESTRICT] -.safety net.-> DEC
 ```
 
-Text fallback: deletion counts the three reference columns (soft-deleted projects and posts included only if the intent decides they still count, which needs `IgnoreQueryFilters()`), refuses with a readable problem document when the image is used, otherwise removes the row and the object; a `RESTRICT` foreign key is the last safety net. Whether trashed projects count as "in use" is an open decision (ADR-009 in the intent).
+Text fallback: xóa ảnh khóa hàng ảnh, đếm `media_usages` (dự án đã xóa mềm vẫn tính và được đánh dấu `deleted`); còn dùng thì trả 409 `media_in_use` kèm danh sách; không dùng thì xóa dòng, commit rồi mới xóa file; khóa ngoại RESTRICT là lưới cuối nếu một đường mã bỏ sót kiểm tra. Vì vậy mọi nơi U6 lưu một tham chiếu ảnh phải có dòng usage tương ứng.
+
+### Luồng ghi nội dung của admin (đích của U6, hiện CHƯA có)
+
+```mermaid
+sequenceDiagram
+  participant SPA as admin SPA (A1 list, A2 editor)
+  participant G as MapAdminGroup (session, CSRF, body limit)
+  participant EP as content endpoints (to build)
+  participant UC as content service (to build)
+  participant D as PostgreSQL
+  participant REG as IMediaUsageRegistrar
+  participant N as IRevalidationNotifier
+  SPA->>G: PUT /api/admin/projects/id + version
+  G->>EP: authenticated, CSRF ok, body within AdminBodyLimit
+  EP->>UC: update(draft, expected version)
+  UC->>D: BEGIN; load entity; compare version
+  UC->>UC: domain rules (slug lock, language rule, publication state)
+  UC->>REG: RegisterAsync(cover id, project, id) in same context
+  UC->>D: SaveChanges (UpdatedAt by interceptor); COMMIT
+  UC->>N: NotifyAsync(ForProjectChange(slug, previousSlug)) after commit
+  EP-->>SPA: 200 new version / 409 version_conflict / 409 slug_taken / 422 validation_failed
+```
+
+Text fallback: đây là luồng đích được suy ra từ các mẫu hiện có (không phải mã đã tồn tại): SPA gửi bản sửa kèm phiên bản đã đọc; nhóm admin kiểm tra phiên, CSRF và giới hạn body; use case tải entity, so phiên bản, áp quy tắc domain, đăng ký usage ảnh trong cùng ngữ cảnh, lưu và commit, sau đó mới báo web làm mới cache (cả slug cũ và mới nếu đổi). Mã lỗi `version_conflict`, `slug_taken` và `validation_failed` (kèm `errors[].field`) đã có trong `ErrorCodes`/`ProblemDocument`.
 
 ### CV download
 
@@ -132,9 +161,9 @@ sequenceDiagram
   A->>A: OnCompleted publish CvDownloaded
 ```
 
-Text fallback: the browser calls the api directly through the tunnel route; the api applies the `cv-download` limit, builds the PDF, answers with no-store and publishes a CvDownloaded event after completion.
+Text fallback: trình duyệt gọi api trực tiếp qua tunnel; api áp giới hạn `cv-download`, dựng PDF, trả `no-store` và phát sự kiện CvDownloaded sau khi hoàn tất. (Nội dung CV đọc từ cùng các bảng Content mà U6 sẽ sửa; `CvContentFingerprint` đã có.)
 
-### Admin login with Turnstile
+### Đăng nhập admin với Turnstile
 
 ```mermaid
 sequenceDiagram
@@ -153,42 +182,23 @@ sequenceDiagram
   A-->>B: 200 {next} + pf_pending cookie
 ```
 
-Text fallback: the SPA gets a token from the widget and posts it with the credentials; the api rate-limits, checks the CSRF signal and the input, asks Cloudflare to verify the token, then checks the lock gate and the password and sets a short-lived ticket cookie; a failed bot check is 403 `turnstile_failed`.
+Text fallback: SPA lấy token từ widget và gửi cùng thông tin đăng nhập; api giới hạn tốc độ, kiểm tra CSRF và đầu vào, nhờ Cloudflare xác minh token, rồi kiểm tra khóa tài khoản và mật khẩu, đặt cookie vé ngắn hạn; bot check hỏng là 403 `turnstile_failed`.
 
-### Admin shell and navigation
+### Admin shell, điều hướng và mẫu gọi API
 
 ```mermaid
 flowchart TD
   M[main.tsx] --> APP[App routes]
   APP --> LG[/login LoginPage/]
   APP --> RS[RequireSession]
-  RS --> SH[AdminShell: header, Sidebar, Drawer]
+  RS --> IP[InboxProvider]
+  IP --> SH[AdminShell: header, Sidebar, Drawer]
   SH --> HP[HomePage]
-  SH --> MS[/messages Messages inbox, U8/]
-  SH -. U5 adds .-> MD[/media MediaScreen/]
-  SB[Sidebar SIDEBAR_ITEMS: nav.messages has to, nav.media has no to yet] --> SH
+  SH --> MS[/messages/:id? MessagesScreen/]
+  SH --> MD[/media MediaPage/]
+  SB[Sidebar SIDEBAR_ITEMS: nav.profile, experience, skills, projects, blog, launchCheck have no to] --> SH
+  MD --> MA[mediaApi.ts call() returns union, never throws]
+  MD --> SG[AuthProvider.sessionGuard ends session once on 401]
 ```
 
-Text fallback: `App.tsx` routes `/login` and the pages inside `RequireSession` and `AdminShell` (home and `/messages`); the sidebar item `nav.media` exists but has no `to`, so it renders dimmed (`role="link" aria-disabled`, "Coming soon"); U5 adds `to: '/media'`, a route in the same group, adjusts the render loop that separates items with and without a path, and the shell test.
-
-### Admin API client pattern (messages, to copy for media)
-
-```mermaid
-sequenceDiagram
-  participant UI as features/messages UI
-  participant API as messagesApi.ts call()
-  participant C as lib/api.ts createPortfolioClient
-  participant S as api /api/admin/messages
-  UI->>API: list, get, mark read, delete
-  API->>C: request with ADMIN_HEADERS (X-Portfolio-Admin)
-  C->>S: fetch with cookie
-  S-->>C: 2xx or problem+json
-  C-->>API: raw result
-  API-->>UI: ApiResult ok, unauthenticated, not-found or failed (never throws)
-```
-
-Text fallback: the messages feature wraps the typed client in `call(...)`, which always returns a discriminated `ApiResult` and never throws; U5 should follow it, with the caveat that `multipart/form-data` upload needs a check of the generated schema and possibly a `bodySerializer`.
-
-### Content change revalidation
-
-api (`HttpRevalidationNotifier`) POSTs a signed message (HMAC secret `REVALIDATE_SECRET`) to `web:3000/internal/revalidate`; web proxy only lets internal host names reach `/internal/*`. Cached data uses tags `projects` and `project:<slug>`. Changing a cover must call the notifier like any content change; the "within a few seconds" expectation of the intent equals this revalidation delay. There is no tag for media or for the profile avatar on the home page yet.
+Text fallback: `App.tsx` định tuyến `/login` và các trang trong `RequireSession` + `InboxProvider` + `AdminShell` (home, `/messages/:id?`, `/media`); mục sidebar `nav.profile`, `nav.experience`, `nav.skills`, `nav.projects` đã có nhưng chưa có `to` nên hiển thị mờ (`role="link" aria-disabled`); trang media bọc từng lời gọi bằng `sessionGuard` để 401 kết thúc phiên đúng một lần và dùng `call()` trả về union `ok | unauthenticated | not-found | in-use | project-deleted | failed`. U6 thêm tuyến mới vào cùng nhóm tuyến và cấp `to` cho các mục sidebar tương ứng; test `shell.test.tsx` kiểm sidebar nên phải đổi theo.

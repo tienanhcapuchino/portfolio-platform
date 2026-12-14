@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { apiBaseUrl, features, internalHosts, proxyPublicApi, umami } from '@/lib/config';
 import { isNeutralPath, localeOfPath } from '@/lib/locale-path';
+import { CSP_REPORT_PATH } from '@/lib/csp-report';
 import { contentSecurityPolicy, staticSecurityHeaders } from '@/lib/security-headers';
 
 export const LOCALE_HEADER = 'x-locale';
@@ -28,6 +29,12 @@ export function proxy(request: NextRequest) {
     }
     return response;
   };
+
+  // The one path under /internal that a browser reaches through the tunnel: the CSP reports of the site and of the admin
+  // (U6). It takes only a small POST and does nothing else; every other /internal path keeps the wall below.
+  if (pathname === CSP_REPORT_PATH) {
+    return withHeaders(NextResponse.next());
+  }
 
   if (pathname === '/internal' || pathname.startsWith('/internal/')) {
     if (!isInternalRequest(request)) {

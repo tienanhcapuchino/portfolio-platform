@@ -1,38 +1,17 @@
 import { createHash } from 'node:crypto';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import Markdown, { type Components } from 'react-markdown';
+import remarkDirective from 'remark-directive';
 import remarkGfm from 'remark-gfm';
+import {
+  COMPONENT_TAGS,
+  LISTED_ELEMENTS,
+  remarkComponents,
+} from '@/components/markdown/directives';
 import { isExternal, safeUrl } from '@/components/markdown/safe-url';
 
-/** The elements the site draws from Markdown; everything else is left out (SD2). */
-export const ALLOWED_ELEMENTS = [
-  'p',
-  'h1',
-  'h2',
-  'h3',
-  'h4',
-  'h5',
-  'h6',
-  'ul',
-  'ol',
-  'li',
-  'blockquote',
-  'code',
-  'pre',
-  'table',
-  'thead',
-  'tbody',
-  'tr',
-  'th',
-  'td',
-  'a',
-  'img',
-  'em',
-  'strong',
-  'del',
-  'hr',
-  'br',
-];
+/** The elements the site draws from Markdown (the shared list plus the tags of the three components); everything else is left out (SD2). */
+export const ALLOWED_ELEMENTS = [...LISTED_ELEMENTS, ...COMPONENT_TAGS];
 
 const CACHE_LIMIT = 100;
 const compiled = new Map<string, ReactElement>();
@@ -104,7 +83,7 @@ function compile(source: string, offset: number): ReactElement {
   }
   const tree = Markdown({
     children: source,
-    remarkPlugins: [remarkGfm],
+    remarkPlugins: [remarkGfm, remarkDirective, remarkComponents],
     allowedElements: ALLOWED_ELEMENTS,
     unwrapDisallowed: true,
     urlTransform: safeUrl,

@@ -151,9 +151,11 @@ public sealed class MediaSchemaTests(PostgresFixture postgres)
         }
 
         // At the old schema no foreign key exists, so a project can carry any cover id (as the seed data could).
-        var project = MediaData.NewProject("old-cover");
-        project.SetCover(Guid.CreateVersion7());
-        await db.SaveAsync(project);
+        // Raw SQL: the current model has columns the old schema does not.
+        await postgres.ExecuteAsAdminAsync(
+            "INSERT INTO projects (id, slug, status, title_vi, title_en, metrics, tags, featured, cover_media_id, version, created_at, updated_at) "
+            + $"VALUES ('{Guid.CreateVersion7()}', 'old-cover', 'draft', 'a', 'b', '[]', '[]', false, '{Guid.CreateVersion7()}', 1, now(), now())",
+            db.Database.Name);
 
         await using (var context = db.NewContext())
         {

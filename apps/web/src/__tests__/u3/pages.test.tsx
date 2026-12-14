@@ -1,5 +1,5 @@
 import type { ProfilePage, ProjectDetail, ProjectSummary } from '@portfolio/api-client';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, cleanup } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
 import { ApiUnavailableError, type ApiResult } from '@/lib/api/api-fetch';
@@ -94,6 +94,7 @@ const summary = (slug: string, vi: string | null = 'Dự án', featured = true):
   metrics: [{ label: L('RPS', 'RPS'), value: '1200' }],
   featured,
   cover: { publicPath: '/media/c.png', alt: L('cover', 'bìa') },
+  availableLanguages: vi ? ['en', 'vi'] : ['en'],
 });
 const detail = (slug: string, vi: string | null = 'Dự án'): ProjectDetail => ({
   ...summary(slug, vi),
@@ -366,14 +367,18 @@ describe('privacy page', () => {
     expect((await privacyMetadata(params('vi'))).description).toBe('Ít.');
   });
 
-  it('shows a notice for a language it lacks, and 404 when missing', async () => {
+  it('shows a notice for a language it lacks, and for a page that is a draft in both languages (BR2.4)', async () => {
     content.getPage.mockResolvedValue(ok({ ...page, title: L('Privacy', null) }));
     await show(PrivacyPage(params('vi')));
     expect(screen.getByTestId('language-notice')).toBeInTheDocument();
     expect((await privacyMetadata(params('vi'))).robots).toEqual({ index: false, follow: false });
 
+    cleanup();
     content.getPage.mockResolvedValue({ kind: 'not-found' });
-    await expect(PrivacyPage(params('en'))).rejects.toThrow('NEXT_NOT_FOUND');
+    await show(PrivacyPage(params('en')));
+    expect(screen.getByTestId('language-notice')).toBeInTheDocument();
+    expect(screen.queryByTestId('notice-other-language')).toBeNull();
+    expect((await privacyMetadata(params('en'))).robots).toEqual({ index: false, follow: false });
   });
 });
 

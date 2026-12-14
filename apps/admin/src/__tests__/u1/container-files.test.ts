@@ -1,5 +1,8 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const read = (name: string) =>
   readFileSync(new URL(`../../../../../deploy/admin/${name}`, import.meta.url), 'utf8');
@@ -16,11 +19,14 @@ const nginx = read('nginx.conf').replace(/\r\n/g, '\n');
 const CSP =
   "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
 
+/** The policy of nginx ends with a variable that 40-runtime-config.sh fills with `; report-uri <address>` or nothing (U6). */
+const NGINX_CSP = `${CSP}$csp_report_uri`;
+
 const policyOf = (text: string) => /add_header Content-Security-Policy "([^"]+)"/.exec(text)?.[1];
 
 describe('nginx configuration', () => {
   it.each([
-    ['Content-Security-Policy', CSP],
+    ['Content-Security-Policy', NGINX_CSP],
     ['Strict-Transport-Security', 'max-age=31536000'],
     ['X-Content-Type-Options', 'nosniff'],
     ['Referrer-Policy', 'no-referrer'],
@@ -46,8 +52,10 @@ describe('nginx configuration', () => {
 
 describe('content security policy (u4-admin-shell)', () => {
   it('is the same string in the production and the E2E nginx files', () => {
-    expect(policyOf(nginx)).toBe(CSP);
-    expect(policyOf(read('nginx.e2e.conf'))).toBe(CSP);
+    expect(policyOf(nginx)).toBe(NGINX_CSP);
+    expect(policyOf(read('nginx.e2e.conf'))).toBe(NGINX_CSP);
+    expect(nginx).toContain('include /tmp/csp-report.conf;');
+    expect(read('nginx.e2e.conf')).toContain('include /tmp/csp-report.conf;');
   });
 
   it('lets no script run inline or from eval, and has no connect-src', () => {
@@ -118,5 +126,50 @@ describe('runtime configuration script', () => {
     expect(script).toContain('turnstile_site_key="${TURNSTILE_SITE_KEY:-}"');
     expect(script).toContain('*[!A-Za-z0-9_-]*)');
     expect(script).toContain('turnstileSiteKey: "${turnstile_site_key}"');
+  });
+
+  // The script runs under a POSIX shell; a machine without one (a Windows shell outside Git Bash) skips these.
+  const hasShell = spawnSync('sh', ['-c', 'true']).status === 0;
+  const slashes = (value: string) => value.replaceAll('\\', '/');
+
+  describe.skipIf(!hasShell)('the address for CSP reports (U6)', () => {
+    const path = new URL('../../../../../deploy/admin/40-runtime-config.sh', import.meta.url);
+
+    function run(env: Record<string, string>) {
+      const dir = mkdtempSync(join(tmpdir(), 'admin-config-'));
+      try {
+        execFileSync('sh', [slashes(path.pathname.replace(/^\/([A-Za-z]:)/, '$1'))], {
+          env: {
+            ...process.env,
+            RUNTIME_CONFIG_PATH: slashes(join(dir, 'config.js')),
+            CSP_REPORT_CONF_PATH: slashes(join(dir, 'csp-report.conf')),
+            ...env,
+          },
+          stdio: 'pipe',
+        });
+        return readFileSync(join(dir, 'csp-report.conf'), 'utf8');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+
+    it('writes an empty report-uri when no address is given', () => {
+      expect(run({ CSP_REPORT_URL: '' })).toBe('map $uri $csp_report_uri { default ""; }\n');
+    });
+
+    it('writes the absolute address of the web application after the policy', () => {
+      expect(run({ CSP_REPORT_URL: 'https://example.test/internal/csp-report' })).toBe(
+        'map $uri $csp_report_uri { default "; report-uri https://example.test/internal/csp-report"; }\n',
+      );
+    });
+
+    it.each([
+      '/internal/csp-report',
+      'ftp://example.test/x',
+      'https://example.test/a"b',
+      'https://example.test/a b',
+    ])('refuses %s', (value) => {
+      expect(() => run({ CSP_REPORT_URL: value })).toThrow();
+    });
   });
 });

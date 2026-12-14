@@ -2,6 +2,9 @@ using Portfolio.Domain.Common;
 
 namespace Portfolio.Domain.Content;
 
+/// <summary>The text a save of a project carries (the fields of the editor of U6).</summary>
+public sealed record ProjectEdit(string Slug, LocalizedText Title, LocalizedText Summary, LocalizedText Body);
+
 public sealed record ProjectDraft(string Slug, PublicationState State)
 {
     public LocalizedText? Title { get; init; }
@@ -26,7 +29,7 @@ public sealed record ProjectDraft(string Slug, PublicationState State)
 }
 
 /// <summary>A case study.</summary>
-public sealed class Project : PublishableContent, ISoftDeletable
+public sealed class Project : LanguagePublishableContent, ISoftDeletable
 {
     public const int SummaryMaxLength = 500;
 
@@ -66,8 +69,66 @@ public sealed class Project : PublishableContent, ISoftDeletable
 
     public DateTimeOffset? DeletedAt { get; set; }
 
+    protected override LocalizedText SummaryText => Summary;
+
+    protected override bool NeedsSummary => true;
+
     /// <summary>Sets or clears the cover; the usage row is changed by the caller in the same transaction.</summary>
     public void SetCover(Guid? mediaId) => CoverMediaId = mediaId;
 
     public static Project Create(ProjectDraft draft) => new(draft);
+
+    /// <summary>A new project as a draft in both languages (BR1.1); nothing is created when the text breaks a rule (BR1.2).</summary>
+    public static (Project? Project, IReadOnlyList<ContentIssue> Issues) CreateDraft(ProjectEdit edit, Guid? coverMediaId)
+    {
+        ArgumentNullException.ThrowIfNull(edit);
+        var issues = new Project().CheckWrite(edit.Slug, edit.Title, edit.Summary, edit.Body);
+        if (issues.Count > 0)
+        {
+            return (null, issues);
+        }
+
+        var project = new Project(new ProjectDraft(edit.Slug, PublicationState.Draft)
+        {
+            Title = edit.Title,
+            Summary = edit.Summary,
+            Body = edit.Body,
+            CoverMediaId = coverMediaId,
+        });
+        return (project, []);
+    }
+
+    /// <summary>
+    /// Saves new text and slug (BR1.2, BR1.4, BR2.7) and raises the version by one. Tags, metrics, the production-system block and
+    /// the links are left as they are (they have no field in U6). Nothing changes when an issue is returned.
+    /// </summary>
+    public IReadOnlyList<ContentIssue> Edit(ProjectEdit edit)
+    {
+        ArgumentNullException.ThrowIfNull(edit);
+        var issues = CheckWrite(edit.Slug, edit.Title, edit.Summary, edit.Body);
+        if (issues.Count > 0)
+        {
+            return issues;
+        }
+
+        Summary = edit.Summary;
+        ApplyWrite(edit.Slug, edit.Title, edit.Body);
+        return [];
+    }
+
+    /// <summary>Moves the project to the trash; slug, publication and image usages stay (BR3.1).</summary>
+    public void MoveToTrash(DateTimeOffset now)
+    {
+        DeletedAt = now.ToUniversalTime();
+        NextVersion();
+    }
+
+    public void Restore()
+    {
+        DeletedAt = null;
+        NextVersion();
+    }
+
+    /// <summary>Raised by the change of a cover, so a form that read an older version is told (FR6B.1).</summary>
+    public void CoverChanged() => NextVersion();
 }

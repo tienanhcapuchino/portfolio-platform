@@ -38,6 +38,9 @@ public static class ErrorCodes
     // Added by the media library (u5-media): an image too big to decode, a project in the trash, the 2 GB ceiling.
     public const string ImageTooLargeToProcess = "image_too_large_to_process";
     public const string ProjectDeleted = "project_deleted";
+
+    // Added by the content screens (u6-admin-content): restore or erase of a project that is not in the trash.
+    public const string ProjectNotDeleted = "project_not_deleted";
     public const string StorageQuotaExceeded = "storage_quota_exceeded";
 
     public static IReadOnlyList<string> All { get; } =
@@ -46,6 +49,6 @@ public static class ErrorCodes
         VersionConflict, MediaInUse, UnsupportedMediaType, FileTooLarge, TurnstileFailed, RateLimited,
         CvUnavailable, ChecklistIncomplete, NotFound, InternalError, BadRequest, Unauthenticated,
         Forbidden, MethodNotAllowed, RequestTooLarge, UntrustedClient, VerificationUnavailable, StorageUnavailable,
-        ImageTooLargeToProcess, ProjectDeleted, StorageQuotaExceeded,
+        ImageTooLargeToProcess, ProjectDeleted, StorageQuotaExceeded, ProjectNotDeleted,
     ];
 }

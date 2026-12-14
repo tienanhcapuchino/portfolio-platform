@@ -13,6 +13,8 @@ COPY tests/e2e/package.json tests/e2e/
 RUN pnpm install --frozen-lockfile --filter "web..."
 COPY packages/design-tokens packages/design-tokens
 COPY packages/api-client packages/api-client
+# The list of allowed Markdown components, shared with the api (apps/web/src/components/markdown/directives.ts reads it).
+COPY contracts/markdown/allowlist.json contracts/markdown/allowlist.json
 COPY apps/web apps/web
 RUN pnpm --filter ./apps/web run build
 

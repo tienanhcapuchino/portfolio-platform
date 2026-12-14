@@ -7,9 +7,10 @@ using Portfolio.Infrastructure.Persistence;
 namespace Portfolio.Infrastructure.Media;
 
 /// <summary>
-/// The cover of a project and its usage row, changed in one transaction (BR4.1, BR5.1). The image row is locked before the
-/// project row, in every path that locks both, so two requests can never wait for each other (ADR-002). Removing a cover locks only
-/// the project row.
+/// The cover of a project and its usage row, changed in one transaction (BR4.1, BR5.1) by <see cref="ProjectCoverWriter"/>, the same
+/// code the project form of U6 uses. The project row is locked before the image row, in every path that locks both, so two requests
+/// can never wait for each other (ADR-002). A change of cover raises the version of the project by one, so a form that read an
+/// older version cannot silently overwrite it (FR6B.1); this endpoint does not ask for a version itself.
 /// </summary>
 public sealed class ProjectCoverRepository(PortfolioDbContext context) : IProjectCoverRepository
 {
@@ -23,11 +24,7 @@ public sealed class ProjectCoverRepository(PortfolioDbContext context) : IProjec
     {
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
-        // The image first, then the project (ADR-002).
-        var media = await context.MediaAssets
-            .FromSqlInterpolated($"SELECT * FROM media WHERE id = {mediaId} FOR UPDATE")
-            .AsNoTracking()
-            .SingleOrDefaultAsync(cancellationToken);
+        // The project first, then the image (ADR-002).
         var project = await LockProjectAsync(projectId, cancellationToken);
 
         // The project is checked before the image (contract C5c).
@@ -41,11 +38,6 @@ public sealed class ProjectCoverRepository(PortfolioDbContext context) : IProjec
             return new CoverChange(CoverStatus.ProjectDeleted, project.Slug, null);
         }
 
-        if (media is null)
-        {
-            return new CoverChange(CoverStatus.MediaNotFound, project.Slug, null);
-        }
-
         if (project.CoverMediaId == mediaId)
         {
             // Setting the same image again changes nothing and keeps the usage count (BR4.1).
@@ -53,11 +45,12 @@ public sealed class ProjectCoverRepository(PortfolioDbContext context) : IProjec
         }
 
         var previous = project.CoverMediaId;
-        project.SetCover(mediaId);
-        await context.MediaUsages
-            .Where(usage => usage.UsedByKind == MediaUsageKinds.Project && usage.UsedById == projectId)
-            .ExecuteDeleteAsync(cancellationToken);
-        context.MediaUsages.Add(MediaUsage.Create(mediaId, MediaUsageKinds.Project, projectId));
+        if (!await ProjectCoverWriter.ApplyAsync(context, project, mediaId, cancellationToken))
+        {
+            return new CoverChange(CoverStatus.MediaNotFound, project.Slug, null);
+        }
+
+        project.CoverChanged();
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new CoverChange(CoverStatus.Changed, project.Slug, previous);
@@ -74,15 +67,16 @@ public sealed class ProjectCoverRepository(PortfolioDbContext context) : IProjec
 
         // A soft deleted project can lose its cover too: it is the only way to free the image before the project is erased (BR5.3).
         var previous = project.CoverMediaId;
-        project.SetCover(null);
-        var removedUsages = await context.MediaUsages
-            .Where(usage => usage.UsedByKind == MediaUsageKinds.Project && usage.UsedById == projectId)
-            .ExecuteDeleteAsync(cancellationToken);
-        if (previous is null && removedUsages == 0)
+        var hasUsage = await context.MediaUsages.AnyAsync(
+            usage => usage.UsedByKind == MediaUsageKinds.Project && usage.UsedById == projectId && usage.Role == MediaUsageRoles.Cover,
+            cancellationToken);
+        if (previous is null && !hasUsage)
         {
             return new CoverChange(CoverStatus.Unchanged, project.Slug, null);
         }
 
+        await ProjectCoverWriter.ApplyAsync(context, project, null, cancellationToken);
+        project.CoverChanged();
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new CoverChange(CoverStatus.Changed, project.Slug, previous);

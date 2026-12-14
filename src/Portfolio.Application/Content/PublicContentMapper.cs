@@ -32,14 +32,16 @@ public static class PublicContentMapper
             TagNames(row.Tags),
             Metrics(row.Metrics, languages),
             row.Featured,
-            Cover(row.CoverMediaId, row.CoverAltVi, row.CoverAltEn));
+            Cover(row.CoverMediaId, row.CoverAltVi, row.CoverAltEn),
+            languages.Available());
     }
 
     /// <param name="coverAlt">The alt text of the cover image, when the project has one.</param>
-    public static ProjectDetail ToDetail(Project project, CoverAlt? coverAlt = null)
+    /// <param name="now">The time of the request: a scheduled item whose time has come is shown in the languages it has.</param>
+    public static ProjectDetail ToDetail(Project project, CoverAlt? coverAlt = null, DateTimeOffset? now = null)
     {
         ArgumentNullException.ThrowIfNull(project);
-        var languages = new Languages(project.HasVietnamese, project.HasEnglish);
+        var languages = new Languages(project.IsShownIn(ContentLanguage.Vi, now), project.IsShownIn(ContentLanguage.En, now));
         var block = project.ProductionSystem;
         return new ProjectDetail(
             project.Slug,
@@ -57,7 +59,8 @@ public static class PublicContentMapper
                 languages.Pick(block.TradeOffs),
                 languages.Pick(block.MeasuredResults)),
             project.RepositoryUrl,
-            project.DemoUrl);
+            project.DemoUrl,
+            languages.Available());
     }
 
     public static PostSummary ToSummary(PostListRow row)
@@ -87,16 +90,17 @@ public static class PublicContentMapper
             languages.Pick(post.Body));
     }
 
-    public static SitePageDetail ToDetail(SitePage page)
+    public static SitePageDetail ToDetail(SitePage page, DateTimeOffset? now = null)
     {
         ArgumentNullException.ThrowIfNull(page);
-        var languages = new Languages(page.HasVietnamese, page.HasEnglish);
+        var languages = new Languages(page.IsShownIn(ContentLanguage.Vi, now), page.IsShownIn(ContentLanguage.En, now));
         return new SitePageDetail(
             page.Slug,
             PublishedAt(page),
             page.UpdatedAt,
             languages.Pick(page.Title),
-            languages.Pick(page.Body));
+            languages.Pick(page.Body),
+            languages.Available());
     }
 
     private static ProfileResponse ToResponse(Profile profile) =>
@@ -154,5 +158,9 @@ public static class PublicContentMapper
     {
         public Localized Pick(LocalizedText text) =>
             new(Vietnamese ? text.Vi : null, English ? text.En : null);
+
+        /// <summary>The languages that are shown, in the order vi, en (contract C1u); the public read never returns an item with none.</summary>
+        public IReadOnlyList<string> Available() =>
+            new[] { Vietnamese ? "vi" : null, English ? "en" : null }.OfType<string>().ToList();
     }
 }

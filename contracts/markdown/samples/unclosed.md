@@ -1,0 +1,4 @@
+Before
+
+:::note
+Never closed

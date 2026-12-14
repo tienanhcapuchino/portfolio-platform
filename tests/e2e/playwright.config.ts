@@ -72,5 +72,26 @@ export default defineConfig({
       dependencies: ['admin-inbox', 'chromium'],
       use: { ...devices['Desktop Chrome'] },
     },
+    // u6-admin-content: three more admin specs, one after the other (they share the account and a sign in uses one
+    // code). They make and delete projects, experiences and skills with names of their own, so they also wait for the
+    // public specs, whose screenshots and lists must not see them.
+    {
+      name: 'admin-content-projects',
+      testMatch: /admin-u6-projects\.spec\.ts/,
+      dependencies: ['admin-media', 'chromium'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'admin-content-editor',
+      testMatch: /admin-u6-editor\.spec\.ts/,
+      dependencies: ['admin-content-projects'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'admin-content-profile',
+      testMatch: /admin-u6-profile-experience-skill\.spec\.ts/,
+      dependencies: ['admin-content-editor'],
+      use: { ...devices['Desktop Chrome'] },
+    },
   ],
 });

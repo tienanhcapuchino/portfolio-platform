@@ -17,6 +17,10 @@ export const ALLOWED_FIELDS = [
   'pathCount',
   'attempt',
   'errorType',
+  // The CSP report route (U6): a directive, the origin that was blocked and the path of the page; nothing else of a report.
+  'directive',
+  'blocked',
+  'page',
 ] as const;
 
 export type LogFields = Partial<Record<(typeof ALLOWED_FIELDS)[number], string | number | boolean>>;

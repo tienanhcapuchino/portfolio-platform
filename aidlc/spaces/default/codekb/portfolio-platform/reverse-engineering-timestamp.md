@@ -2,37 +2,34 @@
 
 ## Run Record
 
-- Date: 2026-12-12
-- Commit: 4bb3c4a0b21e011196f8a29adf6979a6bd955560
+- Date: 2026-12-13
+- Commit: 367d37f59cc879cef11e1fb8e507a57b004085db
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: u5-media
-fingerprint: d70a3b8f8244e3684db09585a6cd5ea05fbaa9e0
+intent: u6-admin-content
+fingerprint: 193968421fd28d53e3fdd10b00e7f6ac504a3df9
 analyzed:
   paths:
     - src/
     - apps/admin/src/
-    - apps/web/src/
     - packages/api-client/
-    - deploy/
-    - scripts/
   components:
     - Portfolio.Api
     - Portfolio.Application
     - Portfolio.Domain
     - Portfolio.Infrastructure
-    - web
     - admin
     - "@portfolio/api-client"
-    - Deployment stack
-    - Quality gate and CI
 shallow:
   paths:
     - ./
+    - apps/web/src/
+    - deploy/
+    - scripts/
     - tests/
     - src/Portfolio.DbTools/
     - packages/design-tokens/

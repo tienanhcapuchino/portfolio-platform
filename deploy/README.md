@@ -278,6 +278,22 @@ sudo -u postgres psql -d portfolio -c "SELECT occurred_at, type FROM security_ev
 - **Tra lỗi**: trong Seq tìm dòng `Media upload` (kết quả, số byte vào và ra, số điểm ảnh, thời gian xử lý và chờ, `traceId`; không có tên file, nội dung hay khóa). Mỗi 15 phút api ghi tổng dung lượng và số ảnh, và cảnh báo khi dùng từ 80% hạn mức.
 - **Quay lui**: bỏ `rustfs` khỏi stack thì ảnh công khai trả 503 và thẻ dự án hiện khối trung tính; dữ liệu trong volume `portfolio_mediadata` vẫn còn.
 
+### 1.13. Nội dung quản trị (u6-admin-content)
+
+- **Tác dụng**: admin soạn dự án, trang chính sách, hồ sơ, kinh nghiệm và kỹ năng bằng hai ngôn ngữ; xuất bản và gỡ **theo từng ngôn ngữ**; trang công khai chỉ hiện ngôn ngữ đã xuất bản. Markdown có ba thành phần (note, warning, figure), xem trước chạy qua `POST /api/admin/content/preview` rồi hiện trong `iframe sandbox`. Thân của các endpoint ghi nội dung và xem trước tối đa 1 MiB (các endpoint khác của nhóm admin vẫn 4 KB).
+- **Bộ nhớ**: `api` tăng `mem_limit` từ 448m lên **640m** (Markdig và tối đa 5 bản xem trước đồng thời). Tổng `mem_limit` của stack vẫn bị chặn ở 2560 MB; để không nâng trần, `ReservedMemoryMb` trong `scripts/lib/compose-rules.ps1` giảm từ 256 xuống 128 (phần dành cho Umami của Unit sau; Unit đó phải tính lại ngân sách).
+- **Biến môi trường mới**: `CSP_REPORT_URL` (không phải bí mật, mặc định rỗng) chỉ dành cho container `admin`: địa chỉ tuyệt đối của tuyến báo cáo CSP trên web, ví dụ `https://tienanh2709.id.vn/internal/csp-report`. `40-runtime-config.sh` kiểm giá trị (chỉ `http://` hoặc `https://`, ký tự `A-Za-z0-9:/._-`; sai thì container không khởi động) rồi ghi `/tmp/csp-report.conf`; `nginx.conf` (tĩnh) nạp tệp đó và nối `; report-uri <địa chỉ>` vào CSP. Rỗng thì CSP admin không có `report-uri`. Web dùng đường dẫn tương đối `/internal/csp-report`, không cần biến.
+- **Tuyến báo cáo CSP** (`POST /internal/csp-report` trên web): nhận `application/csp-report` và `application/reports+json`, trả 204; thân tối đa 8 KiB (quá thì 413), kiểu khác thì 415; tối đa 30 báo cáo mỗi phút mỗi nguồn (phần vượt bị bỏ, không ghi); ghi Seq mức thông tin dòng `csp violation` với chỉ thị bị vi phạm, nguồn bị chặn (chỉ origin) và đường dẫn trang (không query, không đoạn mã mẫu). **Tunnel phải để đường dẫn này đi qua**: thêm route `^/internal/csp-report` kết thúc bằng ký tự `$` tới `http://web:3000` cho apex (và `www`, `portfolio-preview` nếu cần) **đứng trước** rule `^/internal/` trả 404 ở mục 3.4. Mọi đường dẫn `/internal/` khác vẫn trả 404 qua tunnel. Không thêm route này thì báo cáo bị 404 và chỉ mất dữ liệu quan sát, trang vẫn chạy.
+- **Kiểm tra trước khi deploy (chủ dự án làm, ghi kết quả vào runbook)**:
+  1. Trên VPS chạy `free -m` và `docker stats --no-stream`; ghi tổng RAM, phần của Odoo `odoo-school` và phần của portfolio.
+  2. Chỉ deploy khi, sau khi `api` lên 640m, RAM còn trống **ít nhất 256 MiB** cho Odoo.
+  3. Xác nhận route Tunnel cho host admin: `^/api/(admin|public/media)/` tới `api`, phần còn lại tới `admin` (mục 3.4). Chưa xác nhận thì chưa tin giới hạn thân 1 MiB qua Cloudflare: thử lưu một thân khoảng 900 KiB qua tên miền thật.
+  4. Sau deploy: đo RAM `api` trong lúc xem trước 100.000 ký tự đồng thời (`docker stats`); trên 80% của 640m thì xem lại giới hạn.
+- **Dữ liệu và rollback**: migration chỉ thêm cột và chỉ mục, nên image của SHA trước vẫn chạy trên schema mới. **Cảnh báo**: image cũ không biết cột trạng thái theo ngôn ngữ; sau rollback, một mục đã xuất bản ở một ngôn ngữ có thể hiện ra ở cả hai (làm lộ bản nháp của ngôn ngữ còn lại) cho đến khi API mới đồng bộ lại lúc khởi động. Trước khi rollback, kiểm các mục đang là nháp ở một ngôn ngữ; nếu có, gỡ xuất bản chúng hoặc chấp nhận rủi ro có chủ đích.
+- **Mục đang xuất bản thiếu tóm tắt**: dự án đã xuất bản mà chưa có tóm tắt ở một ngôn ngữ phải được bổ sung trước khi lưu lần đầu bằng giao diện mới (tóm tắt tối đa 300 ký tự).
+- **Smoke test** (`deploy/smoke/smoke.mjs`) kiểm thêm: `GET /api/public/projects` trả mảng mà mỗi mục có `availableLanguages` (chỉ `en` hoặc `vi`). Api cũ sau rollback không có trường này nên smoke báo lỗi: đó là dấu hiệu cần biết, không phải lỗi của smoke.
+- **Giấy phép thư viện mới**: Markdig (BSD-2-Clause, api) và remark-directive (MIT, web).
+
 ## 2. GitHub: branch protection
 
 > Repo dùng object format **sha1** (`git rev-parse --show-object-format`), được chuyển từ sha256 ngày 03/12/2026. Hash commit ghi trong `aidlc/` trước lần chuyển không còn khớp với lịch sử hiện tại.
@@ -361,7 +377,7 @@ Trong thư mục release, mọi lệnh theo dạng `docker compose --project-nam
 | Thứ tự | Hostname và đường dẫn | Đích | Khi nào |
 | --- | --- | --- | --- |
 | 1 | `portfolio-logs.tienanh2709.id.vn` | `http://seq:80` | Trước lần deploy đầu, sau Access |
-| 2 | `portfolio-preview.tienanh2709.id.vn` `^/internal/` | `http_status:404` | Sau Access |
+| 2 | `portfolio-preview.tienanh2709.id.vn` `^/internal/` | `http_status:404` | Sau Access (u6-admin-content: ngay trước nó thêm route `^/internal/csp-report` kết thúc bằng `$` tới `http://web:3000`, mục 1.13) |
 | 3 | `portfolio-preview.tienanh2709.id.vn` | `http://web:3000` | Sau Access; gỡ sau khi chuyển apex đạt |
 | 4 | `portfolio-admin.tienanh2709.id.vn` `^/api/(admin\|public/media)/` | `http://api:8080` | Lần deploy đầu, sau Access (u5-media thêm `public/media` để trang admin hiện ảnh thu nhỏ) |
 | 5 | `portfolio-admin.tienanh2709.id.vn` | `http://admin:8080` | Lần deploy đầu, sau Access |

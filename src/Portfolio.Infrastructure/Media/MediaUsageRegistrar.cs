@@ -7,23 +7,28 @@ namespace Portfolio.Infrastructure.Media;
 
 /// <summary>
 /// Contract C9 on the context of the caller: Content uses it inside its own save transaction, so a usage and the change that
-/// needs it are saved or lost together (ADR-002). The methods do not open a transaction of their own.
+/// needs it are saved or lost together (ADR-002). The methods do not open a transaction of their own. A write replaces only the rows
+/// of its own role (cover, body, avatar) and never those of another (BR10.1).
 /// </summary>
 public sealed class MediaUsageRegistrar(PortfolioDbContext context) : IMediaUsageRegistrar
 {
-    public async Task RegisterAsync(IReadOnlyCollection<Guid> mediaIds, string usedByKind, Guid usedById, CancellationToken cancellationToken)
+    public Task RegisterAsync(IReadOnlyCollection<Guid> mediaIds, string usedByKind, Guid usedById, CancellationToken cancellationToken) =>
+        RegisterAsync(mediaIds, usedByKind, usedById, MediaUsageRoles.Cover, cancellationToken);
+
+    public async Task RegisterAsync(IReadOnlyCollection<Guid> mediaIds, string usedByKind, Guid usedById, string role, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(mediaIds);
         ArgumentException.ThrowIfNullOrWhiteSpace(usedByKind);
+        ArgumentException.ThrowIfNullOrWhiteSpace(role);
 
-        // Replace the whole list, so calling it twice leaves the same rows (idempotent).
+        // Replace the whole list of this role, so calling it twice leaves the same rows (idempotent).
         await context.MediaUsages
-            .Where(usage => usage.UsedByKind == usedByKind && usage.UsedById == usedById)
+            .Where(usage => usage.UsedByKind == usedByKind && usage.UsedById == usedById && usage.Role == role)
             .ExecuteDeleteAsync(cancellationToken);
 
         // ExecuteDelete does not tell the change tracker: forget the rows of an earlier call on this same context.
         foreach (var entry in context.ChangeTracker.Entries<MediaUsage>()
-                     .Where(entry => entry.Entity.UsedByKind == usedByKind && entry.Entity.UsedById == usedById)
+                     .Where(entry => entry.Entity.UsedByKind == usedByKind && entry.Entity.UsedById == usedById && entry.Entity.Role == role)
                      .ToList())
         {
             entry.State = EntityState.Detached;
@@ -31,7 +36,7 @@ public sealed class MediaUsageRegistrar(PortfolioDbContext context) : IMediaUsag
 
         foreach (var mediaId in mediaIds.Distinct())
         {
-            context.MediaUsages.Add(MediaUsage.Create(mediaId, usedByKind, usedById));
+            context.MediaUsages.Add(MediaUsage.Create(mediaId, usedByKind, usedById, role));
         }
 
         await context.SaveChangesAsync(cancellationToken);

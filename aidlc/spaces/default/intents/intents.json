@@ -38,5 +38,13 @@
     "scope": "feature",
     "status": "in-flight",
     "request": "81bc9655"
+  },
+  {
+    "uuid": "01a26d4c-19b4-72ba-8735-508884b9ba85",
+    "slug": "u6-admin-content",
+    "dirName": "261213-u6-admin-content",
+    "scope": "feature",
+    "status": "in-flight",
+    "request": "75074171"
   }
 ]

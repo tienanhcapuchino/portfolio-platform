@@ -5,8 +5,8 @@ import { ProjectCover } from '@/components/pages/ProjectCover';
 import { MarkdownContent } from '@/components/markdown/MarkdownContent';
 import { safeUrl } from '@/components/markdown/safe-url';
 import { getProject } from '@/lib/api/content';
-import { LOCALES, type Locale } from '@/lib/config';
-import { labelledMetrics, pick } from '@/lib/content/localized';
+import { type Locale } from '@/lib/config';
+import { availableLocales, labelledMetrics, pick } from '@/lib/content/localized';
 import { translator, type MessageKey } from '@/lib/i18n';
 import { localizedPath } from '@/lib/locale-path';
 import { resolveLocale } from '@/lib/page-data';
@@ -51,7 +51,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     title,
     description:
       pick(project.summary, locale) ?? firstParagraph(pick(project.body, locale)) ?? title,
-    available: LOCALES.filter((language) => pick(project.title, language) !== null),
+    available: availableLocales(project),
   });
 }
 
@@ -60,9 +60,7 @@ export default async function ProjectPage(props: Props) {
   const t = translator(locale);
   const title = pick(project.title, locale);
   if (title === null) {
-    const existsInOther = LOCALES.some(
-      (language) => language !== locale && pick(project.title, language) !== null,
-    );
+    const existsInOther = availableLocales(project).some((language) => language !== locale);
     return (
       <div className="page">
         <LanguageNotice
