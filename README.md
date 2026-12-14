@@ -17,9 +17,9 @@ Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy pr
 - Hạ tầng và quy trình: Docker Compose không publish port, `scripts/verify.ps1`, `ci.yml` tự chạy trên PR, `test.yml`, `deploy.yml`, `rollback.yml` chạy tay, `prune-packages.yml` dọn package GHCR (chạy tay), Dependabot.
 
 - **Media** (`u5-media`, đã deploy ngày 13/12/2026): ảnh tải lên và ảnh bìa dự án chạy trên production (RustFS); còn đo RAM RustFS, thử OOM 40 megapixel và sao lưu volume ảnh lên R2 ([docs/u5-media/](docs/u5-media/)).
-- **Quản lý nội dung trong admin** (`u6-admin-content`, đang làm): Ideation, Inception và bốn bước thiết kế Construction (functional-design, nfr-requirements, nfr-design, infrastructure-design) đã duyệt ngày 13/12/2026; chưa bắt đầu code ([docs/u6-admin-content/](docs/u6-admin-content/)).
+- **Quản lý nội dung trong admin** (`u6-admin-content`, code xong, chờ deploy): màn Hồ sơ, Kinh nghiệm, Kỹ năng, Dự án, Trang chính sách và Thùng rác, có xuất bản theo từng ngôn ngữ. `pwsh -File scripts/verify.ps1` và E2E (`scripts/e2e.ps1`) đã đạt ngày 14/12/2026; còn chạy `test.yml`, merge PR, deploy và kiểm tra lại trên production ([docs/u6-admin-content/](docs/u6-admin-content/)).
 
-**Chưa có:** code của các màn quản lý nội dung trong admin (`u6`), blog (`u7`), kiểm tra trước ra mắt (`u10`), thống kê (`u9`); chưa xác nhận đã chạy `seed-cv` trên production (nội dung site thật).
+**Chưa có:** blog (`u7`), kiểm tra trước ra mắt (`u10`), thống kê (`u9`); chưa xác nhận đã chạy `seed-cv` trên production (nội dung site thật).
 
 **Còn nợ:**
 
@@ -38,7 +38,7 @@ Mỗi bolt là một Unit, làm trên nhánh `unit/<tên>` và vào `main` qua P
 | 4 | U4 `u4-auth-admin-shell` | Đăng nhập admin, 2FA, khung admin | Xong, đã deploy (10–11/12/2026), làm bằng bốn Unit con: `u1-password-login`, `u2-two-factor`, `u3-lockout-limits`, `u4-admin-shell` |
 | 5 | U8 `u8-contact` | Form liên hệ chống lạm dụng, inbox | Xong, đã deploy (11/12/2026), làm bằng ba Unit con: `u1-contact-api`, `u2-admin-inbox`, `u3-contact-page` |
 | 6 | U5 `u5-media` | Tải và phục vụ ảnh | Xong, đã deploy (13/12/2026) |
-| 7 | U6 `u6-admin-content` | Quản lý nội dung trong admin | Đang làm: Ideation, Inception và bốn bước thiết kế Construction đã duyệt (13/12/2026); chưa bắt đầu code |
+| 7 | U6 `u6-admin-content` | Quản lý nội dung trong admin | Code xong; verify và E2E đạt (14/12/2026); chờ merge PR và deploy |
 | 8 | U7 `u7-blog` | Blog song ngữ | Chưa |
 | 9 | U10 `u10-launch-readiness` | Kiểm tra trước khi ra mắt | Chưa |
 | 10 | U9 `u9-analytics` | Lượt tải CV và dashboard | Chưa |
@@ -117,7 +117,7 @@ Chuẩn bị PostgreSQL, branch protection và checklist deploy: [deploy/README.
 | Làm lại giao diện public site | [docs/public-site-redesign/](docs/public-site-redesign/) |
 | Form liên hệ (yêu cầu, thiết kế, từng Unit) | [docs/contact-form/](docs/contact-form/) |
 | Media (U5) | [docs/u5-media/](docs/u5-media/) |
-| Quản lý nội dung trong admin (U6, đang làm) | [docs/u6-admin-content/](docs/u6-admin-content/) |
+| Quản lý nội dung trong admin (U6, chờ deploy) | [docs/u6-admin-content/](docs/u6-admin-content/) |
 | Trạng thái production và việc còn lại | [trang-thai-trien-khai.md](docs/operation/trang-thai-trien-khai.md), [deploy/README.md](deploy/README.md) |
 | Guideline kỹ thuật ban đầu | [01-guideline-ky-thuat.md](docs/01-guideline-ky-thuat.md) |
 | VPS và Cloudflare | [02-runbook-cloudflare-vps.md](docs/02-runbook-cloudflare-vps.md) |
