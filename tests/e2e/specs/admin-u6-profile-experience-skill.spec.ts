@@ -41,7 +41,7 @@ test('profile: edit a link, save, and see the change survive a reload', async ({
   await link.getByTestId('link-label').fill('E2E link');
   await link.getByTestId('link-url').fill('javascript:alert(1)');
   await page.getByTestId('profile-save').click();
-  await expect(page.getByTestId('link-url-error')).toBeVisible();
+  await expect(link.getByTestId('link-url-error')).toBeVisible();
 
   await link.getByTestId('link-remove').click();
   await page.getByTestId('profile-save').click();
@@ -67,12 +67,12 @@ test('experience: create, reorder with the keyboard buttons, and delete', async 
   const dialog = page.getByTestId('experience-dialog');
   await expect(dialog).toBeVisible();
   await expectNoSeriousAccessibilityViolations(page);
-  await dialog.getByTestId('experience-start-input').fill('2020-01');
-  await dialog.getByTestId('experience-organization-input').fill(organization);
-  await dialog.getByTestId('experience-role-input').fill('Engineer');
+  await dialog.getByTestId('experience-start').fill('2020-01');
+  await dialog.getByTestId('experience-organization').fill(organization);
+  await dialog.getByTestId('experience-role').fill('Engineer');
   await dialog.getByTestId('experience-tabs-vi').click();
-  await dialog.getByTestId('experience-organization-input').fill(`${organization} (vi)`);
-  await dialog.getByTestId('experience-role-input').fill('Kỹ sư');
+  await dialog.getByTestId('experience-organization').fill(`${organization} (vi)`);
+  await dialog.getByTestId('experience-role').fill('Kỹ sư');
   await dialog.getByTestId('experience-save').click();
   await expect(dialog).toHaveCount(0);
 
@@ -138,6 +138,8 @@ test('narrow screen: the three pages fit and have no serious accessibility probl
     ['experiences', 'experiences-page'],
     ['skills', 'skills-page'],
   ] as const) {
+    // expectNoHorizontalOverflow walks the window up to 1280 px and leaves it there: go back to the phone width.
+    await page.setViewportSize({ width: 375, height: 800 });
     await page.getByTestId('menu-button').click();
     await page.getByTestId('drawer').getByTestId(`sidebar-${item}`).click();
     await expect(page.getByTestId(marker)).toBeVisible();

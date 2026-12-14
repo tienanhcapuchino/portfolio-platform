@@ -60,6 +60,11 @@ export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export type LinkKind = 'Email' | 'Github' | 'Linkedin' | 'Website' | 'Other';
 export const LINK_KINDS: readonly LinkKind[] = ['Email', 'Github', 'Linkedin', 'Website', 'Other'];
 
+/** The API names a kind in lower case ("email"); the form uses the capitalised names of LINK_KINDS. */
+export function linkKindOf(kind: string): LinkKind {
+  return LINK_KINDS.find((known) => known.toLowerCase() === kind.toLowerCase()) ?? 'Other';
+}
+
 /** An email link is a `mailto:`, every other kind an absolute http or https address without spaces (BR5.5). */
 export function linkUrlValid(kind: string, url: string): boolean {
   if (url.length === 0 || url.length > LIMITS.linkUrl || /\s/.test(url)) {

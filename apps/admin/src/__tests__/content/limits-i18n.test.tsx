@@ -5,6 +5,7 @@ import type { FieldIssue } from '@/features/content/contentApi';
 import { failureText, issueText } from '@/features/content/issueText';
 import {
   isBlank,
+  linkKindOf,
   linkUrlValid,
   localizedBody,
   localizedOf,
@@ -71,6 +72,16 @@ describe('slug, limits and links', () => {
     ['Website', `https://example.test/${'a'.repeat(500)}`, false],
   ])('judges %s %s as %s', (kind, url, valid) => {
     expect(linkUrlValid(kind, url)).toBe(valid);
+  });
+});
+
+describe('the kind of a link', () => {
+  it('takes the lower case names of the API to the names of the form, and any other name to Other', () => {
+    expect(linkKindOf('email')).toBe('Email');
+    expect(linkKindOf('github')).toBe('Github');
+    expect(linkKindOf('Linkedin')).toBe('Linkedin');
+    expect(linkKindOf('something-new')).toBe('Other');
+    expect(linkUrlValid(linkKindOf('email'), 'mailto:me@example.test')).toBe(true);
   });
 });
 

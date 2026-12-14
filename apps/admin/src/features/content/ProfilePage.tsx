@@ -11,7 +11,7 @@ import { DraftRestoreBanner } from './DraftRestoreBanner';
 import { draftKeyOf } from './draftKeys';
 import { issueText, issuesFor, languagesWithIssues } from './issueText';
 import { LanguageTabs, tabLabelId, tabPanelId } from './LanguageTabs';
-import { LANGUAGES, LIMITS, localizedBody, localizedOf } from './limits';
+import { LANGUAGES, LIMITS, linkKindOf, localizedBody, localizedOf } from './limits';
 import { imageBaseOf, MediaPickerDialog } from './MediaPickerDialog';
 import { linksValid, newLinkKey, ProfileLinksEditor } from './ProfileLinksEditor';
 import type { LinkRow } from './ProfileLinksEditor';
@@ -40,7 +40,7 @@ function formOf(profile: ProfileDto): Form {
       .sort((a, b) => Number(a.displayOrder) - Number(b.displayOrder))
       .map((link) => ({
         key: newLinkKey(),
-        kind: link.kind,
+        kind: linkKindOf(link.kind),
         label: link.label ?? '',
         url: link.url,
       })),
