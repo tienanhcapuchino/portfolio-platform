@@ -30,7 +30,7 @@ JSON public đi qua `PublicJson.Respond` (ETag theo nội dung); 6 phép đọc 
 | POST | `/api/admin/auth/login`, `/auth/2fa/verify`, `/auth/2fa/setup/{start,confirm,complete}`, `/auth/logout` | adminLogin, ... | ẩn danh hoặc vé `pf_pending`; policy `admin-login` |
 | GET | `/api/admin/auth/session` | getAdminSession | cookie `pf_session` |
 | GET/POST/DELETE | `/api/admin/messages*` (6 endpoint, `InboxEndpoints.cs`) | listMessages, getMessage, markMessageRead, ... | phiên |
-| GET | `/api/admin/media` | listMedia | `page`, `pageSize` (mặc định 24, tối đa 100), mỗi ảnh có `usageCount`; 422 `validation_failed` nếu tham số sai |
+| GET | `/api/admin/media` | listMedia | `page`, `pageSize` (mặc định 24, tối đa 100), mỗi ảnh có `usageCount` và `usages` (`{ kind, id, title, deleted }`, mỗi nơi dùng một lần); 422 `validation_failed` nếu tham số sai |
 | POST | `/api/admin/media` | uploadMedia | multipart một trường `file`, `AdminBodyLimit` = 5 MB + 64 KB; 201 `MediaItem`; mã lỗi 400/413/415/422/429/503 |
 | DELETE | `/api/admin/media/{id}` | deleteMedia | 204; 409 `media_in_use` kèm `usages`; 404 |
 | GET | `/api/admin/media/{id}/usages` | listMediaUsages | `[{ kind, id, title, deleted }]` |

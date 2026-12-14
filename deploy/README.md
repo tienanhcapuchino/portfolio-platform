@@ -149,7 +149,7 @@ Biến mới của `deploy/.env` (xem `.env.example`):
 |---|---|---|
 | `REVALIDATE_SECRET` | api, web | Bắt buộc, từ 32 ký tự, ngẫu nhiên (`openssl rand -hex 32`). Api ký thông báo "nội dung đã đổi", web kiểm tra. Production không khởi động nếu thiếu. Không đưa vào repo. |
 | `SITE_URL`, `SITE_NAME` | web | Địa chỉ công khai (canonical, sitemap) và tên dự phòng. |
-| `UMAMI_WEBSITE_ID`, `UMAMI_SCRIPT_ORIGIN` | web | Bật Umami chỉ khi có cả hai; mặc định tắt. |
+| `UMAMI_WEBSITE_ID`, `UMAMI_SCRIPT_ORIGIN` | web | Bật Umami chỉ khi có cả hai; mặc định tắt. **Khi bật, sửa và đăng lại trang chính sách `privacy` trong admin**: bản seed nói "không dùng phân tích của bên thứ ba", câu đó không còn đúng. |
 | `PRODUCTION_CASE_STUDY_SLUG` | web | Slug case study "trang này là một hệ thống production". |
 | `FEATURE_BLOG`, `FEATURE_CONTACT`, `FEATURE_RSS` | web (`FEATURE_CONTACT` cả api, xem 1.11) | Mặc định `false`; U7 và U8 bật. |
 | `TURNSTILE_SITE_KEY` | web, admin, api | Khóa công khai. Trang liên hệ của web chỉ bật khi `FEATURE_CONTACT=true` **và** có khóa này (xem 1.11). |

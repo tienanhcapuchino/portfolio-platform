@@ -1,4 +1,4 @@
-# Trạng thái triển khai production (cập nhật 11/12/2026)
+# Trạng thái triển khai production (cập nhật 14/12/2026)
 
 Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. Cách cài từng bước: [huong-dan-cai-dat-production.md](huong-dan-cai-dat-production.md). Nguồn chuẩn về cấu hình: `deploy/README.md` mục 3.
 
@@ -85,9 +85,9 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 
 ## Việc còn lại (theo thứ tự gợi ý)
 
-0. Nạp nội dung CV (nếu chưa nạp): `seed-cv` đã nằm trong image `api` đang chạy; kiểm tag image `api` (`docker ps`), rồi trên VPS dưới user `deploy`: `docker exec portfolio-api-1 dotnet Portfolio.Api.dll seed-cv` (thành công in `CV content written: N created, M skipped`).
+0. Nạp nội dung CV (nếu chưa nạp): `seed-cv` đã nằm trong image `api` đang chạy; kiểm tag image `api` (`docker ps`), rồi trên VPS dưới user `deploy`: `docker exec portfolio-api-1 dotnet Portfolio.Api.dll seed-cv` (thành công in `CV content written: N created, M skipped`). Từ U6 lệnh này cũng tạo trang chính sách `privacy` ở dạng **nháp** (chỉ tạo khi chưa có): sau đó vào admin, mục Policy pages, đọc lại rồi xuất bản từng ngôn ngữ; phải xong trước khi bật `FEATURE_CONTACT=true`.
 1. Đặt biến `PUBLIC_BASE_URL` = `https://tienanh2709.id.vn` trong Environment `production` (GitHub → Settings → Environments → production → Variables). Sau đó mỗi lần deploy tự kiểm trang công khai.
-2. Các Unit tiếp theo theo `bolt-plan.md`: U5, U6, U7, U10, U9. U8 (liên hệ), U4 (đăng nhập, 2FA, khóa tài khoản, khung quản trị) và hạ tầng admin (Access `portfolio-admin`, hai route trong tunnel `portfolio`) đã xong và đang chạy. Có thể làm `portfolio-preview` theo `deploy/README.md` mục 3.4 nếu cần xem thử.
+2. Các Unit tiếp theo theo `bolt-plan.md`: U7, U10, U9. U5 (media), U6 (quản lý nội dung trong admin; bản vá hiển thị trạng thái `Draft` chờ deploy), U8 (liên hệ), U4 (đăng nhập, 2FA, khóa tài khoản, khung quản trị) và hạ tầng admin (Access `portfolio-admin`, hai route trong tunnel `portfolio`) đã xong và đang chạy. Có thể làm `portfolio-preview` theo `deploy/README.md` mục 3.4 nếu cần xem thử.
 3. Nhập nội dung site qua admin (database `portfolio` chỉ có bảng).
 4. Giám sát uptime ngoài VPS cho `https://tienanh2709.id.vn/health/ready`.
 5. Dọn khóa riêng SSH còn trên VPS (`/root/.ssh/portfolio_deploy`) và trên máy chủ dự án.

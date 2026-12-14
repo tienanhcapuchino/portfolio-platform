@@ -52,3 +52,26 @@ Unit này thêm khu quản lý nội dung vào trang admin: dự án, trang chí
 1. Chạy `pwsh -File scripts/verify.ps1` (cần Docker đang chạy) và để lại report; AI không chạy lệnh này.
 2. Chạy `scripts/e2e.ps1` hoặc workflow `test.yml` để chạy bốn spec E2E mới.
 3. Trước deploy: làm các bước kiểm tra ở `deploy/README.md` mục 1.13 (RAM VPS còn trống ít nhất 256 MiB cho Odoo, route Tunnel `/api` cho host admin, route `^/internal/csp-report`).
+
+## Sửa sau E2E và sau lần deploy thật đầu tiên (14/12/2026)
+
+E2E (`scripts/e2e.ps1`) đã chạy và đạt sau các sửa dưới đây; spec không còn ở trạng thái "chưa chạy". Lần kiểm tra trên production tìm thêm một lỗi mà unit test và E2E không bắt được.
+
+| Vấn đề | Nguyên nhân | Sửa |
+|---|---|---|
+| Danh sách Dự án và Trang chính sách hiện `Draft` dù API trả `published`; hộp thoại xuất bản và trang soạn đọc sai trạng thái | API gửi enum ở dạng chữ thường (`published`, `draft`, `work`, `email`); admin so sánh với chữ hoa | `limits.ts`: `isPublishedState()`, `experienceKindOf()`, `linkKindOf()`; áp dụng ở `ProjectListPage`, `SitePageListPage`, `PublishDialog`, `ProjectEditorPage`, `SitePageEditorPage`, `ExperienceDialog`, `ProfilePage` |
+| Lưu hồ sơ bị chặn lặng lẽ khi có link `email` | `linkUrlValid` chỉ nhận kind `Email` | `ProfilePage` chuẩn hóa kind bằng `linkKindOf()` khi nạp |
+| Mock của unit test không giống API thật | Dữ liệu giả viết chữ hoa | `fakeContent.ts` và các test dùng chữ thường như API; có test mới cho ba hàm trên |
+| Spec E2E profile, experience, narrow-screen lỗi | `link-url-error` trùng ở nhiều dòng; test id `experience-*-input` sai; `expectNoHorizontalOverflow` để cửa sổ ở 1280 px | Giới hạn locator trong dòng mới; sửa test id; đặt lại 375 px mỗi vòng |
+| Màn Policy pages trống trên production | Admin không tạo được trang (BR8) và `seed-cv` không tạo trang `privacy` | `seed-cv` tạo `privacy` ở dạng nháp hai ngôn ngữ (nội dung do chủ dự án duyệt ngày 14/12); 3 unit test `CvSeedPrivacyTests` |
+| Hai test của U8 lỗi ngẫu nhiên trên GitHub | Lỗi thời điểm chạy: `messages.test.tsx` đọc đồng bộ `detail-choose`; `ContactPurgeServiceTests` hết ngân sách đồng hồ giả khi runner chậm | `findByTestId`; ngân sách 8 giờ lên 16 giờ và 2 giờ lên 4 giờ |
+
+**Bài học:** mọi dữ liệu giả của test màn hình phải có đúng hình dạng API thật (enum chữ thường, `camelCase`); nên có ít nhất một E2E kiểm chữ trạng thái hiển thị sau khi xuất bản.
+
+**Lưu ý máy dev:** `pwsh -File scripts/verify.ps1` lỗi 22 test Media ở bước test backend nếu máy có `~/.aws/config` với region khác `us-east-1` (SDK gửi `LocationConstraint`, RustFS từ chối). GitHub và VPS không bị. Nguyên nhân đã xác nhận bằng AWS CLI; chưa thử cách khắc phục.
+
+## Màn Media liệt kê nơi dùng ảnh (14/12/2026)
+
+Yêu cầu của chủ dự án: thẻ ảnh phải nói rõ ảnh đang dùng ở dự án nào và bấm tên để sang trang sửa. API `GET /api/admin/media` mỗi ảnh có thêm `usages` (`{ kind, id, title, deleted }`, mỗi nơi một lần; dự án, trang chính sách, hồ sơ). Các nơi dùng của cả trang lấy bằng ba truy vấn (dự án, trang, hồ sơ) trong cùng một snapshot `RepeatableRead` với tổng và số lần dùng, nên danh sách chạy 5 câu lệnh dù có bao nhiêu ảnh (NFR13.5, test `The_list_uses_five_statements_however_many_images_there_are`). Thẻ ảnh (`MediaCard`): tên là link tới `/projects/:id`, `/pages/:id`, `/profile`; dự án trong thùng rác chỉ có tên; quá 5 nơi thì gập lại sau nút "Xem thêm". Một API cũ không có `usages` chỉ làm thẻ mất danh sách, không làm trang lỗi. Tài liệu U5 (`contract-summary`, `functional-spec`, `frontend-components`, `rules`) và `codekb/api-documentation.md` đã ghi thêm trường này. Kind kinh nghiệm hoặc liên kết mà bản admin chưa biết được giữ nguyên và hiện thành một option riêng, nên lưu không âm thầm đổi nó.
+
+Chưa làm: danh sách của API chưa có trần số nơi dùng cho mỗi ảnh (trang tối đa 100 ảnh, dữ liệu thực tế chỉ vài dự án); thêm trần khi một ảnh bị dùng ở nhiều chục nơi.
