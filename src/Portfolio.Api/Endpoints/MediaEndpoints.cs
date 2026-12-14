@@ -39,7 +39,7 @@ public sealed partial class MediaEndpoints : IEndpointModule
             .Produces(StatusCodes.Status500InternalServerError)
             .WithName("listMedia")
             .WithSummary("The images, newest first, 24 a page (at most 100)")
-            .WithDescription("Every image has its usageCount. 422 validation_failed when page or pageSize is not a whole number in range.")
+            .WithDescription("Every image has its usageCount and its usages: each project, policy page or profile that uses it, once, so the library can link to them. 422 validation_failed when page or pageSize is not a whole number in range.")
             .AddOpenApiOperationTransformer((operation, _, _) =>
             {
                 operation.Parameters ??= [];

@@ -17,6 +17,7 @@ export interface FakeImage {
   altEn: string;
   uploadedAt: string;
   usageCount: number;
+  usages: { kind: string; id: string; title: string; deleted: boolean }[];
 }
 
 export const idOf = (index: number) => `00000000-0000-7000-8000-${String(index).padStart(12, '0')}`;
@@ -34,6 +35,7 @@ export function image(index: number, extra: Partial<FakeImage> = {}): FakeImage 
     altEn: '',
     uploadedAt: new Date(Date.UTC(2026, 11, 12, 12) - index * 60_000).toISOString(),
     usageCount: 0,
+    usages: [],
     ...extra,
   };
 }

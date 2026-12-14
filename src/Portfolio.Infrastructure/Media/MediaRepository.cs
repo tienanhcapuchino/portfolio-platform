@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Portfolio.Application.Media;
@@ -17,6 +18,8 @@ public sealed class MediaRepository(PortfolioDbContext context) : IMediaReposito
         ArgumentOutOfRangeException.ThrowIfLessThan(page, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
 
+        // The total, the page, the counts and the places are one snapshot: a save at the same moment cannot make them disagree.
+        await using var snapshot = await BeginSnapshotAsync(cancellationToken);
         var total = await context.MediaAssets.CountAsync(cancellationToken);
         // The usage count of each image is a subquery of this one statement, not a query per image (NFR13.5).
         var rows = await context.MediaAssets.AsNoTracking()
@@ -25,8 +28,16 @@ public sealed class MediaRepository(PortfolioDbContext context) : IMediaReposito
             .Take(pageSize)
             .Select(asset => new { Asset = asset, Usages = context.MediaUsages.Count(usage => usage.MediaId == asset.Id) })
             .ToListAsync(cancellationToken);
-        return new MediaPage(rows.Select(row => ToItem(row.Asset, row.Usages)).ToList(), page, pageSize, total);
+        // The places of the whole page come from one query for each kind of place, not from one query per image (NFR13.5).
+        var places = await MediaQueries.UsagesOfAsync(context, rows.Select(row => row.Asset.Id).ToList(), cancellationToken);
+        return new MediaPage(rows.Select(row => ToItem(row.Asset, row.Usages, PlacesOf(places, row.Asset.Id))).ToList(), page, pageSize, total);
     }
+
+    /// <summary>A read-only snapshot for several reads; null (nothing to dispose) when the caller already holds a transaction.</summary>
+    private async Task<IAsyncDisposable?> BeginSnapshotAsync(CancellationToken cancellationToken) =>
+        context.Database.CurrentTransaction is null
+            ? await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken)
+            : null;
 
     public async Task<MediaStats> StatsAsync(CancellationToken cancellationToken)
     {
@@ -40,16 +51,23 @@ public sealed class MediaRepository(PortfolioDbContext context) : IMediaReposito
         context.MediaAssets.Add(asset);
         await context.SaveChangesAsync(cancellationToken);
         context.Entry(asset).State = EntityState.Detached;
-        return ToItem(asset, 0);
+        return ToItem(asset, 0, []);
     }
 
     public async Task<MediaItem?> FindAsync(Guid id, CancellationToken cancellationToken)
     {
+        await using var snapshot = await BeginSnapshotAsync(cancellationToken);
         var row = await context.MediaAssets.AsNoTracking()
             .Where(asset => asset.Id == id)
             .Select(asset => new { Asset = asset, Usages = context.MediaUsages.Count(usage => usage.MediaId == asset.Id) })
             .SingleOrDefaultAsync(cancellationToken);
-        return row is null ? null : ToItem(row.Asset, row.Usages);
+        if (row is null)
+        {
+            return null;
+        }
+
+        var places = await MediaQueries.UsagesOfAsync(context, [id], cancellationToken);
+        return ToItem(row.Asset, row.Usages, PlacesOf(places, id));
     }
 
     public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) =>
@@ -116,7 +134,10 @@ public sealed class MediaRepository(PortfolioDbContext context) : IMediaReposito
         return known.ToHashSet(StringComparer.Ordinal);
     }
 
-    private static MediaItem ToItem(MediaAsset asset, int usageCount) =>
+    private static IReadOnlyList<MediaUsageItem> PlacesOf(IReadOnlyDictionary<Guid, IReadOnlyList<MediaUsageItem>> places, Guid id) =>
+        places.TryGetValue(id, out var found) ? found : [];
+
+    private static MediaItem ToItem(MediaAsset asset, int usageCount, IReadOnlyList<MediaUsageItem> usages) =>
         new(
             asset.Id,
             asset.FileName,
@@ -128,7 +149,8 @@ public sealed class MediaRepository(PortfolioDbContext context) : IMediaReposito
             asset.AltVi,
             asset.AltEn,
             asset.UploadedAt,
-            usageCount);
+            usageCount,
+            usages);
 }
 
 internal static class MediaQueries
@@ -139,32 +161,56 @@ internal static class MediaQueries
     /// </summary>
     public static async Task<IReadOnlyList<MediaUsageItem>> UsagesOfAsync(PortfolioDbContext context, Guid mediaId, CancellationToken cancellationToken)
     {
+        var places = await UsagesOfAsync(context, [mediaId], cancellationToken);
+        return places.TryGetValue(mediaId, out var found) ? found : [];
+    }
+
+    /// <summary>
+    /// The same for several images at once (a page of the library): one query for the projects, one for the pages and one for the
+    /// profile, whatever the number of images. An image with no place is not in the result.
+    /// </summary>
+    public static async Task<IReadOnlyDictionary<Guid, IReadOnlyList<MediaUsageItem>>> UsagesOfAsync(
+        PortfolioDbContext context,
+        IReadOnlyCollection<Guid> mediaIds,
+        CancellationToken cancellationToken)
+    {
+        if (mediaIds.Count == 0)
+        {
+            return new Dictionary<Guid, IReadOnlyList<MediaUsageItem>>();
+        }
+
         var projects = await (
             from usage in context.MediaUsages.AsNoTracking()
-            where usage.MediaId == mediaId && usage.UsedByKind == MediaUsageKinds.Project
+            where mediaIds.Contains(usage.MediaId) && usage.UsedByKind == MediaUsageKinds.Project
             join project in context.Projects.IgnoreQueryFilters().AsNoTracking() on usage.UsedById equals project.Id
-            select new { project.Id, Title = project.Title.Vi ?? project.Title.En ?? project.Slug, Deleted = project.DeletedAt != null })
+            select new { usage.MediaId, project.Id, Title = project.Title.Vi ?? project.Title.En ?? project.Slug, Deleted = project.DeletedAt != null })
             .Distinct()
             .ToListAsync(cancellationToken);
         var pages = await (
             from usage in context.MediaUsages.AsNoTracking()
-            where usage.MediaId == mediaId && usage.UsedByKind == MediaUsageKinds.SitePage
+            where mediaIds.Contains(usage.MediaId) && usage.UsedByKind == MediaUsageKinds.SitePage
             join page in context.SitePages.AsNoTracking() on usage.UsedById equals page.Id
-            select new { page.Id, Title = page.Title.Vi ?? page.Title.En ?? page.Slug })
+            select new { usage.MediaId, page.Id, Title = page.Title.Vi ?? page.Title.En ?? page.Slug })
             .Distinct()
             .ToListAsync(cancellationToken);
         var profiles = await (
             from usage in context.MediaUsages.AsNoTracking()
-            where usage.MediaId == mediaId && usage.UsedByKind == MediaUsageKinds.Profile
+            where mediaIds.Contains(usage.MediaId) && usage.UsedByKind == MediaUsageKinds.Profile
             join profile in context.Profiles.AsNoTracking() on usage.UsedById equals profile.Id
-            select new { profile.Id, Title = profile.FullName.Vi ?? profile.FullName.En ?? "Profile" })
+            select new { usage.MediaId, profile.Id, Title = profile.FullName.Vi ?? profile.FullName.En ?? "Profile" })
             .Distinct()
             .ToListAsync(cancellationToken);
 
-        return projects.OrderBy(row => row.Title, StringComparer.Ordinal).ThenBy(row => row.Id)
-            .Select(row => new MediaUsageItem(MediaUsageKinds.Project, row.Id, row.Title, row.Deleted))
-            .Concat(pages.OrderBy(row => row.Title, StringComparer.Ordinal).Select(row => new MediaUsageItem(MediaUsageKinds.SitePage, row.Id, row.Title, false)))
-            .Concat(profiles.Select(row => new MediaUsageItem(MediaUsageKinds.Profile, row.Id, row.Title, false)))
-            .ToList();
+        return mediaIds.Distinct().ToDictionary(
+            mediaId => mediaId,
+            mediaId => (IReadOnlyList<MediaUsageItem>)projects.Where(row => row.MediaId == mediaId)
+                .OrderBy(row => row.Title, StringComparer.Ordinal).ThenBy(row => row.Id)
+                .Select(row => new MediaUsageItem(MediaUsageKinds.Project, row.Id, row.Title, row.Deleted))
+                .Concat(pages.Where(row => row.MediaId == mediaId)
+                    .OrderBy(row => row.Title, StringComparer.Ordinal)
+                    .Select(row => new MediaUsageItem(MediaUsageKinds.SitePage, row.Id, row.Title, false)))
+                .Concat(profiles.Where(row => row.MediaId == mediaId)
+                    .Select(row => new MediaUsageItem(MediaUsageKinds.Profile, row.Id, row.Title, false)))
+                .ToList());
     }
 }

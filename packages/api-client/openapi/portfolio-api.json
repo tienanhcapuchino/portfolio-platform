@@ -2020,7 +2020,7 @@
           "Admin"
         ],
         "summary": "The images, newest first, 24 a page (at most 100)",
-        "description": "Every image has its usageCount. 422 validation_failed when page or pageSize is not a whole number in range.",
+        "description": "Every image has its usageCount and its usages: each project, policy page or profile that uses it, once, so the library can link to them. 422 validation_failed when page or pageSize is not a whole number in range.",
         "operationId": "listMedia",
         "parameters": [
           {
@@ -6123,7 +6123,8 @@
           "altVi",
           "altEn",
           "uploadedAt",
-          "usageCount"
+          "usageCount",
+          "usages"
         ],
         "type": "object",
         "properties": {
@@ -6165,6 +6166,12 @@
           "usageCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "usages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaUsageItem"
+            }
           }
         }
       },

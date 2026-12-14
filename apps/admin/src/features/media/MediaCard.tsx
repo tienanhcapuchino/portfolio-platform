@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { MessageKey } from '@/i18n/messages';
-import type { MediaItem } from './mediaApi';
+import type { MediaItem, MediaUsage } from './mediaApi';
+
+/** The places named on a card before the rest is folded behind a button; the full list is always one click away. */
+export const VISIBLE_PLACES = 5;
 
 export type CardAction = 'copy' | 'set-cover' | 'remove-cover' | 'alt' | 'delete';
 
@@ -21,6 +25,13 @@ export function formatBytes(bytes: number): string {
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
+/** Where the admin edits a place that uses an image: a project and a policy page have an editor of their own; the profile is one page. */
+function placeLink(usage: MediaUsage): string {
+  if (usage.kind === 'project') return `/projects/${usage.id}`;
+  if (usage.kind === 'sitepage') return `/pages/${usage.id}`;
+  return '/profile';
+}
+
 /**
  * One image of the grid: the picture, the file name, the size and where it is used, and a menu button with the
  * actions (BR3). The menu is a list of buttons under the button; Escape closes it and the focus returns to the
@@ -37,6 +48,7 @@ export function MediaCard({
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const [allPlaces, setAllPlaces] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLLIElement>(null);
 
@@ -54,6 +66,12 @@ export function MediaCard({
   }, [open]);
 
   const alt = item.altVi || item.altEn || item.fileName;
+  // An older API answers without the places: the card then shows the count only, never a broken page.
+  const places = item.usages ?? [];
+  // The places are each named once, so the label counts them; the count of usage rows is the fallback (BR10).
+  const placeCount = places.length > 0 ? places.length : item.usageCount;
+  const shown = allPlaces ? places : places.slice(0, VISIBLE_PLACES);
+  const hidden = places.length - shown.length;
   const menuId = `media-menu-${item.id}`;
 
   return (
@@ -93,10 +111,62 @@ export function MediaCard({
             })}
           </p>
           <p className="text-xs text-muted-foreground" data-testid="media-card-usage">
-            {item.usageCount > 0
-              ? t('media.card.usage', { count: String(item.usageCount) })
+            {placeCount > 0
+              ? t('media.card.usage', { count: String(placeCount) })
               : t('media.card.unused')}
           </p>
+          {places.length > 0 && (
+            <ul
+              className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0"
+              data-testid="media-card-places"
+            >
+              {shown.map((usage) => (
+                <li
+                  key={`${usage.kind}-${usage.id}`}
+                  className="break-words text-xs"
+                  data-testid="media-card-place"
+                >
+                  {/* A project in the trash has no editor to go to: it is named, and marked as in the trash. */}
+                  {usage.deleted ? (
+                    <span>{usage.title}</span>
+                  ) : (
+                    <Link
+                      to={placeLink(usage)}
+                      className="font-medium underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                      data-testid="media-card-place-link"
+                    >
+                      {usage.title}
+                    </Link>
+                  )}
+                  {usage.kind === 'sitepage' && (
+                    <span className="text-muted-foreground"> {t('media.inUse.kindPage')}</span>
+                  )}
+                  {usage.kind === 'profile' && (
+                    <span className="text-muted-foreground"> {t('media.inUse.kindProfile')}</span>
+                  )}
+                  {usage.deleted && (
+                    <span className="text-muted-foreground">
+                      {' '}
+                      {t('media.inUse.deletedProject')}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {places.length > VISIBLE_PLACES && (
+            <button
+              type="button"
+              className="mt-1 min-h-11 text-xs underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              aria-expanded={allPlaces}
+              data-testid="media-card-places-toggle"
+              onClick={() => setAllPlaces((value) => !value)}
+            >
+              {allPlaces
+                ? t('media.card.fewerPlaces')
+                : t('media.card.morePlaces', { count: String(hidden) })}
+            </button>
+          )}
         </div>
         <button
           ref={button}
