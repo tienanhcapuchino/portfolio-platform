@@ -234,7 +234,7 @@ describe('deleting a message (US3.3)', () => {
 
     await waitFor(() => expect(rows()).toHaveLength(20));
     expect(api.calls).toContain('list 1');
-    expect(screen.queryByTestId('page-status')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('page-status')).not.toBeInTheDocument());
   });
 
   it('keeps the message with a notice that stays when the deletion fails', async () => {
@@ -258,7 +258,8 @@ describe('deleting a message (US3.3)', () => {
 
     expect(await screen.findByTestId('toast')).toHaveTextContent('no longer there');
     await waitFor(() => expect(rows()).toHaveLength(2));
-    expect(screen.queryByTestId('message-detail')).not.toBeInTheDocument();
+    // The panel closes a render after the list changes, so the absence is awaited, not read at once.
+    await waitFor(() => expect(screen.queryByTestId('message-detail')).not.toBeInTheDocument());
   });
 });
 

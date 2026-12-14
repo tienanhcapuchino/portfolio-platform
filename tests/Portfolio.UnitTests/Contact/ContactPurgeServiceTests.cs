@@ -43,9 +43,22 @@ public sealed class ContactPurgeServiceTests : IAsyncDisposable
         await _provider.DisposeAsync();
     }
 
+    /// <summary>A fake clock that says when the service makes its first timer, so a test never guesses how long that takes.</summary>
+    private sealed class SignallingClock(DateTimeOffset now) : FakeTimeProvider(now)
+    {
+        public TaskCompletionSource FirstTimer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var timer = base.CreateTimer(callback, state, dueTime, period);
+            FirstTimer.TrySetResult();
+            return timer;
+        }
+    }
+
     private async Task<FakeTimeProvider> StartAtAsync(DateTimeOffset now, Func<int, int>? deleted = null, Func<int, Exception?>? failure = null)
     {
-        var clock = new FakeTimeProvider(now);
+        var clock = new SignallingClock(now);
         _store.Delete = (cutoff, batch, _) =>
         {
             int number;
@@ -66,7 +79,7 @@ public sealed class ContactPurgeServiceTests : IAsyncDisposable
         await _service.StartAsync(CancellationToken.None);
 
         // The loop makes its first timer on the thread pool; the clock must not move before it exists.
-        await Task.Delay(150);
+        await clock.FirstTimer.Task.WaitAsync(TimeSpan.FromSeconds(10));
         return clock;
     }
 
@@ -206,6 +219,7 @@ public sealed class ContactPurgeServiceTests : IAsyncDisposable
 
         // Nothing more for the rest of the day: the first try and six retries are all.
         clock.Advance(TimeSpan.FromHours(10));
+        // "Nothing happens" cannot be waited for, only given time to not happen; a late loop makes this pass, never fail.
         await Task.Delay(150);
         Assert.Equal(7, CallCount);
 
