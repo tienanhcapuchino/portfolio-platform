@@ -14,6 +14,14 @@ test.setTimeout(180_000);
 
 const rows = (page: Page) => page.getByTestId('message-row');
 
+/**
+ * The page of the list that is on screen. The address changes when a page is chosen, but the list is drawn a moment
+ * later (seen on a slow runner: the rows of the old page stayed for about 30 ms after the address changed), so the address, "no message chosen" and the rows of the
+ * old page are all still true for a while. Only the pager of the drawn list says which page the rows belong to.
+ */
+const listShowsPage = (page: Page, number: number) =>
+  expect(page.getByTestId('page-status')).toHaveText(new RegExp(`^Page ${number}/`));
+
 /** A message that holds text like HTML; seed-sample makes it. */
 const htmlRow = (page: Page) => rows(page).filter({ hasText: 'Sample sender 01' });
 
@@ -26,6 +34,7 @@ async function showHtmlRow(page: Page): Promise<void> {
   for (let next = 2; (await htmlRow(page).count()) === 0 && next <= 50; next += 1) {
     await page.getByTestId('page-next').click();
     await expect(page).toHaveURL(new RegExp(`\\?page=${next}$`));
+    await listShowsPage(page, next);
     await expect(rows(page).first()).toBeVisible();
   }
   await expect(htmlRow(page)).toBeVisible();
@@ -62,16 +71,19 @@ test('wide screen: read, mark unread, page and delete a message', async ({ page 
 
   // Back to the first page, wherever the sample row was found.
   await page.getByTestId('sidebar-messages').click();
+  await listShowsPage(page, 1);
   await expect(rows(page)).toHaveCount(20);
   await expect(page.getByTestId('page-prev')).toHaveCount(0);
 
   await page.getByTestId('page-next').click();
   await expect(page).toHaveURL(/\/messages\?page=2$/);
+  await listShowsPage(page, 2);
   await expect(page.getByTestId('detail-choose')).toBeVisible();
 
-  const doomed = rows(page).last();
-  const id = await doomed.getAttribute('data-message-id');
-  await doomed.click();
+  // The rows are those of page 2 (checked above); the row is fixed by its id, and the reload waits for the address to hold it.
+  const id = await rows(page).last().getAttribute('data-message-id');
+  await page.locator(`[data-message-id="${id}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`/messages/${id}\\?page=2$`));
   await page.reload();
   await expect(page).toHaveURL(new RegExp(`/messages/${id}\\?page=2$`));
 
