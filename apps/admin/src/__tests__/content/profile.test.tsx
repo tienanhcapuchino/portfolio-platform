@@ -23,6 +23,17 @@ describe('the profile (BR5)', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('lists a link kind it does not know as it is, so the screen shows what is saved', async () => {
+    fakeContent({
+      profile: profile({
+        links: [{ kind: 'mastodon', label: 'M', url: 'https://m.example.test/x', displayOrder: 0 }],
+      }),
+    });
+    renderApp('/profile');
+
+    expect(await screen.findByTestId('link-kind')).toHaveValue('mastodon');
+  });
+
   it('opens from the sidebar', async () => {
     fakeContent();
     const user = userEvent.setup();
@@ -168,6 +179,7 @@ describe('the profile (BR5)', () => {
               altEn: '',
               uploadedAt: '2026-12-12T00:00:00Z',
               usageCount: 0,
+              usages: [],
             },
           ],
           page: 1,

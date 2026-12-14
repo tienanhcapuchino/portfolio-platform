@@ -78,7 +78,11 @@ export function ProfileLinksEditor({
                     data-testid="link-kind"
                     onChange={(event) => update(index, { kind: event.target.value })}
                   >
-                    {LINK_KINDS.map((kind) => (
+                    {/* A kind this build does not know is listed as it is, so the screen shows what is saved. */}
+                    {[
+                      ...LINK_KINDS,
+                      ...(LINK_KINDS.some((known) => known === row.kind) ? [] : [row.kind]),
+                    ].map((kind) => (
                       <option key={kind} value={kind}>
                         {kind}
                       </option>

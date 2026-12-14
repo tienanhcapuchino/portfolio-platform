@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { RuntimeConfig } from '@/lib/config';
+import { isPublishedState } from './limits';
 import { useContentApi } from './useContentApi';
 import { useLoaded } from './useLoaded';
 
@@ -90,14 +91,14 @@ export function SitePageListPage({ config }: { config: RuntimeConfig }) {
                   </td>
                   <td className="p-2" data-testid="page-en">
                     {t(
-                      item.publication.en === 'Published'
+                      isPublishedState(item.publication.en)
                         ? 'content.state.published'
                         : 'content.state.draft',
                     )}
                   </td>
                   <td className="p-2" data-testid="page-vi">
                     {t(
-                      item.publication.vi === 'Published'
+                      isPublishedState(item.publication.vi)
                         ? 'content.state.published'
                         : 'content.state.draft',
                     )}

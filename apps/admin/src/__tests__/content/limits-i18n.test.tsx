@@ -4,7 +4,9 @@ import { http } from 'msw';
 import type { FieldIssue } from '@/features/content/contentApi';
 import { failureText, issueText } from '@/features/content/issueText';
 import {
+  experienceKindOf,
   isBlank,
+  isPublishedState,
   linkKindOf,
   linkUrlValid,
   localizedBody,
@@ -80,8 +82,24 @@ describe('the kind of a link', () => {
     expect(linkKindOf('email')).toBe('Email');
     expect(linkKindOf('github')).toBe('Github');
     expect(linkKindOf('Linkedin')).toBe('Linkedin');
-    expect(linkKindOf('something-new')).toBe('Other');
+    expect(linkKindOf('something-new')).toBe('something-new');
     expect(linkUrlValid(linkKindOf('email'), 'mailto:me@example.test')).toBe(true);
+  });
+});
+
+describe('the names the API sends in lower case', () => {
+  it('reads a publication state without regard to the case', () => {
+    expect(isPublishedState('published')).toBe(true);
+    expect(isPublishedState('Published')).toBe(true);
+    expect(isPublishedState('draft')).toBe(false);
+    expect(isPublishedState('scheduled')).toBe(false);
+    expect(isPublishedState(undefined)).toBe(false);
+  });
+
+  it('takes the kind of an experience to the names of the form', () => {
+    expect(experienceKindOf('education')).toBe('Education');
+    expect(experienceKindOf('work')).toBe('Work');
+    expect(experienceKindOf('something-new')).toBe('something-new');
   });
 });
 
