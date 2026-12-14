@@ -466,7 +466,7 @@ export interface paths {
         };
         /**
          * The images, newest first, 24 a page (at most 100)
-         * @description Every image has its usageCount. 422 validation_failed when page or pageSize is not a whole number in range.
+         * @description Every image has its usageCount and its usages: each project, policy page or profile that uses it, once, so the library can link to them. 422 validation_failed when page or pageSize is not a whole number in range.
          */
         get: operations["listMedia"];
         put?: never;
@@ -1008,6 +1008,7 @@ export interface components {
             uploadedAt: string;
             /** Format: int32 */
             usageCount: number;
+            usages: components["schemas"]["MediaUsageItem"][];
         };
         MediaPage: {
             items: components["schemas"]["MediaItem"][];

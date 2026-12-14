@@ -17,7 +17,7 @@ import { DraftRestoreBanner } from './DraftRestoreBanner';
 import { draftKeyOf } from './draftKeys';
 import { issueText, issuesFor, languagesWithIssues } from './issueText';
 import { LanguageTabs, tabLabelId, tabPanelId } from './LanguageTabs';
-import { isBlank, LANGUAGES, LIMITS, localizedBody, localizedOf } from './limits';
+import { experienceKindOf, isBlank, LANGUAGES, LIMITS, localizedBody, localizedOf } from './limits';
 import { TextField } from './TextField';
 import { useDraftBackup } from './useDraftBackup';
 
@@ -51,7 +51,7 @@ const emptyForm = (): Form => ({
 function formOf(item: ExperienceDto | null): Form {
   if (!item) return emptyForm();
   return {
-    kind: item.kind,
+    kind: experienceKindOf(item.kind),
     organization: localizedOf(item.organization),
     role: localizedOf(item.role),
     startMonth: item.startMonth.slice(0, 7),
@@ -292,6 +292,10 @@ export function ExperienceDialog({
             >
               <option value="Work">{t('content.experience.work')}</option>
               <option value="Education">{t('content.experience.education')}</option>
+              {/* A kind this build does not know is listed as it is, so the screen shows what is saved. */}
+              {form.kind !== 'Work' && form.kind !== 'Education' && (
+                <option value={form.kind}>{form.kind}</option>
+              )}
             </select>
           </div>
           <TextField

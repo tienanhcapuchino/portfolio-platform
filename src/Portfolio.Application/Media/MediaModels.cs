@@ -1,6 +1,9 @@
 namespace Portfolio.Application.Media;
 
-/// <summary>An image of the library as the admin API returns it (schema <c>MediaAsset</c>, contract C6).</summary>
+/// <summary>
+/// An image of the library as the admin API returns it (schema <c>MediaAsset</c>, contract C6). <c>Usages</c> names each place
+/// that uses it once (a project, a policy page or the profile), so the library can link to them; <c>UsageCount</c> counts the usage rows.
+/// </summary>
 public sealed record MediaItem(
     Guid Id,
     string FileName,
@@ -12,7 +15,8 @@ public sealed record MediaItem(
     string AltVi,
     string AltEn,
     DateTimeOffset UploadedAt,
-    int UsageCount);
+    int UsageCount,
+    IReadOnlyList<MediaUsageItem> Usages);
 
 /// <summary>One page of the library, newest first (BR2.2).</summary>
 public sealed record MediaPage(IReadOnlyList<MediaItem> Items, int Page, int PageSize, int Total);

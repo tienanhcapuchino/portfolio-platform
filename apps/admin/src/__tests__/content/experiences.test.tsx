@@ -109,6 +109,21 @@ describe('the experiences (BR6)', () => {
     await waitFor(() => expect(titles()).toEqual(['Company 1', 'Company 2']));
   });
 
+  it('lists a kind it does not know as it is, so the dialog shows what is saved and saving keeps it', async () => {
+    const state = fakeContent({ experiences: [{ ...experience(1), kind: 'volunteer' }] });
+    const user = userEvent.setup();
+    renderApp('/experiences');
+
+    await user.click(
+      within((await screen.findAllByTestId('experience-row'))[0]!).getByTestId('experience-edit'),
+    );
+    const dialog = screen.getByRole('dialog');
+
+    expect(within(dialog).getByTestId('experience-kind')).toHaveValue('volunteer');
+    await user.click(within(dialog).getByTestId('experience-save'));
+    await waitFor(() => expect(state.bodies.at(-1)).toMatchObject({ kind: 'volunteer' }));
+  });
+
   it('creates an entry in a dialog: kind, months, both languages and achievements', async () => {
     const state = fakeContent({ experiences: [] });
     const user = userEvent.setup();

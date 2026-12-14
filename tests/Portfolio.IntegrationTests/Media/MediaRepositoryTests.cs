@@ -53,7 +53,7 @@ public sealed class MediaRepositoryTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task The_list_uses_two_statements_however_many_images_there_are()
+    public async Task The_list_uses_five_statements_however_many_images_there_are()
     {
         var db = await ContentDb.CreateAsync(postgres);
         for (var index = 0; index < 10; index++)
@@ -66,7 +66,51 @@ public sealed class MediaRepositoryTests(PostgresFixture postgres)
         var page = await new MediaRepository(context).ListAsync(1, 24, CancellationToken.None);
 
         Assert.Equal(10, page.Items.Count);
-        Assert.Equal(2, commands.Count);
+        // The count, the page, and the places of the page: one statement each for projects, policy pages and the profile.
+        Assert.Equal(5, commands.Count);
+    }
+
+    [Fact]
+    public async Task The_list_names_every_place_of_every_image_so_the_library_can_link_to_them()
+    {
+        var db = await ContentDb.CreateAsync(postgres);
+        var shared = await db.SaveAsync(MediaData.Asset(ContentDb.Start.AddMinutes(2), "shared.jpg"));
+        var single = await db.SaveAsync(MediaData.Asset(ContentDb.Start.AddMinutes(1), "single.jpg"));
+        var unused = await db.SaveAsync(MediaData.Asset(ContentDb.Start, "unused.jpg"));
+        var first = await db.SaveAsync(MediaData.NewProject("first"));
+        var second = await db.SaveAsync(MediaData.NewProject("second"));
+        var trashed = await db.SaveAsync(MediaData.NewProject("trashed"));
+        await db.SaveAsync(MediaUsage.Create(shared.Id, MediaUsageKinds.Project, first.Id));
+        await db.SaveAsync(MediaUsage.Create(shared.Id, MediaUsageKinds.Project, second.Id));
+        await db.SaveAsync(MediaUsage.Create(single.Id, MediaUsageKinds.Project, trashed.Id));
+        await db.TrashAsync<Portfolio.Domain.Content.Project>("trashed");
+
+        var page = await Repository(db).ListAsync(1, 24, CancellationToken.None);
+
+        var sharedItem = page.Items.Single(item => item.Id == shared.Id);
+        Assert.Equal(2, sharedItem.UsageCount);
+        Assert.Equal(
+            new[] { first.Id, second.Id }.Order(),
+            sharedItem.Usages.Select(usage => usage.Id).Order());
+        Assert.All(sharedItem.Usages, usage => Assert.Equal((MediaUsageKinds.Project, false), (usage.Kind, usage.Deleted)));
+        var singleUsage = Assert.Single(page.Items.Single(item => item.Id == single.Id).Usages);
+        Assert.Equal((trashed.Id, true), (singleUsage.Id, singleUsage.Deleted));
+        Assert.Empty(page.Items.Single(item => item.Id == unused.Id).Usages);
+    }
+
+    [Fact]
+    public async Task One_image_read_by_its_id_carries_its_places_too()
+    {
+        var db = await ContentDb.CreateAsync(postgres);
+        var asset = await db.SaveAsync(MediaData.Asset());
+        var project = await db.SaveAsync(MediaData.NewProject("p"));
+        await db.SaveAsync(MediaUsage.Create(asset.Id, MediaUsageKinds.Project, project.Id));
+
+        var item = await Repository(db).FindAsync(asset.Id, CancellationToken.None);
+
+        Assert.Equal(project.Id, Assert.Single(item!.Usages).Id);
+        var afterAlt = await Repository(db).UpdateAltAsync(asset.Id, "vi", "en", CancellationToken.None);
+        Assert.Equal(project.Id, Assert.Single(afterAlt!.Usages).Id);
     }
 
     [Fact]

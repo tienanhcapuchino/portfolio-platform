@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { ModalDialog } from '@/features/media/ModalDialog';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { Language, Localized, PublicationDto } from './contentApi';
-import { isBlank, LANGUAGES } from './limits';
+import { isBlank, isPublishedState, LANGUAGES } from './limits';
 
 export interface Publishable {
   title: Localized;
@@ -14,7 +14,7 @@ export interface Publishable {
 }
 
 const stateOf = (publication: PublicationDto, lang: Language) =>
-  (lang === 'vi' ? publication.vi : publication.en) === 'Published';
+  isPublishedState(lang === 'vi' ? publication.vi : publication.en);
 
 /** The fields that stop a language from being published: title, summary (a project) and body, each not blank (BR2.1). */
 export function missingFields(item: Publishable, lang: Language): ('title' | 'summary' | 'body')[] {

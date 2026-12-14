@@ -11,6 +11,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import type { ApiResult, Language, ProjectListItem, ProjectDto } from './contentApi';
 import { draftKeyOf } from './draftKeys';
 import { failureText } from './issueText';
+import { isPublishedState } from './limits';
 import { Pagination } from './Pagination';
 import { ProjectRowMenu } from './ProjectRowMenu';
 import { PublishDialog } from './PublishDialog';
@@ -22,7 +23,7 @@ type Dialog =
   | { kind: 'publish' | 'unpublish'; item: ProjectListItem }
   | { kind: 'trash' | 'erase'; item: ProjectListItem };
 
-const stateText = (value: string) => value === 'Published';
+const stateText = isPublishedState;
 
 /** The publish dialog of a row: the project is read first, because the list does not hold its text. */
 function RowPublishDialog({

@@ -15,7 +15,7 @@ import { draftKeyOf } from './draftKeys';
 import { formatDate } from './format';
 import { issueText, issuesFor, languagesWithIssues } from './issueText';
 import { LanguageTabs, tabLabelId, tabPanelId } from './LanguageTabs';
-import { isBlank, LANGUAGES, LIMITS, localizedBody, localizedOf } from './limits';
+import { isBlank, isPublishedState, LANGUAGES, LIMITS, localizedBody, localizedOf } from './limits';
 import { MarkdownEditor } from './MarkdownEditor';
 import { PublishDialog } from './PublishDialog';
 import { SaveStatus } from './SaveStatus';
@@ -314,8 +314,9 @@ function SitePageEditor({ config, initial }: { config: RuntimeConfig; initial: S
         data-testid="editor-publication"
       >
         {LANGUAGES.map((which) => {
-          const published =
-            (which === 'vi' ? stored.publication.vi : stored.publication.en) === 'Published';
+          const published = isPublishedState(
+            which === 'vi' ? stored.publication.vi : stored.publication.en,
+          );
           const first =
             which === 'vi'
               ? stored.publication.viFirstPublishedAt

@@ -32,6 +32,7 @@ function library() {
             altEn: 'A "chart" [one]',
             uploadedAt: '2026-12-12T00:00:00Z',
             usageCount: 0,
+            usages: [],
           },
         ],
         page: 1,

@@ -127,8 +127,8 @@ describe('editing a project', () => {
       projects: [
         project(1, {
           publication: {
-            vi: 'Draft',
-            en: 'Draft',
+            vi: 'draft',
+            en: 'draft',
             viFirstPublishedAt: null,
             enFirstPublishedAt: '2026-12-01T00:00:00Z',
           },
@@ -343,6 +343,7 @@ describe('the cover', () => {
               altEn: 'A cover',
               uploadedAt: '2026-12-12T00:00:00Z',
               usageCount: 0,
+              usages: [],
             },
           ],
           page: 1,

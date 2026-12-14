@@ -69,6 +69,112 @@ describe('the page and the sidebar', () => {
     expect(screen.getByTestId('media-next')).toBeDisabled();
   });
 
+  it('names every place that uses an image and links each to where it is edited (a project in the trash is named without a link)', async () => {
+    fakeMedia([
+      image(1, {
+        usageCount: 6,
+        usages: [
+          { kind: 'project', id: PROJECT_A, title: 'Project A', deleted: false },
+          { kind: 'project', id: PROJECT_B, title: 'Project B', deleted: false },
+          { kind: 'project', id: idOf(903), title: 'Old project', deleted: true },
+          { kind: 'sitepage', id: idOf(904), title: 'Privacy', deleted: false },
+          { kind: 'profile', id: idOf(905), title: 'Tien Anh', deleted: false },
+        ],
+      }),
+      image(2),
+    ]);
+    renderApp('/media');
+
+    const card = (await screen.findAllByTestId('media-card'))[0]!;
+    const places = within(card).getAllByTestId('media-card-place');
+    expect(places).toHaveLength(5);
+    // Each place once: the label counts the places, not the usage rows (a project can use an image in two roles).
+    expect(within(card).getByTestId('media-card-usage')).toHaveTextContent('Used in 5 places');
+    const links = within(card).getAllByTestId('media-card-place-link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Project A', `/projects/${PROJECT_A}`],
+      ['Project B', `/projects/${PROJECT_B}`],
+      ['Privacy', `/pages/${idOf(904)}`],
+      ['Tien Anh', '/profile'],
+    ]);
+    expect(places[2]).toHaveTextContent('Old project (project in the trash)');
+    expect(within(places[2]!).queryByRole('link')).not.toBeInTheDocument();
+    expect(places[3]).toHaveTextContent('Privacy (policy page)');
+    expect(places[4]).toHaveTextContent('Tien Anh (profile)');
+    expect(within(cards()[1]!).queryByTestId('media-card-places')).not.toBeInTheDocument();
+  });
+
+  it('folds the places after five behind a button that shows them all and folds them again', async () => {
+    const many = Array.from({ length: 8 }, (_, index) => ({
+      kind: 'project',
+      id: idOf(950 + index),
+      title: `Project ${index}`,
+      deleted: false,
+    }));
+    fakeMedia([image(1, { usageCount: 8, usages: many })]);
+    const user = userEvent.setup();
+    renderApp('/media');
+
+    const card = (await screen.findAllByTestId('media-card'))[0]!;
+    expect(within(card).getAllByTestId('media-card-place')).toHaveLength(5);
+    const toggle = within(card).getByTestId('media-card-places-toggle');
+    expect(toggle).toHaveTextContent('Show 3 more');
+
+    await user.click(toggle);
+    expect(within(card).getAllByTestId('media-card-place')).toHaveLength(8);
+    expect(toggle).toHaveTextContent('Show fewer');
+
+    await user.click(toggle);
+    expect(within(card).getAllByTestId('media-card-place')).toHaveLength(5);
+  });
+
+  it('has no toggle when the places fit', async () => {
+    fakeMedia([
+      image(1, {
+        usageCount: 1,
+        usages: [{ kind: 'project', id: PROJECT_A, title: 'Project A', deleted: false }],
+      }),
+    ]);
+    renderApp('/media');
+
+    const card = (await screen.findAllByTestId('media-card'))[0]!;
+    expect(within(card).queryByTestId('media-card-places-toggle')).not.toBeInTheDocument();
+  });
+
+  it('opens the editor of that very project when its name is clicked', async () => {
+    fakeMedia([
+      image(1, {
+        usageCount: 1,
+        usages: [{ kind: 'project', id: PROJECT_B, title: 'Project B', deleted: false }],
+      }),
+    ]);
+    const asked: string[] = [];
+    server.use(
+      http.get('*/api/admin/projects/:id', ({ params }) => {
+        asked.push(String(params.id));
+        return problem(404, 'not_found');
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/media');
+
+    await user.click(await screen.findByTestId('media-card-place-link'));
+
+    await waitFor(() => expect(asked).toEqual([PROJECT_B]));
+    expect(screen.queryByTestId('media-card')).not.toBeInTheDocument();
+  });
+
+  it('still shows the count, and no list, when an older API answers without the places', async () => {
+    const old = image(1, { usageCount: 3 }) as Partial<ReturnType<typeof image>>;
+    delete old.usages;
+    fakeMedia([old as ReturnType<typeof image>]);
+    renderApp('/media');
+
+    const card = (await screen.findAllByTestId('media-card'))[0]!;
+    expect(within(card).getByTestId('media-card-usage')).toHaveTextContent('Used in 3 places');
+    expect(within(card).queryByTestId('media-card-places')).not.toBeInTheDocument();
+  });
+
   it('says it cannot load and offers Try again', async () => {
     fakeMedia(images(1));
     server.use(http.get(MEDIA_URL, () => problem(503, 'storage_unavailable'), { once: true }));

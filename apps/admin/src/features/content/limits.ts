@@ -60,9 +60,27 @@ export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export type LinkKind = 'Email' | 'Github' | 'Linkedin' | 'Website' | 'Other';
 export const LINK_KINDS: readonly LinkKind[] = ['Email', 'Github', 'Linkedin', 'Website', 'Other'];
 
-/** The API names a kind in lower case ("email"); the form uses the capitalised names of LINK_KINDS. */
-export function linkKindOf(kind: string): LinkKind {
-  return LINK_KINDS.find((known) => known.toLowerCase() === kind.toLowerCase()) ?? 'Other';
+/** The API names a state in lower case ("published", "draft", "scheduled"), whatever the case a test or an older build used. */
+export const isPublishedState = (state: string | null | undefined): boolean =>
+  state?.toLowerCase() === 'published';
+
+/**
+ * The API names the kind of an experience in lower case ("work", "education"); the form uses "Work" and "Education". A kind this
+ * build does not know is kept as it is, so saving never rewrites it to another kind: the API answers for it.
+ */
+export const experienceKindOf = (kind: string): string => {
+  const lower = kind.toLowerCase();
+  if (lower === 'education') return 'Education';
+  if (lower === 'work') return 'Work';
+  return kind;
+};
+
+/**
+ * The API names a kind in lower case ("email"); the form uses the capitalised names of LINK_KINDS. A kind this build does not
+ * know is kept as it is, so saving never rewrites it to `Other`: the API answers for it.
+ */
+export function linkKindOf(kind: string): string {
+  return LINK_KINDS.find((known) => known.toLowerCase() === kind.toLowerCase()) ?? kind;
 }
 
 /** An email link is a `mailto:`, every other kind an absolute http or https address without spaces (BR5.5). */

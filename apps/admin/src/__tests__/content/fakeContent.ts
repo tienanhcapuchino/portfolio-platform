@@ -17,7 +17,7 @@ export function project(index: number, over: Partial<S['ProjectDto']> = {}): S['
     title: loc(`Project ${index}`, `Dự án ${index}`),
     summary: loc(`Summary ${index}`, `Tóm tắt ${index}`),
     body: loc(`Body ${index}`, `Nội dung ${index}`),
-    publication: { vi: 'Draft', en: 'Draft', viFirstPublishedAt: null, enFirstPublishedAt: null },
+    publication: { vi: 'draft', en: 'draft', viFirstPublishedAt: null, enFirstPublishedAt: null },
     coverMediaId: null,
     deletedAt: null,
     version: 1,
@@ -27,8 +27,8 @@ export function project(index: number, over: Partial<S['ProjectDto']> = {}): S['
 }
 
 export const published = (over: Partial<S['PublicationDto']> = {}): S['PublicationDto'] => ({
-  vi: 'Published',
-  en: 'Published',
+  vi: 'published',
+  en: 'published',
   viFirstPublishedAt: '2026-12-01T00:00:00Z',
   enFirstPublishedAt: '2026-12-01T00:00:00Z',
   ...over,
@@ -40,7 +40,7 @@ export function page(index: number, over: Partial<S['SitePageDto']> = {}): S['Si
     slug: index === 1 ? 'privacy' : 'terms',
     title: loc(index === 1 ? 'Privacy' : 'Terms', index === 1 ? 'Riêng tư' : 'Điều khoản'),
     body: loc(`Policy ${index}`, `Chính sách ${index}`),
-    publication: { vi: 'Draft', en: 'Draft', viFirstPublishedAt: null, enFirstPublishedAt: null },
+    publication: { vi: 'draft', en: 'draft', viFirstPublishedAt: null, enFirstPublishedAt: null },
     version: 1,
     updatedAt: '2026-12-12T10:00:00Z',
     ...over,
@@ -53,7 +53,7 @@ export function experience(
 ): S['ExperienceDto'] {
   return {
     id: uuid(300 + index),
-    kind: 'Work',
+    kind: 'work',
     organization: loc(`Company ${index}`, `Công ty ${index}`),
     role: loc(`Engineer ${index}`, `Kỹ sư ${index}`),
     startMonth: '2020-01',
@@ -82,7 +82,7 @@ export const profile = (over: Partial<S['ProfileDto']> = {}): S['ProfileDto'] =>
   fullName: loc('Tien Anh', 'Tiến Anh'),
   headline: loc('Backend', 'Backend'),
   summary: loc('About me', 'Về tôi'),
-  links: [{ kind: 'Github', label: 'GH', url: 'https://github.com/x', displayOrder: 0 }],
+  links: [{ kind: 'github', label: 'GH', url: 'https://github.com/x', displayOrder: 0 }],
   avatarMediaId: null,
   version: 1,
   ...over,
@@ -256,10 +256,10 @@ export function fakeContent(initial: Partial<FakeContent> = {}): FakeContent {
       const publication = { ...found.publication };
       for (const language of languages) {
         if (language === 'vi') {
-          publication.vi = 'Published';
+          publication.vi = 'published';
           publication.viFirstPublishedAt ??= '2026-12-13T09:00:00Z';
         } else {
-          publication.en = 'Published';
+          publication.en = 'published';
           publication.enFirstPublishedAt ??= '2026-12-13T09:00:00Z';
         }
       }
@@ -278,8 +278,8 @@ export function fakeContent(initial: Partial<FakeContent> = {}): FakeContent {
       const languages = (state.bodies.at(-1) as { languages: string[] }).languages;
       found.publication = {
         ...found.publication,
-        ...(languages.includes('vi') ? { vi: 'Draft' } : {}),
-        ...(languages.includes('en') ? { en: 'Draft' } : {}),
+        ...(languages.includes('vi') ? { vi: 'draft' } : {}),
+        ...(languages.includes('en') ? { en: 'draft' } : {}),
       };
       found.version += 1;
       return HttpResponse.json({ item: found, warnings: [] });
@@ -319,10 +319,10 @@ export function fakeContent(initial: Partial<FakeContent> = {}): FakeContent {
       found.publication = {
         ...found.publication,
         ...(languages.includes('vi')
-          ? { vi: 'Published', viFirstPublishedAt: '2026-12-13T09:00:00Z' }
+          ? { vi: 'published', viFirstPublishedAt: '2026-12-13T09:00:00Z' }
           : {}),
         ...(languages.includes('en')
-          ? { en: 'Published', enFirstPublishedAt: '2026-12-13T09:00:00Z' }
+          ? { en: 'published', enFirstPublishedAt: '2026-12-13T09:00:00Z' }
           : {}),
       };
       found.version += 1;

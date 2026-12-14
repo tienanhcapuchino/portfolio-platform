@@ -15,7 +15,7 @@ describe('the list of projects', () => {
   it('shows each project with the state of both languages and links to the editor', async () => {
     fakeContent({
       projects: [
-        project(1, { publication: published({ vi: 'Draft', viFirstPublishedAt: null }) }),
+        project(1, { publication: published({ vi: 'draft', viFirstPublishedAt: null }) }),
         project(2),
       ],
     });

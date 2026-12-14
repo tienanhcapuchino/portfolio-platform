@@ -15,7 +15,7 @@ const put = (element: HTMLElement, value: string) =>
 
 describe('the policy pages (BR8)', () => {
   it('lists the fixed pages with the state of both languages, and has no Create and no Delete', async () => {
-    fakeContent({ pages: [page(1, { publication: published({ vi: 'Draft' }) }), page(2)] });
+    fakeContent({ pages: [page(1, { publication: published({ vi: 'draft' }) }), page(2)] });
     renderApp('/pages');
 
     const rows = await screen.findAllByTestId('page-row');

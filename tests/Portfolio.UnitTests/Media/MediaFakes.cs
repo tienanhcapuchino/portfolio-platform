@@ -156,7 +156,7 @@ internal sealed class FakeMediaRepository : IMediaRepository
         Task.FromResult<IReadOnlySet<string>>(Assets.Select(asset => asset.StorageKey).Where(keys.Contains).ToHashSet());
 
     private MediaItem ItemOf(MediaAsset asset) =>
-        new(asset.Id, asset.FileName, asset.PublicPath, asset.ContentType, asset.SizeBytes, asset.Width, asset.Height, asset.AltVi, asset.AltEn, asset.UploadedAt, Usages.Count(usage => usage.Media == asset.Id));
+        new(asset.Id, asset.FileName, asset.PublicPath, asset.ContentType, asset.SizeBytes, asset.Width, asset.Height, asset.AltVi, asset.AltEn, asset.UploadedAt, Usages.Count(usage => usage.Media == asset.Id), []);
 }
 
 internal sealed class FakeCoverRepository : IProjectCoverRepository
