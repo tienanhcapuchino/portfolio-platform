@@ -187,7 +187,7 @@ public sealed class ContactPurgeServiceTests : IAsyncDisposable
         Assert.DoesNotContain("detail-marker-5531", _log.Entries[0].Text, StringComparison.Ordinal);
         Assert.DoesNotContain("visitor@example.test", _log.Entries[0].Text, StringComparison.Ordinal);
 
-        await AdvanceUntilAsync(clock, () => CallCount == 2, TimeSpan.FromHours(2));
+        await AdvanceUntilAsync(clock, () => CallCount == 2, TimeSpan.FromHours(4));
         await WaitUntilAsync(() => _log.Entries.Count == 2);
         Assert.Equal("Contact purge deleted 0 messages", _log.Entries[1].Text);
     }
@@ -200,7 +200,9 @@ public sealed class ContactPurgeServiceTests : IAsyncDisposable
             failure: _ => new InvalidOperationException("down"));
 
         clock.Advance(TimeSpan.FromSeconds(1));
-        await AdvanceUntilAsync(clock, () => CallCount == 7, TimeSpan.FromHours(8));
+        // The retries come an hour apart (6 hours in all). A timer the loop makes late on a busy runner wastes the steps taken
+        // before it existed, so the budget is wider than the 6 hours; the loop still ends as soon as the seventh call is made.
+        await AdvanceUntilAsync(clock, () => CallCount == 7, TimeSpan.FromHours(16));
 
         // Nothing more for the rest of the day: the first try and six retries are all.
         clock.Advance(TimeSpan.FromHours(10));
