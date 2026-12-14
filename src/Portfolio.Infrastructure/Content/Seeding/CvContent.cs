@@ -15,7 +15,64 @@ public static class CvContent
     private const ushort SkillKey = 0x0e22;
 
     public static SeedSet Build(DateTimeOffset now) =>
-        new(Profile(), Experiences(), Skills(), Projects(now), [], []);
+        new(Profile(), Experiences(), Skills(), Projects(now), [], [SitePage.Create(Privacy())]);
+
+    /// <summary>
+    /// The privacy policy page, as a draft in both languages: the owner reads it in the admin and publishes each language
+    /// (the admin cannot create pages). The text says what the contact form stores and for how long (6 months).
+    /// </summary>
+    private static SitePageDraft Privacy() =>
+        new("privacy", PublicationState.Draft)
+        {
+            Title = T("Chính sách riêng tư", "Privacy policy"),
+            Body = T(
+                """
+                Trang này nói rõ site này thu thập dữ liệu gì về bạn và dùng nó như thế nào.
+
+                ## Dữ liệu tôi thu thập
+
+                **Khi bạn gửi tin nhắn qua form liên hệ**, tôi lưu: tên, địa chỉ email, nội dung tin nhắn và thời điểm nhận. Tôi chỉ dùng chúng để đọc và trả lời bạn. Tôi không bán, chia sẻ hay dùng chúng cho quảng cáo.
+
+                Để chống thư rác, tôi cũng lưu một giá trị băm một chiều của địa chỉ IP (kèm một chuỗi ngẫu nhiên riêng cho từng tin nhắn). Từ giá trị này không thể khôi phục lại địa chỉ IP của bạn.
+
+                **Khi bạn xem site**, tôi không đặt cookie theo dõi và không dùng công cụ thống kê của bên thứ ba. Nếu bạn chọn giao diện sáng hoặc tối, lựa chọn đó chỉ được lưu trong trình duyệt của bạn và không gửi đi đâu.
+
+                ## Cloudflare
+
+                Site chạy phía sau Cloudflare. Form liên hệ dùng Cloudflare Turnstile để phân biệt người thật với chương trình tự động; Turnstile xử lý một số thông tin về trình duyệt của bạn theo chính sách của Cloudflare.
+
+                ## Thời gian lưu trữ
+
+                Tin nhắn liên hệ được tự động xoá sau 6 tháng kể từ ngày nhận.
+
+                ## Quyền của bạn
+
+                Bạn có thể yêu cầu tôi xoá tin nhắn của bạn sớm hơn bằng cách gửi một tin nhắn qua form liên hệ, nêu rõ địa chỉ email bạn đã dùng.
+                """,
+                """
+                This page explains what data this site collects about you and how it is used.
+
+                ## Data I collect
+
+                **When you send a message through the contact form**, I store your name, email address, the text of your message and the time I received it. I use them only to read and answer you. I do not sell or share them, and I do not use them for advertising.
+
+                To fight spam I also store a one-way hash of your IP address (together with a random value of its own for each message). Your IP address cannot be recovered from it.
+
+                **When you browse the site**, I set no tracking cookies and use no third-party analytics. If you choose the light or dark theme, that choice is kept only in your own browser and is not sent anywhere.
+
+                ## Cloudflare
+
+                The site runs behind Cloudflare. The contact form uses Cloudflare Turnstile to tell people from bots; Turnstile processes some information about your browser under Cloudflare's own policy.
+
+                ## How long I keep it
+
+                Contact messages are deleted automatically 6 months after they are received.
+
+                ## Your rights
+
+                You can ask me to delete your message earlier by sending a message through the contact form, saying which email address you used.
+                """),
+        };
 
     private static LocalizedText T(string vi, string en) => new(vi, en);
 

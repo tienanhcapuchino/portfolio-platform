@@ -122,7 +122,7 @@ Lệnh `seed-sample` của api nạp dữ liệu mẫu song ngữ vào database 
 
 Bộ mặc định (không có `--scale`) còn tạo 23 tin nhắn liên hệ giả cho màn Tin nhắn của admin (người gửi `sample-sender-NN@example.com`, 5 tin mới nhất chưa đọc, một tin chứa chuỗi giống HTML). Khóa của tin là email người gửi: chạy lại không tạo trùng và không đổi trạng thái đã đọc; tin đã xóa được tạo lại. Production bị từ chối như trên, nên không có tin mẫu ở production.
 
-Lệnh `seed-cv` của api nạp nội dung thật từ CV của chủ site (hồ sơ, kinh nghiệm, kỹ năng, 3 dự án; nguồn: `src/Portfolio.Infrastructure/Content/Seeding/CvContent.cs`). Khác `seed-sample`, nó dùng được trên production và chỉ chạy khi người dùng gọi tay (api, migrator và deploy không bao giờ gọi). Nó chỉ tạo mới: bản ghi đã tồn tại (khóa là slug hoặc id cố định) được giữ nguyên, nên chạy lại hoặc chạy sau khi đã sửa trong admin không ghi đè gì. Hồ sơ chỉ được tạo khi bảng `profile` còn trống. Trên VPS, dưới user `deploy`:
+Lệnh `seed-cv` của api nạp nội dung thật từ CV của chủ site (hồ sơ, kinh nghiệm, kỹ năng, 3 dự án và trang chính sách riêng tư `privacy` ở dạng **nháp** cả hai ngôn ngữ, để chủ site đọc lại trong admin rồi xuất bản từng ngôn ngữ; nguồn: `src/Portfolio.Infrastructure/Content/Seeding/CvContent.cs`). Khác `seed-sample`, nó dùng được trên production và chỉ chạy khi người dùng gọi tay (api, migrator và deploy không bao giờ gọi). Nó chỉ tạo mới: bản ghi đã tồn tại (khóa là slug hoặc id cố định) được giữ nguyên, nên chạy lại hoặc chạy sau khi đã sửa trong admin không ghi đè gì. Hồ sơ chỉ được tạo khi bảng `profile` còn trống. Trên VPS, dưới user `deploy`:
 
 ```bash
 docker exec portfolio-api-1 dotnet Portfolio.Api.dll seed-cv
