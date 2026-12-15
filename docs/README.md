@@ -1,6 +1,6 @@
 # Mục lục tài liệu
 
-Cập nhật 11/12/2026. Mọi tài liệu đã duyệt đọc ở `docs/`. Với các công việc đã hoàn tất, tài liệu **chỉ có ở đây** (thư mục cũ có `MOVED.md` nếu có). `aidlc/` giữ trạng thái để làm tiếp: engine state, audit, file câu hỏi, review, `memory.md`, `traceability.json`.
+Cập nhật 11/12/2026. Mọi tài liệu đã duyệt đọc ở `docs/`. Với các công việc đã hoàn tất, tài liệu **chỉ có ở đây** (thư mục cũ có `MOVED.md` nếu có). `aidlc/` giữ trạng thái để làm tiếp: engine state, file câu hỏi, review, `memory.md`, `traceability.json`.
 
 ## Tài liệu nền
 
