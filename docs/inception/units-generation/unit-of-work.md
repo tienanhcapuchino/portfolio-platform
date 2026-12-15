@@ -22,6 +22,10 @@
 | U8 | u8-contact | service | Contact | M |
 | U9 | u9-analytics | service | Analytics | M |
 | U10 | u10-launch-readiness | service | LaunchReadiness | S |
+| U11 | u11-site-branding | service | SiteSettings (mới), PublicSite, AdminApp | M |
+| U12 | u12-cv-template | service | Cv (Content), SiteSettings, AdminApp | M |
+| U13 | u13-change-password | service | Identity, AdminApp | S |
+| U14 | u14-home-bot-verify | service | PublicSite, Contact (dùng lại Turnstile) | S |
 
 ## U1 – u1-skeleton (walking skeleton)
 
@@ -86,6 +90,34 @@
 - **Trách nhiệm:** component LaunchReadiness (LaunchApproval); tính từng mục (3 case study và 2 bài đã xuất bản đủ hai ngôn ngữ, CV PDF hai ngôn ngữ sinh được, trang chính sách đã xuất bản); màn hình A6 Kiểm tra ra mắt gồm nút chạy kiểm tra và nút xác nhận của người duyệt.
 - **Triển khai:** `admin` và `api`.
 
+## U11 – u11-site-branding
+
+- **Mô tả:** chủ site tự cấu hình logo, giao diện (theme) và dòng bản quyền của cả Public site lẫn trang Admin từ một màn hình Cài đặt trong admin. Nâng hạng mục L3 "trang Cài đặt trong admin" của backlog.
+- **Trách nhiệm:** thành phần SiteSettings (một bản ghi cài đặt duy nhất, có `version` và `If-Match`) gồm logo (chọn từ Media, có bản sáng/tối nếu cần), bộ màu / theme, dòng bản quyền song ngữ; endpoint đọc công khai cho Public site và endpoint ghi `RequireAdmin`; Public site (header, footer `SiteFooter`, design token) và AdminApp (sidebar, trang đăng nhập) đọc cài đặt thay cho giá trị gắn cứng; làm mới cache public sau khi lưu (≤ 10 giây, như NFR2); màn hình A7 Cài đặt giao diện có xem trước; giá trị mặc định chính là giao diện hiện tại để site không đổi khi chưa cấu hình.
+- **Triển khai:** `web`, `admin`, `api`.
+- **Ràng buộc:** không phá Lighthouse ≥ 95 và tương phản (axe) khi đổi theme; logo đi qua Media (U5) nên tuân theo ADR-009 (chặn xóa ảnh đang dùng).
+
+## U12 – u12-cv-template
+
+- **Mô tả:** admin chọn và cấu hình mẫu (template) CV dùng để sinh file PDF tải về.
+- **Trách nhiệm:** mô hình mẫu CV (bố cục, màu nhấn, phông, thứ tự và việc bật/tắt từng mục) lưu trong cài đặt; `QuestPdfCvRenderer` đọc mẫu đang chọn thay cho bố cục cố định; màn hình A8 Mẫu CV trong admin có xem trước PDF theo từng ngôn ngữ và nút đặt mẫu đang dùng; vô hiệu hóa cache CV khi đổi mẫu (`CvContentFingerprint` tính cả mẫu); giữ nguyên URL tải CV, sự kiện "đã tải CV" và `utm_campaign`; mẫu mặc định = CV hiện tại.
+- **Triển khai:** `admin` và `api`.
+- **Ràng buộc:** CV tải về vẫn sinh được bằng cả hai ngôn ngữ và đạt kiểm tra CV của U10.
+
+## U13 – u13-change-password
+
+- **Mô tả:** admin tự đổi mật khẩu trong trang quản trị (độ ưu tiên thấp, làm cuối).
+- **Trách nhiệm:** endpoint đổi mật khẩu `RequireAdmin` (yêu cầu mật khẩu hiện tại và mã 2FA hoặc mã khôi phục, theo chính sách mật khẩu của U4), áp dụng khóa tăng dần khi nhập sai mật khẩu hiện tại, thu hồi các phiên khác sau khi đổi, ghi SecurityEvent (không ghi mật khẩu vào log); màn hình đổi mật khẩu trong khung AdminApp; test bảo mật và E2E, module đăng nhập giữ sàn coverage ≥ 90%.
+- **Triển khai:** `admin` và `api`.
+- **Ràng buộc:** tuân thủ các rule NEVER về mật khẩu và khóa trong `project.md`; không làm lệnh đặt lại 2FA hiện có (ADR-005) bị ảnh hưởng.
+
+## U14 – u14-home-bot-verify
+
+- **Mô tả:** Public site yêu cầu xác minh bot của Cloudflare khi người dùng vào trang chủ, để chặn spam và bot. Thêm theo yêu cầu của chủ dự án ngày 2026-12-15; làm ngay sau U11, U12.
+- **Trách nhiệm:** xác minh Cloudflare Turnstile (dùng lại site key, secret và cách xác minh phía máy chủ đã có ở U8) khi vào trang chủ; kết quả được ghi nhận bằng cookie hoặc token có hạn, ký bởi API, để các trang khác và lần tải sau không bị hỏi lại; chế độ xác minh ít cản trở (managed hoặc không hiển thị khi có thể); trạng thái lỗi và tải lại rõ ràng, song ngữ, đạt trợ năng; danh sách cho phép trình thu thập hợp lệ (Googlebot, Bingbot, trình xem trước liên kết) và các đường dẫn `/health`, `/sitemap.xml`, `robots.txt`, RSS để SEO và giám sát không bị chặn; cấu hình bật/tắt bằng biến môi trường; giữ nguyên Lighthouse ≥ 95.
+- **Triển khai:** `web` và `api`.
+- **Ràng buộc:** không ảnh hưởng Odoo `odoo-school`; secret Turnstile chỉ qua biến môi trường; Turnstile test key trong môi trường test và E2E.
+
 ## Điểm tích hợp cần lưu ý giữa các Unit
 
 - **Phân quyền admin:** mọi endpoint quản trị từ U5 trở đi dùng chính sách `RequireAdmin` do U4 cung cấp. Vì vậy U5 phụ thuộc cả U4 (khác backlog ban đầu, nơi U5 chỉ phụ thuộc U2).
@@ -104,6 +136,8 @@
 - **OQ-UG1** Backlog gán "backup media ra ngoài VPS" cho U5; ở đây việc đó thuộc Infrastructure Design và Operation (ADR-010, ADR-011) nên không có trong trách nhiệm U5. Xác nhận ở cổng duyệt.
 - **OQ-UG2** Hai điểm lớn của review Domain Design (thêm khóa phiên bản cho Profile, Experience, Skill; tác vụ xuất bản theo lịch kèm làm mới cache) được giao cho U6 và U7 và cần chốt ở Functional Design của hai Unit đó.
 - **OQ-UG3** Cách đóng gói lệnh đặt lại 2FA (OQ-DD4) cần chốt trước Code Generation của U4.
+- **OQ-UG5** (thêm 2026-12-15) U14: "Cloudflare Bot verify" là Turnstile trong ứng dụng (dùng lại U8) hay quy tắc WAF/Managed Challenge ở Cloudflare (không cần code)? Và trình thu thập tìm kiếm có được miễn xác minh không (ảnh hưởng SEO và Lighthouse)? Chốt ở Requirements Analysis của U14; mặc định giả định là Turnstile trong ứng dụng cộng danh sách cho phép trình thu thập hợp lệ.
+- **OQ-UG4** (thêm 2026-12-15) U11–U13 do chủ dự án yêu cầu sau khi U6 xong; phạm vi chi tiết (theme là bảng màu có sẵn hay màu tùy chọn; mẫu CV là tập bố cục dựng sẵn hay nhiều tham số hơn) chốt ở Requirements Analysis của từng Unit.
 
 ## Sources
 

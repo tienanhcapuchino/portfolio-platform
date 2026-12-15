@@ -15,9 +15,13 @@
 | 5 | U8 | u8-contact | U3, U4 | M | 5,3 |
 | 6 | U5 | u5-media | U2, U4 | M | 4,7 |
 | 7 | U6 | u6-admin-content | U4, U5 | L | 3,4 |
-| 8 | U7 | u7-blog | U3, U6 | L | 2,8 |
-| 9 | U10 | u10-launch-readiness | U6, U7 | S | 14,0 |
-| 10 | U9 | u9-analytics | U3, U4 | M | 2,7 |
+| 8 | U11 | u11-site-branding | U3, U5, U6 | M | chủ dự án yêu cầu |
+| 9 | U12 | u12-cv-template | U6, U11 | M | chủ dự án yêu cầu |
+| 10 | U14 | u14-home-bot-verify | U3, U8 | S | chủ dự án yêu cầu |
+| 11 | U7 | u7-blog | U3, U6 | L | 2,8 |
+| 12 | U10 | u10-launch-readiness | U6, U7 | S | 14,0 |
+| 13 | U9 | u9-analytics | U3, U4 | M | 2,7 |
+| 14 | U13 | u13-change-password | U4 | S | ưu tiên thấp, làm cuối |
 
 Thứ tự này là một thứ tự topo hợp lệ của đồ thị: mọi Bolt đứng sau các Bolt mà nó phụ thuộc. Điểm lệch so với thứ tự "theo số Unit" được giải thích ở `risk-and-sequencing-rationale.md`: U8 đứng trước U5 và U6 (đã có đăng nhập và trang public, form liên hệ là giá trị rõ ràng cho nhà tuyển dụng và không cần Media), U10 đứng trước U9 (U10 chặn việc ra mắt; U9 chỉ là dashboard).
 
@@ -71,34 +75,62 @@ Thứ tự này là một thứ tự topo hợp lệ của đồ thị: mọi Bo
 - **Confidence hypothesis:** chủ site tự viết và xuất bản nội dung song ngữ từ admin mà không cần chạm vào code hay cơ sở dữ liệu.
 - **Demo dự kiến:** tạo và xuất bản một dự án hai ngôn ngữ trong admin, thấy trang public đổi trong ≤ 10 giây, tạo xung đột phiên bản và xử lý.
 
-## Bolt 8 – U7 u7-blog
+## Bolt 8 – U11 u11-site-branding
+
+- **Walking skeleton:** không. Thêm ngày 2026-12-15 theo yêu cầu của chủ dự án; xếp trước U7 vì không phụ thuộc Blog và ảnh hưởng cả hai site.
+- **Definition of Done:** thực thể SiteSettings (logo, theme, bản quyền song ngữ, `version`); API đọc công khai và ghi `RequireAdmin`; Public site và AdminApp đọc cài đặt (mặc định = giao diện hiện tại); A7 Cài đặt giao diện có xem trước; đổi cài đặt hiện trên public trong ≤ 10 giây; Lighthouse ≥ 95 và axe không lỗi nghiêm trọng với theme mặc định; coverage ≥ 80%.
+- **Confidence hypothesis:** chủ site đổi logo, theme và bản quyền cho cả hai site mà không sửa code, và design token hiện có đủ để đổi theme không vỡ giao diện.
+- **Demo dự kiến:** tải logo mới, đổi theme và dòng bản quyền, thấy Public site và trang Admin cập nhật; xóa cấu hình thì quay về mặc định.
+
+## Bolt 9 – U12 u12-cv-template
+
+- **Walking skeleton:** không. Thêm ngày 2026-12-15 theo yêu cầu của chủ dự án.
+- **Definition of Done:** mẫu CV cấu hình được lưu trong cài đặt; `QuestPdfCvRenderer` dùng mẫu đang chọn cho cả `vi` và `en`; A8 Mẫu CV có xem trước PDF; đổi mẫu làm mới CV tải về; URL tải CV, sự kiện "đã tải CV" và `utm_campaign` không đổi; coverage ≥ 80%.
+- **Confidence hypothesis:** một tập tham số mẫu nhỏ đủ để chủ site có CV khác nhau mà vẫn sinh PDF ổn định bằng QuestPDF.
+- **Demo dự kiến:** chọn mẫu khác trong admin, xem trước, tải CV từ trang public và thấy bố cục mới ở cả hai ngôn ngữ.
+
+## Bolt 10 – U14 u14-home-bot-verify
+
+- **Walking skeleton:** không. Thêm ngày 2026-12-15 theo yêu cầu của chủ dự án; làm ngay sau U11, U12 và trước U7.
+- **Definition of Done:** Turnstile xác minh khi vào trang chủ, ghi nhận bằng token/cookie có hạn do API ký; trình thu thập hợp lệ và các đường dẫn kỹ thuật (`/health`, sitemap, robots, RSS) không bị chặn; lỗi xác minh có thông báo song ngữ và tải lại được; bật/tắt bằng biến môi trường; test key trong E2E; Lighthouse ≥ 95 và axe không lỗi nghiêm trọng; coverage ≥ 80%.
+- **Confidence hypothesis:** chặn được bot và spam ở cửa vào mà không làm khó nhà tuyển dụng thật và không làm hỏng SEO.
+- **Demo dự kiến:** mở trang chủ ở phiên mới thấy xác minh, qua xác minh thì vào site; thử token sai hoặc hết hạn bị yêu cầu lại; Googlebot giả lập không bị chặn.
+
+## Bolt 11 – U7 u7-blog
 
 - **Walking skeleton:** không.
 - **Definition of Done:** API và admin cho Post (slug, phiên bản, xóa mềm, `scheduledAt`); tác vụ xuất bản theo lịch (C15) với tần suất quét đã chốt; A1 danh sách Blog và A2 trình sửa bài; P4 và P5 (khối mã, MDX); RSS theo ngôn ngữ, mục blog trong sitemap, hreflang; coverage ≥ 80%.
 - **Confidence hypothesis:** bài đặt lịch tự xuất bản đúng giờ và hiện trên trang, RSS và sitemap trong ≤ 10 giây.
 - **Demo dự kiến:** đặt lịch một bài sau vài phút, thấy tác vụ xuất bản và trang cập nhật, RSS có bài mới.
 
-## Bolt 9 – U10 u10-launch-readiness
+## Bolt 12 – U10 u10-launch-readiness
 
 - **Walking skeleton:** không.
 - **Definition of Done:** tính từng mục checklist (3 case study và 2 bài xuất bản đủ hai ngôn ngữ, CV PDF hai ngôn ngữ, trang chính sách đã xuất bản); A6 với nút chạy kiểm tra và nút xác nhận của người duyệt; `409 checklist_incomplete` khi chưa đủ; coverage ≥ 80%.
 - **Confidence hypothesis:** có một cổng khách quan để biết khi nào đủ điều kiện ra mắt, không dựa vào cảm giác.
 - **Demo dự kiến:** chạy kiểm tra thấy các mục Thiếu, xuất bản thêm nội dung, chạy lại và xác nhận.
 
-## Bolt 10 – U9 u9-analytics
+## Bolt 13 – U9 u9-analytics
 
 - **Walking skeleton:** không.
 - **Definition of Done:** nhận sự kiện "đã tải CV" (C11) và ghi CvDownload kèm ngôn ngữ và `utm_campaign` chuẩn hóa; A5 Dashboard (lượt xem, trang xem nhiều, lượt tải CV, theo `utm_campaign`); suy giảm đúng khi Umami không trả lời (C13); tài liệu quy ước UTM; coverage ≥ 80%.
 - **Confidence hypothesis:** chủ site đo được CV nào dẫn tới lượt xem, và dashboard vẫn dùng được khi Umami lỗi.
 - **Demo dự kiến:** tải CV với `utm_campaign` thử, thấy dòng mới trên dashboard; tắt Umami và thấy cờ `degraded`.
 
-## Sau Bolt 10 (ngoài Construction)
+## Bolt 14 – U13 u13-change-password
+
+- **Walking skeleton:** không. Thêm ngày 2026-12-15; độ ưu tiên thấp, làm sau mọi Unit còn lại.
+- **Definition of Done:** endpoint đổi mật khẩu `RequireAdmin` (mật khẩu hiện tại + 2FA, khóa tăng dần khi sai, thu hồi phiên khác, SecurityEvent không chứa bí mật); màn hình đổi mật khẩu trong AdminApp; test bảo mật API và E2E Playwright; module đăng nhập coverage ≥ 90%.
+- **Confidence hypothesis:** đổi mật khẩu không tạo đường vòng qua khóa tài khoản hay 2FA.
+- **Demo dự kiến:** đổi mật khẩu, thấy phiên khác bị thu hồi, đăng nhập bằng mật khẩu mới; thử mật khẩu hiện tại sai nhiều lần thì bị khóa.
+
+## Sau Bolt 14 (ngoài Construction)
 
 Workflow CI/CD, backup, uptime, tài liệu khôi phục và deploy thật đầu tiên (kể cả chuyển route apex `tienanh2709.id.vn`) thuộc các stage pipeline và giai đoạn Operation, theo các story `Deferred` trong `unit-of-work-story-map.md` và team-practices.
 
 ## Kiểm tra với đồ thị phụ thuộc
 
-- Thứ tự trên là một thứ tự topo hợp lệ: Bolt 3 (U3) sau Bolt 2 (U2); Bolt 5 (U8) sau U3 và U4; Bolt 6 (U5) sau U2 và U4; Bolt 7 (U6) sau U4 và U5; Bolt 8 (U7) sau U3 và U6; Bolt 9 (U10) sau U6 và U7; Bolt 10 (U9) sau U3 và U4.
+- Thứ tự trên là một thứ tự topo hợp lệ: Bolt 3 (U3) sau Bolt 2 (U2); Bolt 5 (U8) sau U3 và U4; Bolt 6 (U5) sau U2 và U4; Bolt 7 (U6) sau U4 và U5; Bolt 8 (U11) sau U3, U5 và U6; Bolt 9 (U12) sau U6 và U11; Bolt 10 (U14) sau U3 và U8; Bolt 11 (U7) sau U3 và U6; Bolt 12 (U10) sau U6 và U7; Bolt 13 (U9) sau U3 và U4; Bolt 14 (U13) sau U4.
 - Walking skeleton: Unit đầu tiên theo đồ thị là U1, đúng với Bolt 1 và đúng thứ tự engine sẽ dựng. Kế hoạch này không đổi thứ tự engine chọn; khi bắt đầu mỗi Unit, chủ dự án nêu Unit kế tiếp theo bảng này.
 
 ## Assumptions & Open Questions
@@ -110,7 +142,7 @@ Workflow CI/CD, backup, uptime, tài liệu khôi phục và deploy thật đầ
 
 ### Open questions
 
-- Tần suất quét xuất bản theo lịch (Bolt 8) và cách đóng gói lệnh đặt lại 2FA (Bolt 4) còn mở, chốt trước Code Generation của Unit tương ứng (OQ-UG3 và bảng câu hỏi mở của `contract-summary.md`).
+- Tần suất quét xuất bản theo lịch (Bolt 11) và cách đóng gói lệnh đặt lại 2FA (Bolt 4) còn mở, chốt trước Code Generation của Unit tương ứng (OQ-UG3 và bảng câu hỏi mở của `contract-summary.md`).
 - Thời gian thực tế của mỗi Bolt được hiệu chỉnh sau Bolt 1 (giả định A3 trong RAID log chưa kiểm chứng).
 
 ## Sources

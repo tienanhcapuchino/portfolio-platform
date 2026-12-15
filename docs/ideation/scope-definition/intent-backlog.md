@@ -20,6 +20,9 @@
 | U7 | Blog | Viết bài song ngữ có preview, lịch xuất bản, RSS, sitemap | Must | U3, U6 | 4 |
 | U8 | Liên hệ | Form chống spam, inbox trong admin | Must | U3, U4 | 5 |
 | U9 | Analytics | Dashboard cơ bản: lượt xem, top trang/bài, lượt tải CV, UTM theo công ty | Must | U3, U4 | 5 |
+| U11 | Logo, theme, bản quyền | Admin đặt logo, giao diện và dòng bản quyền cho cả Public site và Admin (thêm 15/12/2026, nâng L3) | Should | U3, U5, U6 | trước U7 |
+| U12 | Mẫu CV | Admin chọn và cấu hình mẫu CV dùng để sinh PDF tải về (thêm 15/12/2026) | Should | U6, U11 | trước U7 |
+| U13 | Đổi mật khẩu admin | Admin tự đổi mật khẩu (thêm 15/12/2026, ưu tiên thấp, làm cuối) | Could | U4 | sau U9 |
 
 ## Sau ra mắt
 
@@ -27,7 +30,7 @@
 | --- | --- | --- | --- |
 | L1 | Email báo tin nhắn liên hệ mới | Should | Q5 |
 | L2 | Tìm kiếm toàn văn trong blog | Could | Q4 |
-| L3 | Ảnh OG tự sinh, trang Cài đặt trong admin | Could | Q4 |
+| L3 | Ảnh OG tự sinh (trang Cài đặt trong admin đã nâng thành U11) | Could | Q4 |
 | L4 | Dashboard analytics nâng cao | Could | Q1, Q2 |
 | L5 | OpenTelemetry + Grafana | Could | Q1 |
 | L6 | Đăng lại blog lên nền tảng khác | Quyết định sau | competitive-analysis.md |
@@ -52,9 +55,15 @@ flowchart TB
     U4 --> U8
     U3 --> U9["U9 Analytics"]
     U4 --> U9
+    U3 --> U11["U11 Logo, theme, bản quyền"]
+    U5 --> U11
+    U6 --> U11
+    U6 --> U12["U12 Mẫu CV"]
+    U11 --> U12
+    U4 --> U13["U13 Đổi mật khẩu"]
 ```
 
-<!-- Text fallback: U1 dẫn tới U2; U2 dẫn tới U3, U4, U5; U4 và U5 dẫn tới U6; U3 và U6 dẫn tới U7; U3 và U4 dẫn tới U8 và U9. -->
+<!-- Text fallback: U1 dẫn tới U2; U2 dẫn tới U3, U4, U5; U4 và U5 dẫn tới U6; U3 và U6 dẫn tới U7; U3 và U4 dẫn tới U8 và U9; U3, U5, U6 dẫn tới U11; U6 và U11 dẫn tới U12; U4 dẫn tới U13. -->
 
 ## Song song với các bolt
 

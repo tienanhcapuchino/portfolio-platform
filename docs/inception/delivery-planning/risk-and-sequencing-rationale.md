@@ -60,7 +60,7 @@ Hai chỗ này đổi được ở cổng duyệt mà không phải làm lại k
 | R1 Thời gian và động lực | Mỗi Bolt có demo nhìn thấy được; U1–U3 là site xem được (điểm dừng tạm chấp nhận được) | 1–3 |
 | R2 PostgreSQL host ảnh hưởng Odoo | Không chạm host cho tới Operation; Construction dùng PostgreSQL trong Testcontainers và Compose cục bộ | 1–10 |
 | R3 RustFS còn mới | U5 đưa RustFS vào sớm sau khi khung admin có; bản sao R2 là việc hạ tầng | 6 |
-| R4 Khối lượng nội dung song ngữ | Chủ dự án viết nháp song song; nội dung thật cần sẵn trước Bolt 9; kế hoạch này không kéo nội dung lên thành ưu tiên ([Q5] = A) | 9 |
+| R4 Khối lượng nội dung song ngữ | Chủ dự án viết nháp song song; nội dung thật cần sẵn trước Bolt 12; kế hoạch này không kéo nội dung lên thành ưu tiên ([Q5] = A) | 12 |
 | R7 Test không chạy mỗi PR | Chủ dự án chạy `test.yml` trước khi merge PR của mỗi Unit (team-practices) | 1–10 |
 
 ## Walking skeleton
@@ -73,7 +73,7 @@ Hai chỗ này đổi được ở cổng duyệt mà không phải làm lại k
 ## Các chỗ phụ thuộc chéo giữa hợp đồng và thứ tự
 
 - `IRevalidationNotifier` (C8) mặc định no-op ở U1, nên U6 (Bolt 7) gọi được dù U3 (Bolt 3) đã gắn bản thật: không có vấn đề thứ tự.
-- Tác vụ xuất bản theo lịch (C15) thuộc U7 (Bolt 8); Bolt 7 xuất bản ngay, không đặt lịch.
+- Tác vụ xuất bản theo lịch (C15) thuộc U7 (Bolt 11); Bolt 7 xuất bản ngay, không đặt lịch.
 
 ## Assumptions & Open Questions
 

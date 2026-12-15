@@ -34,7 +34,7 @@ Không có Bolt nào chạy song song: Construction chạy tuần tự từng Un
 
 ## Việc của chủ dự án nằm ngoài các Bolt
 
-- **Viết nội dung song ngữ** (3 case study, 2 bài blog, trang chính sách, hồ sơ và CV): cần sẵn trước khi Bolt 9 (U10) chạy kiểm tra ra mắt; chủ dự án có thể viết nháp bất cứ lúc nào.
+- **Viết nội dung song ngữ** (3 case study, 2 bài blog, trang chính sách, hồ sơ và CV): cần sẵn trước khi Bolt 12 (U10) chạy kiểm tra ra mắt; chủ dự án có thể viết nháp bất cứ lúc nào.
 - **Hạ tầng và VPS:** Environment Provisioning, Deployment Pipeline và Operation do chủ dự án thao tác theo các stage tương ứng; không ảnh hưởng Odoo `odoo-school`.
 
 ## Assumptions & Open Questions
