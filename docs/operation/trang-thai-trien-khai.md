@@ -9,7 +9,7 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 | Hạng mục | Trạng thái |
 | --- | --- |
 | Pipeline `test.yml`, `deploy.yml`, `rollback.yml` (chỉ chạy tay) | Xong, đã chạy thật (prepare và deploy) |
-| Workflow `prune-packages.yml` (dọn package GHCR, giữ 2 version mới nhất) | Đã viết, chỉ chạy tay (không có lịch); chưa chạy thật. Trước khi xóa thật: chạy tay với `dry_run` bật và kiểm quyền Write của repo ở từng package |
+| Workflow `prune-packages.yml` (dọn package GHCR, giữ 2 version mới nhất) | Đã viết, chỉ chạy tay (không có lịch); đã chạy thật (chủ site xác nhận 15/12/2026). Lần sau nên chạy với `dry_run` bật trước và kiểm quyền Write của repo ở từng package |
 | User `deploy`, SSH qua Cloudflare Access cho CI | Xong |
 | GitHub Environment `production` (5 secret, người duyệt) | Xong |
 | PostgreSQL: role và database `portfolio`, `pg_hba.conf`, phép thử cách ly | Xong, đạt (5 database khác bị từ chối) |
@@ -52,7 +52,7 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 - `POST /api/public/contact` (Turnstile, 3 tin mỗi giờ mỗi IP, honeypot, tự xóa tin sau 6 tháng), màn Tin nhắn trong admin (nhãn số tin chưa đọc), trang liên hệ song ngữ. Bật và tắt bằng `FEATURE_CONTACT`; chi tiết ở `deploy/README.md` mục 1.11.
 - Hai migration: bảng `contact_messages` và chỉ mục tin chưa đọc (chỉ thêm, rollback về image cũ vẫn chạy).
 
-**Chưa làm** (xem bảng ở đầu): các màn nhập nội dung của admin, giám sát uptime ngoài VPS, `PUBLIC_BASE_URL`, chạy thật `prune-packages.yml`, kiểm rate limit bằng test song song, ghi kết quả Deployment Execution vào AI-DLC.
+**Chưa làm** (xem bảng ở đầu): các màn nhập nội dung của admin, giám sát uptime ngoài VPS, `PUBLIC_BASE_URL`, kiểm rate limit bằng test song song, ghi kết quả Deployment Execution vào AI-DLC.
 
 ## Cấu hình đang chạy
 
