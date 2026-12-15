@@ -9,7 +9,7 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 | Hạng mục | Trạng thái |
 | --- | --- |
 | Pipeline `test.yml`, `deploy.yml`, `rollback.yml` (chỉ chạy tay) | Xong, đã chạy thật (prepare và deploy) |
-| Workflow `prune-packages.yml` (dọn package GHCR, giữ 2 version mới nhất) | Đã viết, chỉ chạy tay (không có lịch); chưa chạy thật. Trước khi xóa thật: chạy tay với `dry_run` bật và kiểm quyền Write của repo ở từng package |
+| Workflow `prune-packages.yml` (dọn package GHCR, giữ 2 version mới nhất) | Đã viết, chỉ chạy tay (không có lịch); đã chạy thật (chủ site xác nhận 15/12/2026). Lần sau nên chạy với `dry_run` bật trước và kiểm quyền Write của repo ở từng package |
 | User `deploy`, SSH qua Cloudflare Access cho CI | Xong |
 | GitHub Environment `production` (5 secret, người duyệt) | Xong |
 | PostgreSQL: role và database `portfolio`, `pg_hba.conf`, phép thử cách ly | Xong, đạt (5 database khác bị từ chối) |
@@ -22,7 +22,7 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 | Biến `PUBLIC_BASE_URL` trong Environment `production` | **Chưa đặt** (Bot Fight Mode có thể chặn bước kiểm của runner; nếu bị chặn thì để trống) |
 | Trang admin (`portfolio-admin`): đăng nhập | **Xong ngày 10/12/2026**: U1–U3 (mật khẩu, 2FA, mã khôi phục, khóa tài khoản sau 5 lần sai, giới hạn tần suất) đã deploy; Access `portfolio-admin` và hai route trong tunnel `portfolio` đã tạo (route `^/api/admin/` → `http://api:8080` đứng trước route `http://admin:8080`); `gen-admin-key`, `seed-admin` đã chạy; `ADMIN_AUTH_ENABLED=true`; chủ site đã thiết lập 2FA và đăng nhập được. **U4 (khung quản trị và Turnstile) đã deploy ngày 11/12/2026**: đăng nhập có widget Cloudflare Turnstile ở bước 1; sau đăng nhập có khung quản trị (thanh bên 8 mục còn mờ, ô Security status gồm trạng thái 2FA và số mã khôi phục còn lại, đổi ngôn ngữ VI/EN, đổi giao diện sáng/tối), đã kiểm tay trên production. Các màn nhập nội dung (Profile, Projects, Blog…) chưa xây |
 | Form liên hệ (U8) | **Xong, đã deploy ngày 11/12/2026** (PR 27, SHA `4d1f0d3`): trang `/contact`, `/vi/contact` và màn Tin nhắn trong admin; `FEATURE_CONTACT=true`, `CONTACT_TURNSTILE_HOSTNAME=tienanh2709.id.vn`; dùng chung khóa Turnstile với trang đăng nhập. Chủ site đã kiểm trên production |
-| Nội dung site | Lệnh `seed-cv` đã merge vào `main` (PR 14) và nằm trong các bản deploy sau đó; **chưa xác nhận đã chạy trên production**: kiểm tra database, nếu chưa có nội dung thì chạy lệnh (xem `deploy/README.md`). Image cũ không có lệnh này và sẽ báo `address already in use` |
+| Nội dung site | Lệnh `seed-cv` đã merge vào `main` (PR 14) và nằm trong các bản deploy sau đó; **đã chạy trên production** (chủ site xác nhận 15/12/2026). Chạy lại an toàn vì lệnh chỉ tạo mới (xem `deploy/README.md`). Image cũ không có lệnh này và sẽ báo `address already in use` |
 | Giám sát uptime ngoài VPS | **Chưa làm** |
 | AI-DLC: giai đoạn Operation | Intent gốc `261202-portfolio-platform`: Deployment Pipeline, Environment Provisioning, Deployment Execution đã duyệt; bốn stage sau (Observability Setup, Incident Response, Performance Validation, Feedback & Optimization) chưa làm, sẽ làm khi các Unit U5–U10 xong. Intent `261209-admin-auth-shell` (U4) đã hoàn tất: các stage Operation bị bỏ qua vì deploy đã làm và ghi ở đây. Intent `261211-contact-form` (U8): **đã hoàn tất** ngày 11/12/2026 (Build and Test đã duyệt; CI, deploy làm ngoài quy trình nên các stage đó đánh dấu bỏ qua; Observability, Incident Response, Performance Validation, Feedback & Optimization chưa làm, gộp vào giai đoạn Operation của intent gốc) |
 
@@ -52,7 +52,7 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 - `POST /api/public/contact` (Turnstile, 3 tin mỗi giờ mỗi IP, honeypot, tự xóa tin sau 6 tháng), màn Tin nhắn trong admin (nhãn số tin chưa đọc), trang liên hệ song ngữ. Bật và tắt bằng `FEATURE_CONTACT`; chi tiết ở `deploy/README.md` mục 1.11.
 - Hai migration: bảng `contact_messages` và chỉ mục tin chưa đọc (chỉ thêm, rollback về image cũ vẫn chạy).
 
-**Chưa làm** (xem bảng ở đầu): các màn nhập nội dung của admin, nạp nội dung site (`seed-cv`), giám sát uptime ngoài VPS, `PUBLIC_BASE_URL`, chạy thật `prune-packages.yml`, kiểm rate limit bằng test song song, ghi kết quả Deployment Execution vào AI-DLC.
+**Chưa làm** (xem bảng ở đầu): các màn nhập nội dung của admin, giám sát uptime ngoài VPS, `PUBLIC_BASE_URL`, kiểm rate limit bằng test song song, ghi kết quả Deployment Execution vào AI-DLC.
 
 ## Cấu hình đang chạy
 
@@ -85,7 +85,7 @@ Tài liệu này là điểm vào để làm tiếp. Nó không chứa secret. C
 
 ## Việc còn lại (theo thứ tự gợi ý)
 
-0. Nạp nội dung CV (nếu chưa nạp): `seed-cv` đã nằm trong image `api` đang chạy; kiểm tag image `api` (`docker ps`), rồi trên VPS dưới user `deploy`: `docker exec portfolio-api-1 dotnet Portfolio.Api.dll seed-cv` (thành công in `CV content written: N created, M skipped`). Từ U6 lệnh này cũng tạo trang chính sách `privacy` ở dạng **nháp** (chỉ tạo khi chưa có): sau đó vào admin, mục Policy pages, đọc lại rồi xuất bản từng ngôn ngữ; phải xong trước khi bật `FEATURE_CONTACT=true`.
+0. Nạp nội dung CV (đã chạy, xác nhận 15/12/2026; chạy lại an toàn): `seed-cv` đã nằm trong image `api` đang chạy; kiểm tag image `api` (`docker ps`), rồi trên VPS dưới user `deploy`: `docker exec portfolio-api-1 dotnet Portfolio.Api.dll seed-cv` (thành công in `CV content written: N created, M skipped`). Từ U6 lệnh này cũng tạo trang chính sách `privacy` ở dạng **nháp** (chỉ tạo khi chưa có): sau đó vào admin, mục Policy pages, đọc lại rồi xuất bản từng ngôn ngữ; phải xong trước khi bật `FEATURE_CONTACT=true`.
 1. Đặt biến `PUBLIC_BASE_URL` = `https://tienanh2709.id.vn` trong Environment `production` (GitHub → Settings → Environments → production → Variables). Sau đó mỗi lần deploy tự kiểm trang công khai.
 2. Các Unit tiếp theo theo `bolt-plan.md`: U7, U10, U9. U5 (media), U6 (quản lý nội dung trong admin; bản vá hiển thị trạng thái `Draft` chờ deploy), U8 (liên hệ), U4 (đăng nhập, 2FA, khóa tài khoản, khung quản trị) và hạ tầng admin (Access `portfolio-admin`, hai route trong tunnel `portfolio`) đã xong và đang chạy. Có thể làm `portfolio-preview` theo `deploy/README.md` mục 3.4 nếu cần xem thử.
 3. Nhập nội dung site qua admin (database `portfolio` chỉ có bảng).

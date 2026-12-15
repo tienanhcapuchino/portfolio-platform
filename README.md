@@ -2,7 +2,7 @@
 
 Website portfolio cá nhân cho một Senior Backend Developer: CV, blog kỹ thuật và case study dự án, song ngữ Việt/Anh, kèm API .NET và trang admin. Bản thân hệ thống cũng là một case study (API, CI/CD, hạ tầng bảo mật, quan sát được). Mục tiêu và phạm vi: [docs/vision.md](docs/vision.md).
 
-## Trạng thái hiện tại (11/12/2026)
+## Trạng thái hiện tại (15/12/2026)
 
 Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy production** tại `https://tienanh2709.id.vn` từ 08/12/2026 (Docker Compose project `portfolio` trên VPS dùng chung với Odoo, qua Cloudflare Tunnel); trạng thái và việc còn lại: [docs/operation/trang-thai-trien-khai.md](docs/operation/trang-thai-trien-khai.md).
 
@@ -14,12 +14,12 @@ Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy pr
 - **Làm lại giao diện public site** kiểu Magic UI (công việc `261207-public-site-redesign`, ba Unit `u1-theme-dock-hero`, `u2-home-and-cards`, `u3-pages-and-states`): xong, nằm trong bản deploy từ 08/12/2026 ([docs/public-site-redesign/](docs/public-site-redesign/)).
 - **Form liên hệ** (công việc `261211-contact-form`, đã deploy ngày 11/12/2026): trang `/contact` song ngữ có Turnstile và giới hạn tần suất, hộp thư trong admin, tự xóa tin sau 6 tháng ([docs/contact-form/](docs/contact-form/)).
 - Lệnh `seed-cv` (nạp nội dung CV) và phần dự án trong CV PDF đã merge vào `main`.
-- Hạ tầng và quy trình: Docker Compose không publish port, `scripts/verify.ps1`, `ci.yml` tự chạy trên PR, `test.yml`, `deploy.yml`, `rollback.yml` chạy tay, `prune-packages.yml` dọn package GHCR (chạy tay), Dependabot.
+- Hạ tầng và quy trình: Docker Compose không publish port, `scripts/verify.ps1`, `ci.yml` tự chạy trên PR, `test.yml`, `deploy.yml`, `rollback.yml` chạy tay, `prune-packages.yml` dọn package GHCR (chạy tay, đã chạy thật 15/12/2026), Dependabot.
 
 - **Media** (`u5-media`, đã deploy ngày 13/12/2026): ảnh tải lên và ảnh bìa dự án chạy trên production (RustFS); còn đo RAM RustFS, thử OOM 40 megapixel và sao lưu volume ảnh lên R2 ([docs/u5-media/](docs/u5-media/)).
-- **Quản lý nội dung trong admin** (`u6-admin-content`, đã deploy ngày 14/12/2026): màn Hồ sơ, Kinh nghiệm, Kỹ năng, Dự án, Trang chính sách và Thùng rác, có xuất bản theo từng ngôn ngữ; `seed-cv` tạo thêm trang `privacy` ở dạng nháp. Khi kiểm tra trên production phát hiện danh sách Dự án và Trang chính sách hiện `Draft` dù đã xuất bản (admin so sánh enum chữ hoa còn API gửi chữ thường); bản vá đã viết, chờ deploy lại và kiểm tra lại ([docs/u6-admin-content/](docs/u6-admin-content/)).
+- **Quản lý nội dung trong admin** (`u6-admin-content`, đã deploy ngày 14/12/2026): màn Hồ sơ, Kinh nghiệm, Kỹ năng, Dự án, Trang chính sách và Thùng rác, có xuất bản theo từng ngôn ngữ; `seed-cv` tạo thêm trang `privacy` ở dạng nháp. Khi kiểm tra trên production phát hiện danh sách Dự án và Trang chính sách hiện `Draft` dù đã xuất bản (admin so sánh enum chữ hoa còn API gửi chữ thường); bản vá đã deploy ngày 15/12/2026 và đã kiểm tra lại trên production (test đạt) ([docs/u6-admin-content/](docs/u6-admin-content/)).
 
-**Chưa có:** blog (`u7`), kiểm tra trước ra mắt (`u10`), thống kê (`u9`); chưa xác nhận đã chạy `seed-cv` trên production (nội dung site thật).
+**Chưa có:** blog (`u7`), kiểm tra trước ra mắt (`u10`), thống kê (`u9`); `seed-cv` đã chạy trên production (chủ site xác nhận 15/12/2026).
 
 **Còn nợ:**
 
@@ -38,7 +38,7 @@ Mỗi bolt là một Unit, làm trên nhánh `unit/<tên>` và vào `main` qua P
 | 4 | U4 `u4-auth-admin-shell` | Đăng nhập admin, 2FA, khung admin | Xong, đã deploy (10–11/12/2026), làm bằng bốn Unit con: `u1-password-login`, `u2-two-factor`, `u3-lockout-limits`, `u4-admin-shell` |
 | 5 | U8 `u8-contact` | Form liên hệ chống lạm dụng, inbox | Xong, đã deploy (11/12/2026), làm bằng ba Unit con: `u1-contact-api`, `u2-admin-inbox`, `u3-contact-page` |
 | 6 | U5 `u5-media` | Tải và phục vụ ảnh | Xong, đã deploy (13/12/2026) |
-| 7 | U6 `u6-admin-content` | Quản lý nội dung trong admin | Xong, đã deploy (14/12/2026); bản vá lỗi hiển thị trạng thái chờ deploy |
+| 7 | U6 `u6-admin-content` | Quản lý nội dung trong admin | Xong, đã deploy (14/12/2026); bản vá lỗi hiển thị trạng thái đã deploy (15/12/2026) |
 | 8 | U7 `u7-blog` | Blog song ngữ | Chưa |
 | 9 | U10 `u10-launch-readiness` | Kiểm tra trước khi ra mắt | Chưa |
 | 10 | U9 `u9-analytics` | Lượt tải CV và dashboard | Chưa |
@@ -69,7 +69,7 @@ Ràng buộc: không dùng dịch vụ AWS; không publish port trong Compose; k
 | `deploy/` | Dockerfile, Compose, smoke, Seq, Lighthouse |
 | `scripts/` | Verify, skeleton check, E2E, chuẩn bị database |
 | `docs/` | Tài liệu dự án ([mục lục](docs/README.md)) |
-| `aidlc/` | Bản ghi AI-DLC: trạng thái, câu hỏi, review, audit |
+| `aidlc/` | Bản ghi AI-DLC: trạng thái, câu hỏi, review |
 | `extras/odoo-school/` | Pipeline GitLab của dự án Odoo dùng chung VPS, không thuộc portfolio |
 
 ## Chạy cục bộ (Windows)

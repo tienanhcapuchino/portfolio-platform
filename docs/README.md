@@ -1,6 +1,6 @@
 # Mục lục tài liệu
 
-Cập nhật 11/12/2026. Mọi tài liệu đã duyệt đọc ở `docs/`. Với các công việc đã hoàn tất, tài liệu **chỉ có ở đây** (thư mục cũ có `MOVED.md` nếu có). `aidlc/` giữ trạng thái để làm tiếp: engine state, audit, file câu hỏi, review, `memory.md`, `traceability.json`.
+Cập nhật 11/12/2026. Mọi tài liệu đã duyệt đọc ở `docs/`. Với các công việc đã hoàn tất, tài liệu **chỉ có ở đây** (thư mục cũ có `MOVED.md` nếu có). `aidlc/` giữ trạng thái để làm tiếp: engine state, file câu hỏi, review, `memory.md`, `traceability.json`.
 
 ## Tài liệu nền
 
@@ -13,7 +13,7 @@ Bốn công việc (intent) AI-DLC, mỗi công việc có bản ghi riêng tron
 
 | Intent | Trạng thái | Tài liệu |
 | --- | --- | --- |
-| `261202-portfolio-platform` (chương trình gốc, 10 Unit) | Đang chạy: U1–U5 và U8 xong, đã deploy; U6 đã deploy (14/12), bản vá lỗi hiển thị trạng thái chờ deploy; U7, U9, U10 chưa làm. Operation: ba stage đầu (Deployment Pipeline, Environment Provisioning, Deployment Execution) đã duyệt, bốn stage sau chưa làm | `ideation/`, `inception/`, `construction/`, `operation/`, `verification/` |
+| `261202-portfolio-platform` (chương trình gốc, 10 Unit) | Đang chạy: U1–U5 và U8 xong, đã deploy; U6 đã deploy (14/12), bản vá lỗi hiển thị trạng thái đã deploy (15/12); U7, U9, U10 chưa làm. Operation: ba stage đầu (Deployment Pipeline, Environment Provisioning, Deployment Execution) đã duyệt, bốn stage sau chưa làm | `ideation/`, `inception/`, `construction/`, `operation/`, `verification/` |
 | `261207-public-site-redesign` | Hoàn tất, đã deploy (nằm trong bản deploy 08/12/2026) | [public-site-redesign/](public-site-redesign/) |
 | `261209-admin-auth-shell` (thay Unit U4 gốc, tách bốn Unit con) | Hoàn tất, đã deploy (10–11/12/2026); các stage Operation bỏ qua vì deploy đã làm | [admin-auth-shell/](admin-auth-shell/) |
 | `261211-contact-form` (U8, ba Unit con) | Hoàn tất, đã deploy (11/12/2026); các stage từ CI Pipeline trở đi đánh dấu bỏ qua | [contact-form/](contact-form/) |
@@ -26,7 +26,7 @@ Bốn công việc (intent) AI-DLC, mỗi công việc có bản ghi riêng tron
 | 4 | U4 `u4-auth-admin-shell` | Xong, đã deploy: `u1-password-login`, `u2-two-factor`, `u3-lockout-limits` (10/12), `u4-admin-shell` (11/12) |
 | 5 | U8 `u8-contact` | Xong, đã deploy (11/12): `u1-contact-api`, `u2-admin-inbox`, `u3-contact-page` |
 | 6 | U5 `u5-media` | Xong, đã deploy (13/12): ảnh tải lên và ảnh bìa dự án chạy trên production; còn đo RAM RustFS, thử OOM 40 megapixel và sao lưu volume ảnh lên R2 |
-| 7 | U6 `u6-admin-content` | Xong, đã deploy (14/12); bản vá lỗi hiển thị trạng thái (enum chữ thường) chờ deploy |
+| 7 | U6 `u6-admin-content` | Xong, đã deploy (14/12); bản vá lỗi hiển thị trạng thái (enum chữ thường) đã deploy (15/12) |
 | 8 | U7 `u7-blog` | Chưa |
 | 9 | U10 `u10-launch-readiness` | Chưa |
 | 10 | U9 `u9-analytics` | Chưa |
