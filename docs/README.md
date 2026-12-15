@@ -13,7 +13,7 @@ Bốn công việc (intent) AI-DLC, mỗi công việc có bản ghi riêng tron
 
 | Intent | Trạng thái | Tài liệu |
 | --- | --- | --- |
-| `261202-portfolio-platform` (chương trình gốc, 10 Unit) | Đang chạy: U1–U5 và U8 xong, đã deploy; U6 đã deploy (14/12), bản vá lỗi hiển thị trạng thái đã deploy (15/12); U7, U9, U10 chưa làm. Operation: ba stage đầu (Deployment Pipeline, Environment Provisioning, Deployment Execution) đã duyệt, bốn stage sau chưa làm | `ideation/`, `inception/`, `construction/`, `operation/`, `verification/` |
+| `261202-portfolio-platform` (chương trình gốc, 14 Unit: U11–U14 thêm 15/12/2026) | Đang chạy: U1–U5 và U8 xong, đã deploy; U6 đã deploy (14/12), bản vá lỗi hiển thị trạng thái đã deploy (15/12); U11, U12, U14, U7, U10, U9, U13 chưa làm. Operation: ba stage đầu (Deployment Pipeline, Environment Provisioning, Deployment Execution) đã duyệt, bốn stage sau chưa làm | `ideation/`, `inception/`, `construction/`, `operation/`, `verification/` |
 | `261207-public-site-redesign` | Hoàn tất, đã deploy (nằm trong bản deploy 08/12/2026) | [public-site-redesign/](public-site-redesign/) |
 | `261209-admin-auth-shell` (thay Unit U4 gốc, tách bốn Unit con) | Hoàn tất, đã deploy (10–11/12/2026); các stage Operation bỏ qua vì deploy đã làm | [admin-auth-shell/](admin-auth-shell/) |
 | `261211-contact-form` (U8, ba Unit con) | Hoàn tất, đã deploy (11/12/2026); các stage từ CI Pipeline trở đi đánh dấu bỏ qua | [contact-form/](contact-form/) |
@@ -27,9 +27,13 @@ Bốn công việc (intent) AI-DLC, mỗi công việc có bản ghi riêng tron
 | 5 | U8 `u8-contact` | Xong, đã deploy (11/12): `u1-contact-api`, `u2-admin-inbox`, `u3-contact-page` |
 | 6 | U5 `u5-media` | Xong, đã deploy (13/12): ảnh tải lên và ảnh bìa dự án chạy trên production; còn đo RAM RustFS, thử OOM 40 megapixel và sao lưu volume ảnh lên R2 |
 | 7 | U6 `u6-admin-content` | Xong, đã deploy (14/12); bản vá lỗi hiển thị trạng thái (enum chữ thường) đã deploy (15/12) |
-| 8 | U7 `u7-blog` | Chưa |
-| 9 | U10 `u10-launch-readiness` | Chưa |
-| 10 | U9 `u9-analytics` | Chưa |
+| 8 | U11 `u11-site-branding` | Chưa (thêm 15/12: logo, theme, bản quyền cho Public site và Admin) |
+| 9 | U12 `u12-cv-template` | Chưa (thêm 15/12: cấu hình mẫu CV) |
+| 10 | U14 `u14-home-bot-verify` | Chưa (thêm 15/12: Cloudflare bot verify khi vào trang chủ) |
+| 11 | U7 `u7-blog` | Chưa |
+| 12 | U10 `u10-launch-readiness` | Chưa |
+| 13 | U9 `u9-analytics` | Chưa |
+| 14 | U13 `u13-change-password` | Chưa (thêm 15/12: admin đổi mật khẩu, ưu tiên thấp, làm cuối) |
 
 Làm lại giao diện public site (`261207`): `u1-theme-dock-hero`, `u2-home-and-cards`, `u3-pages-and-states`, cả ba xong.
 

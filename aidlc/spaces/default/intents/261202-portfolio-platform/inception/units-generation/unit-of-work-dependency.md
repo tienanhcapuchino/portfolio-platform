@@ -14,6 +14,10 @@ Một Unit phụ thuộc vào mọi Unit mà mã hoặc test của nó cần đ�
 - U7 phụ thuộc U3 và U6.
 - U8 và U9 phụ thuộc U3 và U4.
 - U10 phụ thuộc U6 và U7.
+- U11 phụ thuộc U3, U5 và U6 (Public site đọc cài đặt, logo qua Media, màn hình trong khung admin).
+- U12 phụ thuộc U6 và U11 (dữ liệu CV, màu và logo từ cài đặt).
+- U13 phụ thuộc U4.
+- U14 phụ thuộc U3 và U8 (trang chủ của Public site; Turnstile phía trình duyệt và máy chủ đã có ở U8).
 
 ```mermaid
 flowchart TB
@@ -32,9 +36,17 @@ flowchart TB
     U4 --> U9
     U6 --> U10["U10 u10-launch-readiness"]
     U7 --> U10
+    U3 --> U11["U11 u11-site-branding"]
+    U5 --> U11
+    U6 --> U11
+    U6 --> U12["U12 u12-cv-template"]
+    U11 --> U12
+    U4 --> U13["U13 u13-change-password"]
+    U3 --> U14["U14 u14-home-bot-verify"]
+    U8 --> U14
 ```
 
-<!-- Text fallback: U1 dẫn tới U2; U2 dẫn tới U3, U4, U5; U4 dẫn tới U5, U6, U8, U9; U5 dẫn tới U6; U3 dẫn tới U7, U8, U9; U6 dẫn tới U7, U10; U7 dẫn tới U10. Đồ thị không có vòng. -->
+<!-- Text fallback: U1 dẫn tới U2; U2 dẫn tới U3, U4, U5; U4 dẫn tới U5, U6, U8, U9; U5 dẫn tới U6; U3 dẫn tới U7, U8, U9; U6 dẫn tới U7, U10; U7 dẫn tới U10; U3, U5, U6 dẫn tới U11; U6 và U11 dẫn tới U12; U4 dẫn tới U13; U3 và U8 dẫn tới U14. Đồ thị không có vòng. -->
 
 ## Khối cạnh máy đọc
 
@@ -70,6 +82,18 @@ units:
   - name: u10-launch-readiness
     kind: service
     depends_on: [u6-admin-content, u7-blog]
+  - name: u11-site-branding
+    kind: service
+    depends_on: [u3-public-site, u5-media, u6-admin-content]
+  - name: u12-cv-template
+    kind: service
+    depends_on: [u6-admin-content, u11-site-branding]
+  - name: u13-change-password
+    kind: service
+    depends_on: [u4-auth-admin-shell]
+  - name: u14-home-bot-verify
+    kind: service
+    depends_on: [u3-public-site, u8-contact]
 ```
 
 ## Điểm tích hợp giữa các Unit
