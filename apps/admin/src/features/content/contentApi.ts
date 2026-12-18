@@ -37,6 +37,8 @@ export interface FieldIssue {
   line: number | null;
   column: number | null;
   component: string | null;
+  /** More about the error when the API gives it: the pair of braces of `unknown_placeholder` (U11). */
+  detail?: string;
 }
 
 export interface SlugOwner {
@@ -68,7 +70,7 @@ export type ApiResult<T> =
   /** Anything else: temporary, the owner can try again. */
   | { kind: 'failed' };
 
-interface Answer {
+export interface Answer {
   response: Response;
   data?: unknown;
   error?: unknown;
@@ -90,6 +92,7 @@ function issuesOf(error: unknown): FieldIssue[] {
     const line = fieldOf(entry, 'line');
     const column = fieldOf(entry, 'column');
     const component = fieldOf(entry, 'component');
+    const detail = fieldOf(entry, 'detail');
     return {
       field: String(fieldOf(entry, 'field') ?? ''),
       code: String(fieldOf(entry, 'code') ?? ''),
@@ -97,6 +100,7 @@ function issuesOf(error: unknown): FieldIssue[] {
       line: typeof line === 'number' ? line : null,
       column: typeof column === 'number' ? column : null,
       component: typeof component === 'string' ? component : null,
+      ...(typeof detail === 'string' ? { detail } : {}),
     };
   });
 }
@@ -143,7 +147,8 @@ function resultOf<T>({ response, data, error }: Answer): ApiResult<T> {
   return { kind: 'failed' };
 }
 
-async function call<T>(request: () => Promise<Answer>): Promise<ApiResult<T>> {
+/** Runs one call of the generated client and turns the answer into an `ApiResult`; it never throws. */
+export async function call<T>(request: () => Promise<Answer>): Promise<ApiResult<T>> {
   try {
     return resultOf<T>(await request());
   } catch {

@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Portfolio.Domain.Admin;
+using Portfolio.Domain.Branding;
 using Portfolio.Domain.Contact;
 using Portfolio.Domain.Content;
 using Portfolio.Domain.Media;
 using Portfolio.Infrastructure.Admin;
+using Portfolio.Infrastructure.Branding;
 using Portfolio.Infrastructure.Contact;
 using Portfolio.Infrastructure.Content;
 using Portfolio.Infrastructure.Media;
@@ -58,6 +60,8 @@ public class PortfolioDbContext : DbContext
 
     public DbSet<MediaUsage> MediaUsages => Set<MediaUsage>();
 
+    public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -65,6 +69,7 @@ public class PortfolioDbContext : DbContext
         modelBuilder.ApplyAdminModel();
         modelBuilder.ApplyContactModel();
         modelBuilder.ApplyMediaModel();
+        modelBuilder.ApplyBrandingModel();
         modelBuilder.ApplyPortfolioConventions();
     }
 }

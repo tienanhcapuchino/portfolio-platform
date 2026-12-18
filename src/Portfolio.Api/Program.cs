@@ -15,6 +15,7 @@ using Portfolio.Application.Media;
 using Portfolio.Application.Network;
 using Portfolio.Application.Revalidation;
 using Portfolio.Infrastructure.Admin;
+using Portfolio.Infrastructure.Branding;
 using Portfolio.Infrastructure.Contact;
 using Portfolio.Infrastructure.Content.Admin;
 using Portfolio.Infrastructure.Cv;
@@ -162,8 +163,12 @@ builder.Services.AddPortfolioContact(contact);
 builder.Services.AddPortfolioMedia(media);
 // The write side of projects, pages, profile, experiences and skills, and the Markdown preview (U6).
 builder.Services.AddPortfolioAdminContent();
+// The branding settings: logo, favicon, theme, site name and copyright (U11).
+builder.Services.AddPortfolioBranding();
 builder.Services.AddSingleton<IEndpointModule, HealthEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, ContentEndpoints>();
+// What the sites show as their look: public and cached for 60 seconds (contract C11). Always mapped, also while the login is off.
+builder.Services.AddSingleton<IEndpointModule, BrandingEndpoints>();
 builder.Services.AddSingleton<IEndpointModule, CvEndpoints>();
 // The WebP file of an image, public and cached for a year (contract C16).
 builder.Services.AddSingleton<IEndpointModule, PublicMediaEndpoints>();
@@ -185,6 +190,8 @@ if (generatingDocument || adminAuth.Enabled)
     builder.Services.AddSingleton<IEndpointModule, ExperienceAdminEndpoints>();
     builder.Services.AddSingleton<IEndpointModule, SkillAdminEndpoints>();
     builder.Services.AddSingleton<IEndpointModule, ContentPreviewEndpoints>();
+    // The branding settings of the owner (U11).
+    builder.Services.AddSingleton<IEndpointModule, BrandingAdminEndpoints>();
 }
 
 var app = builder.Build();

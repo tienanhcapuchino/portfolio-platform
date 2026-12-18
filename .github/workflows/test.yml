@@ -169,7 +169,8 @@ jobs:
     if: ${{ inputs.run_tests }}
     runs-on: ubuntu-24.04
     # u3-lockout-limits: the three lockout specs wait about a minute each for the test lockout to end.
-    timeout-minutes: 45
+    # u11-site-branding: the Lighthouse matrix of themes and modes adds about ten minutes (45 became 60).
+    timeout-minutes: 60
     env:
       GHCR_OWNER: ${{ needs.prepare.outputs.owner }}
       TAG: ${{ needs.prepare.outputs.sha }}
@@ -253,7 +254,9 @@ jobs:
           path: tests/e2e/specs/**/*-snapshots/*.png
           if-no-files-found: error
           retention-days: 14
-      - name: Lighthouse (every category at least 95)
+      # Seven pages in the default look, and the home page in the other nine pairs of the five themes and the two
+      # colour modes (u11-site-branding): 16 measurements of 5 runs each, so this step takes about 2.5 times as long.
+      - name: Lighthouse (every category at least 95, five themes in both modes)
         run: pwsh -NoProfile -File scripts/lighthouse.ps1 -NoBuild
       - name: Smoke test and p95 of the health endpoint
         run: >-

@@ -3,13 +3,17 @@ import { setupServer } from 'msw/node';
 
 export const MESSAGES_URL = '*/api/admin/messages';
 export const UNREAD_COUNT_URL = '*/api/admin/messages/unread-count';
+export const PUBLIC_BRANDING_URL = '*/api/public/branding';
 
 /**
- * The API the tests talk to. A request nobody described fails the test (see setup.ts). The one default is the
- * unread number, which the frame asks for behind every session; a test that cares replaces it.
+ * The API the tests talk to. A request nobody described fails the test (see setup.ts). The defaults are the
+ * unread number, which the frame asks for behind every session, and the public look of the site (U11), which the app
+ * reads at start: by default it cannot be read (503), so the screens are drawn with the defaults, as before U11.
+ * A test that cares replaces them.
  */
 export const server = setupServer(
   http.get(UNREAD_COUNT_URL, () => HttpResponse.json({ count: 0 })),
+  http.get(PUBLIC_BRANDING_URL, () => new HttpResponse(null, { status: 503 })),
 );
 
 export const SESSION_URL = '*/api/admin/auth/session';

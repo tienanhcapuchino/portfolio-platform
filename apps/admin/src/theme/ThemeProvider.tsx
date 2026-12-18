@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { useBranding } from '@/features/branding/BrandingProvider';
+import { themeOf } from '@/features/branding/publicBranding';
 import { useI18n } from '@/i18n/I18nProvider';
 import { THEME_KEY, readTheme, writeTheme } from '@/lib/browserStorage';
 import type { ThemeChoice } from '@/lib/browserStorage';
@@ -54,6 +56,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     root.classList.remove('light', 'dark');
     root.classList.add(theme);
   }, [theme]);
+
+  // The colour set the owner chose for the admin (U11): only a known id is written, and it is a value of the
+  // attribute that the design tokens key on, never CSS (BR24.4). The light/dark choice above is not touched.
+  const { branding } = useBranding();
+  const colourSet = themeOf(branding?.admin);
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', colourSet);
+  }, [colourSet]);
 
   const toggle = useCallback(() => {
     const next: ThemeChoice = theme === 'dark' ? 'light' : 'dark';

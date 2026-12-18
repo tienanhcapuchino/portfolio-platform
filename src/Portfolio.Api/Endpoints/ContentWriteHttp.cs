@@ -16,14 +16,18 @@ internal static class ContentWriteHttp
 
     public const int MaxPage = 100_000;
 
-    /// <summary>The version in <c>If-Match</c>: a whole number, with or without quotes. A missing or wrong header is a 400 (contract C5).</summary>
-    public static bool TryReadVersion(HttpContext http, out int version, out IResult? problem)
+    /// <summary>
+    /// The version in <c>If-Match</c>: a whole number, with or without quotes. A missing or wrong header is a 400 (contract C5).
+    /// <paramref name="minimum"/> is 1 for an item that exists; the branding settings accept 0, the version of a record that is not
+    /// saved yet (contract C12).
+    /// </summary>
+    public static bool TryReadVersion(HttpContext http, out int version, out IResult? problem, int minimum = 1)
     {
         version = 0;
         problem = null;
         var values = http.Request.Headers.IfMatch;
         var text = values.Count == 1 ? values[0]?.Trim().Trim('"') : null;
-        if (text is not null && int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out version) && version >= 1)
+        if (text is not null && int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out version) && version >= minimum)
         {
             return true;
         }

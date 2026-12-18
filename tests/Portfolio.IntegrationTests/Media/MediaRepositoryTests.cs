@@ -53,7 +53,7 @@ public sealed class MediaRepositoryTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task The_list_uses_five_statements_however_many_images_there_are()
+    public async Task The_list_uses_six_statements_however_many_images_there_are()
     {
         var db = await ContentDb.CreateAsync(postgres);
         for (var index = 0; index < 10; index++)
@@ -66,8 +66,9 @@ public sealed class MediaRepositoryTests(PostgresFixture postgres)
         var page = await new MediaRepository(context).ListAsync(1, 24, CancellationToken.None);
 
         Assert.Equal(10, page.Items.Count);
-        // The count, the page, and the places of the page: one statement each for projects, policy pages and the profile.
-        Assert.Equal(5, commands.Count);
+        // The count, the page, and the places of the page: one statement each for projects, policy pages, the profile and
+        // the settings of the look of the site (u11-site-branding). The number does not grow with the number of images.
+        Assert.Equal(6, commands.Count);
     }
 
     [Fact]

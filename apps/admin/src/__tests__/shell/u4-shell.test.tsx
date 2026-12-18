@@ -71,7 +71,7 @@ describe('the sidebar', () => {
     const items = screen.getAllByTestId('sidebar-item');
     // Messages (u2-admin-inbox), Media (u5-media) and the content screens (u6-admin-content) are real links.
     expect(items).toHaveLength(2);
-    for (const page of ['profile', 'experiences', 'skills', 'projects', 'pages']) {
+    for (const page of ['profile', 'experiences', 'skills', 'projects', 'pages', 'branding']) {
       expect(screen.getByTestId('sidebar-' + page)).toHaveAttribute('href', '/' + page);
     }
     expect(screen.getByTestId('sidebar-messages')).toHaveAttribute('href', '/messages');

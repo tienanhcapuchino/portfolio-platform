@@ -1,0 +1,12 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u11-site-branding",
+  "upstream_ids": ["NFR21", "NFR22", "NFR23", "NFR24", "NFR25"],
+  "coverage": [
+    { "id": "NFR21", "status": "OK", "target": "NFR21.1, NFR21.2, NFR21.3, NFR21.4, NFR21.5" },
+    { "id": "NFR22", "status": "OK", "target": "NFR22.1, NFR22.2, NFR22.3, NFR22.4, NFR22.5, NFR22.6, NFR22.7, NFR22.8, NFR22.9, NFR22.10, NFR22.11, NFR22.12, NFR22.13, NFR22.14, NFR22.15, NFR22.16, NFR22.17, NFR22.18, NFR22.19" },
+    { "id": "NFR23", "status": "OK", "target": "NFR23.1, NFR23.2, NFR23.3, NFR23.4, NFR23.5, NFR23.6, NFR23.7, NFR23.8, NFR23.9, NFR23.10, NFR23.11, NFR23.12, NFR23.13, NFR23.14, NFR23.15, NFR23.16" },
+    { "id": "NFR24", "status": "OK", "target": "NFR24.1, NFR24.2" },
+    { "id": "NFR25", "status": "OK", "target": "NFR25.1, NFR25.2, NFR25.3, NFR25.4, NFR25.5, NFR25.6, NFR25.7" }
+  ]
+}

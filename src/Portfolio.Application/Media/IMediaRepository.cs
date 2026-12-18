@@ -64,4 +64,10 @@ public interface IMediaUsageRegistrar
     Task<IReadOnlyList<Guid>> MissingAsync(IReadOnlyCollection<Guid> mediaIds, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<MediaUsageItem>> ListUsagesAsync(Guid mediaId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Contract C9b: the public path, size and alt texts of the images given, in one query. An image that is not in the library is
+    /// not in the result (U11: the favicon check and the size of a logo).
+    /// </summary>
+    Task<IReadOnlyList<MediaDimensions>> GetDimensionsAsync(IReadOnlyCollection<Guid> mediaIds, CancellationToken cancellationToken);
 }

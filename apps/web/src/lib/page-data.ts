@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import type { ProfilePage } from '@portfolio/api-client';
+import type { ProfilePage, PublicBranding } from '@portfolio/api-client';
 import { ApiUnavailableError } from '@/lib/api/api-fetch';
 import { getProfilePage } from '@/lib/api/content';
 import { defaultSiteName, isLocale, type Locale } from '@/lib/config';
@@ -34,6 +34,15 @@ export async function profileOrNull(route: string): Promise<ProfilePage | null> 
   }
 }
 
-export function siteNameOf(page: ProfilePage | null, locale: Locale): string {
-  return pick(page?.profile?.fullName, locale) ?? defaultSiteName();
+/**
+ * The name of the site. With the look of the site (U11) it is the name the API resolved: the name
+ * the owner set, else the full name of the profile (BR21.4). Without it, and everywhere that does
+ * not take part in U11 (the title, the structured data), it is the profile name as before.
+ */
+export function siteNameOf(
+  page: ProfilePage | null,
+  locale: Locale,
+  branding: PublicBranding | null = null,
+): string {
+  return branding?.siteName ?? pick(page?.profile?.fullName, locale) ?? defaultSiteName();
 }

@@ -294,6 +294,17 @@ sudo -u postgres psql -d portfolio -c "SELECT occurred_at, type FROM security_ev
 - **Smoke test** (`deploy/smoke/smoke.mjs`) kiểm thêm: `GET /api/public/projects` trả mảng mà mỗi mục có `availableLanguages` (chỉ `en` hoặc `vi`). Api cũ sau rollback không có trường này nên smoke báo lỗi: đó là dấu hiệu cần biết, không phải lỗi của smoke.
 - **Giấy phép thư viện mới**: Markdig (BSD-2-Clause, api) và remark-directive (MIT, web).
 
+### 1.14. Giao diện site (u11-site-branding)
+
+- **Tác dụng**: màn A7 `/branding` của admin lưu một bản ghi cài đặt giao diện (logo sáng/tối, favicon, theme của Public site và Admin, tên site, dòng bản quyền). Api đọc công khai ở `GET /api/public/branding?lang=` (không cần đăng nhập, có giới hạn tần suất `public-read`); web đọc nó bằng `fetch` với thẻ `branding` và `profile`, tối đa 1 giây, lỗi thì dùng mặc định; admin đọc nó cho thanh bên và trang đăng nhập (không gửi cookie, tối đa 1,5 giây). Lưu cài đặt làm mới thẻ `branding` của web qua `/internal/revalidate`.
+- **Không có biến môi trường, port, bí mật hay thay đổi tài nguyên mới.** `docker-compose.e2e.yml` không đổi. Migration chỉ thêm bảng `site_settings` và nới hai ràng buộc của `media_usages`, tương thích ngược.
+- **Route 4 của tunnel phải mở rộng trước deploy** (mục 3.4 và 3.8): thiếu nó thì thanh bên và trang đăng nhập của admin dùng mặc định (không lỗi), nhưng trang A7 và hình thu nhỏ vẫn chạy vì chúng đi qua `/api/admin/` và `/api/public/media/`.
+- **Hai tìm kiếm Seq cài tay** (lưu tên `branding: dùng mặc định` và `branding: lưu hoặc làm mới lỗi`):
+  1. `operation = 'public-read-fallback'`: đếm theo giờ và cộng `suppressedCount`; web chỉ ghi tối đa một dòng cảnh báo mỗi phút. Báo động tay khi có hơn 3 lần liên tiếp trong 10 phút.
+  2. `outcome <> 'ok' and (operation = 'save' or operation = 'revalidate')`: nhóm theo thẻ `branding`; hơn 3 cảnh báo làm mới trong 10 phút thì xem tay.
+  Log không bao giờ chứa tên site hay nội dung dòng bản quyền.
+- **Lighthouse và axe** chạy ma trận 5 theme × 2 chế độ (`claude`, `ocean`, `forest`, `violet`, `slate`; sáng và tối): bảy trang đo ở giao diện mặc định (`claude`, sáng), trang chủ đo thêm ở chín cặp còn lại (16 lượt đo thay vì 7, mỗi lượt 5 lần chạy, nên bước Lighthouse của `test.yml` lâu hơn khoảng hai lần rưỡi). Stack e2e không có admin đã đăng nhập, nên `deploy/lighthouse/run.mjs` đặt theme bằng một proxy nhỏ đứng trước web, đổi `data-theme` ở thẻ `<html>`; chế độ tối dùng cờ Chromium `preferredColorScheme=1`. `pwsh -File scripts/lighthouse.ps1 -Themes ocean -Modes dark` đo một phần khi phát triển (`test.yml` luôn chạy đủ).
+
 ## 2. GitHub: branch protection
 
 > Repo dùng object format **sha1** (`git rev-parse --show-object-format`), được chuyển từ sha256 ngày 03/12/2026. Hash commit ghi trong `aidlc/` trước lần chuyển không còn khớp với lịch sử hiện tại.
@@ -379,7 +390,7 @@ Trong thư mục release, mọi lệnh theo dạng `docker compose --project-nam
 | 1 | `portfolio-logs.tienanh2709.id.vn` | `http://seq:80` | Trước lần deploy đầu, sau Access |
 | 2 | `portfolio-preview.tienanh2709.id.vn` `^/internal/` | `http_status:404` | Sau Access (u6-admin-content: ngay trước nó thêm route `^/internal/csp-report` kết thúc bằng `$` tới `http://web:3000`, mục 1.13) |
 | 3 | `portfolio-preview.tienanh2709.id.vn` | `http://web:3000` | Sau Access; gỡ sau khi chuyển apex đạt |
-| 4 | `portfolio-admin.tienanh2709.id.vn` `^/api/(admin\|public/media)/` | `http://api:8080` | Lần deploy đầu, sau Access (u5-media thêm `public/media` để trang admin hiện ảnh thu nhỏ) |
+| 4 | `portfolio-admin.tienanh2709.id.vn` `^/api/(admin\|public/(media\|branding))/` | `http://api:8080` | Lần deploy đầu, sau Access (u5-media thêm `public/media` để trang admin hiện ảnh thu nhỏ; u11-site-branding thêm `public/branding` để sidebar và trang đăng nhập đọc giao diện site; biểu thức cũ là `^/api/(admin\|public/media)/`, mở rộng **trước** deploy U11, xem mục 3.8) |
 | 5 | `portfolio-admin.tienanh2709.id.vn` | `http://admin:8080` | Lần deploy đầu, sau Access |
 | 6 | `tienanh2709.id.vn` `^/internal/` | `http_status:404` | Chuyển apex |
 | 7 | `tienanh2709.id.vn` `^/health/ready$` | `http://api:8080` | Chuyển apex |
@@ -416,3 +427,17 @@ Nginx và site cũ không bị sửa. Bật giám sát uptime ngoài VPS khi chu
 - **Ảnh chỉ giữ cho bản đang chạy.** Ảnh pull theo digest có hai tham chiếu: tag cục bộ `<sha>` và chính digest; gỡ tag mà còn digest thì ảnh vẫn nằm trên đĩa. `release.sh prune` giữ **thư mục** (vài KB, có `release.env`) của `current`, `previous` và 3 release mới nhất, nhưng chỉ giữ **ảnh** của `current`: mọi tag `<sha>` và mọi tham chiếu digest còn lại của `ghcr.io/*/portfolio-platform-*` bị gỡ, rồi `docker image prune` **có bộ lọc label** `io.portfolio.project=portfolio`; cuối cùng kiểm ảnh của `current` còn tồn tại, nếu mất thì job lỗi. Rollback không cần ảnh cũ trên VPS: `invoke-rollback.ps1` chạy `check`, `pull` (kéo lại từ GHCR theo digest trong `release.env`), rồi `up`. Việc kiểm trên Docker thật của VPS vẫn làm ở lần deploy đầu (xem `docs/operation/deployment-pipeline/rollback-runbook.md`).
 - Rollback bằng `rollback.yml` (nhập SHA): chạy script mới nhất của `main` để khởi động release cũ còn trên VPS; hết ảnh thì pull lại theo digest; release đã bị dọn thì workflow báo cách deploy lại SHA đó.
 - **Dọn package cũ trên GHCR (`prune-packages.yml`).** Chỉ chạy tay, không có lịch (chỉ từ `main`): với mỗi package `portfolio-platform-{api,web,admin,migrator,tools}` giữ 2 version có tag mới nhất, xóa các version có tag cũ hơn và các version không tag mồ côi (tạo trước version giữ cũ nhất hơn 1 giờ). Mặc định `dry_run` bật (chỉ liệt kê); bỏ chọn `dry_run` để xóa thật. Dùng `GITHUB_TOKEN` với `packages: write`, nên mỗi package phải cho repo này quyền Write ở "Manage Actions access". Hệ quả: release cũ hơn 2 version không còn ảnh trên GHCR, nên rollback xa hơn phải deploy lại SHA đó bằng `deploy.yml` (build lại ảnh). Logic nằm ở `scripts/deploy/prune-ghcr.ps1`.
+
+### 3.8. Deploy u11-site-branding (route 4 phải mở rộng trước)
+
+Thứ tự bắt buộc; route 4 là đường duy nhất đưa `/api/admin/` và `/api/public/media/` của host admin tới `api`, nên bước 1b không được bỏ.
+
+- [ ] 0. **Ghi lại biểu thức hiện tại** của route 4 (`^/api/(admin|public/media)/`) vào runbook trước khi sửa.
+- [ ] 1. Trong Cloudflare, sửa route 4 của `portfolio-admin.tienanh2709.id.vn` thành `^/api/(admin|public/(media|branding))/` tới `http://api:8080` (Access vẫn đứng trước, route 5 `admin` vẫn đứng sau). Làm **trước** `deploy.yml`: trước deploy, đường `public/branding` chỉ cho api cũ trả 404 và admin dùng mặc định, nên an toàn.
+- [ ] 1b. **Ngay sau khi sửa, trước `deploy.yml`**: đăng nhập qua Access, kiểm tay rằng một yêu cầu quản trị bất kỳ (ví dụ danh sách media) và `/api/public/media/{id}.webp` của một ảnh có sẵn vẫn tới api. **Nếu một trong hai hỏng thì hoàn tác ngay về biểu thức đã ghi ở bước 0.**
+- [ ] 2. Chạy `deploy.yml` (môi trường `production`).
+- [ ] 3. Sau deploy, mở `https://portfolio-admin.tienanh2709.id.vn/api/public/branding` (qua Access) và thấy JSON có `siteName`, `public`, `admin`, **không phải** trang HTML của admin. Là HTML thì route 4 chưa nhận biểu thức mới.
+- [ ] 4. Vào màn "Cài đặt giao diện" của admin, đặt thử logo và theme, lưu, rồi kiểm Public site đổi theo trong vài giây và thanh bên admin đổi ngay.
+- [ ] 5. Cài hai tìm kiếm đã lưu ở Seq (mục 1.14).
+
+**Rollback**: `rollback.yml` với SHA trước. Image cũ không biết bảng `site_settings` và đường `public/branding` (404), nên cả site lẫn admin về giao diện mặc định; migration tương thích ngược. Route 4 mở rộng giữ nguyên được; chỉ hoàn tác về biểu thức đã ghi ở bước 0 khi chính biểu thức mới bị gõ sai.

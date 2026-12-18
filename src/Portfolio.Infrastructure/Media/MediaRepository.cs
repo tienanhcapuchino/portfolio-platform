@@ -166,8 +166,8 @@ internal static class MediaQueries
     }
 
     /// <summary>
-    /// The same for several images at once (a page of the library): one query for the projects, one for the pages and one for the
-    /// profile, whatever the number of images. An image with no place is not in the result.
+    /// The same for several images at once (a page of the library): one query for the projects, one for the pages, one for the
+    /// profile and one for the branding settings, whatever the number of images. An image with no place is not in the result.
     /// </summary>
     public static async Task<IReadOnlyDictionary<Guid, IReadOnlyList<MediaUsageItem>>> UsagesOfAsync(
         PortfolioDbContext context,
@@ -200,6 +200,11 @@ internal static class MediaQueries
             select new { usage.MediaId, profile.Id, Title = profile.FullName.Vi ?? profile.FullName.En ?? "Profile" })
             .Distinct()
             .ToListAsync(cancellationToken);
+        // The branding settings (U11): one place whose row is the usage row itself, so the list agrees with what blocks the delete.
+        var settingsRows = await context.MediaUsages.AsNoTracking()
+            .Where(usage => mediaIds.Contains(usage.MediaId) && usage.UsedByKind == MediaUsageKinds.SiteSettings)
+            .Select(usage => new { usage.MediaId, usage.UsedById, usage.Role })
+            .ToListAsync(cancellationToken);
 
         return mediaIds.Distinct().ToDictionary(
             mediaId => mediaId,
@@ -211,6 +216,20 @@ internal static class MediaQueries
                     .Select(row => new MediaUsageItem(MediaUsageKinds.SitePage, row.Id, row.Title, false)))
                 .Concat(profiles.Where(row => row.MediaId == mediaId)
                     .Select(row => new MediaUsageItem(MediaUsageKinds.Profile, row.Id, row.Title, false)))
+                .Concat(SettingsPlaces(settingsRows.Where(row => row.MediaId == mediaId).Select(row => (row.UsedById, row.Role))))
                 .ToList());
     }
+
+    /// <summary>
+    /// The place of an image in the branding settings: one item for the settings, whose title names the roles (logo, favicon) the
+    /// image has there, so the library can say "Cài đặt giao diện" and the role (BR22.5).
+    /// </summary>
+    private static IEnumerable<MediaUsageItem> SettingsPlaces(IEnumerable<(Guid UsedById, string Role)> rows) =>
+        rows.GroupBy(row => row.UsedById)
+            .OrderBy(group => group.Key)
+            .Select(group => new MediaUsageItem(
+                MediaUsageKinds.SiteSettings,
+                group.Key,
+                string.Join(", ", group.Select(row => row.Role).Distinct(StringComparer.Ordinal).OrderBy(role => role, StringComparer.Ordinal)),
+                false));
 }

@@ -2,7 +2,7 @@ import type { Locale } from '@/lib/config';
 import { features } from '@/lib/config';
 import { languageName, translator } from '@/lib/i18n';
 import { localizedPath, otherLocale } from '@/lib/locale-path';
-import { DockNav, type NavItem } from '@/components/layout/DockNav';
+import { DockNav, type BrandLogo, type NavItem } from '@/components/layout/DockNav';
 import { LanguageSwitch } from '@/components/layout/LanguageSwitch';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 
@@ -38,6 +38,8 @@ export function navItems(locale: Locale): NavItem[] {
 export interface SiteHeaderProps {
   readonly locale: Locale;
   readonly siteName: string;
+  /** The logo the owner chose for the public site, or none: the name then shows as text (BR22.1). */
+  readonly logo?: BrandLogo | null;
 }
 
 /**
@@ -50,7 +52,7 @@ export interface SiteHeaderProps {
  * Blog is left out of the dock until the route exists, even when `FEATURE_BLOG` is on; `navItems`
  * itself still lists it.
  */
-export function SiteHeader({ locale, siteName }: SiteHeaderProps) {
+export function SiteHeader({ locale, siteName, logo = null }: SiteHeaderProps) {
   const t = translator(locale);
   const other = otherLocale(locale);
   const items = navItems(locale).filter((item) => item.id !== 'blog');
@@ -61,6 +63,7 @@ export function SiteHeader({ locale, siteName }: SiteHeaderProps) {
           items={items}
           siteName={siteName}
           homeAriaLabel={`${siteName} - ${t('site.homeLink')}`}
+          logo={logo}
         />
         <div className="dock-tools">
           <LanguageSwitch

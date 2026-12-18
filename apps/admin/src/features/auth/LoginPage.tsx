@@ -4,6 +4,7 @@ import { Navigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { LoginBrand, LoginCopyright } from '@/features/branding/BrandMarks';
 import { LanguageSwitch } from '@/features/shell/LanguageSwitch';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useAuth } from './AuthProvider';
@@ -114,6 +115,8 @@ function LoginForm() {
       <div className="self-end">
         <LanguageSwitch />
       </div>
+      {/* The logo of the owner, or nothing until the public look arrives: sign-in never waits for it (BR27.2). */}
+      <LoginBrand />
       <form
         noValidate
         onSubmit={(event) => void submit(event)}
@@ -212,6 +215,7 @@ function LoginForm() {
           {submitting ? t('login.submitting') : t('login.submit')}
         </Button>
       </form>
+      <LoginCopyright />
     </main>
   );
 }

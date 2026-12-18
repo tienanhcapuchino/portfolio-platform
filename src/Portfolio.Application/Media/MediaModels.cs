@@ -24,6 +24,12 @@ public sealed record MediaPage(IReadOnlyList<MediaItem> Items, int Page, int Pag
 /// <summary>A place that uses an image: <c>{ kind, id, title, deleted }</c> (contract C6, C9).</summary>
 public sealed record MediaUsageItem(string Kind, Guid Id, string Title, bool Deleted);
 
+/// <summary>
+/// What a consumer in the process needs to show an image without loading the record (contract C9b): the public path, the size and the
+/// alt text of each language. Empty alt text is an empty string, as the library stores it.
+/// </summary>
+public sealed record MediaDimensions(Guid Id, string PublicPath, int Width, int Height, string AltVi, string AltEn);
+
 /// <summary>A project that can get a cover: <c>{ id, title, coverMediaId }</c> (contract C5c).</summary>
 public sealed record ProjectOption(Guid Id, string Title, Guid? CoverMediaId);
 

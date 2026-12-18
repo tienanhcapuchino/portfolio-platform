@@ -44,6 +44,106 @@ export const colors = {
 
 export type ColorName = keyof typeof colors;
 
+/** The five themes the site owner can pick (U11, BR24.1). Keep in step with the API enum. */
+export const themeIds = ['claude', 'ocean', 'forest', 'violet', 'slate'] as const;
+export type ThemeId = (typeof themeIds)[number];
+
+export type ThemePalette = Readonly<Record<ColorName, ThemeColor>>;
+
+/** The theme every setting falls back to; its palette is `colors`, so its CSS never changes. */
+export const defaultThemeId: ThemeId = 'claude';
+
+export function isThemeId(value: unknown): value is ThemeId {
+  return typeof value === 'string' && (themeIds as readonly string[]).includes(value);
+}
+
+/**
+ * The four palettes besides `claude` (which is `colors`). Each is a full palette for both modes.
+ * Neutral text, borders of controls and the success and danger colours are shared on purpose;
+ * a theme changes surfaces, brand and focus colours. A test measures every pair (BR24.3).
+ */
+export const themes = {
+  ocean: {
+    background: { light: '#f4f9fc', dark: '#0f1a22' },
+    foreground: { light: '#14171a', dark: '#f3f5f7' },
+    card: { light: '#e9f1f7', dark: '#16232d' },
+    cardForeground: { light: '#14171a', dark: '#f3f5f7' },
+    primary: { light: '#0b6e99', dark: '#3aa0d0' },
+    primaryForeground: { light: '#ffffff', dark: '#0e1114' },
+    secondary: { light: '#d3e3ef', dark: '#223644' },
+    secondaryForeground: { light: '#14171a', dark: '#f3f5f7' },
+    muted: { light: '#e0ebf3', dark: '#1c2c38' },
+    mutedForeground: { light: '#565a60', dark: '#a3a9b0' },
+    accent: { light: '#0b628a', dark: '#6cc0e8' },
+    accentForeground: { light: '#ffffff', dark: '#0e1114' },
+    success: { light: '#146c34', dark: '#5db872' },
+    danger: { light: '#b91c1c', dark: '#ee7676' },
+    border: { light: '#d0dde8', dark: '#2a3d4b' },
+    input: { light: '#6f757c', dark: '#8b929a' },
+    focusRing: { light: '#0b6e99', dark: '#6cc0e8' },
+  },
+  forest: {
+    background: { light: '#f5faf5', dark: '#0f1a14' },
+    foreground: { light: '#14171a', dark: '#f3f5f7' },
+    card: { light: '#e8f2e8', dark: '#16241b' },
+    cardForeground: { light: '#14171a', dark: '#f3f5f7' },
+    primary: { light: '#2d6a4f', dark: '#4fae70' },
+    primaryForeground: { light: '#ffffff', dark: '#0e1114' },
+    secondary: { light: '#cfe3d1', dark: '#25382b' },
+    secondaryForeground: { light: '#14171a', dark: '#f3f5f7' },
+    muted: { light: '#dfece0', dark: '#1d2f23' },
+    mutedForeground: { light: '#565a60', dark: '#a3a9b0' },
+    accent: { light: '#1e5a3e', dark: '#86d19f' },
+    accentForeground: { light: '#ffffff', dark: '#0e1114' },
+    success: { light: '#146c34', dark: '#5db872' },
+    danger: { light: '#b91c1c', dark: '#ee7676' },
+    border: { light: '#cfe0d1', dark: '#2c4234' },
+    input: { light: '#6f757c', dark: '#8b929a' },
+    focusRing: { light: '#2d6a4f', dark: '#86d19f' },
+  },
+  violet: {
+    background: { light: '#f9f6fd', dark: '#171222' },
+    foreground: { light: '#14171a', dark: '#f3f5f7' },
+    card: { light: '#efe9f8', dark: '#1f1930' },
+    cardForeground: { light: '#14171a', dark: '#f3f5f7' },
+    primary: { light: '#6a3fb5', dark: '#a78bfa' },
+    primaryForeground: { light: '#ffffff', dark: '#0e1114' },
+    secondary: { light: '#ddd2f0', dark: '#2f2647' },
+    secondaryForeground: { light: '#14171a', dark: '#f3f5f7' },
+    muted: { light: '#ece6f7', dark: '#271f3b' },
+    mutedForeground: { light: '#565a60', dark: '#a3a9b0' },
+    accent: { light: '#5b2f9e', dark: '#c4b0fc' },
+    accentForeground: { light: '#ffffff', dark: '#0e1114' },
+    success: { light: '#146c34', dark: '#5db872' },
+    danger: { light: '#b91c1c', dark: '#ee7676' },
+    border: { light: '#ddd3ee', dark: '#3a2f55' },
+    input: { light: '#6f757c', dark: '#8b929a' },
+    focusRing: { light: '#6a3fb5', dark: '#c4b0fc' },
+  },
+  slate: {
+    background: { light: '#f6f7f9', dark: '#111418' },
+    foreground: { light: '#14171a', dark: '#f3f5f7' },
+    card: { light: '#eceff3', dark: '#1a1f25' },
+    cardForeground: { light: '#14171a', dark: '#f3f5f7' },
+    primary: { light: '#2f4a66', dark: '#8fb3d9' },
+    primaryForeground: { light: '#ffffff', dark: '#0e1114' },
+    secondary: { light: '#d4dbe4', dark: '#2b343e' },
+    secondaryForeground: { light: '#14171a', dark: '#f3f5f7' },
+    muted: { light: '#e2e7ed', dark: '#232a32' },
+    mutedForeground: { light: '#565a60', dark: '#a3a9b0' },
+    accent: { light: '#2c5282', dark: '#b8cde6' },
+    accentForeground: { light: '#ffffff', dark: '#0e1114' },
+    success: { light: '#146c34', dark: '#5db872' },
+    danger: { light: '#b91c1c', dark: '#ee7676' },
+    border: { light: '#d5dbe3', dark: '#313b46' },
+    input: { light: '#6f757c', dark: '#8b929a' },
+    focusRing: { light: '#2f4a66', dark: '#b8cde6' },
+  },
+} as const satisfies Record<Exclude<ThemeId, 'claude'>, ThemePalette>;
+
+/** Every theme by id, `claude` being the original `colors` table. */
+export const themePalettes: Readonly<Record<ThemeId, ThemePalette>> = { claude: colors, ...themes };
+
 export const typography = {
   fontSans: 'var(--font-geist-sans, "Geist"), ui-sans-serif, system-ui, sans-serif',
   fontMono: 'var(--font-geist-mono, "Geist Mono"), ui-monospace, monospace',

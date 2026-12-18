@@ -18,7 +18,8 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /admin-u\d+-.*\.spec\.ts/,
+      // The admin chain, and the u11 public spec that signs in to save a look (project `web-branding` below).
+      testIgnore: /(admin-u\d+|web-u11)-.*\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
     {
@@ -91,6 +92,27 @@ export default defineConfig({
       name: 'admin-content-profile',
       testMatch: /admin-u6-profile-experience-skill\.spec\.ts/,
       dependencies: ['admin-content-editor'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    // u11-site-branding: the appearance settings change the theme, logo and texts of every page, so these three wait for
+    // the public specs ('chromium', with the reference screenshots) and for every other admin spec, and run one after
+    // the other (they share the account and the one record of settings). Each puts the defaults back at its end.
+    {
+      name: 'admin-branding',
+      testMatch: /admin-u11-branding\.spec\.ts/,
+      dependencies: ['admin-content-profile', 'chromium'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'admin-branding-login',
+      testMatch: /admin-u11-login-brand\.spec\.ts/,
+      dependencies: ['admin-branding'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'web-branding',
+      testMatch: /web-u11-branding\.spec\.ts/,
+      dependencies: ['admin-branding-login'],
       use: { ...devices['Desktop Chrome'] },
     },
   ],

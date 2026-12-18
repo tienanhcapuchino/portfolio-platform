@@ -838,6 +838,80 @@
         }
       }
     },
+    "/api/public/branding": {
+      "get": {
+        "tags": [
+          "Branding"
+        ],
+        "summary": "The logo, favicon, theme, site name and copyright the sites show",
+        "description": "lang is vi or en; any other value is en. Cache-Control public, max-age=60.",
+        "operationId": "getPublicBranding",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicBranding"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not Modified"
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/auth/login": {
       "post": {
         "tags": [
@@ -5716,6 +5790,185 @@
           }
         }
       }
+    },
+    "/api/admin/branding": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The branding settings for the form; version 0 and every default before the first save",
+        "operationId": "getAdminBranding",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingSettingsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Save the whole branding settings",
+        "description": "If-Match is the version the form read (0 for the first save). 409 version_conflict carries the stored settings in current; 422 validation_failed lists every wrong field in errors[] (invalid_theme, invalid_display_mode, media_not_found, logo_light_required, favicon_not_square, favicon_too_small, too_long, unknown_placeholder with detail, invalid_characters).",
+        "operationId": "updateAdminBranding",
+        "parameters": [
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "The version of the item the screen read",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/BrandingSettingsRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingSettingsDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5775,6 +6028,161 @@
           "total": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "BrandingSettingsDto": {
+        "required": [
+          "siteName",
+          "copyrightText",
+          "logoDisplayMode",
+          "publicTheme",
+          "adminTheme",
+          "sharedLogo",
+          "publicLogo",
+          "adminLogo",
+          "favicon",
+          "version",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "siteName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "copyrightText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "logoDisplayMode": {
+            "type": "string"
+          },
+          "publicTheme": {
+            "type": "string"
+          },
+          "adminTheme": {
+            "type": "string"
+          },
+          "sharedLogo": {
+            "$ref": "#/components/schemas/LogoSet"
+          },
+          "publicLogo": {
+            "$ref": "#/components/schemas/LogoSet"
+          },
+          "adminLogo": {
+            "$ref": "#/components/schemas/LogoSet"
+          },
+          "favicon": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "BrandingSettingsRequest": {
+        "required": [
+          "siteName",
+          "copyrightText",
+          "logoDisplayMode",
+          "publicTheme",
+          "adminTheme",
+          "sharedLogo",
+          "publicLogo",
+          "adminLogo",
+          "favicon"
+        ],
+        "type": "object",
+        "properties": {
+          "siteName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "copyrightText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "logoDisplayMode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publicTheme": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "adminTheme": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sharedLogo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogoSet"
+              }
+            ]
+          },
+          "publicLogo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogoSet"
+              }
+            ]
+          },
+          "adminLogo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LogoSet"
+              }
+            ]
+          },
+          "favicon": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              }
+            ]
           }
         }
       },
@@ -6111,6 +6519,35 @@
           }
         }
       },
+      "LogoSet": {
+        "required": [
+          "light",
+          "dark"
+        ],
+        "type": "object",
+        "properties": {
+          "light": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              }
+            ]
+          },
+          "dark": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MediaRef"
+              }
+            ]
+          }
+        }
+      },
       "MediaItem": {
         "required": [
           "id",
@@ -6200,6 +6637,38 @@
           },
           "total": {
             "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "MediaRef": {
+        "required": [
+          "mediaId"
+        ],
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "path": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "width": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "height": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           }
         }
@@ -6622,6 +7091,12 @@
                   "format": "int32"
                 },
                 "component": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "detail": {
                   "type": [
                     "null",
                     "string"
@@ -7230,6 +7705,119 @@
           }
         }
       },
+      "PublicBranding": {
+        "required": [
+          "siteName",
+          "copyrightText",
+          "logoDisplayMode",
+          "favicon",
+          "public",
+          "admin"
+        ],
+        "type": "object",
+        "properties": {
+          "siteName": {
+            "type": "string"
+          },
+          "copyrightText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "logoDisplayMode": {
+            "type": "string"
+          },
+          "favicon": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicImage"
+              }
+            ]
+          },
+          "public": {
+            "$ref": "#/components/schemas/PublicSiteBranding"
+          },
+          "admin": {
+            "$ref": "#/components/schemas/PublicSiteBranding"
+          }
+        }
+      },
+      "PublicImage": {
+        "required": [
+          "path",
+          "width",
+          "height",
+          "alt"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "alt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PublicSiteBranding": {
+        "required": [
+          "theme",
+          "logo"
+        ],
+        "type": "object",
+        "properties": {
+          "theme": {
+            "type": "string"
+          },
+          "logo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicThemedLogo"
+              }
+            ]
+          }
+        }
+      },
+      "PublicThemedLogo": {
+        "required": [
+          "light",
+          "dark"
+        ],
+        "type": "object",
+        "properties": {
+          "light": {
+            "$ref": "#/components/schemas/PublicImage"
+          },
+          "dark": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicImage"
+              }
+            ]
+          }
+        }
+      },
       "PublicationDto": {
         "required": [
           "vi",
@@ -7729,6 +8317,9 @@
     },
     {
       "name": "Contact"
+    },
+    {
+      "name": "Branding"
     },
     {
       "name": "Admin"

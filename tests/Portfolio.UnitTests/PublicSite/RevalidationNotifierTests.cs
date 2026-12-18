@@ -241,6 +241,7 @@ public sealed class RevalidationNotifierTests
     [InlineData("pages", true)]
     [InlineData("rss", true)]
     [InlineData("sitemap", true)]
+    [InlineData("branding", true)]
     [InlineData("project:case-study", true)]
     [InlineData("post:hello", true)]
     [InlineData("project:", false)]
@@ -249,7 +250,7 @@ public sealed class RevalidationNotifierTests
     [InlineData("unknown", false)]
     [InlineData("", false)]
     [InlineData(null, false)]
-    public void Only_the_eight_forms_are_tags_of_the_web(string? tag, bool expected) =>
+    public void Only_the_nine_forms_are_tags_of_the_web(string? tag, bool expected) =>
         Assert.Equal(expected, RevalidationTags.IsKnownTag(tag));
 
     [Fact]

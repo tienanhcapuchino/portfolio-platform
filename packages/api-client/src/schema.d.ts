@@ -216,6 +216,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The logo, favicon, theme, site name and copyright the sites show
+         * @description lang is vi or en; any other value is en. Cache-Control public, max-age=60.
+         */
+        get: operations["getPublicBranding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/auth/login": {
         parameters: {
             query?: never;
@@ -892,6 +912,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/branding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The branding settings for the form; version 0 and every default before the first save */
+        get: operations["getAdminBranding"];
+        /**
+         * Save the whole branding settings
+         * @description If-Match is the version the form read (0 for the first save). 409 version_conflict carries the stored settings in current; 422 validation_failed lists every wrong field in errors[] (invalid_theme, invalid_display_mode, media_not_found, logo_light_required, favicon_not_square, favicon_too_small, too_long, unknown_placeholder with detail, invalid_characters).
+         */
+        put: operations["updateAdminBranding"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -913,6 +954,32 @@ export interface components {
             pageSize: number;
             /** Format: int64 */
             total: number;
+        };
+        BrandingSettingsDto: {
+            siteName: null | string;
+            copyrightText: null | string;
+            logoDisplayMode: string;
+            publicTheme: string;
+            adminTheme: string;
+            sharedLogo: components["schemas"]["LogoSet"];
+            publicLogo: components["schemas"]["LogoSet"];
+            adminLogo: components["schemas"]["LogoSet"];
+            favicon: null | components["schemas"]["MediaRef"];
+            /** Format: int32 */
+            version: number;
+            /** Format: date-time */
+            updatedAt: null | string;
+        };
+        BrandingSettingsRequest: {
+            siteName: null | string;
+            copyrightText: null | string;
+            logoDisplayMode: null | string;
+            publicTheme: null | string;
+            adminTheme: null | string;
+            sharedLogo: null | components["schemas"]["LogoSet"];
+            publicLogo: null | components["schemas"]["LogoSet"];
+            adminLogo: null | components["schemas"]["LogoSet"];
+            favicon: null | components["schemas"]["MediaRef"];
         };
         ContactRequest: {
             name: string;
@@ -990,6 +1057,10 @@ export interface components {
         LoginResponse: {
             next: string;
         };
+        LogoSet: {
+            light: null | components["schemas"]["MediaRef"];
+            dark: null | components["schemas"]["MediaRef"];
+        };
         MediaItem: {
             /** Format: uuid */
             id: string;
@@ -1018,6 +1089,15 @@ export interface components {
             pageSize: number;
             /** Format: int32 */
             total: number;
+        };
+        MediaRef: {
+            /** Format: uuid */
+            mediaId: string;
+            path?: null | string;
+            /** Format: int32 */
+            width?: null | number;
+            /** Format: int32 */
+            height?: null | number;
         };
         MediaUploadForm: {
             file: components["schemas"]["IFormFile"];
@@ -1121,6 +1201,7 @@ export interface components {
                 /** Format: int32 */
                 column?: null | number;
                 component?: null | string;
+                detail?: null | string;
             }[];
             usages?: null | {
                 kind: string;
@@ -1254,6 +1335,30 @@ export interface components {
             featured: boolean;
             cover: null | components["schemas"]["ImageResponse"];
             availableLanguages: string[];
+        };
+        PublicBranding: {
+            siteName: string;
+            copyrightText: null | string;
+            logoDisplayMode: string;
+            favicon: null | components["schemas"]["PublicImage"];
+            public: components["schemas"]["PublicSiteBranding"];
+            admin: components["schemas"]["PublicSiteBranding"];
+        };
+        PublicImage: {
+            path: string;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            alt: null | string;
+        };
+        PublicSiteBranding: {
+            theme: string;
+            logo: null | components["schemas"]["PublicThemedLogo"];
+        };
+        PublicThemedLogo: {
+            light: components["schemas"]["PublicImage"];
+            dark: null | components["schemas"]["PublicImage"];
         };
         PublicationDto: {
             vi: string;
@@ -2131,6 +2236,71 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getPublicBranding: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicBranding"];
+                };
+            };
+            /** @description Not Modified */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6112,6 +6282,152 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getAdminBranding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingSettingsDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    updateAdminBranding: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The version of the item the screen read */
+                "If-Match": number;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": null | components["schemas"]["BrandingSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BrandingSettingsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

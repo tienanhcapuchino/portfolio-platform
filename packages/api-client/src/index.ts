@@ -20,6 +20,15 @@ export type MetricResponse = components['schemas']['MetricResponse'];
 export type SitePageDetail = components['schemas']['SitePageDetail'];
 export type CvAvailability = components['schemas']['CvAvailabilityResponse'];
 
+// Branding (U11): the public read (C11) and the admin settings (C12).
+export type PublicBranding = components['schemas']['PublicBranding'];
+export type PublicImage = components['schemas']['PublicImage'];
+export type PublicSiteBranding = components['schemas']['PublicSiteBranding'];
+export type BrandingSettings = components['schemas']['BrandingSettingsDto'];
+export type BrandingSettingsRequest = components['schemas']['BrandingSettingsRequest'];
+export type LogoSet = components['schemas']['LogoSet'];
+export type MediaRef = components['schemas']['MediaRef'];
+
 /** Typed client of the portfolio API, shared by web and admin. */
 export function createPortfolioClient(options: ClientOptions) {
   return createClient<paths>(options);

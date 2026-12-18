@@ -16,12 +16,18 @@ public static class RevalidationTags
     public const string Rss = "rss";
     public const string Sitemap = "sitemap";
 
+    /// <summary>The look of the site (U11, C8b): logo, favicon, theme, site name and copyright.</summary>
+    public const string Branding = "branding";
+
     private const string ProjectPrefix = "project:";
     private const string PostPrefix = "post:";
     private const string PagePrefix = "page:";
 
     /// <summary>Profile, experiences and skills: added, changed, removed or reordered.</summary>
     public static RevalidationRequest ForProfileChange() => new(tags: [Profile]);
+
+    /// <summary>The branding settings were saved: a new logo, favicon, theme, site name or copyright (U11, BR21.6).</summary>
+    public static RevalidationRequest ForBrandingChange() => new(tags: [Branding]);
 
     /// <summary>A project: published, changed, unpublished, trashed, restored or given another slug (both slugs).</summary>
     public static RevalidationRequest ForProjectChange(string slug, string? previousSlug = null) =>
@@ -37,7 +43,7 @@ public static class RevalidationTags
     public static RevalidationRequest ForPostChange(string slug, string? previousSlug = null) =>
         new(tags: Distinct([Posts, PostPrefix + slug, previousSlug is null ? null : PostPrefix + previousSlug, Rss, Sitemap]));
 
-    /// <summary>One of the eight forms of PS21; anything else is not a tag of the web.</summary>
+    /// <summary>One of the nine forms of PS21 and C8b; anything else is not a tag of the web.</summary>
     public static bool IsKnownTag(string? tag)
     {
         if (tag is null)
@@ -45,7 +51,7 @@ public static class RevalidationTags
             return false;
         }
 
-        return tag is Projects or Posts or Profile or Pages or Rss or Sitemap
+        return tag is Projects or Posts or Profile or Pages or Rss or Sitemap or Branding
             || (tag.StartsWith(ProjectPrefix, StringComparison.Ordinal) && ContentRules.IsValidSlug(tag[ProjectPrefix.Length..]))
             || (tag.StartsWith(PostPrefix, StringComparison.Ordinal) && ContentRules.IsValidSlug(tag[PostPrefix.Length..]))
             || (tag.StartsWith(PagePrefix, StringComparison.Ordinal) && ContentRules.IsValidSlug(tag[PagePrefix.Length..]));

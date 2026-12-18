@@ -329,6 +329,9 @@ services:
         http://localhost:3000/cv,
         http://localhost:3000/contact,
         http://localhost:3000/vi/contact
+      # The matrix of themes and colour modes (u11-site-branding): empty means all five themes in both modes.
+      LIGHTHOUSE_THEMES: ${LIGHTHOUSE_THEMES:-}
+      LIGHTHOUSE_MODES: ${LIGHTHOUSE_MODES:-}
     network_mode: service:web
     restart: 'no'
     shm_size: 256m

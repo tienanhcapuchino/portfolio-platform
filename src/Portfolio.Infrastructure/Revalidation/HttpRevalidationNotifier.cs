@@ -82,6 +82,7 @@ public sealed partial class HttpRevalidationNotifier : IRevalidationNotifier
                 using var response = await _client.SendAsync(message, timeout.Token);
                 if (response.IsSuccessStatusCode)
                 {
+                    LogDelivered(string.Join(',', request.Tags), request.Paths.Count, attempt + 1);
                     return;
                 }
 
@@ -97,7 +98,7 @@ public sealed partial class HttpRevalidationNotifier : IRevalidationNotifier
             }
         }
 
-        LogFailed(request.Tags.Count, request.Paths.Count, outcome);
+        LogFailed(request.Tags.Count, request.Paths.Count, outcome, string.Join(',', request.Tags));
     }
 
     private HttpRequestMessage Build(string body)
@@ -117,6 +118,9 @@ public sealed partial class HttpRevalidationNotifier : IRevalidationNotifier
 
     private sealed record Payload(IReadOnlyList<string> Tags, IReadOnlyList<string> Paths);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The web was not told about a change ({TagCount} tags, {PathCount} paths): {Outcome}; the page shows the old content until its cache expires")]
-    private partial void LogFailed(int tagCount, int pathCount, string outcome);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The web was not told about a change ({TagCount} tags, {PathCount} paths): {Outcome}; the page shows the old content until its cache expires; tags {Tags}")]
+    private partial void LogFailed(int tagCount, int pathCount, string outcome, string tags);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The web was told about a change (tags {Tags}, {PathCount} paths) after {Attempts} tries")]
+    private partial void LogDelivered(string tags, int pathCount, int attempts);
 }
