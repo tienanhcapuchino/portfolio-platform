@@ -60,6 +60,11 @@ public class PostgresFixture : IAsyncLifetime
             Database = database,
             Username = role,
             Password = password,
+            // A test is done with its database within seconds. Without this the idle connections of
+            // every finished test stay open for the default 5 minutes and, with hundreds of tests,
+            // use up max_connections on a slow runner (53300).
+            ConnectionIdleLifetime = 3,
+            ConnectionPruningInterval = 1,
         };
         return new TestDatabase(database, role, builder.ConnectionString);
     }
