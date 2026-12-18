@@ -17,6 +17,10 @@ export const ALLOWED_FIELDS = [
   'pathCount',
   'attempt',
   'errorType',
+  // The read of the branding (U11, D-O3): why the defaults are in use, the wait, and how many warnings were left out.
+  'reason',
+  'timeoutMs',
+  'suppressedCount',
   // The CSP report route (U6): a directive, the origin that was blocked and the path of the page; nothing else of a report.
   'directive',
   'blocked',

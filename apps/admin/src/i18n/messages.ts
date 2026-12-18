@@ -1,6 +1,7 @@
 // Hand written dictionaries of the admin (BR7.1 to BR7.3). Error texts are looked up by the stable
 // error code of the API; the text of an API error is never shown.
 
+import { brandingEn, brandingVi } from './brandingMessages';
 import { contentEn, contentVi } from './contentMessages';
 
 export type Lang = 'vi' | 'en';
@@ -237,6 +238,7 @@ export const vi = {
   'media.alt.saved': 'Đã lưu mô tả',
   'media.alt.failed': 'Không lưu được mô tả. Thử lại.',
   ...contentVi,
+  ...brandingVi,
 } as const;
 
 export type MessageKey = keyof typeof vi;
@@ -476,6 +478,7 @@ export const en: Record<MessageKey, string> = {
   'media.alt.saved': 'Description saved',
   'media.alt.failed': 'Could not save the description. Try again.',
   ...contentEn,
+  ...brandingEn,
 };
 
 export const dictionaries: Record<Lang, Record<MessageKey, string>> = { vi, en };

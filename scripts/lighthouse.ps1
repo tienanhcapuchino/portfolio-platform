@@ -9,8 +9,12 @@
   is loaded before the measurement.
   -NoBuild (the tests workflow): the images of the stack were loaded from the build of the run and
   are used as they are; only the browser image of this test is built.
+  U11 (site branding): the seven pages are measured in the default look (claude, light); the home
+  page is measured in the other nine pairs of the five themes (claude, ocean, forest, violet,
+  slate) and the two modes (light, dark). -Themes and -Modes (comma separated) measure a part of
+  the matrix while developing; the tests workflow always runs all of it.
 #>
-param([string]$EnvFile, [switch]$NoBuild)
+param([string]$EnvFile, [switch]$NoBuild, [string]$Themes = '', [string]$Modes = '')
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib' 'compose.ps1')
@@ -25,12 +29,15 @@ $stackBuild = if ($NoBuild) { @() } else { @('--build') }
 $setSecret = Use-TestRevalidateSecret
 $setKey = Use-TestAdminEncryptionKey
 $setRustFs = Use-TestRustFsKeys
+$env:LIGHTHOUSE_THEMES = $Themes
+$env:LIGHTHOUSE_MODES = $Modes
 try {
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('up', '--detach') + $stackBuild + @('--wait', '--wait-timeout', '180', 'migrator', 'seq', 'api', 'web'))
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('exec', '-T', 'api', 'dotnet', 'Portfolio.Api.dll', 'seed-sample'))
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('--profile', 'lighthouse', 'run', '--rm', '--no-deps', '--build', 'lighthouse'))
 }
 finally {
+    Remove-Item Env:LIGHTHOUSE_THEMES, Env:LIGHTHOUSE_MODES -ErrorAction SilentlyContinue
     Clear-TestRevalidateSecret -Set $setSecret
     Clear-TestAdminEncryptionKey -Set $setKey
     Clear-TestRustFsKeys -Set $setRustFs

@@ -1,4 +1,13 @@
-import { breakpoints, colors, radius, shadow, spacing, typography } from './tokens.ts';
+import {
+  breakpoints,
+  colors,
+  radius,
+  shadow,
+  spacing,
+  themes,
+  typography,
+  type ThemePalette,
+} from './tokens.ts';
 
 const header = '/* Generated from src/tokens.ts by `pnpm run build:css`. Do not edit. */\n';
 
@@ -7,8 +16,38 @@ const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.to
 const declarations = (entries: readonly (readonly [string, string])[], indent: string) =>
   entries.map(([name, value]) => `${indent}--${name}: ${value};`).join('\n');
 
-const themeColors = (mode: 'light' | 'dark') =>
-  Object.entries(colors).map(([name, value]) => [`pf-${kebab(name)}`, value[mode]] as const);
+const themeColors = (mode: 'light' | 'dark', palette: ThemePalette = colors) =>
+  Object.entries(palette).map(([name, value]) => [`pf-${kebab(name)}`, value[mode]] as const);
+
+/**
+ * The palettes of the extra themes, selected by `data-theme` on the root element. Every selector is
+ * more specific than the base blocks, so a theme wins in light mode, under the operating system's
+ * dark preference and under the class "dark"; the class "light" still pins light mode. The theme
+ * `claude` has no block: its palette is the base one.
+ */
+const themeBlocks = () =>
+  Object.entries(themes)
+    .map(
+      ([id, palette]) => `
+:root[data-theme='${id}'] {
+  color-scheme: light;
+${declarations(themeColors('light', palette), '  ')}
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='${id}']:not(.light) {
+    color-scheme: dark;
+${declarations(themeColors('dark', palette), '    ')}
+  }
+}
+
+:root.dark[data-theme='${id}'] {
+  color-scheme: dark;
+${declarations(themeColors('dark', palette), '  ')}
+}
+`,
+    )
+    .join('');
 
 const scale = (prefix: string, values: Record<string, string>) =>
   Object.entries(values).map(([name, value]) => [`${prefix}-${name}`, value] as const);
@@ -43,7 +82,7 @@ ${declarations(themeColors('dark'), '    ')}
   color-scheme: dark;
 ${declarations(themeColors('dark'), '  ')}
 }
-`;
+${themeBlocks()}`;
 }
 
 /** Tailwind CSS v4 theme that exposes the tokens as utilities. */

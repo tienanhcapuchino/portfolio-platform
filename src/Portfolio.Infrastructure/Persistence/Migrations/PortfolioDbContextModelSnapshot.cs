@@ -318,6 +318,132 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                     b.ToTable("totp_credentials", (string)null);
                 });
 
+            modelBuilder.Entity("Portfolio.Domain.Branding.SiteSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AdminLogoDarkMediaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("admin_logo_dark_media_id");
+
+                    b.Property<Guid?>("AdminLogoMediaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("admin_logo_media_id");
+
+                    b.Property<string>("AdminThemeId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("claude")
+                        .HasColumnName("admin_theme_id");
+
+                    b.Property<string>("CopyrightText")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("copyright_text");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("FaviconMediaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("favicon_media_id");
+
+                    b.Property<string>("LogoDisplayMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("besideName")
+                        .HasColumnName("logo_display_mode");
+
+                    b.Property<Guid?>("PublicLogoDarkMediaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("public_logo_dark_media_id");
+
+                    b.Property<Guid?>("PublicLogoMediaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("public_logo_media_id");
+
+                    b.Property<string>("PublicThemeId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("claude")
+                        .HasColumnName("public_theme_id");
+
+                    b.Property<Guid?>("SharedLogoDarkMediaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shared_logo_dark_media_id");
+
+                    b.Property<Guid?>("SharedLogoMediaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shared_logo_media_id");
+
+                    b.Property<string>("SiteName")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("site_name");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Version")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_site_settings");
+
+                    b.HasIndex("AdminLogoDarkMediaId")
+                        .HasDatabaseName("ix_site_settings_admin_logo_dark_media_id");
+
+                    b.HasIndex("AdminLogoMediaId")
+                        .HasDatabaseName("ix_site_settings_admin_logo_media_id");
+
+                    b.HasIndex("FaviconMediaId")
+                        .HasDatabaseName("ix_site_settings_favicon_media_id");
+
+                    b.HasIndex("PublicLogoDarkMediaId")
+                        .HasDatabaseName("ix_site_settings_public_logo_dark_media_id");
+
+                    b.HasIndex("PublicLogoMediaId")
+                        .HasDatabaseName("ix_site_settings_public_logo_media_id");
+
+                    b.HasIndex("SharedLogoDarkMediaId")
+                        .HasDatabaseName("ix_site_settings_shared_logo_dark_media_id");
+
+                    b.HasIndex("SharedLogoMediaId")
+                        .HasDatabaseName("ix_site_settings_shared_logo_media_id");
+
+                    b.ToTable("site_settings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_site_settings_admin_logo_light", "admin_logo_dark_media_id IS NULL OR admin_logo_media_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_site_settings_admin_theme", "admin_theme_id IN ('claude', 'ocean', 'forest', 'violet', 'slate')");
+
+                            t.HasCheckConstraint("ck_site_settings_logo_display_mode", "logo_display_mode IN ('besideName', 'replacesName')");
+
+                            t.HasCheckConstraint("ck_site_settings_public_logo_light", "public_logo_dark_media_id IS NULL OR public_logo_media_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_site_settings_public_theme", "public_theme_id IN ('claude', 'ocean', 'forest', 'violet', 'slate')");
+
+                            t.HasCheckConstraint("ck_site_settings_shared_logo_light", "shared_logo_dark_media_id IS NULL OR shared_logo_media_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_site_settings_single_row", "id = '00000000-0000-0000-0000-000000000011'");
+
+                            t.HasCheckConstraint("ck_site_settings_version", "version >= 1");
+                        });
+                });
+
             modelBuilder.Entity("Portfolio.Domain.Contact.ContactMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1214,9 +1340,9 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
 
                     b.ToTable("media_usages", null, t =>
                         {
-                            t.HasCheckConstraint("ck_media_usages_kind", "used_by_kind IN ('project', 'sitepage', 'profile')");
+                            t.HasCheckConstraint("ck_media_usages_kind", "used_by_kind IN ('project', 'sitepage', 'profile', 'sitesettings')");
 
-                            t.HasCheckConstraint("ck_media_usages_role", "role IN ('cover', 'body', 'avatar')");
+                            t.HasCheckConstraint("ck_media_usages_role", "role IN ('cover', 'body', 'avatar', 'logo', 'favicon')");
                         });
                 });
 
@@ -1258,6 +1384,51 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_totp_credentials_admin_account_account_id");
+                });
+
+            modelBuilder.Entity("Portfolio.Domain.Branding.SiteSettings", b =>
+                {
+                    b.HasOne("Portfolio.Domain.Media.MediaAsset", null)
+                        .WithMany()
+                        .HasForeignKey("AdminLogoDarkMediaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_site_settings_media_admin_logo_dark_media_id");
+
+                    b.HasOne("Portfolio.Domain.Media.MediaAsset", null)
+                        .WithMany()
+                        .HasForeignKey("AdminLogoMediaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_site_settings_media_admin_logo_media_id");
+
+                    b.HasOne("Portfolio.Domain.Media.MediaAsset", null)
+                        .WithMany()
+                        .HasForeignKey("FaviconMediaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_site_settings_media_favicon_media_id");
+
+                    b.HasOne("Portfolio.Domain.Media.MediaAsset", null)
+                        .WithMany()
+                        .HasForeignKey("PublicLogoDarkMediaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_site_settings_media_public_logo_dark_media_id");
+
+                    b.HasOne("Portfolio.Domain.Media.MediaAsset", null)
+                        .WithMany()
+                        .HasForeignKey("PublicLogoMediaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_site_settings_media_public_logo_media_id");
+
+                    b.HasOne("Portfolio.Domain.Media.MediaAsset", null)
+                        .WithMany()
+                        .HasForeignKey("SharedLogoDarkMediaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_site_settings_media_shared_logo_dark_media_id");
+
+                    b.HasOne("Portfolio.Domain.Media.MediaAsset", null)
+                        .WithMany()
+                        .HasForeignKey("SharedLogoMediaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_site_settings_media_shared_logo_media_id");
                 });
 
             modelBuilder.Entity("Portfolio.Domain.Content.Project", b =>

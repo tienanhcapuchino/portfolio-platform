@@ -8,7 +8,7 @@ namespace Portfolio.Infrastructure.Media;
 /// <summary>
 /// Contract C9 on the context of the caller: Content uses it inside its own save transaction, so a usage and the change that
 /// needs it are saved or lost together (ADR-002). The methods do not open a transaction of their own. A write replaces only the rows
-/// of its own role (cover, body, avatar) and never those of another (BR10.1).
+/// of its own role (cover, body, avatar, and for the branding settings logo and favicon) and never those of another (BR10.1, BR22.5).
 /// </summary>
 public sealed class MediaUsageRegistrar(PortfolioDbContext context) : IMediaUsageRegistrar
 {
@@ -62,4 +62,22 @@ public sealed class MediaUsageRegistrar(PortfolioDbContext context) : IMediaUsag
 
     public Task<IReadOnlyList<MediaUsageItem>> ListUsagesAsync(Guid mediaId, CancellationToken cancellationToken) =>
         MediaQueries.UsagesOfAsync(context, mediaId, cancellationToken);
+
+    public async Task<IReadOnlyList<MediaDimensions>> GetDimensionsAsync(IReadOnlyCollection<Guid> mediaIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(mediaIds);
+        if (mediaIds.Count == 0)
+        {
+            return [];
+        }
+
+        // One WHERE id IN query whatever the number of images; the public path is derived from the id, not stored (BR2.1).
+        var rows = await context.MediaAssets.AsNoTracking()
+            .Where(asset => mediaIds.Contains(asset.Id))
+            .Select(asset => new { asset.Id, asset.Width, asset.Height, asset.AltVi, asset.AltEn })
+            .ToListAsync(cancellationToken);
+        return rows
+            .Select(row => new MediaDimensions(row.Id, MediaAsset.PublicPathOf(row.Id), row.Width, row.Height, row.AltVi, row.AltEn))
+            .ToList();
+    }
 }

@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router';
 import { Button } from '@/components/ui/button';
+import { SidebarBrand, SidebarFooter } from '@/features/branding/BrandMarks';
 import { useInbox } from '@/features/messages/InboxProvider';
 import { UnreadBadge } from '@/features/messages/UnreadBadge';
 import { useI18n } from '@/i18n/I18nProvider';
@@ -15,6 +16,7 @@ export const SIDEBAR_ITEMS: readonly { key: MessageKey; to?: string }[] = [
   { key: 'nav.pages', to: '/pages' },
   { key: 'nav.blog' },
   { key: 'nav.media', to: '/media' },
+  { key: 'nav.branding', to: '/branding' },
   { key: 'nav.messages', to: '/messages' },
   { key: 'nav.launchCheck' },
 ];
@@ -122,6 +124,7 @@ export function Sidebar({
   const { t } = useI18n();
   return (
     <nav aria-label={t('nav.label')} className="flex flex-col gap-2" data-testid="sidebar">
+      <SidebarBrand />
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {SIDEBAR_ITEMS.map(({ key, to }) =>
           to && key === 'nav.messages' ? (
@@ -153,6 +156,7 @@ export function Sidebar({
           </p>
         )}
       </div>
+      <SidebarFooter />
     </nav>
   );
 }

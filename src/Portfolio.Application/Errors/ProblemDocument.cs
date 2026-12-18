@@ -2,14 +2,18 @@ using System.Text.Json.Serialization;
 
 namespace Portfolio.Application.Errors;
 
-/// <summary>A validation error of one field.</summary>
+/// <summary>
+/// A validation error of one field. <c>Detail</c> is an optional extra (U11: the pair of braces that is not a known placeholder);
+/// it is additive, so a client that does not know it ignores it.
+/// </summary>
 public sealed record FieldError(
     string Field,
     string Code,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Lang = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Line = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Column = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Component = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Component = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Detail = null);
 
 /// <summary>Who holds a slug, in the body of <c>slug_taken</c>: <c>location</c> is <c>list</c> or <c>trash</c> (BR1.6).</summary>
 public sealed record SlugConflict(string Kind, Guid Id, string Title, string Location);

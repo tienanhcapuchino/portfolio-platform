@@ -3,11 +3,17 @@
 // measured five times; each category is judged on its median, so one noisy run decides nothing.
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 
 export const FLOOR = 0.95;
 export const RUNS = 5;
 export const categories = ['performance', 'accessibility', 'best-practices', 'seo'];
+
+// The five themes of the site and the two colour modes (U11, NFR21.2): every pair must reach the floor.
+export const THEMES = ['claude', 'ocean', 'forest', 'violet', 'slate'];
+export const MODES = ['light', 'dark'];
+export const DEFAULT_CELL = { theme: 'claude', mode: 'light' };
 
 const WARM_UP_TIMEOUT_MS = 30_000;
 
@@ -88,7 +94,9 @@ function chromePath() {
   return `${root}/${directory}/${platform}/chrome`;
 }
 
-function runLighthouse(url, output) {
+function runLighthouse(url, output, mode = 'light') {
+  // `preferredColorScheme=1` makes the browser report prefers-color-scheme: dark, which the dark palettes follow.
+  const scheme = mode === 'dark' ? ' --blink-settings=preferredColorScheme=1' : '';
   const run = spawnSync(
     'lighthouse',
     [
@@ -96,7 +104,7 @@ function runLighthouse(url, output) {
       '--output=json',
       `--output-path=${output}`,
       `--only-categories=${categories.join(',')}`,
-      '--chrome-flags=--headless=new --no-sandbox',
+      `--chrome-flags=--headless=new --no-sandbox${scheme}`,
       '--quiet',
     ],
     { stdio: 'inherit', env: { ...process.env, CHROME_PATH: chromePath() } },
@@ -128,18 +136,102 @@ export function urlsFromEnv(env) {
   return list.length > 0 ? list : [env.LIGHTHOUSE_URL ?? 'http://localhost:3000/'];
 }
 
+/** The themes and modes to measure: LIGHTHOUSE_THEMES and LIGHTHOUSE_MODES (comma separated), every one by default. */
+export function matrixFromEnv(env) {
+  const pick = (value, known, name) => {
+    const names = (value ?? '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+    const unknown = names.filter((item) => !known.includes(item));
+    if (unknown.length > 0) {
+      throw new Error(`${name} has an unknown value: ${unknown.join(', ')}`);
+    }
+    return names.length > 0 ? names : known;
+  };
+  const themes = pick(env.LIGHTHOUSE_THEMES, THEMES, 'LIGHTHOUSE_THEMES');
+  const modes = pick(env.LIGHTHOUSE_MODES, MODES, 'LIGHTHOUSE_MODES');
+  return themes.flatMap((theme) => modes.map((mode) => ({ theme, mode })));
+}
+
+/**
+ * The pages to measure in a cell of the matrix: every page in the default look, and the home page, which draws the
+ * header, the footer and the cards, in the other nine. The pages share their components, so the colours are judged once.
+ */
+export function pagesOfCell(cell, urls) {
+  const isDefault = cell.theme === DEFAULT_CELL.theme && cell.mode === DEFAULT_CELL.mode;
+  return isDefault ? urls : urls.slice(0, 1);
+}
+
+/** Puts the theme in the root element of a page: the only thing the saved settings change in the markup. */
+export function withTheme(html, theme) {
+  return html.replace(/(<html\b[^>]*?\sdata-theme=")[^"]*(")/i, `$1${theme}$2`);
+}
+
+/**
+ * A small server in front of the web container that answers the same pages with the theme put in `<html>`. The e2e
+ * stack has no signed-in admin, so the theme is set here rather than saved through the admin API; the CSS of the
+ * theme and the rest of the page are exactly what the web serves.
+ */
+export function startThemeProxy(target, theme) {
+  const server = createServer((request, response) => {
+    fetch(new URL(request.url ?? '/', target), {
+      headers: { 'accept-encoding': 'identity', accept: request.headers.accept ?? '*/*' },
+      signal: AbortSignal.timeout(WARM_UP_TIMEOUT_MS),
+    })
+      .then(async (upstream) => {
+        const type = upstream.headers.get('content-type') ?? '';
+        const headers = Object.fromEntries(
+          [...upstream.headers].filter(
+            ([name]) => !['content-length', 'content-encoding', 'transfer-encoding'].includes(name),
+          ),
+        );
+        const body = Buffer.from(await upstream.arrayBuffer());
+        response.writeHead(upstream.status, headers);
+        response.end(/text\/html/i.test(type) ? withTheme(body.toString('utf8'), theme) : body);
+      })
+      .catch(() => {
+        response.writeHead(502);
+        response.end();
+      });
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      resolve({
+        origin: `http://127.0.0.1:${port}`,
+        close: () => new Promise((done) => server.close(done)),
+      });
+    });
+  });
+}
+
 async function main() {
   const failures = [];
-  for (const [page, url] of urlsFromEnv(process.env).entries()) {
-    console.log(`page: ${url}`);
-    const { reports, result } = await measurePage({
-      warmUp: () => requestPage(url),
-      runOnce: (index) => runLighthouse(url, `/tmp/lighthouse-${page}-${index}.json`),
-    });
-    const shortfalls = findShortfalls(result);
-    if (shortfalls.length > 0) {
-      printWeakAudits(reports);
-      failures.push(`${url} median below ${FLOOR * 100}: ${shortfalls.join(', ')}`);
+  const urls = urlsFromEnv(process.env);
+  for (const cell of matrixFromEnv(process.env)) {
+    const proxy = await startThemeProxy(new URL(urls[0]).origin, cell.theme);
+    try {
+      for (const [page, original] of pagesOfCell(cell, urls).entries()) {
+        const source = new URL(original);
+        const url = `${proxy.origin}${source.pathname}${source.search}`;
+        const label = `${original} [${cell.theme}, ${cell.mode}]`;
+        console.log(`page: ${label}`);
+        const { reports, result } = await measurePage({
+          warmUp: () => requestPage(url),
+          runOnce: (index) => {
+            const output = `/tmp/lighthouse-${cell.theme}-${cell.mode}-${page}-${index}.json`;
+            return runLighthouse(url, output, cell.mode);
+          },
+        });
+        const shortfalls = findShortfalls(result);
+        if (shortfalls.length > 0) {
+          printWeakAudits(reports);
+          failures.push(`${label} median below ${FLOOR * 100}: ${shortfalls.join(', ')}`);
+        }
+      }
+    } finally {
+      await proxy.close();
     }
   }
   if (failures.length > 0) {

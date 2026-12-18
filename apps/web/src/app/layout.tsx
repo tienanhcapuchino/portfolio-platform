@@ -3,15 +3,32 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Script from 'next/script';
 import type { ReactNode } from 'react';
-import { defaultSiteName, isLocale, umami } from '@/lib/config';
+import { getPublicBranding } from '@/lib/api/branding';
+import { themeOf } from '@/lib/branding/model';
+import { defaultSiteName, isLocale, umami, type Locale } from '@/lib/config';
 import './globals.css';
 
 // A script nonce exists per request, so nothing is prerendered; the data is cached per fetch.
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: defaultSiteName(),
-};
+/** The language of the request, from the header the proxy sets; English when it is missing. */
+async function requestLocale(): Promise<Locale> {
+  const requested = (await headers()).get('x-locale');
+  return isLocale(requested) ? requested : 'en';
+}
+
+/**
+ * The favicon is the square image the owner chose; without one the default `icon.svg` of this
+ * folder stays (BR23.2). The read is the same one the layout makes, so it costs nothing more.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const favicon = (await getPublicBranding(await requestLocale()))?.favicon;
+  if (!favicon) {
+    return { title: defaultSiteName() };
+  }
+  const sizes = `${favicon.width}x${favicon.height}`;
+  return { title: defaultSiteName(), icons: { icon: [{ url: favicon.path, sizes }] } };
+}
 
 /**
  * Runs before the first paint, with the nonce of the request (SD1): the saved colour mode, the
@@ -26,9 +43,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const requested = requestHeaders.get('x-locale');
   const locale = isLocale(requested) ? requested : 'en';
   const analytics = umami();
+  // The theme is in the first HTML the visitor gets, so the page never shows another theme first (BR24.5).
+  const theme = themeOf((await getPublicBranding(locale))?.public);
 
   return (
-    <html lang={locale} className={GeistSans.variable} suppressHydrationWarning>
+    <html lang={locale} data-theme={theme} className={GeistSans.variable} suppressHydrationWarning>
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>

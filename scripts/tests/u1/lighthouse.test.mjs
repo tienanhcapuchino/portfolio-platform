@@ -1,14 +1,22 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { test } from 'node:test';
 import {
   categories,
+  DEFAULT_CELL,
   findShortfalls,
   FLOOR,
+  matrixFromEnv,
   measurePage,
   median,
   medianReport,
+  MODES,
+  pagesOfCell,
   RUNS,
+  startThemeProxy,
+  THEMES,
   urlsFromEnv,
+  withTheme,
 } from '../../../deploy/lighthouse/run.mjs';
 
 const report = (scores) => ({
@@ -95,4 +103,57 @@ test('measures the pages of LIGHTHOUSE_URLS, or the one of LIGHTHOUSE_URL', () =
   );
   assert.deepEqual(urlsFromEnv({ LIGHTHOUSE_URL: 'http://x/' }), ['http://x/']);
   assert.deepEqual(urlsFromEnv({}), ['http://localhost:3000/']);
+});
+
+test('measures five themes in two modes unless the environment narrows it', () => {
+  assert.deepEqual(THEMES, ['claude', 'ocean', 'forest', 'violet', 'slate']);
+  assert.deepEqual(MODES, ['light', 'dark']);
+  assert.equal(matrixFromEnv({}).length, 10);
+  assert.equal(matrixFromEnv({ LIGHTHOUSE_THEMES: '', LIGHTHOUSE_MODES: '' }).length, 10);
+  assert.deepEqual(matrixFromEnv({ LIGHTHOUSE_THEMES: 'ocean, slate', LIGHTHOUSE_MODES: 'dark' }), [
+    { theme: 'ocean', mode: 'dark' },
+    { theme: 'slate', mode: 'dark' },
+  ]);
+  assert.throws(() => matrixFromEnv({ LIGHTHOUSE_THEMES: 'neon' }), /neon/);
+  assert.throws(() => matrixFromEnv({ LIGHTHOUSE_MODES: 'sepia' }), /sepia/);
+});
+
+test('measures every page in the default look and the home page in the other nine pairs', () => {
+  const urls = ['http://a/', 'http://a/vi', 'http://a/cv'];
+  assert.deepEqual(pagesOfCell(DEFAULT_CELL, urls), urls);
+  assert.deepEqual(pagesOfCell({ theme: 'claude', mode: 'dark' }, urls), ['http://a/']);
+  assert.deepEqual(pagesOfCell({ theme: 'forest', mode: 'light' }, urls), ['http://a/']);
+});
+
+test('puts the theme in the root element and nowhere else', () => {
+  const body = '<body data-theme="claude"></body></html>';
+  assert.equal(
+    withTheme(`<html lang="en" data-theme="claude" class="x">${body}`, 'violet'),
+    `<html lang="en" data-theme="violet" class="x">${body}`,
+  );
+  const bare = '<html lang="en"><body></body></html>';
+  assert.equal(withTheme(bare, 'violet'), bare);
+});
+
+test('answers the web pages with the theme put in and passes other files through', async () => {
+  const web = createServer((request, response) => {
+    if (request.url === '/app.js') {
+      response.setHeader('content-type', 'text/javascript');
+      response.end('data-theme="claude"');
+      return;
+    }
+    response.setHeader('content-type', 'text/html; charset=utf-8');
+    response.end('<html data-theme="claude"><body>page</body></html>');
+  });
+  await new Promise((done) => web.listen(0, '127.0.0.1', done));
+  const proxy = await startThemeProxy(`http://127.0.0.1:${web.address().port}`, 'ocean');
+  try {
+    const page = await (await fetch(`${proxy.origin}/`)).text();
+    assert.equal(page, '<html data-theme="ocean"><body>page</body></html>');
+    const script = await (await fetch(`${proxy.origin}/app.js`)).text();
+    assert.equal(script, 'data-theme="claude"');
+  } finally {
+    await proxy.close();
+    await new Promise((done) => web.close(done));
+  }
 });

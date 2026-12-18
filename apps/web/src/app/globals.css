@@ -218,6 +218,46 @@ html {
   text-overflow: ellipsis;
 }
 
+/* The logo of the owner (U11). The image carries its real width and height, so the ratio is known
+   before it loads and the dock does not move (BR22.7); only the height is set here. The dark image,
+   when there is one, replaces the light one in dark mode: the visitor's choice (`.dark`) or the
+   system's when no choice was made (BR22.2). */
+.brand-logo {
+  display: block;
+  flex: none;
+  width: auto;
+  height: 1.5rem;
+  max-width: 8rem;
+  object-fit: contain;
+}
+
+.dock-home--replaced .brand-logo {
+  height: 2rem;
+  max-width: 10rem;
+}
+
+.brand-logo-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .brand-logo--paired {
+    display: none;
+  }
+
+  :root:not(.light) .brand-logo-dark {
+    display: block;
+  }
+}
+
+:root.dark .brand-logo--paired {
+  display: none;
+}
+
+:root.dark .brand-logo-dark {
+  display: block;
+}
+
 /* The language link shows its code on a narrow dock and its name on a wide one. */
 .lang-switch {
   font-size: 0.75rem;

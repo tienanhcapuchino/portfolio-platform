@@ -56,8 +56,8 @@ internal static class MediaModelConfiguration
     {
         usage.ToTable("media_usages", table =>
             {
-                table.HasCheckConstraint("ck_media_usages_kind", "used_by_kind IN ('project', 'sitepage', 'profile')");
-                table.HasCheckConstraint("ck_media_usages_role", "role IN ('cover', 'body', 'avatar')");
+                table.HasCheckConstraint("ck_media_usages_kind", "used_by_kind IN ('project', 'sitepage', 'profile', 'sitesettings')");
+                table.HasCheckConstraint("ck_media_usages_role", "role IN ('cover', 'body', 'avatar', 'logo', 'favicon')");
             });
         usage.HasKey(item => new { item.MediaId, item.UsedByKind, item.UsedById, item.Role });
         // The default keeps a release that does not know the column writing cover rows (backward compatible, BR14.6).

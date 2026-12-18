@@ -3,7 +3,16 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 export const MAX_BODY_BYTES = 4096;
 export const MAX_SKEW_SECONDS = 60;
 export const MIN_SECRET_LENGTH = 32;
-const STATIC_TAGS = new Set(['projects', 'posts', 'profile', 'pages', 'rss', 'sitemap']);
+/** `branding` is the look of the site (U11, C8b); the API announces it in `RevalidationTags.Branding`. */
+export const STATIC_TAGS: ReadonlySet<string> = new Set([
+  'projects',
+  'posts',
+  'profile',
+  'pages',
+  'rss',
+  'sitemap',
+  'branding',
+]);
 const ITEM_TAG = /^(project|post|page):[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** The tags the API may announce (C8); anything else is ignored, so a signed message cannot flush arbitrary cache keys. */

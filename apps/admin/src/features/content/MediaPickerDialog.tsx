@@ -21,11 +21,14 @@ export function imageBaseOf(config: RuntimeConfig): string {
 export function MediaPickerDialog({
   config,
   title,
+  validate,
   onPick,
   onClose,
 }: {
   config: RuntimeConfig;
   title?: string;
+  /** A reason to refuse an image (U11: a favicon must be square): the dialog stays open and shows it under the grid. */
+  validate?: (item: MediaItem) => string | null;
   onPick: (item: MediaItem) => void;
   onClose: () => void;
 }) {
@@ -36,6 +39,7 @@ export function MediaPickerDialog({
   const [page, setPage] = useState(1);
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [refusal, setRefusal] = useState<string | null>(null);
   const key = `${page}:${attempt}`;
   const loading = loaded?.key !== key;
 
@@ -104,7 +108,13 @@ export function MediaPickerDialog({
                 type="button"
                 className="flex min-h-11 w-full flex-col gap-1 rounded-md border border-border p-1 text-left text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 data-testid="picker-item"
-                onClick={() => onPick(item)}
+                onClick={() => {
+                  const reason = validate?.(item) ?? null;
+                  setRefusal(reason);
+                  if (reason === null) {
+                    onPick(item);
+                  }
+                }}
               >
                 <img
                   src={`${base}${item.publicPath}`}
@@ -118,6 +128,11 @@ export function MediaPickerDialog({
             </li>
           ))}
         </ul>
+      )}
+      {refusal && (
+        <p role="alert" className="mt-3 text-sm text-danger" data-testid="picker-refusal">
+          {refusal}
+        </p>
       )}
       <div className="mt-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">

@@ -1,8 +1,22 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { stripLocale } from '@/lib/locale-path';
+
+/** One logo image, with the size the API gave so the page does not shift when it loads (BR22.7). */
+export interface BrandLogoImage {
+  readonly path: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The logo of the header: the light image, the dark one when there is one (BR22.2), and how it shows (BR22.4). */
+export interface BrandLogo {
+  readonly light: BrandLogoImage;
+  readonly dark: BrandLogoImage | null;
+  readonly mode: 'besideName' | 'replacesName';
+}
 
 export interface NavItem {
   readonly id: string;
@@ -19,6 +33,8 @@ export interface DockNavProps {
   readonly siteName: string;
   /** The accessible name of the Home entry: the name of the site and where the link goes. */
   readonly homeAriaLabel: string;
+  /** The logo image of the site; without it, or when it fails to load, the Home entry shows the name as text. */
+  readonly logo?: BrandLogo | null;
 }
 
 function isCurrent(current: string, path: string): boolean {
@@ -83,28 +99,94 @@ function iconOf(id: string): ReactNode {
   }
 }
 
+interface BrandMarkProps {
+  readonly logo: BrandLogo;
+  readonly alt: string;
+  readonly onError: () => void;
+}
+
 /**
- * The links of the dock. There is no menu button and no state: the entries are always a plain list
- * of links, so they work without scripts. The only thing the client adds is `aria-current` for the
- * page the visitor is on. The Home entry is the brand link of the site.
+ * The logo image. With a dark variant both images are in the page and the stylesheet shows the one
+ * that fits the colour mode (the visitor's choice or the system's), so no script is needed (BR22.2).
+ * `width` and `height` are the real size of the image; the stylesheet sets the height, and the
+ * ratio keeps the width, so nothing moves when the image arrives (BR22.7).
  */
-export function DockNav({ items, siteName, homeAriaLabel }: DockNavProps) {
+function BrandMark({ logo, alt, onError }: BrandMarkProps) {
+  const paired = logo.dark !== null;
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        className={paired ? 'brand-logo brand-logo-light brand-logo--paired' : 'brand-logo'}
+        src={logo.light.path}
+        width={logo.light.width}
+        height={logo.light.height}
+        alt={alt}
+        decoding="async"
+        onError={onError}
+        data-testid="brand-logo"
+      />
+      {logo.dark ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          className="brand-logo brand-logo-dark"
+          src={logo.dark.path}
+          width={logo.dark.width}
+          height={logo.dark.height}
+          alt={alt}
+          decoding="async"
+          onError={onError}
+          data-testid="brand-logo-dark"
+        />
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * The links of the dock. There is no menu button: the entries are always a plain list of links, so
+ * they work without scripts. The client adds `aria-current` for the page the visitor is on, and
+ * the one piece of state of the Home entry, the brand link of the site: a logo that fails to load
+ * gives way to the name as text (BR22.4), so a broken image never shows.
+ */
+export function DockNav({ items, siteName, homeAriaLabel, logo = null }: DockNavProps) {
   const pathname = stripLocale(usePathname() ?? '/');
+  const [logoFailed, setLogoFailed] = useState(false);
+  const brand = logo && !logoFailed ? logo : null;
   return (
     <ul className="dock-list">
       {items.map((item) => {
         const home = item.id === 'home';
+        const replaced = home && brand?.mode === 'replacesName';
+        const label = home ? siteName : item.label;
+        const className = [
+          'dock-link',
+          home ? 'dock-home' : '',
+          home && brand ? 'dock-home--logo' : '',
+          replaced ? 'dock-home--replaced' : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
         return (
           <li key={item.id}>
             <a
-              className={home ? 'dock-link dock-home' : 'dock-link'}
+              className={className}
               href={item.href}
               aria-label={home ? homeAriaLabel : undefined}
               aria-current={isCurrent(pathname, item.path) ? 'page' : undefined}
               data-testid={home ? 'brand' : `nav-${item.id}`}
             >
-              {iconOf(item.id)}
-              <span className="dock-label">{home ? siteName : item.label}</span>
+              {home && brand ? (
+                <BrandMark
+                  logo={brand}
+                  // Next to the name the image is decoration; in place of it the image carries the name (BR22.4).
+                  alt={replaced ? siteName : ''}
+                  onError={() => setLogoFailed(true)}
+                />
+              ) : (
+                iconOf(item.id)
+              )}
+              {replaced ? null : <span className="dock-label">{label}</span>}
             </a>
           </li>
         );

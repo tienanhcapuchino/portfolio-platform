@@ -89,6 +89,7 @@ describe('verifyRevalidation', () => {
       'pages',
       'rss',
       'sitemap',
+      'branding',
       'project:x',
       'post:x-1',
     ]) {

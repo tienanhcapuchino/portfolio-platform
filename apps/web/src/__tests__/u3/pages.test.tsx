@@ -12,6 +12,8 @@ const content = vi.hoisted(() => ({
   getCvAvailability: vi.fn(),
 }));
 vi.mock('@/lib/api/content', () => content);
+// The look of the site (U11) is read from the API too; these tests draw the pages with the defaults.
+vi.mock('@/lib/api/branding', () => ({ getPublicBranding: vi.fn(async () => null) }));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/',
   notFound: () => {

@@ -67,3 +67,17 @@
   --pf-input: #8a8a93;
   --pf-primary-soft: #172554;
 }
+
+/*
+ * The extra themes of the site owner (U11) are set with `data-theme` on the root element and redraw
+ * the `--pf-*` colours from the token package. `--pf-primary-soft` exists only here, so for them it
+ * is drawn from their own colours: a slight wash of the brand colour over the page, behind the
+ * current link of the dock (the brand colour on it reaches 4.5 to 1). The theme `claude` has no
+ * attribute value to match and keeps the values above.
+ */
+:root[data-theme='ocean'],
+:root[data-theme='forest'],
+:root[data-theme='violet'],
+:root[data-theme='slate'] {
+  --pf-primary-soft: color-mix(in srgb, var(--pf-primary) 8%, var(--pf-background));
+}

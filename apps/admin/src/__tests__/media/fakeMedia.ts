@@ -46,6 +46,8 @@ export function images(count: number): FakeImage[] {
 
 export const PROJECT_A = idOf(901);
 export const PROJECT_B = idOf(902);
+/** The one record of the appearance settings (U11), the id its usage rows carry. */
+export const SETTINGS_ID = idOf(990);
 
 /**
  * A signed in API with a media library kept in memory; `calls` names every request in order. Not answered by this
@@ -60,6 +62,13 @@ export function fakeMedia(initial: FakeImage[], pageSize = 24) {
       { id: PROJECT_A, title: 'Project A', coverMediaId: null as string | null },
       { id: PROJECT_B, title: 'Project B', coverMediaId: idOf(900) as string | null },
     ],
+    /** Images the appearance settings use (U11): the id of the image and its roles, for example "favicon, logo". */
+    settings: {} as Record<string, string>,
+  };
+
+  const settingsUsage = (mediaId: string) => {
+    const roles = state.settings[mediaId];
+    return roles ? [{ kind: 'sitesettings', id: SETTINGS_ID, title: roles, deleted: false }] : [];
   };
 
   server.use(
@@ -81,13 +90,26 @@ export function fakeMedia(initial: FakeImage[], pageSize = 24) {
       if (!found) {
         return problem(404, 'not_found');
       }
+      const inSettings = settingsUsage(found.id);
+      if (inSettings.length > 0) {
+        return HttpResponse.json(
+          {
+            type: 'urn:portfolio:error:media_in_use',
+            title: 'media_in_use',
+            status: 409,
+            code: 'media_in_use',
+            usages: inSettings,
+          },
+          { status: 409, headers: { 'content-type': 'application/problem+json' } },
+        );
+      }
       state.items = state.items.filter((item) => item !== found);
       return new HttpResponse(null, { status: 204 });
     }),
     http.get(`${MEDIA_URL}/:id/usages`, ({ params }) => {
       state.calls.push(`usages ${String(params.id)}`);
-      return HttpResponse.json(
-        state.projects
+      return HttpResponse.json([
+        ...state.projects
           .filter((project) => project.coverMediaId === params.id)
           .map((project) => ({
             kind: 'project',
@@ -95,7 +117,8 @@ export function fakeMedia(initial: FakeImage[], pageSize = 24) {
             title: project.title,
             deleted: false,
           })),
-      );
+        ...settingsUsage(String(params.id)),
+      ]);
     }),
     http.put(`${MEDIA_URL}/:id/alt`, async ({ params, request }) => {
       const body = (await request.json()) as { altVi: string; altEn: string };

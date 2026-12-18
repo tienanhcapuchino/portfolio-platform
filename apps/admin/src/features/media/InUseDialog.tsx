@@ -1,7 +1,12 @@
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/I18nProvider';
+import type { MessageKey } from '@/i18n/messages';
 import { ModalDialog } from './ModalDialog';
 import type { MediaItem, MediaUsage } from './mediaApi';
+
+/** The name of a role of the settings of the look ("logo" or "favicon") in the language of the admin. */
+const roleKey = (role: string): MessageKey =>
+  role === 'favicon' ? 'branding.role.favicon' : 'branding.role.logo';
 
 /** Why an image cannot be deleted: the projects whose cover it is, a project in the trash named as such (BR4.2). */
 export function InUseDialog({
@@ -14,6 +19,10 @@ export function InUseDialog({
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const settingsText = (roles: string): string => {
+    const names = roles.split(', ').map((role) => t(roleKey(role)));
+    return t('media.inUse.settings', { roles: names.join(', ') });
+  };
   return (
     <ModalDialog
       titleId="media-inuse-title"
@@ -30,7 +39,8 @@ export function InUseDialog({
             data-testid="media-inuse-item"
             className="break-words"
           >
-            {usage.title}
+            {/* The settings of the look of the site (U11): the title of the usage is the roles, "favicon, logo". */}
+            {usage.kind === 'sitesettings' ? settingsText(usage.title) : usage.title}
             {/* A policy page or the profile is named as such; a project, the common case, is not (BR10.4). */}
             {usage.kind === 'sitepage' && (
               <span className="text-muted-foreground"> {t('media.inUse.kindPage')}</span>
@@ -45,6 +55,11 @@ export function InUseDialog({
         ))}
       </ul>
       <p className="mt-2 text-sm text-muted-foreground">{t('media.inUse.hint')}</p>
+      {usages.some((usage) => usage.kind === 'sitesettings') && (
+        <p className="mt-1 text-sm text-muted-foreground" data-testid="media-inuse-settings-hint">
+          {t('media.inUse.settingsHint')}
+        </p>
+      )}
       <div className="mt-4 flex justify-end">
         <Button
           className="min-h-11"
