@@ -19,7 +19,7 @@ Trạng thái giao diện cho từng file: đang chờ → đang tải (tiến �
 
 ## Luồng 2 – Xem và xóa ảnh (US7.2, US7.3; BR2.x, BR3.x)
 
-1. Mở màn hình Media: lấy danh sách phân trang, mới nhất trước, với usageCount và, từ U6, danh sách nơi dùng có link tới trang sửa (BR2.2); rỗng thì hiện trạng thái trống (BR2.3).
+1. Mở màn hình Media: lấy danh sách phân trang, mới nhất trước, với usageCount (BR2.2); rỗng thì hiện trạng thái trống (BR2.3).
 2. Bấm Xóa: nếu usageCount bằng 0 hiện hộp xác nhận; nếu lớn hơn 0 hiện hộp chặn liệt kê nơi dùng (lấy từ endpoint usages) và không có nút xóa (BR3.2, BR3.3).
 3. Xác nhận xóa: mở giao dịch, khóa dòng ảnh, kiểm tra chỗ dùng; còn dùng thì hủy giao dịch trả 409 và giao diện làm mới danh sách; không dùng thì xóa bản ghi và xóa tệp trong kho sau khi giao dịch thành công; xóa tệp lỗi thì vẫn trả thành công và xử lý theo BR3.5 (BR3.4, BR3.1).
 

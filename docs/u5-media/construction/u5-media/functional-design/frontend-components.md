@@ -9,7 +9,7 @@
 | `MediaPage` | Trang chứa vùng tải và lưới; phân trang; làm mới danh sách | danh sách, trang, trạng thái tải | BR2.2, BR2.3 |
 | `MediaUploader` | Vùng bấm hoặc kéo thả, nút chọn file bằng bàn phím, hàng đợi từng file | hàng đợi `{file, trạng thái, tiến độ, lỗi}` | BR1.1–BR1.3, BR1.6, BR1.8 |
 | `MediaGrid` | Lưới 2/3/4 cột theo độ rộng | danh sách ảnh | BR2.2 |
-| `MediaCard` | Ảnh, tên, `usageCount`, menu ba chấm; từ U6 liệt kê `usages` (tên là link tới `/projects/:id`, `/pages/:id`, `/profile`; dự án trong thùng rác chỉ có tên; quá 5 nơi thì gập lại sau nút "Xem thêm") | một ảnh | BR2.2 |
+| `MediaCard` | Ảnh, tên, `usageCount`, menu ba chấm | một ảnh | BR2.2 |
 | `ConfirmDeleteDialog` | Hộp xác nhận xóa ảnh không dùng | ảnh, đang xử lý | BR3.1, BR2.4 |
 | `InUseDialog` | Hộp chặn xóa, liệt kê nơi dùng, không có nút xóa | danh sách `usages` | BR3.2, BR3.3 |
 | `SetCoverDialog` | Chọn dự án (`fieldset` + `legend`), ghi chú thay thế, trạng thái không có dự án | danh sách dự án, dự án chọn | BR4.1, BR4.2, BR4.4 |

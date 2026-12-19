@@ -18,7 +18,7 @@ Cùng nguồn gốc cho từng ứng dụng (`/api/admin/*` qua host admin, `/ap
 
 ## C6 – API Media (U5 → AdminApp)
 
-Mỗi ảnh một yêu cầu tải riêng (Q1); danh sách trả `usageCount`; nơi dùng chi tiết lấy bằng endpoint riêng (Q2). **Bổ sung ở U6:** mỗi ảnh của danh sách còn mang `usages` (`{ kind, id, title, deleted }`, mỗi nơi một lần: dự án, trang chính sách, hồ sơ) để màn Media liên kết tới nơi sửa; danh sách đọc các nơi dùng của cả trang bằng ba truy vấn trong một snapshot.
+Mỗi ảnh một yêu cầu tải riêng (Q1); danh sách chỉ trả `usageCount`, nơi dùng lấy bằng endpoint riêng (Q2).
 
 ```yaml
 openapi: 3.1.0
@@ -31,7 +31,7 @@ paths:
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
         - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 24 } }
       responses:
-        "200": { description: "{ items: MediaAsset[], page, pageSize, total }; mỗi MediaAsset có usageCount và usages (U6)" }
+        "200": { description: "{ items: MediaAsset[], page, pageSize, total }; mỗi MediaAsset có usageCount" }
     post:
       summary: Tải một ảnh
       requestBody:

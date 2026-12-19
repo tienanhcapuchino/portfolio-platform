@@ -432,12 +432,12 @@ Nginx và site cũ không bị sửa. Bật giám sát uptime ngoài VPS khi chu
 
 Thứ tự bắt buộc; route 4 là đường duy nhất đưa `/api/admin/` và `/api/public/media/` của host admin tới `api`, nên bước 1b không được bỏ.
 
-- [ ] 0. **Ghi lại biểu thức hiện tại** của route 4 (`^/api/(admin|public/media)/`) vào runbook trước khi sửa.
-- [ ] 1. Trong Cloudflare, sửa route 4 của `portfolio-admin.tienanh2709.id.vn` thành `^/api/(admin|public/(media|branding))/` tới `http://api:8080` (Access vẫn đứng trước, route 5 `admin` vẫn đứng sau). Làm **trước** `deploy.yml`: trước deploy, đường `public/branding` chỉ cho api cũ trả 404 và admin dùng mặc định, nên an toàn.
-- [ ] 1b. **Ngay sau khi sửa, trước `deploy.yml`**: đăng nhập qua Access, kiểm tay rằng một yêu cầu quản trị bất kỳ (ví dụ danh sách media) và `/api/public/media/{id}.webp` của một ảnh có sẵn vẫn tới api. **Nếu một trong hai hỏng thì hoàn tác ngay về biểu thức đã ghi ở bước 0.**
-- [ ] 2. Chạy `deploy.yml` (môi trường `production`).
-- [ ] 3. Sau deploy, mở `https://portfolio-admin.tienanh2709.id.vn/api/public/branding` (qua Access) và thấy JSON có `siteName`, `public`, `admin`, **không phải** trang HTML của admin. Là HTML thì route 4 chưa nhận biểu thức mới.
-- [ ] 4. Vào màn "Cài đặt giao diện" của admin, đặt thử logo và theme, lưu, rồi kiểm Public site đổi theo trong vài giây và thanh bên admin đổi ngay.
+- [x] 0. **Ghi lại biểu thức hiện tại** của route 4 (`^/api/(admin|public/media)/`) vào runbook trước khi sửa.
+- [x] 1. Trong Cloudflare, sửa route 4 của `portfolio-admin.tienanh2709.id.vn` thành `^/api/(admin|public/(media|branding))/` tới `http://api:8080` (Access vẫn đứng trước, route 5 `admin` vẫn đứng sau). Làm **trước** `deploy.yml`: trước deploy, đường `public/branding` chỉ cho api cũ trả 404 và admin dùng mặc định, nên an toàn.
+- [x] 1b. **Ngay sau khi sửa, trước `deploy.yml`**: đăng nhập qua Access, kiểm tay rằng một yêu cầu quản trị bất kỳ (ví dụ danh sách media) và `/api/public/media/{id}.webp` của một ảnh có sẵn vẫn tới api. **Nếu một trong hai hỏng thì hoàn tác ngay về biểu thức đã ghi ở bước 0.**
+- [x] 2. Chạy `deploy.yml` (môi trường `production`).
+- [x] 3. Sau deploy, mở `https://portfolio-admin.tienanh2709.id.vn/api/public/branding` (qua Access) và thấy JSON có `siteName`, `public`, `admin`, **không phải** trang HTML của admin. Là HTML thì route 4 chưa nhận biểu thức mới.
+- [x] 4. Vào màn "Cài đặt giao diện" của admin, đặt thử logo và theme, lưu, rồi kiểm Public site đổi theo trong vài giây và thanh bên admin đổi ngay.
 - [ ] 5. Cài hai tìm kiếm đã lưu ở Seq (mục 1.14).
 
 **Rollback**: `rollback.yml` với SHA trước. Image cũ không biết bảng `site_settings` và đường `public/branding` (404), nên cả site lẫn admin về giao diện mặc định; migration tương thích ngược. Route 4 mở rộng giữ nguyên được; chỉ hoàn tác về biểu thức đã ghi ở bước 0 khi chính biểu thức mới bị gõ sai.
