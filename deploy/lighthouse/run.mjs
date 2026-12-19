@@ -1,7 +1,7 @@
 // Runs Lighthouse against the page of the web container (shared network namespace) and fails when
 // any category scores below the floor. The page is requested once to warm the server up, then
 // measured five times; each category is judged on its median, so one noisy run decides nothing.
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
@@ -94,25 +94,33 @@ function chromePath() {
   return `${root}/${directory}/${platform}/chrome`;
 }
 
+// Asynchronous on purpose: the page is served by the theme proxy of this very process, so a blocking
+// spawnSync would freeze the proxy and Chrome would wait for a page that can never be answered.
 function runLighthouse(url, output, mode = 'light') {
   // `preferredColorScheme=1` makes the browser report prefers-color-scheme: dark, which the dark palettes follow.
   const scheme = mode === 'dark' ? ' --blink-settings=preferredColorScheme=1' : '';
-  const run = spawnSync(
-    'lighthouse',
-    [
-      url,
-      '--output=json',
-      `--output-path=${output}`,
-      `--only-categories=${categories.join(',')}`,
-      `--chrome-flags=--headless=new --no-sandbox${scheme}`,
-      '--quiet',
-    ],
-    { stdio: 'inherit', env: { ...process.env, CHROME_PATH: chromePath() } },
-  );
-  if (run.status !== 0) {
-    throw new Error(`lighthouse exited with ${run.status}`);
-  }
-  return JSON.parse(readFileSync(output, 'utf8'));
+  return new Promise((resolve, reject) => {
+    const child = spawn(
+      'lighthouse',
+      [
+        url,
+        '--output=json',
+        `--output-path=${output}`,
+        `--only-categories=${categories.join(',')}`,
+        `--chrome-flags=--headless=new --no-sandbox${scheme}`,
+        '--quiet',
+      ],
+      { stdio: 'inherit', env: { ...process.env, CHROME_PATH: chromePath() } },
+    );
+    child.on('error', reject);
+    child.on('close', (status) => {
+      if (status !== 0) {
+        reject(new Error(`lighthouse exited with ${status}`));
+        return;
+      }
+      resolve(JSON.parse(readFileSync(output, 'utf8')));
+    });
+  });
 }
 
 function printWeakAudits(reports) {
