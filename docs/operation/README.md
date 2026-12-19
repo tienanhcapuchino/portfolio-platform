@@ -1,0 +1,46 @@
+# Vận hành production (tổng quan)
+
+Tài liệu này mô tả cách hệ thống được triển khai và vận hành ở mức kiến trúc. Nó không chứa tên máy chủ nội bộ, đường dẫn trên server, dải mạng, bảng route chi tiết hay danh sách lỗ hổng đang mở. Các chi tiết đó (runbook VPS và Cloudflare, hướng dẫn cài đặt, trạng thái triển khai, nhật ký deploy, danh mục môi trường) nằm ở nơi lưu trữ riêng của chủ dự án, không nằm trong repo public.
+
+## Kiến trúc triển khai
+
+```mermaid
+flowchart LR
+    user["Người dùng"] --> cf["Cloudflare<br/>DNS · WAF · Bot Fight Mode · rate limit"]
+    cf --> tunnel["Cloudflare Tunnel<br/>kết nối đi ra từ server"]
+    tunnel --> web["web (Next.js)"]
+    tunnel --> api["api (.NET)"]
+    tunnel --> admin["admin (Vite + React)<br/>sau Cloudflare Access"]
+    api --> pg[("PostgreSQL")]
+    api --> seq["Seq (log)"]
+    api --> media["Lưu trữ media"]
+```
+
+- Một VPS dùng chung, chạy Docker Compose; không container nào publish port. Mọi traffic vào qua Cloudflare Tunnel; SSH chỉ qua Cloudflare Access.
+- Trang admin nằm sau Cloudflare Access và có đăng nhập riêng (mật khẩu, TOTP, mã khôi phục, khóa tài khoản, Turnstile).
+- Cấu hình chuẩn của stack: [deploy/README.md](../../deploy/README.md).
+
+## Quy trình phát hành
+
+| Việc | Cách làm |
+| --- | --- |
+| Kiểm thử trên PR | `ci.yml`: build, format, lint, type check, test đơn vị, tích hợp và UI; `ci-gate` là check bắt buộc |
+| Kiểm thử đầy đủ | Workflow `test.yml` (chạy tay, hằng đêm hoặc do `deploy.yml` gọi): E2E, axe, Lighthouse, Trivy, smoke |
+| Deploy | Workflow `deploy.yml` chạy tay, qua GitHub Environment `production` có người duyệt; build một lần, gắn tag bằng commit SHA |
+| Migration | Bundle EF Core chạy trước khi bật bản mới; luôn tương thích ngược |
+| Kiểm sau deploy | Smoke test `/health/ready` và trang chủ; lỗi thì tự khôi phục |
+| Rollback | Workflow `rollback.yml` với SHA cũ còn lưu trên server |
+| Test hằng đêm | Workflow `nightly.yml` gọi `test.yml` trên đầu `main` lúc 03:00 giờ Việt Nam, không publish |
+| Dọn image | Workflow `prune-packages.yml` (chạy tay) |
+
+## Bảo mật vận hành
+
+- Secret nằm trong GitHub Environments và file `.env` quyền hạn chế trên server, không commit.
+- Action trong workflow pin theo commit SHA; image pin theo digest; quét secret và Trivy trong pipeline.
+- Ngoại lệ CVE phải có ngày hết hạn trong `.trivyignore`.
+
+## Việc vận hành chưa làm
+
+- Giám sát uptime từ bên ngoài và cảnh báo.
+- Sao lưu cơ sở dữ liệu tự động ra ngoài VPS, kèm diễn tập khôi phục.
+- Metrics và trace phân tán (hiện chỉ có log có cấu trúc).

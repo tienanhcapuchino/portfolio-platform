@@ -31,7 +31,7 @@
 
 ## ADR-004: Khóa đăng nhập admin tăng dần sau 5 lần sai
 
-## Status: Accepted
+## Status: Superseded (thay bởi ADR-002 của intent 261209-admin-auth-shell; xem docs/adr/README.md, ADR-0004 bị thay bởi ADR-0015)
 
 - **Context** — Admin có một tài khoản duy nhất, nằm sau Cloudflare Access, nên cần chống dò mật khẩu mà không để kẻ tấn công khóa chủ site ra ngoài quá lâu. Lỗi hiển thị phải là lỗi chung (AC3.1.3). Đây là trường hợp biên R-03 mà story để lại. [Q3]
 - **Decision** — Sau 5 lần sai liên tiếp khóa tài khoản 15 phút; mỗi lần khóa liên tiếp tiếp theo gấp đôi thời gian, tối đa 24 giờ; đăng nhập đúng thì đặt lại bộ đếm. Mỗi lần khóa ghi một SecurityEvent. Phản hồi không cho biết tài khoản có tồn tại hay đang bị khóa.
@@ -40,7 +40,7 @@
 
 ## ADR-005: Khôi phục 2FA bằng lệnh trên VPS, không có đường qua web
 
-## Status: Accepted
+## Status: Accepted (đã sửa bởi ADR-007 của intent 261209-admin-auth-shell; xem docs/adr/README.md, ADR-0020)
 
 - **Context** — Chủ site có thể mất cả thiết bị 2FA lẫn 10 mã khôi phục (FR5.3). Chưa có dịch vụ email (email báo tin nhắn là việc sau ra mắt) và chỉ có một admin, nên cần một đường vào cuối cùng mà không mở cửa sau cho người lạ. [Q4]
 - **Decision** — Một lệnh dòng lệnh chạy trên VPS bởi người có quyền SSH của user `deploy` (nằm sau Cloudflare Access) đặt lại 2FA của admin, buộc thiết lập lại và cấp 10 mã mới. Mỗi lần chạy ghi một SecurityEvent. Không có endpoint web nào làm việc này.

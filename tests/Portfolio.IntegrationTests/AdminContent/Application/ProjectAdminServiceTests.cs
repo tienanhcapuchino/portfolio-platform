@@ -37,6 +37,47 @@ public sealed class ProjectAdminServiceTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task The_facts_of_a_case_study_are_stored_and_a_text_only_save_keeps_them()
+    {
+        var (harness, project) = await NewProjectAsync();
+        var withFacts = ContentHarness.ProjectRequest() with
+        {
+            Featured = true,
+            RepositoryUrl = "https://github.com/example/repo",
+            Metrics = [new ProjectMetricDto(new Localized("Người dùng", "Users"), "3,000+", 0)],
+            Tags = ["dotnet", "rabbitmq"],
+            ProductionSystem = new ProductionSystemDto(new Localized(null, "About 3,000 concurrent users"), null, null, null),
+        };
+
+        var saved = await harness.Projects().UpdateAsync(project.Id, project.Version, withFacts, CancellationToken.None);
+        Assert.Equal(WriteStatus.Ok, saved.Status);
+        var again = await harness.Projects().UpdateAsync(saved.Value!.Id, saved.Value.Version, ContentHarness.ProjectRequest(), CancellationToken.None);
+        Assert.Equal(WriteStatus.Ok, again.Status);
+
+        var stored = await harness.Projects().GetAsync(project.Id, CancellationToken.None);
+        Assert.True(stored!.Featured);
+        Assert.Equal("https://github.com/example/repo", stored.RepositoryUrl);
+        Assert.Equal(["dotnet", "rabbitmq"], stored.Tags);
+        Assert.Equal("3,000+", Assert.Single(stored.Metrics).Value);
+        Assert.Equal("About 3,000 concurrent users", stored.ProductionSystem.Scale!.En);
+    }
+
+    [Fact]
+    public async Task A_bad_fact_is_refused_with_its_field_and_nothing_is_stored()
+    {
+        var (harness, project) = await NewProjectAsync();
+        var request = ContentHarness.ProjectRequest() with { Featured = true, DemoUrl = "javascript:alert(1)" };
+
+        var result = await harness.Projects().UpdateAsync(project.Id, project.Version, request, CancellationToken.None);
+
+        Assert.Equal(WriteStatus.Invalid, result.Status);
+        Assert.Contains(result.Errors!, error => error.Field == "demoUrl");
+        var stored = await harness.Projects().GetAsync(project.Id, CancellationToken.None);
+        Assert.False(stored!.Featured);
+        Assert.Equal(project.Version, stored.Version);
+    }
+
+    [Fact]
     public async Task A_missing_slug_is_made_from_the_english_title_without_accents()
     {
         var harness = new ContentHarness(await ContentDb.CreateAsync(postgres));

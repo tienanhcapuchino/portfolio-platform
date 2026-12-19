@@ -5,7 +5,7 @@ Cập nhật 19/12/2026. Mọi tài liệu đã duyệt đọc ở `docs/`. Vớ
 ## Tài liệu nền
 
 - [vision.md](vision.md), [technical-environment.md](technical-environment.md): đầu vào của AI-DLC.
-- [01-guideline-ky-thuat.md](01-guideline-ky-thuat.md), [02-runbook-cloudflare-vps.md](02-runbook-cloudflare-vps.md), [03-quy-trinh-ai-dlc.md](03-quy-trinh-ai-dlc.md).
+- [hotfix-portfolio-review/README.md](hotfix-portfolio-review/README.md) (đợt sửa theo review 19/12/2026, làm ngoài AI-DLC), - [adr/README.md](adr/README.md) (log ADR chung, tiếng Anh), [01-guideline-ky-thuat.md](01-guideline-ky-thuat.md), [03-quy-trinh-ai-dlc.md](03-quy-trinh-ai-dlc.md).
 
 ## Trạng thái các Unit
 
@@ -50,11 +50,7 @@ Làm lại giao diện public site (`261207`): `u1-theme-dock-hero`, `u2-home-an
 | [construction/u2-content-api/](construction/u2-content-api/) | Như trên, cho U2 |
 | [construction/u3-public-site/](construction/u3-public-site/) | Như trên, cho U3 |
 | [verification/](verification/) | Phase check Ideation và Inception của intent gốc |
-| [operation/deployment-pipeline/](operation/deployment-pipeline/) | Cấu hình CD, chiến lược triển khai và runbook rollback (workflow `test.yml`, `deploy.yml`, `rollback.yml`) |
-| [operation/environment-provisioning/](operation/environment-provisioning/) | Danh mục môi trường production và báo cáo kiểm chứng |
-| [operation/deployment-execution/](operation/deployment-execution/) | Nhật ký deploy, kết quả smoke test và báo cáo sức khỏe của lần deploy thật đầu tiên (08/12/2026) |
-| [operation/trang-thai-trien-khai.md](operation/trang-thai-trien-khai.md) | **Trạng thái triển khai production hiện tại** (cập nhật 11/12/2026), cấu hình đang chạy, việc còn lại, cách vận hành; điểm vào để làm tiếp |
-| [operation/huong-dan-cai-dat-production.md](operation/huong-dan-cai-dat-production.md) | Quy trình cài VPS, Cloudflare và GitHub từng bước, đã sửa theo lần chạy thật |
+| [operation/README.md](operation/README.md) | Tổng quan vận hành production (đã lược bỏ chi tiết hạ tầng). Runbook VPS và Cloudflare, hướng dẫn cài đặt, trạng thái triển khai, nhật ký deploy và danh mục môi trường nằm ở wiki riêng của chủ dự án |
 | [public-site-redesign/](public-site-redesign/) | Intent `261207-public-site-redesign`: ideation, inception (yêu cầu, mockup, domain design, Unit), construction (ba Unit và Build and Test), verification |
 | [contact-form/](contact-form/) | Intent `261211-contact-form` (U8, đã deploy): Ideation và toàn bộ Inception (đến Delivery Planning) đã duyệt, và Construction của các Unit `u1-contact-api`, `u2-admin-inbox`, `u3-contact-page` (duyệt 11/12: [construction/u1-contact-api/](contact-form/construction/u1-contact-api/), [construction/u2-admin-inbox/](contact-form/construction/u2-admin-inbox/), [construction/u3-contact-page/](contact-form/construction/u3-contact-page/)), cùng [construction/build-and-test/](contact-form/construction/build-and-test/) |
 | [u5-media/](u5-media/) | Intent `261211-u5-media` (U5, đã deploy 13/12): Ideation, Inception và Code Generation (kèm checkpoint của Unit) đã duyệt; ảnh tải lên và ảnh bìa dự án chạy trên production; còn đo RAM RustFS khi có tải, thử OOM 40 megapixel và sao lưu volume ảnh lên R2 |

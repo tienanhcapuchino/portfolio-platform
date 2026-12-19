@@ -32,6 +32,21 @@ describe('the experiences (BR6)', () => {
     );
   });
 
+  it('labels the kind the api sends in lower case (it sends "education", not "Education")', async () => {
+    fakeContent({
+      experiences: [experience(1, { kind: 'education' }), experience(2, { kind: 'work' })],
+    });
+    renderApp('/experiences');
+
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    expect(within(rows()[0]!).getByTestId('experience-role-text')).toHaveTextContent(
+      'Engineer 1 · Education',
+    );
+    expect(within(rows()[1]!).getByTestId('experience-role-text')).toHaveTextContent(
+      'Engineer 2 · Work',
+    );
+  });
+
   it('shows the empty state, and Try again when the list does not load', async () => {
     fakeContent({ experiences: [] });
     server.use(

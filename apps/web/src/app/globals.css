@@ -50,18 +50,15 @@ html {
    visitor who asks for less motion, get the content at once with no animation. The range is a fixed
    length rather than a percentage so a block taller than the screen still finishes once its first
    240px are in view. The hero does not use this class (it is shown at once for LCP). */
-@keyframes reveal-blur-fade {
+@keyframes@keyframes reveal-blur-fade {
+  /* Only a short fade, and never fully transparent: a capture of the whole page or a reader that
+     skips the animation still sees the text. The name is kept for the tests and the class. */
   from {
-    opacity: 0;
-    filter: blur(8px);
-    transform: translateY(8px);
+    opacity: 0.4;
   }
 
   to {
     opacity: 1;
-    /* `none`, not a zero blur: any filter left on the element keeps a stacking context for good. */
-    filter: none;
-    transform: none;
   }
 }
 
@@ -74,6 +71,16 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation: none;
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* Paper and PDF show every block at once. */
+@media print {
   .reveal {
     animation: none;
     opacity: 1;
@@ -324,7 +331,8 @@ html {
 .site-main {
   margin: 0 auto;
   max-width: 64rem;
-  padding: 2rem 1.5rem 4rem;
+  /* The room at the bottom keeps the last lines clear of the floating dock. */
+  padding: 2rem 1.5rem 7rem;
 }
 
 .site-main:focus {
@@ -334,6 +342,13 @@ html {
 .page > * + *,
 .home > * + * {
   margin-top: 2.5rem;
+}
+
+/* More room between the blocks of the home page on a wide screen, so the headings stand out. */
+@media (min-width: 48rem) {
+  .home > * + * {
+    margin-top: 4rem;
+  }
 }
 
 .page h1,
@@ -449,9 +464,9 @@ html {
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   padding: 2.5rem 0 3rem;
-  text-align: center;
+  text-align: left;
 }
 
 .hero::before {
@@ -476,6 +491,30 @@ html {
   overflow-wrap: anywhere;
 }
 
+/* Without a picture the name is the first thing in the block. */
+.hero > h1:first-child {
+  margin-top: 0;
+}
+
+/* With a picture: the text on the left, the picture on the right (from 768px); below that the picture comes first. */
+@media (min-width: 48rem) {
+  .hero:has(.media-avatar) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 3rem;
+    align-items: center;
+  }
+
+  .hero:has(.media-avatar) > * {
+    grid-column: 1;
+  }
+
+  .hero:has(.media-avatar) > .media-avatar {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+  }
+}
+
 .hero-headline {
   margin-top: 0.75rem;
   font-size: 1.25rem;
@@ -493,14 +532,14 @@ html {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.75rem;
   width: 100%;
   margin-top: 1.75rem;
 }
 
 .hero-actions .cv-download {
-  justify-content: center;
+  justify-content: flex-start;
   margin-top: 0;
 }
 
@@ -581,11 +620,9 @@ html {
 
 .metrics-strip > div {
   min-width: 0;
-  padding: 1rem;
-  border: 1px solid var(--pf-border);
-  border-radius: var(--pf-radius-lg);
-  background: var(--pf-card);
-  color: var(--pf-card-foreground);
+  /* Big numbers on the page itself, with one accent rule: no card around them. */
+  padding: 0.75rem 0 0;
+  border-top: 2px solid var(--pf-primary);
   overflow-wrap: anywhere;
 }
 
@@ -597,7 +634,7 @@ html {
 .metrics-strip dd:first-of-type {
   margin-top: 0.25rem;
   font-family: var(--pf-font-mono);
-  font-size: 1.5rem;
+  font-size: clamp(2rem, 1.4rem + 2.5vw, 2.75rem);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -627,13 +664,10 @@ html {
   text-underline-offset: 0.2em;
 }
 
-/* Block "this site is a production system": a thin frame on a card, a static dot by the title. */
+/* Block "this site is a production system": a plain panel with an accent rule, a static dot by the title. */
 .production {
-  padding: 1.5rem;
-  border: 1px solid var(--pf-border);
-  border-radius: var(--pf-radius-lg);
-  background: var(--pf-card);
-  color: var(--pf-card-foreground);
+  padding: 0.25rem 0 0.25rem 1.5rem;
+  border-left: 3px solid var(--pf-primary);
   overflow-wrap: anywhere;
 }
 
@@ -858,12 +892,8 @@ html {
 }
 
 .skill-group {
+  /* A group of chips on the page itself, not a card. */
   min-width: 0;
-  padding: 1rem;
-  border: 1px solid var(--pf-border);
-  border-radius: var(--pf-radius-lg);
-  background: var(--pf-card);
-  color: var(--pf-card-foreground);
   overflow-wrap: anywhere;
 }
 
@@ -1316,4 +1346,11 @@ html {
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--pf-border);
   text-align: left;
+}
+
+/* A link inside a line of text is underlined, not told apart by colour alone (axe: link-in-text-block). */
+.contact-email a,
+.production a:not(.button) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }

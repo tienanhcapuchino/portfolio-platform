@@ -10,6 +10,7 @@ import type { ExperienceDto } from './contentApi';
 import { draftKeyOf } from './draftKeys';
 import { failureText } from './issueText';
 import { formatMonth } from './format';
+import { experienceKindOf } from './limits';
 import { ExperienceDialog } from './ExperienceDialog';
 import { useContentApi } from './useContentApi';
 import { useLoaded } from './useLoaded';
@@ -210,7 +211,7 @@ export function ExperienceListPage({ config }: { config: RuntimeConfig }) {
                     data-testid="experience-role-text"
                   >
                     {pick(entry.role)} ·{' '}
-                    {entry.kind === 'Education'
+                    {experienceKindOf(entry.kind) === 'Education'
                       ? t('content.experience.education')
                       : t('content.experience.work')}
                   </p>

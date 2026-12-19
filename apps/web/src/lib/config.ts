@@ -58,6 +58,12 @@ export function productionCaseStudySlug(): string {
   return process.env.PRODUCTION_CASE_STUDY_SLUG || 'portfolio-platform';
 }
 
+/** Address of a public status page (https only), or null: without one the home page shows no uptime line. */
+export function statusPageUrl(): string | null {
+  const value = process.env.STATUS_PAGE_URL?.trim() ?? '';
+  return /^https:\/\/[^\s]+$/.test(value) ? value : null;
+}
+
 export interface UmamiConfig {
   readonly websiteId: string;
   readonly origin: string;

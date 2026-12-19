@@ -7168,6 +7168,57 @@
           }
         }
       },
+      "ProductionSystemDto": {
+        "required": [
+          "scale",
+          "architecture",
+          "tradeOffs",
+          "measuredResults"
+        ],
+        "type": "object",
+        "properties": {
+          "scale": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "architecture": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "tradeOffs": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "measuredResults": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          }
+        }
+      },
       "ProductionSystemResponse": {
         "required": [
           "scale",
@@ -7482,7 +7533,13 @@
           "coverMediaId",
           "deletedAt",
           "version",
-          "updatedAt"
+          "updatedAt",
+          "featured",
+          "repositoryUrl",
+          "demoUrl",
+          "metrics",
+          "tags",
+          "productionSystem"
         ],
         "type": "object",
         "properties": {
@@ -7526,6 +7583,36 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "repositoryUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "demoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectMetricDto"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "productionSystem": {
+            "$ref": "#/components/schemas/ProductionSystemDto"
           }
         }
       },
@@ -7561,6 +7648,36 @@
             "format": "date-time"
           },
           "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ProjectMetricDto": {
+        "required": [
+          "label",
+          "value",
+          "displayOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "displayOrder": {
             "type": "integer",
             "format": "int32"
           }
@@ -7642,6 +7759,52 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "featured": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "repositoryUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "demoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "metrics": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ProjectMetricDto"
+            }
+          },
+          "tags": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "productionSystem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProductionSystemDto"
+              }
+            ]
           }
         }
       },

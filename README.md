@@ -1,104 +1,94 @@
 # portfolio-platform
 
-Website portfolio cá nhân cho một Senior Backend Developer: CV, blog kỹ thuật và case study dự án, song ngữ Việt/Anh, kèm API .NET và trang admin. Bản thân hệ thống cũng là một case study (API, CI/CD, hạ tầng bảo mật, quan sát được). Mục tiêu và phạm vi: [docs/vision.md](docs/vision.md).
+The source of [tienanh2709.id.vn](https://tienanh2709.id.vn): a bilingual (English / Vietnamese) portfolio for a senior back-end developer, with a .NET API, an admin console to manage all content, and a production-style delivery pipeline. The site is the product, and the system behind it is a second case study.
 
-## Trạng thái hiện tại (19/12/2026)
+> Tiếng Việt: [README.vi.md](README.vi.md)
 
-Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy production** tại `https://tienanh2709.id.vn` từ 08/12/2026 (Docker Compose project `portfolio` trên VPS dùng chung với Odoo, qua Cloudflare Tunnel); trạng thái và việc còn lại: [docs/operation/trang-thai-trien-khai.md](docs/operation/trang-thai-trien-khai.md).
+## What it is
 
-**Đã có:**
+- A public site (CV, projects, policy pages, contact form) rendered on the server, with a CV PDF generated from the same data as the CV page.
+- An admin console behind Cloudflare Access and its own login (password, TOTP, recovery codes, lockout) to edit profile, experience, skills, projects, media, site branding and read contact messages.
+- A .NET 10 API that serves both, with an OpenAPI contract and a generated TypeScript client.
+- Running in production since 08/12/2026 on a single shared VPS.
 
-- Ba Unit đầu (đã duyệt, đã deploy): `u1-skeleton` (stack xuyên suốt), `u2-content-api` (mô hình nội dung và API đọc song ngữ), `u3-public-site` (trang public song ngữ, CV PDF).
-- `api` .NET: `/health`, `/health/ready`, API công khai, log có cấu trúc gửi Seq, giới hạn tần suất, migrator; `web` (Next.js) và `admin` (Vite + React); client API sinh từ OpenAPI.
-- **Đăng nhập admin** (công việc `261209-admin-auth-shell`, đã chạy thật ngày 10/12/2026 sau Cloudflare Access `portfolio-admin`): mật khẩu (`u1-password-login`), 2FA bằng TOTP kèm mã khôi phục (`u2-two-factor`), khóa tài khoản 60 phút sau 5 lần sai và giới hạn tần suất 10 yêu cầu mỗi phút (`u3-lockout-limits`). Đã deploy ngày 11/12/2026: khung quản trị (`u4-admin-shell`: thanh bên 8 mục còn mờ, ô Security status, nhắc mã khôi phục, VI/EN, sáng/tối) và widget Cloudflare Turnstile ở bước 1 đăng nhập, đã kiểm tay trên production.
-- **Làm lại giao diện public site** kiểu Magic UI (công việc `261207-public-site-redesign`, ba Unit `u1-theme-dock-hero`, `u2-home-and-cards`, `u3-pages-and-states`): xong, nằm trong bản deploy từ 08/12/2026 ([docs/public-site-redesign/](docs/public-site-redesign/)).
-- **Form liên hệ** (công việc `261211-contact-form`, đã deploy ngày 11/12/2026): trang `/contact` song ngữ có Turnstile và giới hạn tần suất, hộp thư trong admin, tự xóa tin sau 6 tháng ([docs/contact-form/](docs/contact-form/)).
-- Lệnh `seed-cv` (nạp nội dung CV) và phần dự án trong CV PDF đã merge vào `main`.
-- Hạ tầng và quy trình: Docker Compose không publish port, `scripts/verify.ps1`, `ci.yml` tự chạy trên PR, `test.yml`, `deploy.yml`, `rollback.yml` chạy tay, `prune-packages.yml` dọn package GHCR (chạy tay, đã chạy thật 15/12/2026), Dependabot.
+## Architecture
 
-- **Media** (`u5-media`, đã deploy ngày 13/12/2026): ảnh tải lên và ảnh bìa dự án chạy trên production (RustFS); còn đo RAM RustFS, thử OOM 40 megapixel và sao lưu volume ảnh lên R2 ([docs/u5-media/](docs/u5-media/)).
-- **Quản lý nội dung trong admin** (`u6-admin-content`, đã deploy ngày 14/12/2026): màn Hồ sơ, Kinh nghiệm, Kỹ năng, Dự án, Trang chính sách và Thùng rác, có xuất bản theo từng ngôn ngữ; `seed-cv` tạo thêm trang `privacy` ở dạng nháp. Khi kiểm tra trên production phát hiện danh sách Dự án và Trang chính sách hiện `Draft` dù đã xuất bản (admin so sánh enum chữ hoa còn API gửi chữ thường); bản vá đã deploy ngày 15/12/2026 và đã kiểm tra lại trên production (test đạt) ([docs/u6-admin-content/](docs/u6-admin-content/)).
+```mermaid
+flowchart LR
+    visitor["Visitor"] --> cf["Cloudflare<br/>WAF · bot protection · rate limit"]
+    owner["Owner"] --> access["Cloudflare Access"] --> cf
+    cf --> tunnel["Cloudflare Tunnel"]
+    subgraph vps["VPS · Docker Compose · no published ports"]
+        tunnel --> web["web<br/>Next.js"]
+        tunnel --> admin["admin<br/>Vite + React"]
+        tunnel --> api["api<br/>.NET 10 Minimal API"]
+        web --> api
+        admin --> api
+        api --> pg[("PostgreSQL 17")]
+        api --> media["Media store"]
+        api --> seq["Seq logs"]
+    end
+```
 
-- **Giao diện site cấu hình từ admin** (`u11-site-branding`, đã deploy ngày 19/12/2026): màn "Cài đặt giao diện" cho logo, favicon, 5 theme (claude, ocean, forest, violet, slate), tên site và dòng bản quyền song ngữ; Public site và Admin đọc cấu hình qua `GET /api/public/branding`; route 4 của tunnel `portfolio-admin` đã mở rộng thêm `public/branding` ([docs/u11-site-branding/](docs/u11-site-branding/), `deploy/README.md` mục 3.8).
+The API follows a slim Clean Architecture: `Portfolio.Domain` has no package dependencies, `Portfolio.Application` depends only on Domain, `Portfolio.Infrastructure` implements the ports, and `Portfolio.Api` is the composition root.
 
-**Chưa có:** mẫu CV cấu hình được (`u12`), bot verify trang chủ (`u14`), blog (`u7`), kiểm tra trước ra mắt (`u10`), thống kê (`u9`), đổi mật khẩu admin (`u13`); `seed-cv` đã chạy trên production (chủ site xác nhận 15/12/2026).
-
-**Còn nợ:**
-
-- Lighthouse trang `/projects` đang sát ngưỡng 95 (đo được 93–94 trên runner CI, trung vị 5 lượt) và làm đỏ `test.yml` ở một số lần chạy; chưa điều tra nguyên nhân.
-- Ảnh admin dùng nginx có 4 CVE được `.trivyignore` cho phép đến 22/12/2026; cần cập nhật digest nginx trước mốc đó.
-
-## Lộ trình
-
-Mỗi bolt là một Unit, làm trên nhánh `unit/<tên>` và vào `main` qua Pull Request. Chi tiết: [bolt-plan.md](docs/inception/delivery-planning/bolt-plan.md), [unit-of-work.md](docs/inception/units-generation/unit-of-work.md). Công việc đăng nhập và khung admin được tách thành intent riêng `261209-admin-auth-shell` với bốn Unit (`u1-password-login`, `u2-two-factor`, `u3-lockout-limits`, `u4-admin-shell`), thay cho Unit `u4-auth-admin-shell` ban đầu ([docs/admin-auth-shell/](docs/admin-auth-shell/)).
-
-| Bolt | Unit | Nội dung | Trạng thái |
-| --- | --- | --- | --- |
-| 1 | U1 `u1-skeleton` | Lát cắt mỏng chạy xuyên suốt stack | Xong, đã deploy |
-| 2 | U2 `u2-content-api` | Mô hình nội dung và API đọc song ngữ | Xong, đã deploy |
-| 3 | U3 `u3-public-site` | Trang public song ngữ, CV PDF | Xong, đã deploy |
-| 4 | U4 `u4-auth-admin-shell` | Đăng nhập admin, 2FA, khung admin | Xong, đã deploy (10–11/12/2026), làm bằng bốn Unit con: `u1-password-login`, `u2-two-factor`, `u3-lockout-limits`, `u4-admin-shell` |
-| 5 | U8 `u8-contact` | Form liên hệ chống lạm dụng, inbox | Xong, đã deploy (11/12/2026), làm bằng ba Unit con: `u1-contact-api`, `u2-admin-inbox`, `u3-contact-page` |
-| 6 | U5 `u5-media` | Tải và phục vụ ảnh | Xong, đã deploy (13/12/2026) |
-| 7 | U6 `u6-admin-content` | Quản lý nội dung trong admin | Xong, đã deploy (14/12/2026); bản vá lỗi hiển thị trạng thái đã deploy (15/12/2026) |
-| 8 | U11 `u11-site-branding` | Logo, favicon, theme, tên site và bản quyền song ngữ cấu hình từ admin | Xong, đã deploy (19/12/2026) |
-| 9 | U12 `u12-cv-template` | Cấu hình mẫu CV | Chưa |
-| 10 | U14 `u14-home-bot-verify` | Cloudflare bot verify khi vào trang chủ | Chưa |
-| 11 | U7 `u7-blog` | Blog song ngữ | Chưa |
-| 12 | U10 `u10-launch-readiness` | Kiểm tra trước khi ra mắt | Chưa |
-| 13 | U9 `u9-analytics` | Lượt tải CV và dashboard | Chưa |
-| 14 | U13 `u13-change-password` | Admin đổi mật khẩu (ưu tiên thấp, làm cuối) | Chưa |
-
-## Kiến trúc và stack
-
-| Tầng | Công nghệ |
+| Layer | Technology |
 | --- | --- |
-| Public site | Next.js, khởi từ template Magic UI Portfolio ([nguồn gốc](apps/web/NOTICE.md)), Tailwind |
-| Admin | Vite + React (shadcn/ui) |
-| Backend | .NET 10 Minimal API, Clean Architecture rút gọn, EF Core + Npgsql, Serilog → Seq |
-| Database | PostgreSQL 17 trên host, database và user riêng cho portfolio |
-| Media (U5, đã deploy) | RustFS self-host, backup sang Cloudflare R2 |
-| Analytics (dự kiến, U9) | Umami self-hosted; lượt tải CV do API tự ghi |
-| Hạ tầng | Một VPS Ubuntu dùng chung, Docker Compose, Cloudflare Tunnel/Access |
-| CI/CD | GitHub Actions + GHCR; `ci.yml` chạy trên PR, test đầy đủ và deploy chạy tay |
+| Public site | Next.js, Tailwind, started from a Magic UI template ([notice](apps/web/NOTICE.md)) |
+| Admin | Vite, React, shadcn/ui |
+| Back end | .NET 10, EF Core, Npgsql, Serilog |
+| Data | PostgreSQL 17, self-hosted object storage for media |
+| Delivery | GitHub Actions, GHCR, Docker Compose, Cloudflare Tunnel and Access |
 
-Ràng buộc: không dùng dịch vụ AWS; không publish port trong Compose; không commit secret; mọi thao tác trên VPS không được ảnh hưởng Odoo `odoo-school`. Đầy đủ: [docs/technical-environment.md](docs/technical-environment.md) và [các ADR](docs/inception/domain-design/decisions.md).
+## What to look at
 
-## Cấu trúc repo
+1. **Admin authentication.** PBKDF2 passwords, TOTP with recovery codes, an atomic lockout counter, server-side sessions that store only a token hash, CSRF protection, Turnstile on the login step. See [LoginAttemptGuard.cs](src/Portfolio.Infrastructure/Admin/LoginAttemptGuard.cs), [AdminIdentityService.cs](src/Portfolio.Infrastructure/Admin/AdminIdentityService.cs), [SecretProtector.cs](src/Portfolio.Application/Admin/TwoFactor/SecretProtector.cs).
+2. **Domain model and consistency.** Private setters and factories, soft delete, optimistic concurrency on content, and image-usage tracking that blocks deleting an image that is still referenced ([decision log](docs/adr/README.md): ADR-0006, ADR-0009, ADR-0027).
+3. **Web security.** A per-request nonce and security headers set in a proxy, with tests: [apps/web/src/proxy.ts](apps/web/src/proxy.ts).
+4. **Supply chain and release.** Actions pinned by commit SHA, images pinned by digest, secret scanning, Trivy with expiring waivers, one build promoted by digest through a manually approved production environment, backward-compatible migrations, and a rollback workflow. See [.github/workflows/](.github/workflows/) and [docs/operation/README.md](docs/operation/README.md).
+5. **API contract.** The OpenAPI document is generated at build time, the TypeScript client is generated from it, and a check fails if they drift: [scripts/checks/contract.ps1](scripts/checks/contract.ps1).
 
-| Đường dẫn | Nội dung |
-| --- | --- |
-| `apps/web/`, `apps/admin/` | Trang public và trang admin |
-| `packages/design-tokens/`, `packages/api-client/` | Design token và client API dùng chung |
-| `src/` | `Portfolio.Api`, `.Application`, `.Domain`, `.Infrastructure`, `.DbTools` |
-| `tests/` | Test đơn vị, tích hợp (Testcontainers), E2E (Playwright) |
-| `deploy/` | Dockerfile, Compose, smoke, Seq, Lighthouse |
-| `scripts/` | Verify, skeleton check, E2E, chuẩn bị database |
-| `docs/` | Tài liệu dự án ([mục lục](docs/README.md)) |
-| `aidlc/` | Bản ghi AI-DLC: trạng thái, câu hỏi, review |
-| `extras/odoo-school/` | Pipeline GitLab của dự án Odoo dùng chung VPS, không thuộc portfolio |
+## Decisions
 
-## Chạy cục bộ (Windows)
+Every architecture decision has a record with context, consequences and rejected alternatives. The English index with stable numbers is [docs/adr/README.md](docs/adr/README.md); the full records are in Vietnamese next to the work that produced them.
 
-Cần: PowerShell 7, .NET SDK theo `global.json`, Node.js theo `.nvmrc`, pnpm theo `packageManager` trong `package.json`, Docker Desktop. PostgreSQL 17 trên máy chỉ cần cho Compose, smoke và E2E.
+## Scope and trade-offs
 
-Cổng chất lượng (bắt buộc xanh trước khi đề nghị duyệt thay đổi):
+This is a one-person showcase, deliberately built with more engineering than a portfolio needs: two-factor login, a bot-protected contact form, structured logging, a media store and a gated release pipeline. The point is to show how I design, secure and ship a system, not to minimise effort.
+
+If this were a product with a small team, I would cut or defer:
+
+- the self-hosted log server and object store, in favour of managed services;
+- the five-workflow pipeline, down to one build, test and deploy workflow with environment protection;
+- the modular split into eight logical components, down to fewer modules until a second team needs a boundary.
+
+Known gaps, stated plainly:
+
+- Automated database backups, an external uptime monitor and metrics/tracing are designed ([ADR-0010](docs/adr/README.md), ADR-0011) but not built; logs are structured, but there is no alerting.
+- The PostgreSQL instance is shared with an unrelated service on the same VPS.
+- Pull requests run build, format, lint, type-check, secret scan and the unit, integration and UI tests; the slow stack tests (end to end, accessibility, Lighthouse) run in a separate workflow before each deploy and every night.
+
+## How this was built
+
+This project was built with an AI-assisted workflow that I designed (AI-DLC): requirements, design and code are produced in reviewed stages, each ending in my approval. I chose the stack, wrote or approved every decision record, defined the security model and the quality gates, and reviewed every change before it was committed. The AI never commits or pushes; I do.
+
+The process records live in [aidlc/](aidlc/) and [CLAUDE.md](CLAUDE.md), and the approved documents are in [docs/](docs/README.md).
+
+## Run it locally (Windows)
+
+Requires PowerShell 7, the .NET SDK in `global.json`, Node.js from `.nvmrc`, pnpm, and Docker Desktop.
 
 ```powershell
 pwsh -File scripts/verify.ps1
 ```
 
-Chạy cả stack và kiểm tra (sau khi chuẩn bị database và `deploy/.env`):
+This is the quality gate: build with warnings as errors, format, lint, type check, back-end and UI tests with a coverage floor, contract check, secret scan and bundle size limits.
 
 ```powershell
 pwsh -File scripts/skeleton-check.ps1
 ```
 
-```powershell
-pwsh -File scripts/e2e.ps1
-```
-
-Phát triển giao diện:
+This starts the whole stack with Docker Compose and checks it end to end. To work on the UI:
 
 ```powershell
 pnpm --filter ./apps/web dev
@@ -108,33 +98,20 @@ pnpm --filter ./apps/web dev
 pnpm --filter ./apps/admin dev
 ```
 
-Chuẩn bị PostgreSQL, branch protection và checklist deploy: [deploy/README.md](deploy/README.md).
+Database preparation and deployment settings: [deploy/README.md](deploy/README.md).
 
-## Tài liệu
+## Repository layout
 
-| Muốn biết | Đọc |
+| Path | Contents |
 | --- | --- |
-| Vì sao và cho ai | [vision.md](docs/vision.md), [intent-statement.md](docs/ideation/intent-capture/intent-statement.md) |
-| Yêu cầu và user story | [requirements.md](docs/inception/requirements-analysis/requirements.md), [stories.md](docs/inception/user-stories/stories.md) |
-| Giao diện | [mockups.md](docs/inception/refined-mockups/mockups.md), [interaction-spec.md](docs/inception/refined-mockups/interaction-spec.md) |
-| Thiết kế và hợp đồng | [components.md](docs/inception/domain-design/components.md), [contract-summary.md](docs/inception/contract-design/contract-summary.md) |
-| Thiết kế chi tiết các Unit | [u1-skeleton](docs/construction/u1-skeleton/), [u2-content-api](docs/construction/u2-content-api/), [u3-public-site](docs/construction/u3-public-site/) |
-| Đăng nhập và khung admin (yêu cầu, thiết kế, từng Unit) | [docs/admin-auth-shell/](docs/admin-auth-shell/) |
-| Làm lại giao diện public site | [docs/public-site-redesign/](docs/public-site-redesign/) |
-| Form liên hệ (yêu cầu, thiết kế, từng Unit) | [docs/contact-form/](docs/contact-form/) |
-| Media (U5) | [docs/u5-media/](docs/u5-media/) |
-| Quản lý nội dung trong admin (U6, đã deploy) | [docs/u6-admin-content/](docs/u6-admin-content/) |
-| Trạng thái production và việc còn lại | [trang-thai-trien-khai.md](docs/operation/trang-thai-trien-khai.md), [deploy/README.md](deploy/README.md) |
-| Guideline kỹ thuật ban đầu | [01-guideline-ky-thuat.md](docs/01-guideline-ky-thuat.md) |
-| VPS và Cloudflare | [02-runbook-cloudflare-vps.md](docs/02-runbook-cloudflare-vps.md) |
-| Quy trình làm việc | [03-quy-trinh-ai-dlc.md](docs/03-quy-trinh-ai-dlc.md) |
+| `src/` | API: Domain, Application, Infrastructure, Api, DbTools |
+| `apps/web/`, `apps/admin/` | Public site and admin console |
+| `packages/` | Shared design tokens and the generated API client |
+| `tests/` | Unit, integration (Testcontainers) and end-to-end (Playwright) tests |
+| `deploy/`, `scripts/` | Dockerfiles, Compose, smoke and load checks, PowerShell tooling |
+| `docs/` | Approved documents and the [decision log](docs/adr/README.md) |
+| `aidlc/` | Process records of the AI-assisted workflow |
 
-Khi guideline ban đầu khác với tài liệu Inception hoặc Construction đã duyệt, lấy tài liệu đã duyệt.
+## License
 
-## Làm tiếp với AI-DLC
-
-Mở Claude Code ở gốc repo và gõ `/aidlc`; trạng thái để làm tiếp nằm trong `aidlc/`, tài liệu đã duyệt đọc ở `docs/`. Quy tắc cho AI: [CLAUDE.md](CLAUDE.md). AI không tự commit hoặc push; chủ dự án commit sau mỗi checkpoint, gồm cả `aidlc/`.
-
-## Lưu ý bảo mật
-
-Repo không được chứa IP VPS, tunnel token, mật khẩu hay khóa SSH. Secret nằm trong GitHub Environments hoặc file `.env` quyền 600. Trước khi công khai repo, rà lại `docs/` và `aidlc/` vì có mô tả hạ tầng.
+[MIT](LICENSE)

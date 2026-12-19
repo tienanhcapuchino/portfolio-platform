@@ -30,7 +30,7 @@ export const en = {
     'This portfolio runs like the systems it describes: a public API, an admin application, continuous delivery and its own infrastructure, all in daily use.',
   'home.production.diagram':
     'Simplified architecture: visitors reach the web application through Cloudflare, the web application reads content from the API, and the API stores it in PostgreSQL.',
-  'home.production.uptime': '30-day uptime: updating',
+  'home.production.status': 'Live status and uptime',
   'home.production.cta': 'Read how it is built',
   'home.featured.title': 'Featured projects',
   'home.featured.all': 'All projects',
@@ -89,6 +89,7 @@ export const en = {
   'seo.contact.description': 'Send me a message through the contact form.',
   'contact.title': 'Contact',
   'contact.intro': 'Send me a message and I will answer by email.',
+  'contact.orEmail': 'You can also write to me at',
   'contact.name': 'Name',
   'contact.email': 'Email',
   'contact.body': 'Message',

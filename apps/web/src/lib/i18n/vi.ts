@@ -29,7 +29,7 @@ export const vi: Record<MessageKey, string> = {
     'Portfolio này chạy như chính các hệ thống nó mô tả: API công khai, ứng dụng quản trị, CI/CD và hạ tầng riêng, đều đang được dùng hằng ngày.',
   'home.production.diagram':
     'Kiến trúc rút gọn: người xem vào ứng dụng web qua Cloudflare, ứng dụng web đọc nội dung từ API, API lưu nội dung trong PostgreSQL.',
-  'home.production.uptime': 'Uptime 30 ngày: Đang cập nhật',
+  'home.production.status': 'Trạng thái hệ thống và uptime',
   'home.production.cta': 'Xem cách hệ thống được xây dựng',
   'home.featured.title': 'Dự án nổi bật',
   'home.featured.all': 'Tất cả dự án',
@@ -89,6 +89,7 @@ export const vi: Record<MessageKey, string> = {
   'seo.contact.description': 'Gửi tin nhắn cho tôi qua form liên hệ.',
   'contact.title': 'Liên hệ',
   'contact.intro': 'Gửi cho tôi một tin nhắn, tôi sẽ trả lời qua email.',
+  'contact.orEmail': 'Bạn cũng có thể viết cho tôi qua',
   'contact.name': 'Tên',
   'contact.email': 'Email',
   'contact.body': 'Nội dung',

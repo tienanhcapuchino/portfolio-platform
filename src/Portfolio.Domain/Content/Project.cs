@@ -2,8 +2,24 @@ using Portfolio.Domain.Common;
 
 namespace Portfolio.Domain.Content;
 
-/// <summary>The text a save of a project carries (the fields of the editor of U6).</summary>
-public sealed record ProjectEdit(string Slug, LocalizedText Title, LocalizedText Summary, LocalizedText Body);
+/// <summary>
+/// What a save of a project carries: the text of the editor of U6 and, from the review hotfix, the facts of the case study.
+/// A fact that is null is left as it is; an empty list or an empty link clears it.
+/// </summary>
+public sealed record ProjectEdit(string Slug, LocalizedText Title, LocalizedText Summary, LocalizedText Body)
+{
+    public bool? Featured { get; init; }
+
+    public string? RepositoryUrl { get; init; }
+
+    public string? DemoUrl { get; init; }
+
+    public IReadOnlyList<ProjectMetric>? Metrics { get; init; }
+
+    public IReadOnlyList<Tag>? Tags { get; init; }
+
+    public ProductionSystemBlock? ProductionSystem { get; init; }
+}
 
 public sealed record ProjectDraft(string Slug, PublicationState State)
 {
@@ -83,6 +99,7 @@ public sealed class Project : LanguagePublishableContent, ISoftDeletable
     {
         ArgumentNullException.ThrowIfNull(edit);
         var issues = new Project().CheckWrite(edit.Slug, edit.Title, edit.Summary, edit.Body);
+        issues.AddRange(CheckFacts(edit));
         if (issues.Count > 0)
         {
             return (null, issues);
@@ -94,24 +111,32 @@ public sealed class Project : LanguagePublishableContent, ISoftDeletable
             Summary = edit.Summary,
             Body = edit.Body,
             CoverMediaId = coverMediaId,
+            Featured = edit.Featured ?? false,
+            RepositoryUrl = edit.RepositoryUrl,
+            DemoUrl = edit.DemoUrl,
+            Metrics = edit.Metrics ?? [],
+            Tags = edit.Tags ?? [],
+            ProductionSystem = edit.ProductionSystem,
         });
         return (project, []);
     }
 
     /// <summary>
-    /// Saves new text and slug (BR1.2, BR1.4, BR2.7) and raises the version by one. Tags, metrics, the production-system block and
-    /// the links are left as they are (they have no field in U6). Nothing changes when an issue is returned.
+    /// Saves new text and slug (BR1.2, BR1.4, BR2.7) and raises the version by one. Featured, tags, metrics, the production-system
+    /// block and the links are changed only when the edit carries them. Nothing changes when an issue is returned.
     /// </summary>
     public IReadOnlyList<ContentIssue> Edit(ProjectEdit edit)
     {
         ArgumentNullException.ThrowIfNull(edit);
         var issues = CheckWrite(edit.Slug, edit.Title, edit.Summary, edit.Body);
+        issues.AddRange(CheckFacts(edit));
         if (issues.Count > 0)
         {
             return issues;
         }
 
         Summary = edit.Summary;
+        ApplyFacts(edit);
         ApplyWrite(edit.Slug, edit.Title, edit.Body);
         return [];
     }
@@ -127,6 +152,58 @@ public sealed class Project : LanguagePublishableContent, ISoftDeletable
     {
         DeletedAt = null;
         NextVersion();
+    }
+
+    private static List<ContentIssue> CheckFacts(ProjectEdit edit)
+    {
+        var issues = new List<ContentIssue>();
+        ContentChecks.Guard(issues, () => ContentRules.OptionalWebUrl(edit.RepositoryUrl, "repositoryUrl"));
+        ContentChecks.Guard(issues, () => ContentRules.OptionalWebUrl(edit.DemoUrl, "demoUrl"));
+        if (edit.Metrics is not null)
+        {
+            ContentChecks.Guard(issues, () => ContentRules.Ordered(edit.Metrics, metric => metric.DisplayOrder, "metrics"));
+        }
+
+        if (edit.Tags is not null)
+        {
+            ContentChecks.Guard(issues, () => ContentRules.Tags(edit.Tags));
+        }
+
+        return issues;
+    }
+
+    // Runs after CheckFacts, so none of the rules below can throw.
+    private void ApplyFacts(ProjectEdit edit)
+    {
+        if (edit.Featured is { } featured)
+        {
+            Featured = featured;
+        }
+
+        if (edit.RepositoryUrl is not null)
+        {
+            RepositoryUrl = ContentRules.OptionalWebUrl(edit.RepositoryUrl, "repositoryUrl");
+        }
+
+        if (edit.DemoUrl is not null)
+        {
+            DemoUrl = ContentRules.OptionalWebUrl(edit.DemoUrl, "demoUrl");
+        }
+
+        if (edit.Metrics is not null)
+        {
+            Metrics = ContentRules.Ordered(edit.Metrics, metric => metric.DisplayOrder, "metrics");
+        }
+
+        if (edit.Tags is not null)
+        {
+            Tags = ContentRules.Tags(edit.Tags);
+        }
+
+        if (edit.ProductionSystem is not null)
+        {
+            ProductionSystem = edit.ProductionSystem;
+        }
     }
 
     /// <summary>Raised by the change of a cover, so a form that read an older version is told (FR6B.1).</summary>

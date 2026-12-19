@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Portfolio.Application.Content;
 using Portfolio.Domain.Content;
+using Portfolio.Domain.Media;
 
 namespace Portfolio.UnitTests.Content;
 
@@ -147,6 +148,7 @@ public sealed class PublicContentMapperTests
     [Fact]
     public void The_profile_returns_each_field_as_stored_with_months_and_kinds_as_text()
     {
+        var avatarId = Guid.CreateVersion7();
         var profile = Profile.Create(new ProfileDraft(new LocalizedText("Nguyễn Văn A", null))
         {
             Headline = new LocalizedText(null, "Backend engineer"),
@@ -155,7 +157,7 @@ public sealed class PublicContentMapperTests
                 new ProfileLink(ProfileLinkKind.Github, null, "https://github.com/example", 1),
                 new ProfileLink(ProfileLinkKind.Email, "Email", "mailto:a@example.com", 0),
             ],
-            AvatarMediaId = Guid.CreateVersion7(),
+            AvatarMediaId = avatarId,
         });
         var experience = Experience.Create(ContentSamples.ExperienceDraft() with
         {
@@ -169,7 +171,8 @@ public sealed class PublicContentMapperTests
         Assert.Equal(new Localized("Nguyễn Văn A", null), response.Profile!.FullName);
         Assert.Equal(new Localized(null, "Backend engineer"), response.Profile.Headline);
         Assert.Equal(["email", "github"], response.Profile.Links.Select(link => link.Kind));
-        Assert.Null(response.Profile.Avatar);
+        // The avatar chosen in the admin reaches the public answer; it has no alt text of its own.
+        Assert.Equal(new ImageResponse(MediaAsset.PublicPathOf(avatarId), new Localized(string.Empty, string.Empty)), response.Profile.Avatar);
         var shown = Assert.Single(response.Experiences);
         Assert.Equal("work", shown.Kind);
         Assert.Equal("2020-03", shown.StartMonth);

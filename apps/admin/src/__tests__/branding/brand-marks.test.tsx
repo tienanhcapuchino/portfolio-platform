@@ -53,7 +53,7 @@ describe('the sidebar (BR27.1)', () => {
     expect(screen.getByTestId('sidebar-copyright')).toHaveTextContent(
       `© ${new Date().getUTCFullYear()} Studio Anh`,
     );
-    expect(document.documentElement).toHaveAttribute('data-theme', 'forest');
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'forest'));
   });
 
   it('shows the name as text when there is no logo', async () => {

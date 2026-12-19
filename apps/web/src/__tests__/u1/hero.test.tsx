@@ -88,18 +88,12 @@ describe('Hero with all the data (FR1.1)', () => {
 });
 
 describe('Hero with data missing (FR6.1)', () => {
-  it('shows the first letter in a hidden circle when there is no avatar', () => {
-    hero(profile({ avatar: null }));
+  it('draws no circle when there is no avatar: the name starts the block', () => {
+    const { container } = hero(profile({ avatar: null }));
 
     expect(screen.queryByTestId('media-image')).toBeNull();
-    expect(screen.getByTestId('media-placeholder')).toHaveTextContent('T');
-    expect(screen.getByTestId('media-placeholder')).toHaveAttribute('aria-hidden', 'true');
-  });
-
-  it('uses the letter of the Vietnamese name, with its mark, on the Vietnamese page', () => {
-    hero(profile({ avatar: null, fullName: L('Dang', 'Đặng Anh') }), 'vi');
-
-    expect(screen.getByTestId('media-placeholder')).toHaveTextContent('Đ');
+    expect(screen.queryByTestId('media-placeholder')).toBeNull();
+    expect(container.querySelector('.hero > h1:first-child')).not.toBeNull();
   });
 
   it('has exactly one h1, the name of the site, and no picture when there is no profile', () => {
@@ -118,7 +112,7 @@ describe('Hero with data missing (FR6.1)', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Portfolio');
     expect(screen.getByRole('heading', { level: 1 }).textContent).not.toBe('');
-    expect(screen.getByTestId('media-placeholder')).toHaveTextContent('P');
+    expect(screen.queryByTestId('media-placeholder')).toBeNull();
   });
 
   it('leaves out the tagline and the summary instead of leaving an empty line', () => {
@@ -182,12 +176,6 @@ describe('Hero with a long name (FR6.2)', () => {
 
     expect(long.length).toBeGreaterThan(80);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(long);
-  });
-
-  it('keeps the first letter of a long name that starts with a mark', () => {
-    hero(profile({ avatar: null, fullName: L(long, long) }), 'vi');
-
-    expect(screen.getByTestId('media-placeholder')).toHaveTextContent('N');
   });
 });
 

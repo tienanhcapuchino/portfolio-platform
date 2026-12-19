@@ -119,6 +119,8 @@ services:
       UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
       UMAMI_SCRIPT_ORIGIN: ${UMAMI_SCRIPT_ORIGIN:-}
       PRODUCTION_CASE_STUDY_SLUG: ${PRODUCTION_CASE_STUDY_SLUG:-portfolio-platform}
+      # Address of a public status page; empty means the home page shows no uptime line.
+      STATUS_PAGE_URL: ${STATUS_PAGE_URL:-}
       # Blog, contact and the feed are switched on by their own Units.
       FEATURE_BLOG: ${FEATURE_BLOG:-false}
       FEATURE_CONTACT: ${FEATURE_CONTACT:-false}

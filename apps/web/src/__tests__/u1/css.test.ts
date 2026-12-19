@@ -67,12 +67,16 @@ describe('.reveal (FR5.1)', () => {
     expect(outside).not.toMatch(/\.reveal\s*\{[^}]*animation:\s*reveal/);
   });
 
-  it('starts from transparent, blurred and a little lower, and ends fully visible', () => {
+  it('is a short fade that never starts fully transparent, with no blur or movement, and ends fully visible', () => {
     const keyframes = atRule(globals, '@keyframes reveal-blur-fade');
-    expect(keyframes).toMatch(/from\s*\{[^}]*opacity:\s*0/);
-    expect(keyframes).toMatch(/from\s*\{[^}]*blur\(8px\)/);
-    expect(keyframes).toMatch(/from\s*\{[^}]*translateY\(8px\)/);
+    expect(keyframes).toMatch(/from\s*\{[^}]*opacity:\s*0\.[1-9]/);
+    expect(keyframes).not.toContain('blur(');
+    expect(keyframes).not.toContain('translateY');
     expect(keyframes).toMatch(/to\s*\{[^}]*opacity:\s*1/);
+  });
+
+  it('shows every block on paper', () => {
+    expect(atRule(globals, '@media print')).toContain('.reveal');
   });
 
   it('turns the animation off and shows the content when less motion is asked for', () => {

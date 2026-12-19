@@ -34,11 +34,15 @@ public sealed partial class ProjectAdminService(
         var slug = string.IsNullOrWhiteSpace(request.Slug)
             ? AdminContentSupport.Slugify(title.En ?? title.Vi)
             : request.Slug.Trim();
-        var edit = new ProjectEdit(slug, title, AdminContentMapper.ToText(request.Summary), AdminContentMapper.ToText(request.Body));
+        var factIssues = new List<ContentIssue>();
+        var edit = WithFacts(
+            new ProjectEdit(slug, title, AdminContentMapper.ToText(request.Summary), AdminContentMapper.ToText(request.Body)),
+            request,
+            factIssues);
 
         var (project, issues) = Project.CreateDraft(edit, request.CoverMediaId);
         var (markdownErrors, mediaIds) = AdminContentSupport.CheckMarkdown(markdown, "body", edit.Body);
-        var errors = AdminContentSupport.ToErrors(issues).Concat(markdownErrors).ToList();
+        var errors = AdminContentSupport.ToErrors(factIssues.Concat(issues).ToList()).Concat(markdownErrors).ToList();
         if (errors.Count > 0 || project is null)
         {
             return Log("create", Guid.Empty, new WriteResult<ProjectDto>(WriteStatus.Invalid, Errors: errors));
@@ -86,14 +90,18 @@ public sealed partial class ProjectAdminService(
         }
 
         var project = scope.Entity!;
-        var edit = new ProjectEdit(
-            string.IsNullOrWhiteSpace(request.Slug) ? project.Slug : request.Slug.Trim(),
-            AdminContentMapper.ToText(request.Title),
-            AdminContentMapper.ToText(request.Summary),
-            AdminContentMapper.ToText(request.Body));
+        var factIssues = new List<ContentIssue>();
+        var edit = WithFacts(
+            new ProjectEdit(
+                string.IsNullOrWhiteSpace(request.Slug) ? project.Slug : request.Slug.Trim(),
+                AdminContentMapper.ToText(request.Title),
+                AdminContentMapper.ToText(request.Summary),
+                AdminContentMapper.ToText(request.Body)),
+            request,
+            factIssues);
         var previousSlug = project.Slug;
 
-        var issues = project.Edit(edit);
+        var issues = factIssues.Count > 0 ? factIssues : project.Edit(edit);
         var (markdownErrors, mediaIds) = AdminContentSupport.CheckMarkdown(markdown, "body", edit.Body);
         var errors = AdminContentSupport.ToErrors(issues).Concat(markdownErrors).ToList();
         if (errors.Count > 0)
@@ -130,6 +138,57 @@ public sealed partial class ProjectAdminService(
 
         await refresher.RefreshAsync(RevalidationTags.ForProjectChange(project.Slug, previousSlug == project.Slug ? null : previousSlug), Kind);
         return Log("update", id, new WriteResult<ProjectDto>(WriteStatus.Ok, AdminContentMapper.ToDto(project)));
+    }
+
+    /// <summary>
+    /// Adds the facts of the request (featured, links, metrics, tags, running-system block) to an edit. A part the request does not
+    /// carry stays null and so stays as stored; a part that breaks a rule becomes an issue and nothing is saved.
+    /// </summary>
+    private static ProjectEdit WithFacts(ProjectEdit edit, ProjectRequest request, List<ContentIssue> issues)
+    {
+        IReadOnlyList<ProjectMetric>? metrics = null;
+        if (request.Metrics is { } metricRequests)
+        {
+            var built = new List<ProjectMetric>();
+            foreach (var metric in metricRequests)
+            {
+                ContentChecks.Guard(issues, () => built.Add(new ProjectMetric(AdminContentMapper.ToText(metric.Label), metric.Value ?? string.Empty, metric.DisplayOrder)));
+            }
+
+            metrics = built;
+        }
+
+        IReadOnlyList<Tag>? tags = null;
+        if (request.Tags is { } tagRequests)
+        {
+            var built = new List<Tag>();
+            foreach (var (name, order) in tagRequests.Select((name, order) => (name, order)))
+            {
+                ContentChecks.Guard(issues, () => built.Add(new Tag(name ?? string.Empty, order)));
+            }
+
+            tags = built;
+        }
+
+        ProductionSystemBlock? block = null;
+        if (request.ProductionSystem is { } system)
+        {
+            ContentChecks.Guard(issues, () => block = new ProductionSystemBlock(
+                AdminContentMapper.ToText(system.Scale),
+                AdminContentMapper.ToText(system.Architecture),
+                AdminContentMapper.ToText(system.TradeOffs),
+                AdminContentMapper.ToText(system.MeasuredResults)));
+        }
+
+        return edit with
+        {
+            Featured = request.Featured,
+            RepositoryUrl = request.RepositoryUrl,
+            DemoUrl = request.DemoUrl,
+            Metrics = metrics,
+            Tags = tags,
+            ProductionSystem = block,
+        };
     }
 
     public Task<WriteResult<PublishedResponse<ProjectDto>>> PublishAsync(Guid id, int expectedVersion, IReadOnlyList<string>? languages, CancellationToken cancellationToken) =>

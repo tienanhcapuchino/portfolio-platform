@@ -7,6 +7,12 @@ namespace Portfolio.Application.Content.Admin;
 /// <summary>The state of each language of a project or a page: <c>draft</c> or <c>published</c>, and when it was first published.</summary>
 public sealed record PublicationDto(string Vi, string En, DateTimeOffset? ViFirstPublishedAt, DateTimeOffset? EnFirstPublishedAt);
 
+/// <summary>A figure of a project: a label in both languages, a value and its place in the list.</summary>
+public sealed record ProjectMetricDto(Localized? Label, string? Value, int DisplayOrder);
+
+/// <summary>The "running system" block of a case study; each part is Markdown in both languages.</summary>
+public sealed record ProductionSystemDto(Localized? Scale, Localized? Architecture, Localized? TradeOffs, Localized? MeasuredResults);
+
 public sealed record ProjectDto(
     Guid Id,
     string Slug,
@@ -17,7 +23,13 @@ public sealed record ProjectDto(
     Guid? CoverMediaId,
     DateTimeOffset? DeletedAt,
     int Version,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    bool Featured,
+    string? RepositoryUrl,
+    string? DemoUrl,
+    IReadOnlyList<ProjectMetricDto> Metrics,
+    IReadOnlyList<string> Tags,
+    ProductionSystemDto ProductionSystem);
 
 public sealed record ProjectListItem(
     Guid Id,
@@ -68,7 +80,22 @@ public sealed record SkillDto(Guid Id, Localized Name, Localized Group, int Disp
 
 // Requests. Every field is nullable so a missing one is a validation error with a name, not a failed model binding.
 
-public sealed record ProjectRequest(string? Slug, Localized? Title, Localized? Summary, Localized? Body, Guid? CoverMediaId);
+/// <summary>
+/// A save of a project. From <c>Featured</c> on, a field that is missing leaves what is stored as it is; an empty list or an empty
+/// link clears it, so an older form that does not know these fields never wipes them.
+/// </summary>
+public sealed record ProjectRequest(
+    string? Slug,
+    Localized? Title,
+    Localized? Summary,
+    Localized? Body,
+    Guid? CoverMediaId,
+    bool? Featured = null,
+    string? RepositoryUrl = null,
+    string? DemoUrl = null,
+    IReadOnlyList<ProjectMetricDto>? Metrics = null,
+    IReadOnlyList<string>? Tags = null,
+    ProductionSystemDto? ProductionSystem = null);
 
 public sealed record SitePageRequest(Localized? Title, Localized? Body);
 

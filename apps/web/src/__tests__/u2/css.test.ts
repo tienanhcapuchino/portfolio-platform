@@ -109,12 +109,13 @@ describe('project cards (FR2.3)', () => {
 });
 
 describe('.reveal keyframes (FR5.1)', () => {
-  it('ends with no filter at all, not blur(0)', () => {
+  it('ends fully visible and leaves no filter or blur(0) behind', () => {
     const keyframes = atRule(globals, '@keyframes reveal-blur-fade');
     const end = keyframes.slice(keyframes.indexOf('to {'));
 
-    expect(end).toContain('filter: none');
+    expect(end).toContain('opacity: 1');
     expect(end).not.toContain('blur(0)');
+    expect(end).not.toContain('filter: blur');
   });
 });
 
