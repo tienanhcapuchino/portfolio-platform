@@ -96,7 +96,7 @@ export default async function ContactPage(props: LocaleParams) {
       </noscript>
       <ContactForm language={locale} siteKey={siteKey} texts={formTexts(locale)} />
       {email ? (
-        <p className="contact-email" data-testid="contact-email">
+        <p className="contact-email" data-testid="contact-owner-email">
           {t('contact.orEmail')} <a href={email.href}>{email.address}</a>
         </p>
       ) : null}
