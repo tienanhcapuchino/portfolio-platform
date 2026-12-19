@@ -1347,3 +1347,10 @@ html {
   border: 1px solid var(--pf-border);
   text-align: left;
 }
+
+/* A link inside a line of text is underlined, not told apart by colour alone (axe: link-in-text-block). */
+.contact-email a,
+.production a:not(.button) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
