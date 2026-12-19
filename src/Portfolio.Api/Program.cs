@@ -27,64 +27,9 @@ using Serilog;
 using Serilog.Events;
 
 // A command line tool of the api image, run by hand: it never starts the web host.
-if (SeedSampleCommand.IsRequested(args))
+if (await CommandDispatcher.TryRunAsync(args) is { } commandExitCode)
 {
-    var commandConfiguration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
-    using var commandLogs = LoggerFactory.Create(logging => logging.AddSerilog(
-        new LoggerConfiguration().ConfigurePortfolioLogging("api", null, null).CreateLogger(),
-        dispose: true));
-    return await SeedSampleCommand.RunAsync(
-        args,
-        Environment.GetEnvironmentVariable(SeedSampleCommand.EnvironmentVariable),
-        commandConfiguration[ApiSettings.ConnectionStringKey],
-        TimeProvider.System,
-        commandLogs.CreateLogger("seed-sample"),
-        CancellationToken.None);
-}
-
-if (SeedCvCommand.IsRequested(args))
-{
-    var commandConfiguration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
-    using var commandLogs = LoggerFactory.Create(logging => logging.AddSerilog(
-        new LoggerConfiguration().ConfigurePortfolioLogging("api", null, null).CreateLogger(),
-        dispose: true));
-    return await SeedCvCommand.RunAsync(
-        args,
-        commandConfiguration[ApiSettings.ConnectionStringKey],
-        TimeProvider.System,
-        commandLogs.CreateLogger("seed-cv"),
-        CancellationToken.None);
-}
-
-if (SeedAdminCommand.IsRequested(args))
-{
-    // Reads the account and the connection from the environment of this one run; the password is
-    // never logged and the command does not depend on AdminAuth__Enabled.
-    var commandConfiguration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
-    using var commandLogs = LoggerFactory.Create(logging => logging.AddSerilog(
-        new LoggerConfiguration().ConfigurePortfolioLogging("api", null, null).CreateLogger(),
-        dispose: true));
-    return await SeedAdminCommand.RunAsync(
-        args,
-        key => commandConfiguration[key],
-        TimeProvider.System,
-        commandLogs.CreateLogger("seed-admin"),
-        CancellationToken.None);
-}
-
-if (ResetAdmin2faCommand.IsRequested(args))
-{
-    // Needs only the connection: no encryption key and no AdminAuth__Enabled; prints one fixed line.
-    var commandConfiguration = new ConfigurationBuilder().AddEnvironmentVariables().Build();
-    using var commandLogs = LoggerFactory.Create(logging => logging.AddSerilog(
-        new LoggerConfiguration().ConfigurePortfolioLogging("api", null, null).CreateLogger(),
-        dispose: true));
-    return await ResetAdmin2faCommand.RunAsync(
-        args,
-        key => commandConfiguration[key],
-        TimeProvider.System,
-        commandLogs.CreateLogger("reset-admin-2fa"),
-        CancellationToken.None);
+    return commandExitCode;
 }
 
 var builder = WebApplication.CreateBuilder(args);

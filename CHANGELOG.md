@@ -1,0 +1,90 @@
+# Changelog
+
+All notable changes to this project are recorded here, in the style of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Commit messages follow Conventional Commits, so every entry maps to a `feat`, `fix`, `docs`, `test` or `chore` commit.
+
+The project went to production on 2026-12-08 and was deployed Unit by Unit. Version tags start with the release that follows the portfolio review hotfix; the entries before it are grouped by deploy date and carry no tag.
+
+## [Unreleased]
+
+### Added
+- English `README.md` with an architecture diagram, "what to look at", scope and trade-offs, and a "How this was built" section; the Vietnamese README moved to `README.vi.md`.
+- `docs/adr/README.md`: one decision log with stable global numbers for all 42 architecture decisions.
+- `docs/hotfix-portfolio-review/README.md`: the record of this hotfix (steps, review items done and not done, checks before the merge and after the deploy).
+- `docs/operation/README.md`: a deployment overview without internal host names, paths or open vulnerabilities.
+- `LICENSE` (MIT).
+- Architecture tests that fail the build when the layering of the api is broken (`LayeringTests`).
+- `nightly.yml`: the full test run on the tip of `main` every night.
+- This changelog.
+- Admin project editor: featured flag, repository and demo links, topics, figures (label in both languages) and the running-system block (scale, architecture, trade-offs, measured results). The api accepts them on create and update; a save that leaves a fact out keeps what is stored, and an empty link or list clears it.
+- `STATUS_PAGE_URL` (web): when set to an https address the home page links to it.
+
+### Changed
+- Home page look: the hero is left aligned with the picture on the right and draws no letter circle when there is no avatar; the numbers strip, skill groups and the "production system" block lose their cards (big numbers, chips, a plain panel with an accent rule); more room between blocks; extra room at the bottom so the dock never covers the last lines.
+- The scroll reveal is a short fade that never starts fully transparent (no blur, no movement), and is off for print and reduced motion.
+- The numbers strip of the home page shows up to four figures (a project card still shows three).
+- The public profile now returns the avatar chosen in the admin, so the home page shows it instead of the letter circle.
+- The contact page shows the owner's email (the profile link of kind email).
+- A project page no longer puts a "Context" heading in front of a text that opens with its own headings; headings keep their order under the title.
+- The admin experience list labels the kind the api sends in lower case ("Education", not "Work").
+- `ci.yml` now runs the unit and integration tests (back end) and the UI tests (web and admin) on every pull request; a red test blocks the merge through the `ci-gate` check.
+- `Program.cs` hands the four command line tools (`seed-sample`, `seed-cv`, `seed-admin`, `reset-admin-2fa`) to a `CommandDispatcher` instead of repeating the same setup four times.
+- ADR-004 (escalating lockout) is marked superseded by the fixed 60 minute lockout; ADR-005 is marked amended.
+
+### Removed
+- The invented "30-day uptime: updating" line of the home page; it appears only as a link to a real status page.
+- The VPS and Cloudflare runbook, the production install guide, the deployment status page and the Operation stage records from the public repository.
+- `.mcp.json` (it configured AWS MCP servers the project does not use) and `extras/odoo-school/` (a pipeline of another project).
+
+## 2026-12-19 – Site branding (U11)
+
+### Added
+- Branding settings in the admin: logo, favicon, five themes, site name and a bilingual copyright line, read by the public site and the admin through `GET /api/public/branding`.
+- Table `site_settings` (additive migration; the previous image still runs against it).
+
+### Fixed
+- Lighthouse runs asynchronously so the theme proxy can answer while it measures.
+- Integration tests close idle connections so PostgreSQL does not run out of slots.
+
+## 2026-12-14 and 2026-12-15 – Admin content (U6)
+
+### Added
+- Admin screens for profile, experience, skills, projects, policy pages and trash, with per-language publishing; the privacy policy page is seeded as a draft by `seed-cv`.
+- The places that use an image are named on the media card and link to them.
+
+### Fixed
+- Project and policy lists showed `Draft` for published items because the admin compared upper case enums with the lower case values the api sends.
+
+## 2026-12-13 – Media (U5)
+
+### Added
+- Image upload and library, project cover images, and RustFS as the media store.
+
+### Fixed
+- `prune` keeps only the images of the current release; the release script pulls and starts RustFS.
+
+## 2026-12-11 – Admin shell and contact form (U4, U8)
+
+### Added
+- Admin shell: sidebar, security status, Vietnamese and English, light and dark, and Cloudflare Turnstile on the first login step.
+- Contact form: public page, `POST /api/public/contact` with Turnstile, a rate limit and a honeypot, an inbox in the admin, and automatic deletion after six months.
+
+## 2026-12-09 and 2026-12-10 – Admin login (U1–U3 of the admin intent)
+
+### Added
+- Password login with server-side sessions, TOTP two factor with recovery codes, a lockout after five failures and a rate limit on login.
+- Commands `gen-admin-key`, `seed-admin` and `reset-admin-2fa` for the server.
+- `seed-cv` to load the CV content, and projects in the CV PDF.
+- Workflow `prune-packages.yml` to remove old GHCR package versions (manual).
+
+## 2026-12-08 – First production release
+
+### Added
+- Public site in two languages, CV PDF generated from the same data as the CV page, content API, and the redesigned theme, dock and hero.
+- Manual `deploy.yml`, `rollback.yml` and `test.yml` workflows; images built once, scanned with Trivy and published by digest; smoke test after deploy.
+- Site live at `tienanh2709.id.vn` behind a Cloudflare Tunnel, replacing the old site.
+
+## 2026-12-04 to 2026-12-07 – Foundation (U1–U3)
+
+### Added
+- Walking skeleton: monorepo, Docker Compose without published ports, `scripts/verify.ps1` quality gate, `ci.yml`.
+- Content model and public read API, public pages, and `CODEOWNERS`.

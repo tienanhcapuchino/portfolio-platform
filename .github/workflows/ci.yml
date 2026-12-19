@@ -1,7 +1,9 @@
 name: ci
 
-# Pull requests into main. No tests and no secrets here: tests and coverage run in
-# scripts/verify.ps1 and test.yml. "ci-gate" is the only check branch protection requires.
+# Pull requests into main. Builds, format, lint, type checks and the unit, integration and UI tests run
+# here, with no secrets in reach: a red test blocks the merge. The slow stack tests (end to end, axe,
+# Lighthouse, smoke) run in test.yml before a deploy and every night in nightly.yml; coverage floors run
+# in scripts/verify.ps1. "ci-gate" is the only check branch protection requires.
 on:
   pull_request:
     branches: [main]
@@ -68,6 +70,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,11 +81,14 @@ jobs:
       - run: dotnet restore Portfolio.slnx --locked-mode
       - run: dotnet build Portfolio.slnx --no-restore -warnaserror
       - run: dotnet format Portfolio.slnx --no-restore --verify-no-changes
+      # Unit and integration tests (Testcontainers starts PostgreSQL; Docker is on the runner).
+      - run: dotnet test Portfolio.slnx --no-build --nologo
 
   web:
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,11 +105,14 @@ jobs:
           pnpm exec eslint deploy scripts
       - run: pnpm run format:check
       - run: pnpm --filter "web..." --filter "./packages/*" --filter "./tests/e2e" run typecheck
+      - name: Unit tests of web and the shared packages
+        run: pnpm --filter "web..." --filter "./packages/*" run test
 
   admin:
     needs: changes
     if: needs.changes.outputs.admin == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -117,6 +126,8 @@ jobs:
       - run: pnpm --filter "admin..." --filter "./packages/*" run lint
       - run: pnpm run format:check
       - run: pnpm --filter "admin..." --filter "./packages/*" run typecheck
+      - name: Unit tests of admin and the shared packages
+        run: pnpm --filter "admin..." --filter "./packages/*" run test
 
   contract:
     needs: changes

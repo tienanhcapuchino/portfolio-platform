@@ -1,0 +1,28 @@
+name: nightly
+
+# The full test run of test.yml (quality gate with coverage, images, Trivy, end to end tests, axe,
+# Lighthouse, smoke test) on the tip of main every night, so a slow regression, a flaky check or a new
+# vulnerability shows up without waiting for the next deploy. Nothing is published.
+#
+# 20:00 UTC is 03:00 in Viet Nam. A scheduled run uses the default branch; a run started by hand
+# tests the branch it was started on.
+on:
+  schedule:
+    - cron: '0 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # test.yml declares the package permission on its publish job, which this run never starts
+    # (publish is off); a called workflow cannot ask for more than its caller grants.
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/test.yml
+    with:
+      ref: ${{ github.sha }}
+      publish: false
+      run_tests: true
