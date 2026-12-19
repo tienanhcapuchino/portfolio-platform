@@ -46,6 +46,8 @@ export function projectsFor<T extends { readonly title: Localized }>(
 
 export const FEATURED_LIMIT = 3;
 export const METRICS_LIMIT = 3;
+/** The numbers strip of the home page shows up to four figures (the card of a project still shows three). */
+export const STRIP_LIMIT = 4;
 
 /** The featured projects of the home page: flagged, in the language, the first three (PS13). */
 export function featuredProjects(
@@ -87,7 +89,7 @@ export function cardMetrics(
   return labelledMetrics(metrics, locale).slice(0, METRICS_LIMIT);
 }
 
-/** The strip of real numbers: from the featured projects, in order, at most three (PS18). */
+/** The strip of real numbers: from the featured projects, in order, at most four (PS18). */
 export function stripMetrics(featured: readonly ProjectSummary[], locale: Locale): ShownMetric[] {
   const shown: ShownMetric[] = [];
   for (const project of featured) {
@@ -99,7 +101,7 @@ export function stripMetrics(featured: readonly ProjectSummary[], locale: Locale
       shown.push({ ...metric, slug: project.slug, projectTitle });
     }
   }
-  return shown.slice(0, METRICS_LIMIT);
+  return shown.slice(0, STRIP_LIMIT);
 }
 
 export interface ShownExperience {

@@ -172,8 +172,10 @@ describe('localized content', () => {
 
     expect(cardMetrics(p.metrics, 'vi')).toEqual([{ label: 'C', value: '3' }]);
     expect(cardMetrics(p.metrics, 'en')).toHaveLength(2);
-    expect(stripMetrics([p, project('b')], 'en').map((m) => m.slug)).toEqual(['a', 'a', 'b']);
+    expect(stripMetrics([p, project('b')], 'en').map((m) => m.slug)).toEqual(['a', 'a', 'b', 'b']);
     expect(stripMetrics([project('x', L(null, 'v'))], 'en')).toEqual([]);
+    // Up to four figures reach the strip, even when each of the featured projects brings two.
+    expect(stripMetrics([p, project('b'), project('c')], 'en')).toHaveLength(4);
   });
 
   it('builds experience and skill lists in the language', () => {

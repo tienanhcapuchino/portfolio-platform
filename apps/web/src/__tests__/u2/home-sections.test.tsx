@@ -81,14 +81,29 @@ describe('MetricsStrip (FR1.2)', () => {
 });
 
 describe('ProductionSystem (FR1.3)', () => {
-  it('has the reveal class, a decorative dot, the diagram and the uptime line', () => {
+  it('links the status page when one is configured, https only', () => {
+    vi.stubEnv('STATUS_PAGE_URL', 'https://status.example.com');
+    const shown = render(<ProductionSystem locale="en" projects={[]} />);
+    expect(screen.getByTestId('production-status')).toHaveAttribute(
+      'href',
+      'https://status.example.com',
+    );
+    shown.unmount();
+
+    vi.stubEnv('STATUS_PAGE_URL', 'http://status.example.com');
+    render(<ProductionSystem locale="en" projects={[]} />);
+    expect(screen.queryByTestId('production-status')).toBeNull();
+  });
+
+  it('has the reveal class, a decorative dot and the diagram, and invents no uptime figure', () => {
     render(<ProductionSystem locale="en" projects={[]} />);
     const block = screen.getByTestId('production-system');
 
     expect(block).toHaveClass('reveal');
     expect(block.querySelector('.production-dot')).toHaveAttribute('aria-hidden', 'true');
     expect(within(block).getByRole('img')).toHaveAttribute('aria-label', expect.any(String));
-    expect(within(block).getByText('30-day uptime: updating')).toBeInTheDocument();
+    expect(within(block).queryByTestId('production-status')).toBeNull();
+    expect(block).not.toHaveTextContent(/uptime/i);
     for (const name of ['Cloudflare', 'Web', 'API', 'PostgreSQL']) {
       expect(within(block).getByText(name)).toBeInTheDocument();
     }

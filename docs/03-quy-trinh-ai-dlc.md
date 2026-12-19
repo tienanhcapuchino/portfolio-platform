@@ -24,7 +24,7 @@ Giữa các phase có **verification gate** (truy vết yêu cầu → story →
 | `enterprise` | 33 | Thêm agent review chéo ở mọi stage; nặng cho 1 người |
 | `mvp` | 19 | Chỉ cần bản chạy được, bỏ Operation |
 
-Guideline kỹ thuật (`01-guideline-ky-thuat.md`) và runbook (`02-runbook-cloudflare-vps.md`) là **đầu vào**: AI đọc ở Inception và đề xuất ADR, Unit, thiết kế khớp các quyết định đó.
+Guideline kỹ thuật (`01-guideline-ky-thuat.md`) và runbook VPS/Cloudflare (ở wiki riêng, không trong repo) là **đầu vào**: AI đọc ở Inception và đề xuất ADR, Unit, thiết kế khớp các quyết định đó.
 
 ## 2. Bước chuẩn bị (máy dev Windows)
 
@@ -170,7 +170,7 @@ pnpm -r test --run
 Duyệt lệnh `pwsh -File scripts/verify.ps1` ở 2.9. Testcontainers cần Docker Desktop đang chạy. E2E để ở 3.6 và `test.yml`.
 
 - **3.6 Build and Test:** 4 image, `docker-compose.e2e.yml`, Playwright, axe, Lighthouse.
-- **3.7 CI Pipeline:** `ci.yml` (PR: build BE, lint/typecheck UI) và `test.yml` (chạy tay).
+- **3.7 CI Pipeline:** `ci.yml` (PR: build, lint, typecheck và test đơn vị/tích hợp/UI), `test.yml` (test stack đầy đủ, chạy tay hoặc trước deploy) và `nightly.yml` (gọi `test.yml` hằng đêm; thêm 19/12/2026).
 
 ## 7. Phase 4 – Operation
 

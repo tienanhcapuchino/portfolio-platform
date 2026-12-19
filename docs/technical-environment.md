@@ -1,6 +1,6 @@
 # Technical Environment
 
-> Đầu vào cho AI-DLC (Feasibility, Domain Design, Infrastructure Design, Operation). Chi tiết đầy đủ: `docs/01-guideline-ky-thuat.md`, `docs/02-runbook-cloudflare-vps.md`.
+> Đầu vào cho AI-DLC (Feasibility, Domain Design, Infrastructure Design, Operation). Chi tiết đầy đủ: `docs/01-guideline-ky-thuat.md`; runbook VPS/Cloudflare ở wiki riêng.
 
 ## Ràng buộc quan trọng nhất
 - **KHÔNG dùng AWS** (không S3, RDS, Lambda, CloudFormation, CDK, SSM). Hạ tầng là **1 VPS Ubuntu + Docker Compose + Cloudflare**.

@@ -4,7 +4,6 @@
 .verify-tmp
 aidlc
 docs
-extras
 **/node_modules
 **/bin
 **/obj

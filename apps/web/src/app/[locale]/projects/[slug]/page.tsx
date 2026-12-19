@@ -6,6 +6,7 @@ import { MarkdownContent } from '@/components/markdown/MarkdownContent';
 import { safeUrl } from '@/components/markdown/safe-url';
 import { getProject } from '@/lib/api/content';
 import { type Locale } from '@/lib/config';
+import { headingInfo, offsetFor } from '@/lib/content/headings';
 import { availableLocales, labelledMetrics, pick } from '@/lib/content/localized';
 import { translator, type MessageKey } from '@/lib/i18n';
 import { localizedPath } from '@/lib/locale-path';
@@ -132,18 +133,26 @@ export default async function ProjectPage(props: Props) {
           </ol>
         </nav>
       ) : null}
-      {present.map((section) => (
-        // `reading`: the narrow reading column of the long Markdown text (44rem).
-        <section
-          key={section.id}
-          id={section.id}
-          className="reading"
-          aria-labelledby={`${section.id}-heading`}
-        >
-          <h2 id={`${section.id}-heading`}>{t(section.key)}</h2>
-          <MarkdownContent source={bodies[section.id]} headingOffset={2} />
-        </section>
-      ))}
+      {present.map((section) => {
+        const source = bodies[section.id];
+        const info = headingInfo(source);
+        // A text that opens with its own heading (Problem, Key decisions, ...) is not put under a "Context" heading of the
+        // page: its highest heading becomes the h2. Any other text goes under the heading of its section, one level lower.
+        const bare = section.id === 'context' && info.startsWithHeading;
+        return (
+          // `reading`: the narrow reading column of the long Markdown text (44rem).
+          <section
+            key={section.id}
+            id={section.id}
+            className="reading"
+            aria-labelledby={bare ? undefined : `${section.id}-heading`}
+            aria-label={bare ? t(section.key) : undefined}
+          >
+            {bare ? null : <h2 id={`${section.id}-heading`}>{t(section.key)}</h2>}
+            <MarkdownContent source={source} headingOffset={offsetFor(info, bare ? 2 : 3)} />
+          </section>
+        );
+      })}
     </article>
   );
 }

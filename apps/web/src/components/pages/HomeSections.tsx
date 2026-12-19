@@ -2,7 +2,7 @@ import type { CvAvailability, ProfilePage, ProjectSummary } from '@portfolio/api
 import { CvAction } from '@/components/pages/CvAction';
 import { MediaPlaceholder } from '@/components/pages/MediaPlaceholder';
 import { ProjectCard } from '@/components/pages/ProjectCard';
-import { features, productionCaseStudySlug, type Locale } from '@/lib/config';
+import { features, productionCaseStudySlug, statusPageUrl, type Locale } from '@/lib/config';
 import {
   experiencesOf,
   featuredProjects,
@@ -47,14 +47,13 @@ export function Hero({
   const avatar = profile?.avatar;
   return (
     <section className="hero" aria-labelledby="hero-title" data-testid="hero">
-      {profile ? (
+      {/* No picture, no circle: the name starts the block until the owner chooses an avatar in the admin. */}
+      {profile && avatar ? (
         <MediaPlaceholder
           variant="avatar"
           name={name}
           fallbackName={siteName}
-          image={
-            avatar ? { publicPath: avatar.publicPath, alt: pick(avatar.alt, locale) ?? '' } : null
-          }
+          image={{ publicPath: avatar.publicPath, alt: pick(avatar.alt, locale) ?? '' }}
         />
       ) : null}
       <h1 id="hero-title">{name}</h1>
@@ -154,6 +153,7 @@ export function ProductionSystem({ locale, projects }: Pick<HomeData, 'locale' |
   const t = translator(locale);
   const slug = productionCaseStudySlug();
   const study = projectsFor(projects, locale).find((project) => project.slug === slug);
+  const status = statusPageUrl();
   return (
     <section
       className="production reveal"
@@ -209,7 +209,14 @@ export function ProductionSystem({ locale, projects }: Pick<HomeData, 'locale' |
           />
         ))}
       </svg>
-      <p className="muted">{t('home.production.uptime')}</p>
+      {/* A link to the real status page, and nothing at all while there is none: no invented figure. */}
+      {status ? (
+        <p className="muted">
+          <a href={status} rel="noopener noreferrer" data-testid="production-status">
+            {t('home.production.status')}
+          </a>
+        </p>
+      ) : null}
       {study ? (
         <a
           className="button button-primary"

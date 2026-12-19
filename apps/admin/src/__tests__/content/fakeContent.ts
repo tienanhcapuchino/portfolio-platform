@@ -22,7 +22,26 @@ export function project(index: number, over: Partial<S['ProjectDto']> = {}): S['
     deletedAt: null,
     version: 1,
     updatedAt: '2026-12-12T10:00:00Z',
+    featured: false,
+    repositoryUrl: null,
+    demoUrl: null,
+    metrics: [],
+    tags: [],
+    productionSystem: { scale: null, architecture: null, tradeOffs: null, measuredResults: null },
     ...over,
+  };
+}
+
+/** What a save stores of the facts: a part the request leaves out stays as it is, an empty link clears it. */
+function factsOfRequest(body: S['ProjectRequest'], found: S['ProjectDto']) {
+  return {
+    featured: body.featured ?? found.featured,
+    repositoryUrl:
+      body.repositoryUrl === undefined ? found.repositoryUrl : body.repositoryUrl || null,
+    demoUrl: body.demoUrl === undefined ? found.demoUrl : body.demoUrl || null,
+    metrics: (body.metrics ?? found.metrics) as S['ProjectDto']['metrics'],
+    tags: body.tags ?? found.tags,
+    productionSystem: body.productionSystem ?? found.productionSystem,
   };
 }
 
@@ -215,6 +234,7 @@ export function fakeContent(initial: Partial<FakeContent> = {}): FakeContent {
         summary: body.summary ?? found.summary,
         body: body.body ?? found.body,
         coverMediaId: body.coverMediaId,
+        ...factsOfRequest(body, found),
         version: found.version + 1,
       });
       return HttpResponse.json(found);

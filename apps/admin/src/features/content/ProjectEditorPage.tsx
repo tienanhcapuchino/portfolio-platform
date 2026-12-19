@@ -34,6 +34,9 @@ import {
 } from './limits';
 import { MarkdownEditor } from './MarkdownEditor';
 import { imageBaseOf, MediaPickerDialog } from './MediaPickerDialog';
+import { ProductionSystemFields, ProjectFactsFields } from './ProjectFactsFields';
+import { emptyFacts, factsOf, factsRequest } from './projectFacts';
+import type { Facts } from './projectFacts';
 import { PublishDialog } from './PublishDialog';
 import { SaveStatus } from './SaveStatus';
 import type { SaveState } from './SaveStatus';
@@ -50,6 +53,7 @@ interface Form {
   summary: L;
   body: L;
   coverMediaId: string | null;
+  facts: Facts;
 }
 
 const emptyForm = (): Form => ({
@@ -58,6 +62,7 @@ const emptyForm = (): Form => ({
   summary: { vi: '', en: '' },
   body: { vi: '', en: '' },
   coverMediaId: null,
+  facts: emptyFacts(),
 });
 
 function formOf(project: ProjectDto | null): Form {
@@ -68,6 +73,7 @@ function formOf(project: ProjectDto | null): Form {
         summary: localizedOf(project.summary),
         body: localizedOf(project.body),
         coverMediaId: project.coverMediaId,
+        facts: factsOf(project),
       }
     : emptyForm();
 }
@@ -194,13 +200,18 @@ function ProjectEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
   }, [dirty, form, version, keepText]);
 
   const offer =
-    backup.saved !== null && !sameText(formFrom(backup.saved.fields, base), form)
+    backup.saved !== null &&
+    !sameText(formFrom(backup.saved.fields, { ...base, facts: form.facts }), form)
       ? backup.saved
       : null;
 
   function change(next: Partial<Form>) {
     setForm((current) => ({ ...current, ...next }));
     setStatus('idle');
+  }
+
+  function changeFacts(next: Partial<Facts>) {
+    change({ facts: { ...form.facts, ...next } });
   }
 
   function setTitle(which: Language, value: string) {
@@ -272,7 +283,7 @@ function ProjectEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
     const draft = backup.saved;
     if (!draft) return;
     if (draft.version === version) {
-      setForm(formFrom(draft.fields, base));
+      setForm(formFrom(draft.fields, { ...base, facts: form.facts }));
       backup.take();
       return;
     }
@@ -303,6 +314,7 @@ function ProjectEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
       summary: localizedBody(form.summary),
       body: localizedBody(form.body),
       coverMediaId: form.coverMediaId,
+      ...factsRequest(form.facts),
     };
     const result = stored
       ? await api.updateProject(stored.id, stored.version, request)
@@ -442,6 +454,13 @@ function ProjectEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
     ? (stored.title.en ?? stored.title.vi ?? stored.slug)
     : t('content.projects.new');
   const owner = slugOwner?.owner;
+  const factErrors = {
+    repositoryUrl: issuesFor(issues, 'repositoryUrl').map((issue) => issueText(t, issue)),
+    demoUrl: issuesFor(issues, 'demoUrl').map((issue) => issueText(t, issue)),
+    other: issues
+      .filter((issue) => /^(metrics|tags|productionSystemBlock)/.test(issue.field))
+      .map((issue) => issueText(t, issue)),
+  };
 
   return (
     <section
@@ -589,6 +608,13 @@ function ProjectEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
           </div>
         </div>
 
+        <ProjectFactsFields
+          facts={form.facts}
+          onChange={changeFacts}
+          disabled={inTrash}
+          errors={factErrors}
+        />
+
         <LanguageTabs
           testId="project-tabs"
           selected={lang}
@@ -633,6 +659,12 @@ function ProjectEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
             onChange={(value) => change({ body: { ...form.body, [lang]: value } })}
             saveIssues={issuesFor(issues, 'body', lang)}
             testId="project-body"
+          />
+          <ProductionSystemFields
+            facts={form.facts}
+            lang={lang}
+            onChange={changeFacts}
+            disabled={inTrash}
           />
         </div>
 

@@ -29,7 +29,20 @@ public static class AdminContentMapper
             project.CoverMediaId,
             project.DeletedAt,
             project.Version,
-            project.UpdatedAt);
+            project.UpdatedAt,
+            project.Featured,
+            project.RepositoryUrl,
+            project.DemoUrl,
+            project.Metrics
+                .OrderBy(metric => metric.DisplayOrder)
+                .Select(metric => new ProjectMetricDto(Stored(metric.Label), metric.Value, metric.DisplayOrder))
+                .ToList(),
+            project.Tags.OrderBy(tag => tag.DisplayOrder).Select(tag => tag.Name).ToList(),
+            new ProductionSystemDto(
+                Stored(project.ProductionSystem.Scale),
+                Stored(project.ProductionSystem.Architecture),
+                Stored(project.ProductionSystem.TradeOffs),
+                Stored(project.ProductionSystem.MeasuredResults)));
     }
 
     public static SitePageDto ToDto(SitePage page)

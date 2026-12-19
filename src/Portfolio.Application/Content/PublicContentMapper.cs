@@ -32,7 +32,7 @@ public static class PublicContentMapper
             TagNames(row.Tags),
             Metrics(row.Metrics, languages),
             row.Featured,
-            Cover(row.CoverMediaId, row.CoverAltVi, row.CoverAltEn),
+            Image(row.CoverMediaId, row.CoverAltVi, row.CoverAltEn),
             languages.Available());
     }
 
@@ -51,7 +51,7 @@ public static class PublicContentMapper
             TagNames(project.Tags),
             Metrics(project.Metrics, languages),
             project.Featured,
-            Cover(project.CoverMediaId, coverAlt?.Vi, coverAlt?.En),
+            Image(project.CoverMediaId, coverAlt?.Vi, coverAlt?.En),
             languages.Pick(project.Body),
             new ProductionSystemResponse(
                 languages.Pick(block.Scale),
@@ -112,7 +112,7 @@ public static class PublicContentMapper
                 .OrderBy(link => link.DisplayOrder)
                 .Select(link => new LinkResponse(KindName(link.Kind), link.Label, link.Url))
                 .ToList(),
-            NoImage);
+            Image(profile.AvatarMediaId, null, null));
 
     private static ExperienceResponse ToResponse(Experience experience) =>
         new(
@@ -142,14 +142,14 @@ public static class PublicContentMapper
             .Select(metric => new MetricResponse(languages.Pick(metric.Label), metric.Value))
             .ToList();
 
-    // Posts and the avatar get their images in later Units (U6, U7); only the cover of a project has one today.
+    // Posts get their images in a later Unit (U7); a project has a cover and the profile has an avatar.
     private static ImageResponse? NoImage => null;
 
     /// <summary>
-    /// The public cover of a project (BR6.3): the path comes from the image id, the alt text is always an object with both
+    /// The public image of a project cover or of the profile avatar (BR6.3): the path comes from the image id, the alt text is always an object with both
     /// languages and is empty when none was written, so the web falls back to the project name.
     /// </summary>
-    private static ImageResponse? Cover(Guid? mediaId, string? altVi, string? altEn) =>
+    private static ImageResponse? Image(Guid? mediaId, string? altVi, string? altEn) =>
         mediaId is { } id
             ? new ImageResponse(Portfolio.Domain.Media.MediaAsset.PublicPathOf(id), new Localized(altVi ?? string.Empty, altEn ?? string.Empty))
             : null;

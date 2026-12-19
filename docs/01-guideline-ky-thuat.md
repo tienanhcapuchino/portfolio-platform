@@ -522,13 +522,13 @@ API phải đọc `CF-Connecting-IP` để lấy IP thật.
 
 ## 12. CI/CD với GitHub Actions
 
-PR vào `main` chỉ chạy tự động 3 check nhanh: build backend và lint/typecheck cho web, admin. Test đầy đủ (`test.yml`) và deploy (`deploy.yml`) chạy tay; deploy mặc định gọi `test.yml` trước, build image tag commit SHA, SSH vào VPS chạy migration và `docker compose up -d`. Rollback là deploy lại SHA cũ.
+PR vào `main` chạy tự động build, format, lint, typecheck và các test đơn vị, tích hợp, UI (từ 19/12/2026; trước đó PR không chạy test). Test stack đầy đủ (`test.yml`, gồm E2E, axe, Lighthouse) chạy trước mỗi deploy và hằng đêm (`nightly.yml`); deploy (`deploy.yml`) chạy tay; deploy mặc định gọi `test.yml` trước, build image tag commit SHA, SSH vào VPS chạy migration và `docker compose up -d`. Rollback là deploy lại SHA cũ.
 
 ```mermaid
 flowchart TB
     subgraph CI["Pull request vào main · ci.yml (tự động)"]
-        pr["PR mở/cập nhật<br/>path filter"] --> be["Backend .NET<br/>dotnet build"] & web["Web<br/>lint · typecheck"] & adm["Admin<br/>lint · typecheck"]
-        be & web & adm --> merge["Cho phép merge<br/>3 check bắt buộc xanh"]
+        pr["PR mở/cập nhật<br/>path filter"] --> be["Backend .NET<br/>build · format · dotnet test"] & web["Web<br/>lint · typecheck · Vitest"] & adm["Admin<br/>lint · typecheck · Vitest"]
+        be & web & adm --> merge["Cho phép merge<br/>ci-gate xanh"]
     end
     subgraph TEST["Chạy tay · test.yml"]
         tt["workflow_dispatch<br/>hoặc deploy.yml gọi"] --> tbe["Test backend<br/>xUnit · Testcontainers"] & tui["Test UI<br/>Vitest · MSW"] & tc["Contract<br/>OpenAPI diff"]
@@ -543,7 +543,8 @@ flowchart TB
 
 | File | Trigger | Việc làm |
 | --- | --- | --- |
-| `ci.yml` | Tự động: PR vào `main` | Path filter → `dotnet build`; `pnpm lint` + `typecheck` web/admin. Required checks |
+| `ci.yml` | Tự động: PR vào `main` | Path filter → `dotnet build`, `dotnet format`, `dotnet test` (đơn vị + tích hợp); `pnpm lint`, `typecheck`, Vitest web/admin; contract; quét secret. Required check: `ci-gate` |
+| `nightly.yml` | Hằng đêm (03:00 giờ Việt Nam) và chạy tay | Gọi `test.yml` trên đầu `main`, không publish |
 | `test.yml` | `workflow_dispatch` / `workflow_call` | `dotnet test`, Vitest, OpenAPI diff, build 4 image + Trivy, Playwright E2E trên `docker-compose.e2e.yml`, Lighthouse, artifact |
 | `deploy.yml` | Chạy tay, input `ref`, `skip_tests` | Gọi `test.yml` (trừ skip) → build 4 image → Trivy → GHCR → deploy `production` → smoke test, lỗi thì rollback |
 | `rollback.yml` | Chạy tay với SHA | `TAG` = SHA cũ, `docker compose up -d` |

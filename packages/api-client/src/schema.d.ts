@@ -1220,6 +1220,12 @@ export interface components {
                 location: string;
             };
         };
+        ProductionSystemDto: {
+            scale: null | components["schemas"]["Localized"];
+            architecture: null | components["schemas"]["Localized"];
+            tradeOffs: null | components["schemas"]["Localized"];
+            measuredResults: null | components["schemas"]["Localized"];
+        };
         ProductionSystemResponse: {
             scale: components["schemas"]["Localized"];
             architecture: components["schemas"]["Localized"];
@@ -1297,6 +1303,12 @@ export interface components {
             version: number;
             /** Format: date-time */
             updatedAt: string;
+            featured: boolean;
+            repositoryUrl: null | string;
+            demoUrl: null | string;
+            metrics: components["schemas"]["ProjectMetricDto"][];
+            tags: string[];
+            productionSystem: components["schemas"]["ProductionSystemDto"];
         };
         ProjectListItem: {
             /** Format: uuid */
@@ -1308,6 +1320,12 @@ export interface components {
             deletedAt: null | string;
             /** Format: int32 */
             version: number;
+        };
+        ProjectMetricDto: {
+            label: null | components["schemas"]["Localized"];
+            value: null | string;
+            /** Format: int32 */
+            displayOrder: number;
         };
         ProjectOption: {
             /** Format: uuid */
@@ -1323,6 +1341,12 @@ export interface components {
             body: null | components["schemas"]["Localized"];
             /** Format: uuid */
             coverMediaId: null | string;
+            featured?: null | boolean;
+            repositoryUrl?: null | string;
+            demoUrl?: null | string;
+            metrics?: null | components["schemas"]["ProjectMetricDto"][];
+            tags?: null | string[];
+            productionSystem?: null | components["schemas"]["ProductionSystemDto"];
         };
         ProjectSummary: {
             slug: string;
