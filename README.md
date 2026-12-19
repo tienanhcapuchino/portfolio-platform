@@ -2,7 +2,7 @@
 
 Website portfolio cá nhân cho một Senior Backend Developer: CV, blog kỹ thuật và case study dự án, song ngữ Việt/Anh, kèm API .NET và trang admin. Bản thân hệ thống cũng là một case study (API, CI/CD, hạ tầng bảo mật, quan sát được). Mục tiêu và phạm vi: [docs/vision.md](docs/vision.md).
 
-## Trạng thái hiện tại (15/12/2026)
+## Trạng thái hiện tại (19/12/2026)
 
 Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy production** tại `https://tienanh2709.id.vn` từ 08/12/2026 (Docker Compose project `portfolio` trên VPS dùng chung với Odoo, qua Cloudflare Tunnel); trạng thái và việc còn lại: [docs/operation/trang-thai-trien-khai.md](docs/operation/trang-thai-trien-khai.md).
 
@@ -19,7 +19,9 @@ Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy pr
 - **Media** (`u5-media`, đã deploy ngày 13/12/2026): ảnh tải lên và ảnh bìa dự án chạy trên production (RustFS); còn đo RAM RustFS, thử OOM 40 megapixel và sao lưu volume ảnh lên R2 ([docs/u5-media/](docs/u5-media/)).
 - **Quản lý nội dung trong admin** (`u6-admin-content`, đã deploy ngày 14/12/2026): màn Hồ sơ, Kinh nghiệm, Kỹ năng, Dự án, Trang chính sách và Thùng rác, có xuất bản theo từng ngôn ngữ; `seed-cv` tạo thêm trang `privacy` ở dạng nháp. Khi kiểm tra trên production phát hiện danh sách Dự án và Trang chính sách hiện `Draft` dù đã xuất bản (admin so sánh enum chữ hoa còn API gửi chữ thường); bản vá đã deploy ngày 15/12/2026 và đã kiểm tra lại trên production (test đạt) ([docs/u6-admin-content/](docs/u6-admin-content/)).
 
-**Chưa có:** blog (`u7`), kiểm tra trước ra mắt (`u10`), thống kê (`u9`); `seed-cv` đã chạy trên production (chủ site xác nhận 15/12/2026).
+- **Giao diện site cấu hình từ admin** (`u11-site-branding`, đã deploy ngày 19/12/2026): màn "Cài đặt giao diện" cho logo, favicon, 5 theme (claude, ocean, forest, violet, slate), tên site và dòng bản quyền song ngữ; Public site và Admin đọc cấu hình qua `GET /api/public/branding`; route 4 của tunnel `portfolio-admin` đã mở rộng thêm `public/branding` ([docs/u11-site-branding/](docs/u11-site-branding/), `deploy/README.md` mục 3.8).
+
+**Chưa có:** mẫu CV cấu hình được (`u12`), bot verify trang chủ (`u14`), blog (`u7`), kiểm tra trước ra mắt (`u10`), thống kê (`u9`), đổi mật khẩu admin (`u13`); `seed-cv` đã chạy trên production (chủ site xác nhận 15/12/2026).
 
 **Còn nợ:**
 
@@ -39,9 +41,13 @@ Mỗi bolt là một Unit, làm trên nhánh `unit/<tên>` và vào `main` qua P
 | 5 | U8 `u8-contact` | Form liên hệ chống lạm dụng, inbox | Xong, đã deploy (11/12/2026), làm bằng ba Unit con: `u1-contact-api`, `u2-admin-inbox`, `u3-contact-page` |
 | 6 | U5 `u5-media` | Tải và phục vụ ảnh | Xong, đã deploy (13/12/2026) |
 | 7 | U6 `u6-admin-content` | Quản lý nội dung trong admin | Xong, đã deploy (14/12/2026); bản vá lỗi hiển thị trạng thái đã deploy (15/12/2026) |
-| 8 | U7 `u7-blog` | Blog song ngữ | Chưa |
-| 9 | U10 `u10-launch-readiness` | Kiểm tra trước khi ra mắt | Chưa |
-| 10 | U9 `u9-analytics` | Lượt tải CV và dashboard | Chưa |
+| 8 | U11 `u11-site-branding` | Logo, favicon, theme, tên site và bản quyền song ngữ cấu hình từ admin | Xong, đã deploy (19/12/2026) |
+| 9 | U12 `u12-cv-template` | Cấu hình mẫu CV | Chưa |
+| 10 | U14 `u14-home-bot-verify` | Cloudflare bot verify khi vào trang chủ | Chưa |
+| 11 | U7 `u7-blog` | Blog song ngữ | Chưa |
+| 12 | U10 `u10-launch-readiness` | Kiểm tra trước khi ra mắt | Chưa |
+| 13 | U9 `u9-analytics` | Lượt tải CV và dashboard | Chưa |
+| 14 | U13 `u13-change-password` | Admin đổi mật khẩu (ưu tiên thấp, làm cuối) | Chưa |
 
 ## Kiến trúc và stack
 

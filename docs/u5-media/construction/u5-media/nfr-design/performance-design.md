@@ -24,7 +24,7 @@ Chờ cổng tối đa 30 giây, xử lý ảnh mục tiêu 5 giây, ghi S3 tố
 
 ## Phân trang (NFR13.5)
 
-Danh sách ảnh theo trang (24 mặc định, tối đa 100), sắp mới nhất trước, `usageCount` tính bằng một truy vấn gộp thay vì từng ảnh một. Từ U6, mỗi ảnh còn mang `usages` (tên và id từng dự án, trang chính sách, hồ sơ đang dùng nó) để thư viện ảnh liên kết tới nơi sửa: các nơi dùng của cả trang lấy bằng đúng ba truy vấn (dự án, trang, hồ sơ) trong cùng một snapshot, không phụ thuộc số ảnh. Danh sách vì vậy chạy 5 câu lệnh (đếm tổng, trang ảnh kèm số lần dùng, ba truy vấn nơi dùng); test `The_list_uses_five_statements_however_many_images_there_are` giữ ngân sách này.
+Danh sách ảnh theo trang (24 mặc định, tối đa 100), sắp mới nhất trước, `usageCount` tính bằng một truy vấn gộp thay vì từng ảnh một.
 
 ## Giới hạn body (NFR14.1)
 
