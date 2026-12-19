@@ -1,10 +1,12 @@
 # portfolio-platform
 
+> English: [README.md](README.md). Bản này là tài liệu tiếng Việt chi tiết về trạng thái và lộ trình.
+
 Website portfolio cá nhân cho một Senior Backend Developer: CV, blog kỹ thuật và case study dự án, song ngữ Việt/Anh, kèm API .NET và trang admin. Bản thân hệ thống cũng là một case study (API, CI/CD, hạ tầng bảo mật, quan sát được). Mục tiêu và phạm vi: [docs/vision.md](docs/vision.md).
 
 ## Trạng thái hiện tại (19/12/2026)
 
-Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy production** tại `https://tienanh2709.id.vn` từ 08/12/2026 (Docker Compose project `portfolio` trên VPS dùng chung với Odoo, qua Cloudflare Tunnel); trạng thái và việc còn lại: [docs/operation/trang-thai-trien-khai.md](docs/operation/trang-thai-trien-khai.md).
+Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy production** tại `https://tienanh2709.id.vn` từ 08/12/2026 (Docker Compose project `portfolio` trên VPS dùng chung với Odoo, qua Cloudflare Tunnel); tổng quan vận hành: [docs/operation/README.md](docs/operation/README.md).
 
 **Đã có:**
 
@@ -14,7 +16,7 @@ Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy pr
 - **Làm lại giao diện public site** kiểu Magic UI (công việc `261207-public-site-redesign`, ba Unit `u1-theme-dock-hero`, `u2-home-and-cards`, `u3-pages-and-states`): xong, nằm trong bản deploy từ 08/12/2026 ([docs/public-site-redesign/](docs/public-site-redesign/)).
 - **Form liên hệ** (công việc `261211-contact-form`, đã deploy ngày 11/12/2026): trang `/contact` song ngữ có Turnstile và giới hạn tần suất, hộp thư trong admin, tự xóa tin sau 6 tháng ([docs/contact-form/](docs/contact-form/)).
 - Lệnh `seed-cv` (nạp nội dung CV) và phần dự án trong CV PDF đã merge vào `main`.
-- Hạ tầng và quy trình: Docker Compose không publish port, `scripts/verify.ps1`, `ci.yml` tự chạy trên PR, `test.yml`, `deploy.yml`, `rollback.yml` chạy tay, `prune-packages.yml` dọn package GHCR (chạy tay, đã chạy thật 15/12/2026), Dependabot.
+- Hạ tầng và quy trình: Docker Compose không publish port, `scripts/verify.ps1`, `ci.yml` tự chạy trên PR (gồm test đơn vị, tích hợp và UI), `nightly.yml` chạy test đầy đủ hằng đêm, `test.yml`, `deploy.yml`, `rollback.yml` chạy tay, `prune-packages.yml` dọn package GHCR (chạy tay, đã chạy thật 15/12/2026), Dependabot.
 
 - **Media** (`u5-media`, đã deploy ngày 13/12/2026): ảnh tải lên và ảnh bìa dự án chạy trên production (RustFS); còn đo RAM RustFS, thử OOM 40 megapixel và sao lưu volume ảnh lên R2 ([docs/u5-media/](docs/u5-media/)).
 - **Quản lý nội dung trong admin** (`u6-admin-content`, đã deploy ngày 14/12/2026): màn Hồ sơ, Kinh nghiệm, Kỹ năng, Dự án, Trang chính sách và Thùng rác, có xuất bản theo từng ngôn ngữ; `seed-cv` tạo thêm trang `privacy` ở dạng nháp. Khi kiểm tra trên production phát hiện danh sách Dự án và Trang chính sách hiện `Draft` dù đã xuất bản (admin so sánh enum chữ hoa còn API gửi chữ thường); bản vá đã deploy ngày 15/12/2026 và đã kiểm tra lại trên production (test đạt) ([docs/u6-admin-content/](docs/u6-admin-content/)).
@@ -22,6 +24,8 @@ Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy pr
 - **Giao diện site cấu hình từ admin** (`u11-site-branding`, đã deploy ngày 19/12/2026): màn "Cài đặt giao diện" cho logo, favicon, 5 theme (claude, ocean, forest, violet, slate), tên site và dòng bản quyền song ngữ; Public site và Admin đọc cấu hình qua `GET /api/public/branding`; route 4 của tunnel `portfolio-admin` đã mở rộng thêm `public/branding` ([docs/u11-site-branding/](docs/u11-site-branding/), `deploy/README.md` mục 3.8).
 
 **Chưa có:** mẫu CV cấu hình được (`u12`), bot verify trang chủ (`u14`), blog (`u7`), kiểm tra trước ra mắt (`u10`), thống kê (`u9`), đổi mật khẩu admin (`u13`); `seed-cv` đã chạy trên production (chủ site xác nhận 15/12/2026).
+
+**Đợt sửa theo review (19/12/2026, nhánh `hotfix/portfolio-review`):** dọn repo public, README tiếng Anh, log ADR chung, CI chạy test trên PR, trường dự án trong admin, avatar và email, giao diện trang chủ; chi tiết và việc còn lại: [docs/hotfix-portfolio-review/](docs/hotfix-portfolio-review/README.md).
 
 **Còn nợ:**
 
@@ -60,9 +64,9 @@ Mỗi bolt là một Unit, làm trên nhánh `unit/<tên>` và vào `main` qua P
 | Media (U5, đã deploy) | RustFS self-host, backup sang Cloudflare R2 |
 | Analytics (dự kiến, U9) | Umami self-hosted; lượt tải CV do API tự ghi |
 | Hạ tầng | Một VPS Ubuntu dùng chung, Docker Compose, Cloudflare Tunnel/Access |
-| CI/CD | GitHub Actions + GHCR; `ci.yml` chạy trên PR, test đầy đủ và deploy chạy tay |
+| CI/CD | GitHub Actions + GHCR; `ci.yml` chạy build, lint và test đơn vị/tích hợp/UI trên mỗi PR; test stack đầy đủ chạy trước deploy và hằng đêm (`nightly.yml`); deploy chạy tay |
 
-Ràng buộc: không dùng dịch vụ AWS; không publish port trong Compose; không commit secret; mọi thao tác trên VPS không được ảnh hưởng Odoo `odoo-school`. Đầy đủ: [docs/technical-environment.md](docs/technical-environment.md) và [các ADR](docs/inception/domain-design/decisions.md).
+Ràng buộc: không dùng dịch vụ AWS; không publish port trong Compose; không commit secret; mọi thao tác trên VPS không được ảnh hưởng Odoo `odoo-school`. Đầy đủ: [docs/technical-environment.md](docs/technical-environment.md) và [các ADR](docs/adr/README.md).
 
 ## Cấu trúc repo
 
@@ -74,9 +78,8 @@ Ràng buộc: không dùng dịch vụ AWS; không publish port trong Compose; k
 | `tests/` | Test đơn vị, tích hợp (Testcontainers), E2E (Playwright) |
 | `deploy/` | Dockerfile, Compose, smoke, Seq, Lighthouse |
 | `scripts/` | Verify, skeleton check, E2E, chuẩn bị database |
-| `docs/` | Tài liệu dự án ([mục lục](docs/README.md)) |
+| `docs/` | Tài liệu dự án ([mục lục](docs/README.md), [log ADR](docs/adr/README.md)) |
 | `aidlc/` | Bản ghi AI-DLC: trạng thái, câu hỏi, review |
-| `extras/odoo-school/` | Pipeline GitLab của dự án Odoo dùng chung VPS, không thuộc portfolio |
 
 ## Chạy cục bộ (Windows)
 
@@ -124,9 +127,8 @@ Chuẩn bị PostgreSQL, branch protection và checklist deploy: [deploy/README.
 | Form liên hệ (yêu cầu, thiết kế, từng Unit) | [docs/contact-form/](docs/contact-form/) |
 | Media (U5) | [docs/u5-media/](docs/u5-media/) |
 | Quản lý nội dung trong admin (U6, đã deploy) | [docs/u6-admin-content/](docs/u6-admin-content/) |
-| Trạng thái production và việc còn lại | [trang-thai-trien-khai.md](docs/operation/trang-thai-trien-khai.md), [deploy/README.md](deploy/README.md) |
+| Vận hành production (tổng quan) | [docs/operation/README.md](docs/operation/README.md), [deploy/README.md](deploy/README.md) |
 | Guideline kỹ thuật ban đầu | [01-guideline-ky-thuat.md](docs/01-guideline-ky-thuat.md) |
-| VPS và Cloudflare | [02-runbook-cloudflare-vps.md](docs/02-runbook-cloudflare-vps.md) |
 | Quy trình làm việc | [03-quy-trinh-ai-dlc.md](docs/03-quy-trinh-ai-dlc.md) |
 
 Khi guideline ban đầu khác với tài liệu Inception hoặc Construction đã duyệt, lấy tài liệu đã duyệt.
