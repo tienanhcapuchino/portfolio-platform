@@ -59,10 +59,10 @@ async function publicLook(page: Page): Promise<PublicBrandingBody> {
 
 const card = (page: Page, name: string) => page.getByTestId('media-card').filter({ hasText: name });
 
+/** Delete of an image that is used: the library does not ask, it lists the places that use it at once. */
 async function tryDelete(page: Page, name: string): Promise<void> {
   await card(page, name).getByTestId('media-card-menu').click();
   await page.getByTestId('media-action-delete').click();
-  await page.getByTestId('media-delete-confirm').click();
 }
 
 test('set a logo, a favicon, themes, a name and a copyright; preview; take a group back; save', async ({
