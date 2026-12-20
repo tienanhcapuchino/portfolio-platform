@@ -24,7 +24,7 @@ Giữa các phase có **verification gate** (truy vết yêu cầu → story →
 | `enterprise` | 33 | Thêm agent review chéo ở mọi stage; nặng cho 1 người |
 | `mvp` | 19 | Chỉ cần bản chạy được, bỏ Operation |
 
-Guideline kỹ thuật (`01-guideline-ky-thuat.md`) và runbook VPS/Cloudflare (ở wiki riêng, không trong repo) là **đầu vào**: AI đọc ở Inception và đề xuất ADR, Unit, thiết kế khớp các quyết định đó.
+Guideline kỹ thuật (`01-guideline-ky-thuat.md`) và runbook VPS/Cloudflare (ở repo private `portfolio-runbook`, không trong repo này) là **đầu vào**: AI đọc ở Inception và đề xuất ADR, Unit, thiết kế khớp các quyết định đó.
 
 ## 2. Bước chuẩn bị (máy dev Windows)
 
