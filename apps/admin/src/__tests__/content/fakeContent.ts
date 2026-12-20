@@ -112,6 +112,8 @@ const listItem = (p: S['ProjectDto']): S['ProjectListItem'] => ({
   id: p.id,
   slug: p.slug,
   title: p.title.en ?? p.title.vi ?? p.slug,
+  titleVi: p.title.vi,
+  titleEn: p.title.en,
   publication: p.publication,
   deletedAt: p.deletedAt,
   version: p.version,

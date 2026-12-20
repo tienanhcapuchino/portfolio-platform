@@ -37,7 +37,9 @@ public sealed record ProjectListItem(
     string Title,
     PublicationDto Publication,
     DateTimeOffset? DeletedAt,
-    int Version);
+    int Version,
+    string? TitleVi = null,
+    string? TitleEn = null);
 
 /// <summary>A page of a list: a fixed 20 rows, in the order of the list (BR13.1).</summary>
 public sealed record AdminPage<T>(IReadOnlyList<T> Items, int Page, int PageSize, long Total);

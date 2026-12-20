@@ -392,4 +392,16 @@ public sealed class ProjectAdminServiceTests(PostgresFixture postgres)
         Assert.Equal(("published", "draft"), (list.Items.Single(item => item.Slug == "my-project").Publication.Vi, list.Items.Single(item => item.Slug == "my-project").Publication.En));
         Assert.Empty(trash.Items);
     }
+
+    [Fact]
+    public async Task The_list_gives_the_title_in_each_language_next_to_the_one_title_it_always_had()
+    {
+        var (harness, _) = await NewProjectAsync();
+
+        var item = Assert.Single((await harness.Projects().ListAsync(false, 1, CancellationToken.None)).Items);
+
+        Assert.Equal("Tiêu đề", item.Title);
+        Assert.Equal("Tiêu đề", item.TitleVi);
+        Assert.Equal("Title", item.TitleEn);
+    }
 }

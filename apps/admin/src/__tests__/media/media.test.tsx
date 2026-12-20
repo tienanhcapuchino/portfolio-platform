@@ -398,6 +398,76 @@ describe('deleting an image', () => {
   });
 });
 
+describe('the menu and the delete button of a card', () => {
+  it('hangs the menu from its button and does not clip it inside the card', async () => {
+    fakeMedia(images(2));
+    const user = userEvent.setup();
+    renderApp('/media');
+    await screen.findByTestId('media-grid');
+
+    await user.click(within(cards()[1]!).getByTestId('media-card-menu'));
+
+    const card = cards()[1]!;
+    expect(card.className).not.toContain('overflow-hidden');
+    const menu = within(card).getByTestId('media-card-actions');
+    expect(menu.className).toContain('top-full');
+    // Every action can be reached, the last ones too.
+    for (const action of ['copy', 'set-cover', 'alt', 'delete']) {
+      expect(within(menu).getByTestId(`media-action-${action}`)).toBeVisible();
+    }
+  });
+
+  it('opens upwards when there is not enough room under the button', async () => {
+    fakeMedia(images(1));
+    const user = userEvent.setup();
+    renderApp('/media');
+    await screen.findByTestId('media-grid');
+    const button = within(cards()[0]!).getByTestId('media-card-menu');
+    const near = { top: window.innerHeight - 50, bottom: window.innerHeight - 6 } as DOMRect;
+    vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(near);
+
+    await user.click(button);
+
+    expect(within(cards()[0]!).getByTestId('media-card-actions').className).toContain(
+      'bottom-full',
+    );
+  });
+
+  it('has a Delete button on the card itself, and asks before deleting an unused image', async () => {
+    const api = fakeMedia(images(2));
+    const user = userEvent.setup();
+    renderApp('/media');
+    await screen.findByTestId('media-grid');
+
+    await user.click(within(cards()[1]!).getByTestId('media-card-delete'));
+
+    expect(screen.getByRole('alertdialog', { name: 'Delete this image?' })).toHaveTextContent(
+      'photo-2.png',
+    );
+    await user.click(screen.getByTestId('media-delete-confirm'));
+    await waitFor(() => expect(api.calls).toContain(`delete ${idOf(2)}`));
+  });
+
+  it('lists where an image in use is used instead of asking, and sends no delete', async () => {
+    const api = fakeMedia([
+      image(1, {
+        usageCount: 1,
+        usages: [{ kind: 'project', id: PROJECT_A, title: 'Project A', deleted: false }],
+      }),
+    ]);
+    const user = userEvent.setup();
+    renderApp('/media');
+    await screen.findByTestId('media-grid');
+
+    await user.click(within(cards()[0]!).getByTestId('media-card-delete'));
+
+    expect(await screen.findByTestId('media-inuse-dialog')).toBeInTheDocument();
+    expect(screen.getByTestId('media-inuse-list')).toHaveTextContent('Project A');
+    expect(screen.queryByTestId('media-delete-dialog')).not.toBeInTheDocument();
+    expect(api.calls.filter((call) => call.startsWith('delete'))).toHaveLength(0);
+  });
+});
+
 describe('the cover of a project', () => {
   it('lists the projects in a fieldset, warns when a cover is replaced and sets it', async () => {
     const api = fakeMedia(images(1));
@@ -461,16 +531,32 @@ describe('the cover of a project', () => {
     expect(api.calls).toContain(`remove-cover ${PROJECT_B}`);
   });
 
-  it('says there is nothing to remove when no project uses the image', async () => {
-    fakeMedia(images(1));
+  it('offers "Remove from project cover" only for an image that a project uses', async () => {
+    fakeMedia([
+      image(1),
+      image(2, {
+        usageCount: 1,
+        usages: [{ kind: 'project', id: PROJECT_A, title: 'Project A', deleted: false }],
+      }),
+      image(3, {
+        usageCount: 1,
+        usages: [{ kind: 'profile', id: idOf(905), title: 'Tien Anh', deleted: false }],
+      }),
+    ]);
     const user = userEvent.setup();
     renderApp('/media');
     await screen.findByTestId('media-grid');
 
-    await openMenu(user, 0, 'remove-cover');
-
-    expect(await screen.findByTestId('media-cover-none')).toHaveTextContent('no longer the cover');
-    expect(screen.getByTestId('media-cover-confirm')).toBeDisabled();
+    for (const [index, offered] of [
+      [0, false],
+      [1, true],
+      [2, false],
+    ] as const) {
+      await user.click(within(cards()[index]!).getByTestId('media-card-menu'));
+      expect(screen.getByTestId('media-action-set-cover')).toBeInTheDocument();
+      expect(screen.queryByTestId('media-action-remove-cover') !== null).toBe(offered);
+      await user.keyboard('{Escape}');
+    }
   });
 });
 

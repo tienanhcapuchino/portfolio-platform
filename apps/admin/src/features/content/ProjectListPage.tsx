@@ -93,12 +93,23 @@ function RowPublishDialog({
   );
 }
 
+/** The title in the language of the admin; the other language, then the slug, when it has none. */
+export function titleOfProject(
+  item: { title: string; slug: string; titleVi?: string | null; titleEn?: string | null },
+  lang: 'vi' | 'en',
+): string {
+  const [first, second] =
+    lang === 'vi' ? [item.titleVi, item.titleEn] : [item.titleEn, item.titleVi];
+  return first?.trim() || second?.trim() || item.title || item.slug;
+}
+
 /**
  * The projects (BR13.1, BR13.2): the list of 20 rows per page with the state of each language, the Trash tab, and the
  * actions of a row. The tab and the page live in the address, so a reload and the Back button keep the place.
  */
 export function ProjectListPage({ config }: { config: RuntimeConfig }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const titleOf = (item: Parameters<typeof titleOfProject>[0]) => titleOfProject(item, lang);
   const toast = useToast();
   const api = useContentApi(config);
   const navigate = useNavigate();
@@ -151,7 +162,7 @@ export function ProjectListPage({ config }: { config: RuntimeConfig }) {
       result.kind === 'not-found'
     ) {
       setDialog(null);
-      finish(result, t('content.toast.trashed', { title: item.title }));
+      finish(result, t('content.toast.trashed', { title: titleOf(item) }));
     } else if (result.kind !== 'unauthenticated') {
       setFailed(failureText(t, result));
     }
@@ -161,7 +172,7 @@ export function ProjectListPage({ config }: { config: RuntimeConfig }) {
     setBusyId(item.id);
     const result = await api.restoreProject(item.id, item.version);
     setBusyId(null);
-    finish(result, t('content.toast.restored', { title: item.title }));
+    finish(result, t('content.toast.restored', { title: titleOf(item) }));
   }
 
   async function erase(item: ProjectListItem) {
@@ -173,7 +184,7 @@ export function ProjectListPage({ config }: { config: RuntimeConfig }) {
       // The unsaved text of a project that is gone is gone too (BR11.2).
       clearDraft(draftKeyOf('project', item.id));
       setDialog(null);
-      finish(result, t('content.toast.erased', { title: item.title }));
+      finish(result, t('content.toast.erased', { title: titleOf(item) }));
     } else if (
       result.kind === 'conflict' ||
       result.kind === 'state' ||
@@ -293,7 +304,7 @@ export function ProjectListPage({ config }: { config: RuntimeConfig }) {
                       className="font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                       data-testid="project-title"
                     >
-                      {item.title}
+                      {titleOf(item)}
                     </Link>
                   </td>
                   <td className="break-all p-2 text-muted-foreground" data-testid="project-slug">
@@ -316,7 +327,7 @@ export function ProjectListPage({ config }: { config: RuntimeConfig }) {
                   <td className="p-2">
                     <div className="flex justify-end">
                       <ProjectRowMenu
-                        title={item.title}
+                        title={titleOf(item)}
                         actions={[
                           {
                             key: 'edit',
@@ -382,7 +393,7 @@ export function ProjectListPage({ config }: { config: RuntimeConfig }) {
         <ConfirmDialog
           testId="trash-dialog"
           title={t('content.trash.dialogTitle')}
-          body={t('content.trash.dialogBody', { title: dialog.item.title })}
+          body={t('content.trash.dialogBody', { title: titleOf(dialog.item) })}
           confirmLabel={t('content.row.trash')}
           busy={busyId === dialog.item.id}
           failed={failed}
@@ -394,7 +405,7 @@ export function ProjectListPage({ config }: { config: RuntimeConfig }) {
         <ConfirmDialog
           testId="erase-dialog"
           title={t('content.erase.title')}
-          body={t('content.erase.projectBody', { title: dialog.item.title })}
+          body={t('content.erase.projectBody', { title: titleOf(dialog.item) })}
           warning={t('content.erase.warning')}
           confirmLabel={t('content.trash.erase')}
           busy={busyId === dialog.item.id}

@@ -7664,6 +7664,18 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          },
+          "titleVi": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

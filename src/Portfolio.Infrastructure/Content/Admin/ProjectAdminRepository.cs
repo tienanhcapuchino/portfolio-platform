@@ -84,7 +84,9 @@ public sealed class ProjectAdminRepository(PortfolioDbContext context, IMediaUsa
                 EnFirstPublishedAt = row.EnFirstPublishedAt,
             }),
             row.DeletedAt,
-            row.Version)).ToList();
+            row.Version,
+            row.TitleVi,
+            row.TitleEn)).ToList();
         return new AdminPage<ProjectListItem>(items, page, PageSize, total);
     }
 

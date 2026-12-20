@@ -7,6 +7,9 @@ import type { MediaItem, MediaUsage } from './mediaApi';
 /** The places named on a card before the rest is folded behind a button; the full list is always one click away. */
 export const VISIBLE_PLACES = 5;
 
+/** About the height of the open menu (five rows of 44px and its padding): below this much room it opens upwards. */
+const MENU_HEIGHT = 240;
+
 export type CardAction = 'copy' | 'set-cover' | 'remove-cover' | 'alt' | 'delete';
 
 const ACTIONS: readonly { action: CardAction; label: MessageKey }[] = [
@@ -49,6 +52,7 @@ export function MediaCard({
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [allPlaces, setAllPlaces] = useState(false);
+  const [up, setUp] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLLIElement>(null);
 
@@ -73,11 +77,24 @@ export function MediaCard({
   const shown = allPlaces ? places : places.slice(0, VISIBLE_PLACES);
   const hidden = places.length - shown.length;
   const menuId = `media-menu-${item.id}`;
+  // "Remove from project cover" is offered only for an image a project uses (an older API without the places: when it is used at all).
+  const usedByProject =
+    places.length === 0 ? item.usageCount > 0 : places.some((usage) => usage.kind === 'project');
+  const actions = ACTIONS.filter(({ action }) => action !== 'remove-cover' || usedByProject);
+
+  function toggleMenu() {
+    if (!open && button.current) {
+      const rect = button.current.getBoundingClientRect();
+      const below = window.innerHeight - rect.bottom;
+      setUp(below < MENU_HEIGHT && rect.top > below);
+    }
+    setOpen((value) => !value);
+  }
 
   return (
     <li
       ref={root}
-      className="relative flex flex-col overflow-hidden rounded-lg border border-border bg-card"
+      className="relative flex flex-col rounded-lg border border-border bg-card"
       data-testid="media-card"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && open) {
@@ -87,7 +104,7 @@ export function MediaCard({
         }
       }}
     >
-      <div className="aspect-video bg-muted">
+      <div className="aspect-video overflow-hidden rounded-t-lg bg-muted">
         <img
           src={imageUrl}
           alt={alt}
@@ -154,6 +171,15 @@ export function MediaCard({
               ))}
             </ul>
           )}
+          <button
+            type="button"
+            className="mt-1 min-h-11 rounded-md px-2 text-sm text-danger underline underline-offset-2 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            aria-label={t('media.card.delete', { name: item.fileName })}
+            data-testid="media-card-delete"
+            onClick={(event) => onAction('delete', item, event.currentTarget)}
+          >
+            {t('media.action.delete')}
+          </button>
           {places.length > VISIBLE_PLACES && (
             <button
               type="button"
@@ -168,45 +194,48 @@ export function MediaCard({
             </button>
           )}
         </div>
-        <button
-          ref={button}
-          type="button"
-          className="min-h-11 min-w-11 rounded-md hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          aria-haspopup="true"
-          aria-expanded={open}
-          aria-controls={open ? menuId : undefined}
-          aria-label={t('media.card.menu', { name: item.fileName })}
-          data-testid="media-card-menu"
-          onClick={() => setOpen((value) => !value)}
-        >
-          <span aria-hidden="true">⋮</span>
-        </button>
+        {/* The menu hangs from its button and is not clipped by the card: it opens upwards near the bottom of the screen. */}
+        <div className="relative shrink-0">
+          <button
+            ref={button}
+            type="button"
+            className="min-h-11 min-w-11 rounded-md hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            aria-haspopup="true"
+            aria-expanded={open}
+            aria-controls={open ? menuId : undefined}
+            aria-label={t('media.card.menu', { name: item.fileName })}
+            data-testid="media-card-menu"
+            onClick={toggleMenu}
+          >
+            <span aria-hidden="true">⋮</span>
+          </button>
+          {open && (
+            <ul
+              id={menuId}
+              className={`absolute right-0 z-20 m-0 flex w-max max-w-[16rem] list-none flex-col rounded-md border border-border bg-card p-1 shadow-md ${up ? 'bottom-full mb-1' : 'top-full mt-1'}`}
+              data-testid="media-card-actions"
+            >
+              {actions.map(({ action, label }) => (
+                <li key={action}>
+                  <button
+                    type="button"
+                    className="min-h-11 w-full rounded px-3 text-left text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                    data-testid={`media-action-${action}`}
+                    onClick={() => {
+                      setOpen(false);
+                      if (button.current) {
+                        onAction(action, item, button.current);
+                      }
+                    }}
+                  >
+                    {t(label)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
-      {open && (
-        <ul
-          id={menuId}
-          className="absolute right-2 top-1/2 z-10 m-0 flex list-none flex-col rounded-md border border-border bg-card p-1 shadow-md"
-          data-testid="media-card-actions"
-        >
-          {ACTIONS.map(({ action, label }) => (
-            <li key={action}>
-              <button
-                type="button"
-                className="min-h-11 w-full rounded px-3 text-left text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-                data-testid={`media-action-${action}`}
-                onClick={() => {
-                  setOpen(false);
-                  if (button.current) {
-                    onAction(action, item, button.current);
-                  }
-                }}
-              >
-                {t(label)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
     </li>
   );
 }

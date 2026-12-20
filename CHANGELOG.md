@@ -21,6 +21,8 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - `STATUS_PAGE_URL` (web): when set to an https address the home page links to it.
 
 ### Changed
+- Admin > Media: the menu of an image hangs from its button and is no longer cut off by the card (it opens upwards near the bottom of the screen); every card has a Delete button; Delete on an image in use lists the places that use it instead of asking; "Remove from project cover" is offered only for an image a project uses.
+- Admin > Projects: the list shows the title in the language of the admin (the api sends `titleVi` and `titleEn` next to `title`).
 - The numbers strip takes the first figure of each featured project before any second figure, so one project with many figures no longer fills it. A date range is written with an en dash and a long figure is sized to its cell and kept on one line.
 - The table of contents of a project page lists the headings of the case study text (Problem, Key decisions, ...) followed by the running-system sections, and the headings carry the anchors it links to.
 - Admin image: base is now `nginxinc/nginx-unprivileged:mainline-alpine` (pinned by digest, nginx 1.31.7) because `stable-alpine` still ships nginx 1.30.6; the four nginx findings accepted in `.trivyignore` are fixed, so the file has no entries left.

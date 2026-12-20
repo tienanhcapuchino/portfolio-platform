@@ -1323,6 +1323,8 @@ export interface components {
             deletedAt: null | string;
             /** Format: int32 */
             version: number;
+            titleVi?: null | string;
+            titleEn?: null | string;
         };
         ProjectMetricDto: {
             label: null | components["schemas"]["Localized"];
