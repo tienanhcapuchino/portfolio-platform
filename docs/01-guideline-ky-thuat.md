@@ -263,7 +263,7 @@ RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
 COPY apps/admin apps/admin
 RUN pnpm --filter admin build
 
-FROM nginxinc/nginx-unprivileged:stable-alpine
+FROM nginxinc/nginx-unprivileged:mainline-alpine@sha256:<digest>
 COPY deploy/admin/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chmod=755 deploy/admin/40-runtime-config.sh /docker-entrypoint.d/
 COPY --from=build --chown=101:101 /repo/apps/admin/dist /usr/share/nginx/html

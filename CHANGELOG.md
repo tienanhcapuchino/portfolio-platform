@@ -19,8 +19,9 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - `STATUS_PAGE_URL` (web): when set to an https address the home page links to it.
 
 ### Changed
+- Admin image: base is now `nginxinc/nginx-unprivileged:mainline-alpine` (pinned by digest, nginx 1.31.7) because `stable-alpine` still ships nginx 1.30.6; the four nginx findings accepted in `.trivyignore` are fixed, so the file has no entries left.
 - Home page look: the hero is left aligned with the picture on the right and draws no letter circle when there is no avatar; the numbers strip, skill groups and the "production system" block lose their cards (big numbers, chips, a plain panel with an accent rule); more room between blocks; extra room at the bottom so the dock never covers the last lines.
-- The scroll reveal is a short fade that never starts fully transparent (no blur, no movement), and is off for print and reduced motion.
+- The blocks of the home page show at once, with no scroll reveal (the blur and movement are gone, and the fade rule turned out to be malformed and never ran).
 - The numbers strip of the home page shows up to four figures (a project card still shows three).
 - The public profile now returns the avatar chosen in the admin, so the home page shows it instead of the letter circle.
 - The contact page shows the owner's email (the profile link of kind email).
@@ -29,6 +30,9 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - `ci.yml` now runs the unit and integration tests (back end) and the UI tests (web and admin) on every pull request; a red test blocks the merge through the `ci-gate` check.
 - `Program.cs` hands the four command line tools (`seed-sample`, `seed-cv`, `seed-admin`, `reset-admin-2fa`) to a `CommandDispatcher` instead of repeating the same setup four times.
 - ADR-004 (escalating lockout) is marked superseded by the fixed 60 minute lockout; ADR-005 is marked amended.
+
+### Fixed
+- Removed a malformed `@keyframes` rule and the unused scroll-reveal animation from `globals.css`; the browser ignored the rule, so nothing visible changes. A CSS test now rejects malformed at-rules and keyframes that nothing uses.
 
 ### Removed
 - The invented "30-day uptime: updating" line of the home page; it appears only as a link to a real status page.

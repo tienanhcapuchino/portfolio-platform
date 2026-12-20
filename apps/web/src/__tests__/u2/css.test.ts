@@ -108,17 +108,6 @@ describe('project cards (FR2.3)', () => {
   });
 });
 
-describe('.reveal keyframes (FR5.1)', () => {
-  it('ends fully visible and leaves no filter or blur(0) behind', () => {
-    const keyframes = atRule(globals, '@keyframes reveal-blur-fade');
-    const end = keyframes.slice(keyframes.indexOf('to {'));
-
-    expect(end).toContain('opacity: 1');
-    expect(end).not.toContain('blur(0)');
-    expect(end).not.toContain('filter: blur');
-  });
-});
-
 describe('timeline and skills (FR1.5, FR1.6)', () => {
   it('draws the line and the dot with CSS only', () => {
     expect(rule(globals, '.timeline')).toContain('border-left');

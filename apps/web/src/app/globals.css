@@ -46,29 +46,10 @@ html {
   }
 }
 
-/* Blur-fade on entry (FR5.1), with CSS only. A browser without scroll driven animations, and a
-   visitor who asks for less motion, get the content at once with no animation. The range is a fixed
-   length rather than a percentage so a block taller than the screen still finishes once its first
-   240px are in view. The hero does not use this class (it is shown at once for LCP). */
-@keyframes@keyframes reveal-blur-fade {
-  /* Only a short fade, and never fully transparent: a capture of the whole page or a reader that
-     skips the animation still sees the text. The name is kept for the tests and the class. */
-  from {
-    opacity: 0.4;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@supports (animation-timeline: view()) {
-  .reveal {
-    animation: reveal-blur-fade linear both;
-    animation-timeline: view();
-    animation-range: entry 0px entry 240px;
-  }
-}
+/* `.reveal` marks the blocks that once faded in on entry (FR5.1). Nothing animates them now: the content is
+   always fully visible, so a capture of the whole page, a reader and the contrast checks all see the final text.
+   The class stays as a hook; the two blocks below keep it explicit for reduced motion and for paper. The hero
+   does not use this class. */
 
 @media (prefers-reduced-motion: reduce) {
   .reveal {

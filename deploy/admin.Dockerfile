@@ -16,7 +16,9 @@ COPY packages/api-client packages/api-client
 COPY apps/admin apps/admin
 RUN pnpm --filter ./apps/admin run build
 
-FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+# mainline, not stable: stable-alpine is still nginx 1.30.6 and lacks the fix (1.30.7) for four CRITICAL findings; mainline has it (1.31.x).
+# Go back to stable-alpine once it carries nginx 1.30.7 or newer.
+FROM nginxinc/nginx-unprivileged:mainline-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
 LABEL io.portfolio.project="portfolio"
 # The base image is a few days behind the Alpine security fixes; take the one that exists now.
 USER root
