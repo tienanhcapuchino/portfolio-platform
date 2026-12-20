@@ -112,8 +112,8 @@ public sealed class Project : LanguagePublishableContent, ISoftDeletable
             Body = edit.Body,
             CoverMediaId = coverMediaId,
             Featured = edit.Featured ?? false,
-            RepositoryUrl = edit.RepositoryUrl,
-            DemoUrl = edit.DemoUrl,
+            RepositoryUrl = ContentRules.OptionalWebUrl(edit.RepositoryUrl, "repositoryUrl"),
+            DemoUrl = ContentRules.OptionalWebUrl(edit.DemoUrl, "demoUrl"),
             Metrics = edit.Metrics ?? [],
             Tags = edit.Tags ?? [],
             ProductionSystem = edit.ProductionSystem,
@@ -128,8 +128,7 @@ public sealed class Project : LanguagePublishableContent, ISoftDeletable
     public IReadOnlyList<ContentIssue> Edit(ProjectEdit edit)
     {
         ArgumentNullException.ThrowIfNull(edit);
-        var issues = CheckWrite(edit.Slug, edit.Title, edit.Summary, edit.Body);
-        issues.AddRange(CheckFacts(edit));
+        var issues = Validate(edit);
         if (issues.Count > 0)
         {
             return issues;
@@ -139,6 +138,15 @@ public sealed class Project : LanguagePublishableContent, ISoftDeletable
         ApplyFacts(edit);
         ApplyWrite(edit.Slug, edit.Title, edit.Body);
         return [];
+    }
+
+    /// <summary>Every rule an edit has to meet (text, slug and facts), without changing the project.</summary>
+    public IReadOnlyList<ContentIssue> Validate(ProjectEdit edit)
+    {
+        ArgumentNullException.ThrowIfNull(edit);
+        var issues = CheckWrite(edit.Slug, edit.Title, edit.Summary, edit.Body);
+        issues.AddRange(CheckFacts(edit));
+        return issues;
     }
 
     /// <summary>Moves the project to the trash; slug, publication and image usages stay (BR3.1).</summary>

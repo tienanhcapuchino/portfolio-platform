@@ -114,6 +114,31 @@ public sealed class ProjectFactsTests
     }
 
     [Fact]
+    public void A_new_draft_stores_an_empty_link_as_none_like_an_edit_does()
+    {
+        var (project, issues) = Project.CreateDraft(
+            TextOnly("new-project") with { RepositoryUrl = "", DemoUrl = "  " },
+            coverMediaId: null);
+
+        Assert.Empty(issues);
+        Assert.NotNull(project);
+        Assert.Null(project.RepositoryUrl);
+        Assert.Null(project.DemoUrl);
+    }
+
+    [Fact]
+    public void Validate_names_the_problems_of_the_text_and_of_the_facts_together_and_changes_nothing()
+    {
+        var project = WithFacts();
+
+        var issues = project.Validate(TextOnly("Not A Slug!") with { DemoUrl = "javascript:alert(1)" });
+
+        Assert.Contains(issues, issue => issue.Field == "slug");
+        Assert.Contains(issues, issue => issue.Field == "demoUrl");
+        Assert.Equal("https://demo.example.com", project.DemoUrl);
+    }
+
+    [Fact]
     public void A_new_draft_takes_the_facts_of_its_edit()
     {
         var (project, issues) = Project.CreateDraft(

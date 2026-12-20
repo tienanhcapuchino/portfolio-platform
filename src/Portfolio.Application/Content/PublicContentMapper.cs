@@ -112,7 +112,7 @@ public static class PublicContentMapper
                 .OrderBy(link => link.DisplayOrder)
                 .Select(link => new LinkResponse(KindName(link.Kind), link.Label, link.Url))
                 .ToList(),
-            Image(profile.AvatarMediaId, null, null));
+            Image(profile.AvatarMediaId, profile.FullName.Vi, profile.FullName.En));
 
     private static ExperienceResponse ToResponse(Experience experience) =>
         new(

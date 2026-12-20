@@ -32,6 +32,9 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - ADR-004 (escalating lockout) is marked superseded by the fixed 60 minute lockout; ADR-005 is marked amended.
 
 ### Fixed
+- A new project stores an empty repository or demo link as none, as saving an existing one already did.
+- Saving a project reports every problem at once: a bad fact no longer hides a bad slug or title until the next save.
+- The profile avatar sent by the public api carries the person's name as its alt text (it was empty).
 - Removed a malformed `@keyframes` rule and the unused scroll-reveal animation from `globals.css`; the browser ignored the rule, so nothing visible changes. A CSS test now rejects malformed at-rules and keyframes that nothing uses.
 
 ### Removed

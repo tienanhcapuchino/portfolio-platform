@@ -78,6 +78,24 @@ public sealed class ProjectAdminServiceTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task A_bad_fact_and_a_bad_slug_are_both_reported_in_one_answer()
+    {
+        var (harness, project) = await NewProjectAsync();
+        var request = ContentHarness.ProjectRequest() with
+        {
+            Slug = "Not A Slug!",
+            Tags = [new string('x', 200)],
+            DemoUrl = "javascript:alert(1)",
+        };
+
+        var result = await harness.Projects().UpdateAsync(project.Id, project.Version, request, CancellationToken.None);
+
+        Assert.Equal(WriteStatus.Invalid, result.Status);
+        Assert.Contains(result.Errors!, error => error.Field == "slug");
+        Assert.Contains(result.Errors!, error => error.Field == "demoUrl");
+    }
+
+    [Fact]
     public async Task A_missing_slug_is_made_from_the_english_title_without_accents()
     {
         var harness = new ContentHarness(await ContentDb.CreateAsync(postgres));
