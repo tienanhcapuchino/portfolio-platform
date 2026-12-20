@@ -7,7 +7,7 @@ import { LOCALES, features, turnstileSiteKey, type Locale } from '@/lib/config';
 import { linkOfKind } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
 import { localizedPath } from '@/lib/locale-path';
-import { resolveLocale, type LocaleParams } from '@/lib/page-data';
+import { avatarShareImage, profileOrNull, resolveLocale, type LocaleParams } from '@/lib/page-data';
 import { buildMetadata } from '@/lib/seo';
 
 /** The site key while the contact page exists; otherwise the address does not exist (US1.1). */
@@ -29,6 +29,7 @@ export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
     title: t('contact.title'),
     description: t('seo.contact.description'),
     available: LOCALES,
+    image: avatarShareImage(await profileOrNull('/contact'), locale),
   });
 }
 

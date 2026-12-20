@@ -4,7 +4,7 @@ import { MarkdownContent } from '@/components/markdown/MarkdownContent';
 import { getPage } from '@/lib/api/content';
 import { availableLocales, pick } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
-import { resolveLocale, type LocaleParams } from '@/lib/page-data';
+import { avatarShareImage, profileOrNull, resolveLocale, type LocaleParams } from '@/lib/page-data';
 import { buildMetadata, firstParagraph } from '@/lib/seo';
 
 const SLUG = 'privacy';
@@ -36,6 +36,7 @@ export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
     description: firstParagraph(pick(page.body, locale)) ?? t('seo.privacy.description'),
     available: availableLocales(page),
     noindex: title === null,
+    image: avatarShareImage(await profileOrNull('/privacy'), locale),
   });
 }
 

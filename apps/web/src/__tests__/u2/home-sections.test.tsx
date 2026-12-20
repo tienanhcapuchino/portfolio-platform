@@ -63,6 +63,17 @@ describe('MetricsStrip (FR1.2)', () => {
     expect(within(strip).getByRole('heading', { level: 2 })).toHaveClass('sr-only');
   });
 
+  it('marks a long figure, such as a date range, so that it is set smaller', () => {
+    const range = {
+      ...project('alpha'),
+      metrics: [{ label: L('Time', 'Thời gian'), value: '05/2026 - 12/2026' }],
+    };
+    render(<MetricsStrip locale="en" projects={[range]} />);
+
+    const value = within(screen.getByTestId('metrics-strip')).getByText('05/2026 – 12/2026');
+    expect(value).toHaveClass('metric-long');
+  });
+
   it('shows no block when there are no numbers', () => {
     const { container } = render(
       <MetricsStrip locale="en" projects={[project('alpha', { metrics: [] })]} />,

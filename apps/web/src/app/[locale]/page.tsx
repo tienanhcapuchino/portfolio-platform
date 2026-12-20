@@ -13,7 +13,13 @@ import { ApiUnavailableError } from '@/lib/api/api-fetch';
 import { LOCALES } from '@/lib/config';
 import { pick } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
-import { profileOrNull, resolveLocale, siteNameOf, type LocaleParams } from '@/lib/page-data';
+import {
+  avatarShareImage,
+  profileOrNull,
+  resolveLocale,
+  siteNameOf,
+  type LocaleParams,
+} from '@/lib/page-data';
 import { buildMetadata, firstParagraph } from '@/lib/seo';
 
 export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
@@ -30,6 +36,7 @@ export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
     description:
       firstParagraph(summary) ?? summary ?? headline ?? t('seo.home.description', { name }),
     available: LOCALES.filter((language) => pick(page?.profile?.headline, language) !== null),
+    image: avatarShareImage(page, locale),
   });
 }
 

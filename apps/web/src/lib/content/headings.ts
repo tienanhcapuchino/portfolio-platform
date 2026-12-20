@@ -41,3 +41,63 @@ export function headingInfo(source: string | null): HeadingInfo {
 export function offsetFor(info: HeadingInfo, target: number): number {
   return info.lowestLevel === null ? target - 1 : Math.max(0, target - info.lowestLevel);
 }
+
+export interface BodyHeading {
+  /** The heading as plain text. */
+  readonly text: string;
+  /** The anchor of the heading on the page; unique among the headings of one text. */
+  readonly id: string;
+  /** The line of the heading in the source, from 1. */
+  readonly line: number;
+}
+
+/** `Key decisions` becomes `key-decisions`; accents are dropped and anything but letters and digits is a dash. */
+export function headingSlug(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function plainHeading(line: string): string {
+  return line
+    .replace(/^ {0,3}#{1,6}[ \t]+/, '')
+    .replace(/[ \t]+#+[ \t]*$/, '')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`~]/g, '')
+    .trim();
+}
+
+/**
+ * The highest headings of a Markdown text (the ones that become the `h2` of the section), outside code blocks, each with an anchor
+ * for the table of contents of the page. A repeated title gets `-2`, `-3` so that no anchor is used twice.
+ */
+export function topHeadings(source: string | null): BodyHeading[] {
+  const text = source ?? '';
+  const { lowestLevel } = headingInfo(text);
+  if (lowestLevel === null) {
+    return [];
+  }
+  const found: BodyHeading[] = [];
+  const used = new Map<string, number>();
+  let fence: string | null = null;
+  text.split(/\r?\n/).forEach((line, index) => {
+    const marker = FENCE.exec(line)?.[1] ?? null;
+    if (marker !== null) {
+      fence = fence === null ? marker : fence === marker ? null : fence;
+      return;
+    }
+    if (fence !== null || HEADING.exec(line)?.[1].length !== lowestLevel) {
+      return;
+    }
+    const plain = plainHeading(line);
+    const base = `section-${headingSlug(plain) || 'part'}`;
+    const count = (used.get(base) ?? 0) + 1;
+    used.set(base, count);
+    found.push({ text: plain, id: count === 1 ? base : `${base}-${count}`, line: index + 1 });
+  });
+  return found;
+}

@@ -7,6 +7,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 ## [Unreleased]
 
 ### Added
+- Open Graph and Twitter card tags on every public page: title, description, address, language and a picture (the cover of a project, else the profile avatar), so a link pasted into LinkedIn shows a preview.
 - English `README.md` with an architecture diagram, "what to look at", scope and trade-offs, and a "How this was built" section; the Vietnamese README moved to `README.vi.md`.
 - `docs/adr/README.md`: one decision log with stable global numbers for all 42 architecture decisions.
 - `docs/hotfix-portfolio-review/README.md`: the record of this hotfix (steps, review items done and not done, checks before the merge and after the deploy).
@@ -19,6 +20,8 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - `STATUS_PAGE_URL` (web): when set to an https address the home page links to it.
 
 ### Changed
+- The numbers strip takes the first figure of each featured project before any second figure, so one project with many figures no longer fills it. A date range is written with an en dash and a long figure is sized to its cell and kept on one line.
+- The table of contents of a project page lists the headings of the case study text (Problem, Key decisions, ...) followed by the running-system sections, and the headings carry the anchors it links to.
 - Admin image: base is now `nginxinc/nginx-unprivileged:mainline-alpine` (pinned by digest, nginx 1.31.7) because `stable-alpine` still ships nginx 1.30.6; the four nginx findings accepted in `.trivyignore` are fixed, so the file has no entries left.
 - Home page look: the hero is left aligned with the picture on the right and draws no letter circle when there is no avatar; the numbers strip, skill groups and the "production system" block lose their cards (big numbers, chips, a plain panel with an accent rule); more room between blocks; extra room at the bottom so the dock never covers the last lines.
 - The blocks of the home page show at once, with no scroll reveal (the blur and movement are gone, and the fade rule turned out to be malformed and never ran).

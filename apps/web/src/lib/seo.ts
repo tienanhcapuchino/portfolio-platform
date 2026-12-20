@@ -50,6 +50,15 @@ export function firstParagraph(markdown: string | null | undefined): string | nu
 
 export const absoluteUrl = (path: string): string => `${siteUrl()}${path}`;
 
+/** The picture a shared link shows: a path of the media library and its text; `wide` for a cover (a large card), else a square one. */
+export interface ShareImage {
+  readonly publicPath: string;
+  readonly alt?: string | null;
+  readonly wide?: boolean;
+}
+
+const OPEN_GRAPH_LOCALE: Record<Locale, string> = { en: 'en_US', vi: 'vi_VN' };
+
 export interface PageMetadata {
   readonly locale: Locale;
   /** A language independent path such as `/projects/x`. */
@@ -59,6 +68,8 @@ export interface PageMetadata {
   /** The languages the item exists in; with both, the alternate links are written (PS26). */
   readonly available?: readonly Locale[];
   readonly noindex?: boolean;
+  /** The picture of a shared link; without one the card is a plain summary. */
+  readonly image?: ShareImage | null;
 }
 
 /**
@@ -72,6 +83,7 @@ export function buildMetadata({
   description,
   available = [locale],
   noindex = false,
+  image = null,
 }: PageMetadata): Metadata {
   const languages: Record<string, string> = {};
   if (LOCALES.every((language) => available.includes(language))) {
@@ -80,11 +92,37 @@ export function buildMetadata({
     }
     languages['x-default'] = absoluteUrl(localizedPath('en', path));
   }
+  const canonical = absoluteUrl(localizedPath(locale, path));
+  const shortDescription = truncateDescription(description);
+  const pictures = image
+    ? [{ url: absoluteUrl(image.publicPath), ...(image.alt ? { alt: image.alt } : {}) }]
+    : [];
   return {
     title: { absolute: title },
-    description: truncateDescription(description),
+    description: shortDescription,
+    openGraph: {
+      type: 'website',
+      url: canonical,
+      title,
+      description: shortDescription,
+      locale: OPEN_GRAPH_LOCALE[locale],
+      ...(Object.keys(languages).length > 0
+        ? {
+            alternateLocale: LOCALES.filter((language) => language !== locale).map(
+              (language) => OPEN_GRAPH_LOCALE[language],
+            ),
+          }
+        : {}),
+      ...(pictures.length > 0 ? { images: pictures } : {}),
+    },
+    twitter: {
+      card: image?.wide ? 'summary_large_image' : 'summary',
+      title,
+      description: shortDescription,
+      ...(pictures.length > 0 ? { images: pictures } : {}),
+    },
     alternates: {
-      canonical: absoluteUrl(localizedPath(locale, path)),
+      canonical,
       ...(Object.keys(languages).length > 0 ? { languages } : {}),
     },
     ...(noindex ? { robots: { index: false, follow: false } } : {}),

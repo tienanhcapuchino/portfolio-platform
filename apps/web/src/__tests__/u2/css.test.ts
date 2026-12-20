@@ -108,6 +108,15 @@ describe('project cards (FR2.3)', () => {
   });
 });
 
+describe('a long figure of the strip', () => {
+  it('is sized to its cell and kept on one line', () => {
+    expect(rule(globals, '.metrics-strip > div')).toContain('container-type: inline-size');
+    const long = rule(globals, '.metrics-strip dd.metric-long:first-of-type');
+    expect(long).toContain('cqw');
+    expect(long).toContain('white-space: nowrap');
+  });
+});
+
 describe('timeline and skills (FR1.5, FR1.6)', () => {
   it('draws the line and the dot with CSS only', () => {
     expect(rule(globals, '.timeline')).toContain('border-left');

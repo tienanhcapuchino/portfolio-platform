@@ -95,6 +95,9 @@ export function Hero({
   );
 }
 
+/** A value longer than this (a date range, for one) is set smaller so it stays on one line. */
+const LONG_VALUE = 8;
+
 export function MetricsStrip({ locale, projects }: Pick<HomeData, 'locale' | 'projects'>) {
   const t = translator(locale);
   const metrics = stripMetrics(featuredProjects(projects, locale), locale);
@@ -110,7 +113,9 @@ export function MetricsStrip({ locale, projects }: Pick<HomeData, 'locale' | 'pr
         {metrics.map((metric) => (
           <div key={`${metric.slug}-${metric.label}`}>
             <dt>{metric.label}</dt>
-            <dd>{metric.value}</dd>
+            <dd className={metric.value.length > LONG_VALUE ? 'metric-long' : undefined}>
+              {metric.value}
+            </dd>
             <dd className="metric-source">
               <a href={localizedPath(locale, `/projects/${metric.slug}`)}>{metric.projectTitle}</a>
             </dd>

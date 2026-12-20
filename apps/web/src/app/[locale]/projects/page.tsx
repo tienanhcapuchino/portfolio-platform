@@ -4,7 +4,7 @@ import { TagFilter } from '@/components/pages/TagFilter';
 import { getProjects } from '@/lib/api/content';
 import { distinctTags, projectsFor } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
-import { resolveLocale, type LocaleParams } from '@/lib/page-data';
+import { avatarShareImage, profileOrNull, resolveLocale, type LocaleParams } from '@/lib/page-data';
 import { buildMetadata } from '@/lib/seo';
 
 type Props = LocaleParams & {
@@ -20,6 +20,7 @@ export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
     title: t('seo.projects.title'),
     description: t('seo.projects.description'),
     available: ['en', 'vi'],
+    image: avatarShareImage(await profileOrNull('/projects'), locale),
   });
 }
 

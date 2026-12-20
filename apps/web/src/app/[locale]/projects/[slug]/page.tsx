@@ -6,11 +6,11 @@ import { MarkdownContent } from '@/components/markdown/MarkdownContent';
 import { safeUrl } from '@/components/markdown/safe-url';
 import { getProject } from '@/lib/api/content';
 import { type Locale } from '@/lib/config';
-import { headingInfo, offsetFor } from '@/lib/content/headings';
+import { headingInfo, offsetFor, topHeadings } from '@/lib/content/headings';
 import { availableLocales, labelledMetrics, pick } from '@/lib/content/localized';
 import { translator, type MessageKey } from '@/lib/i18n';
 import { localizedPath } from '@/lib/locale-path';
-import { resolveLocale } from '@/lib/page-data';
+import { avatarShareImage, profileOrNull, resolveLocale } from '@/lib/page-data';
 import { buildMetadata, firstParagraph } from '@/lib/seo';
 
 type Props = { readonly params: Promise<{ readonly locale: string; readonly slug: string }> };
@@ -53,6 +53,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     description:
       pick(project.summary, locale) ?? firstParagraph(pick(project.body, locale)) ?? title,
     available: availableLocales(project),
+    // The cover makes a large card; a project without one shows the picture of the profile.
+    image: project.cover
+      ? {
+          publicPath: project.cover.publicPath,
+          alt: pick(project.cover.alt, locale) ?? title,
+          wide: true,
+        }
+      : avatarShareImage(await profileOrNull('/projects/[slug]'), locale),
   });
 }
 
@@ -85,6 +93,14 @@ export default async function ProjectPage(props: Props) {
   const present = SECTIONS.filter((section) => bodies[section.id] !== null);
   const metrics = labelledMetrics(project.metrics, locale);
   const cover = project.cover;
+  // A text that opens with its own headings (Problem, Key decisions, ...) is listed by them; any other text is one "Context" entry.
+  const contextBare = headingInfo(bodies.context).startsWithHeading;
+  const contextHeadings = contextBare ? topHeadings(bodies.context) : [];
+  const toc: { readonly href: string; readonly label: string }[] = present.flatMap((section) =>
+    section.id === 'context' && contextHeadings.length > 0
+      ? contextHeadings.map((item) => ({ href: `#${item.id}`, label: item.text }))
+      : [{ href: `#${section.id}`, label: t(section.key) }],
+  );
 
   return (
     <article className="page project" data-testid="project-page">
@@ -121,13 +137,13 @@ export default async function ProjectPage(props: Props) {
         repositoryUrl={project.repositoryUrl}
         demoUrl={project.demoUrl}
       />
-      {present.length > 1 ? (
+      {toc.length > 1 ? (
         <nav aria-label={t('project.tocLabel')} className="toc" data-testid="project-toc">
           <h2 className="toc-title">{t('project.toc')}</h2>
           <ol>
-            {present.map((section) => (
-              <li key={section.id}>
-                <a href={`#${section.id}`}>{t(section.key)}</a>
+            {toc.map((entry) => (
+              <li key={entry.href}>
+                <a href={entry.href}>{entry.label}</a>
               </li>
             ))}
           </ol>
@@ -149,7 +165,11 @@ export default async function ProjectPage(props: Props) {
             aria-label={bare ? t(section.key) : undefined}
           >
             {bare ? null : <h2 id={`${section.id}-heading`}>{t(section.key)}</h2>}
-            <MarkdownContent source={source} headingOffset={offsetFor(info, bare ? 2 : 3)} />
+            <MarkdownContent
+              source={source}
+              headingOffset={offsetFor(info, bare ? 2 : 3)}
+              anchors={bare}
+            />
           </section>
         );
       })}

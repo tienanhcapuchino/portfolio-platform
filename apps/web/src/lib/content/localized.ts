@@ -89,19 +89,47 @@ export function cardMetrics(
   return labelledMetrics(metrics, locale).slice(0, METRICS_LIMIT);
 }
 
-/** The strip of real numbers: from the featured projects, in order, at most four (PS18). */
+/** A date range is written with an en dash: `05/2026 - 12/2026` is shown as `05/2026 – 12/2026`. */
+export function displayMetricValue(value: string): string {
+  return value.replace(/(\d)\s+-\s+(\d)/g, '$1 – $2');
+}
+
+/**
+ * The strip of real numbers, at most four (PS18). Each featured project gives its first figure, in order; when there is room
+ * the second figure of each comes next, and so on. One project with many figures therefore cannot fill the whole strip.
+ */
 export function stripMetrics(featured: readonly ProjectSummary[], locale: Locale): ShownMetric[] {
-  const shown: ShownMetric[] = [];
+  const projects: {
+    slug: string;
+    projectTitle: string;
+    metrics: { label: string; value: string }[];
+  }[] = [];
   for (const project of featured) {
     const projectTitle = pick(project.title, locale);
-    if (projectTitle === null) {
-      continue;
-    }
-    for (const metric of labelledMetrics(project.metrics, locale)) {
-      shown.push({ ...metric, slug: project.slug, projectTitle });
+    if (projectTitle !== null) {
+      projects.push({
+        slug: project.slug,
+        projectTitle,
+        metrics: labelledMetrics(project.metrics, locale),
+      });
     }
   }
-  return shown.slice(0, STRIP_LIMIT);
+  const shown: ShownMetric[] = [];
+  const rounds = Math.max(0, ...projects.map((project) => project.metrics.length));
+  for (let round = 0; round < rounds && shown.length < STRIP_LIMIT; round += 1) {
+    for (const project of projects) {
+      const metric = project.metrics[round];
+      if (metric !== undefined && shown.length < STRIP_LIMIT) {
+        shown.push({
+          label: metric.label,
+          value: displayMetricValue(metric.value),
+          slug: project.slug,
+          projectTitle: project.projectTitle,
+        });
+      }
+    }
+  }
+  return shown;
 }
 
 export interface ShownExperience {
