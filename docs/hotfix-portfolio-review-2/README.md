@@ -46,6 +46,28 @@ Mình đã đọc lại code cho từng mục. Kết quả:
 
 Mỗi bước kết thúc bằng test nhắm đúng phạm vi (Vitest, xUnit, `dotnet build -warnaserror`, `dotnet format`, ESLint, Prettier, typecheck). Mình không chạy `verify.ps1`: bạn chạy.
 
+## Kết quả (20/12/2026)
+
+| Bước | Kết quả |
+| --- | --- |
+| 1 | Admin dùng `nginx-unprivileged:mainline-alpine` (digest `b5047b9b…`, nginx 1.31.7); `.trivyignore` không còn mục nào |
+| 2 | Xóa CSS reveal chết kèm test chặn at-rule viết sai; strip lấy figure đầu của từng dự án nổi bật trước; khoảng ngày viết bằng gạch dài và giá trị dài nằm một dòng; mục lục trang dự án sinh từ heading của Body; Open Graph và Twitter card (cover cho trang dự án, avatar cho các trang khác) |
+| 3 | `CreateDraft` chuẩn hóa link rỗng; lưu dự án báo đủ lỗi (`Project.Validate`); avatar có alt là tên |
+| 4 | Experience `HideDates`: cột `hide_dates` (migration tương thích ngược), API, admin, trang chủ, `/cv`, CV PDF, fingerprint (chỉ đổi cho mục bị ẩn) |
+| 5 | Media: menu không bị cắt và tự lật lên trên, nút Xóa trên thẻ, ảnh đang dùng liệt kê nơi dùng, "Remove from project cover" chỉ khi có dự án dùng; danh sách Projects theo ngôn ngữ admin (`titleVi`, `titleEn`) |
+| 6 | `deploy/README.md` chỉ còn phần chạy cục bộ và cấu hình repo (bản đầy đủ lưu ngoài repo, trong thư mục runbook riêng của chủ dự án); README nói rõ AI chỉ commit khi chủ dự án yêu cầu và commit có `Co-Authored-By` |
+
+Khác với kế hoạch: bỏ ý định sửa cú pháp `@keyframes` (xóa hẳn), nginx chuyển sang mainline thay vì gia hạn waiver, và chưa thêm spec Playwright cho Media (chỉ có test Vitest).
+
+Chưa làm (ngoài đợt này): dock che nút Send (10.11), backup, uptime và OpenTelemetry (10.13), tag và release đầu tiên (10.14), rule 172.16.0.0/12 trên server, đưa runbook riêng vào nơi lưu riêng chính thức.
+
+## Trước khi merge
+
+1. `pwsh -File scripts/verify.ps1` phải xanh (chủ dự án chạy).
+2. Mở PR vào `main`: `ci-gate` xanh.
+3. **Ảnh chuẩn Playwright sẽ lệch** (strip trang chủ, mục lục trang dự án): chạy workflow `test` với `update_snapshots` bật, tải artifact `e2e-baselines`, chép vào `tests/e2e/specs/`, commit, rồi chạy `test` thường.
+4. Image admin đổi base nên Trivy trong `test.yml` là lần quét đầu của nó: phải xanh mà không cần waiver.
+
 ## Rủi ro đã thấy trước
 
 - **`@keyframes` (đã chọn xóa, không bật):** hiệu ứng reveal chưa từng chạy trên production nên xóa CSS chết không đổi hành vi, không đổi ảnh chuẩn và không đụng axe. Nếu sau này muốn fade thật: làm đợt riêng với `from` ≥ 0.85 và kiểm axe trên CI.
