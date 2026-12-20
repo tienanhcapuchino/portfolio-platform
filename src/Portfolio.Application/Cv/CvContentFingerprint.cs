@@ -73,6 +73,12 @@ public static class CvContentFingerprint
             Field(canonical, item.StartMonth.ToString("yyyy-MM", CultureInfo.InvariantCulture));
             Field(canonical, item.EndMonth?.ToString("yyyy-MM", CultureInfo.InvariantCulture));
             Field(canonical, item.Description);
+            if (item.HideDates)
+            {
+                // Only a hidden entry adds this, so the fingerprint of every CV made before the option stays as it was.
+                Field(canonical, "hide-dates");
+            }
+
             Count(canonical, item.Achievements.Count);
             foreach (var achievement in item.Achievements)
             {

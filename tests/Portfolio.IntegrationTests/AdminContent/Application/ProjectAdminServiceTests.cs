@@ -78,6 +78,24 @@ public sealed class ProjectAdminServiceTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task A_bad_fact_and_a_bad_slug_are_both_reported_in_one_answer()
+    {
+        var (harness, project) = await NewProjectAsync();
+        var request = ContentHarness.ProjectRequest() with
+        {
+            Slug = "Not A Slug!",
+            Tags = [new string('x', 200)],
+            DemoUrl = "javascript:alert(1)",
+        };
+
+        var result = await harness.Projects().UpdateAsync(project.Id, project.Version, request, CancellationToken.None);
+
+        Assert.Equal(WriteStatus.Invalid, result.Status);
+        Assert.Contains(result.Errors!, error => error.Field == "slug");
+        Assert.Contains(result.Errors!, error => error.Field == "demoUrl");
+    }
+
+    [Fact]
     public async Task A_missing_slug_is_made_from_the_english_title_without_accents()
     {
         var harness = new ContentHarness(await ContentDb.CreateAsync(postgres));
@@ -373,5 +391,17 @@ public sealed class ProjectAdminServiceTests(PostgresFixture postgres)
         Assert.Equal(2, list.Total);
         Assert.Equal(("published", "draft"), (list.Items.Single(item => item.Slug == "my-project").Publication.Vi, list.Items.Single(item => item.Slug == "my-project").Publication.En));
         Assert.Empty(trash.Items);
+    }
+
+    [Fact]
+    public async Task The_list_gives_the_title_in_each_language_next_to_the_one_title_it_always_had()
+    {
+        var (harness, _) = await NewProjectAsync();
+
+        var item = Assert.Single((await harness.Projects().ListAsync(false, 1, CancellationToken.None)).Items);
+
+        Assert.Equal("Tiêu đề", item.Title);
+        Assert.Equal("Tiêu đề", item.TitleVi);
+        Assert.Equal("Title", item.TitleEn);
     }
 }

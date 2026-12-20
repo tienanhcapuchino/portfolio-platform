@@ -531,6 +531,12 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("end_month");
 
+                    b.Property<bool>("HideDates")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("hide_dates");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(16)

@@ -112,7 +112,7 @@ public static class PublicContentMapper
                 .OrderBy(link => link.DisplayOrder)
                 .Select(link => new LinkResponse(KindName(link.Kind), link.Label, link.Url))
                 .ToList(),
-            Image(profile.AvatarMediaId, null, null));
+            Image(profile.AvatarMediaId, profile.FullName.Vi, profile.FullName.En));
 
     private static ExperienceResponse ToResponse(Experience experience) =>
         new(
@@ -122,7 +122,8 @@ public static class PublicContentMapper
             Month(experience.StartMonth),
             experience.EndMonth is { } end ? Month(end) : null,
             Stored(experience.Description),
-            experience.Achievements.Select(Stored).ToList());
+            experience.Achievements.Select(Stored).ToList(),
+            experience.HideDates);
 
     private static string KindName(ProfileLinkKind kind) => kind.ToString().ToLowerInvariant();
 

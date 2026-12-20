@@ -16,7 +16,8 @@ public sealed record CvSourceExperience(
     DateOnly StartMonth,
     DateOnly? EndMonth,
     LocalizedText Description,
-    IReadOnlyList<LocalizedText> Achievements);
+    IReadOnlyList<LocalizedText> Achievements,
+    bool HideDates = false);
 
 public sealed record CvSourceSkill(LocalizedText Name, LocalizedText Group);
 

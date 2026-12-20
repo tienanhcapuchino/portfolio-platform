@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
+import { titleOfProject } from '@/features/content/ProjectListPage';
 import { renderApp } from '../support/render';
 import { problem, server } from '../support/server';
 import { BASE, fakeContent, fakePreview, loc, project, published, uuid } from './fakeContent';
@@ -31,6 +32,16 @@ describe('the list of projects', () => {
     expect(within(rows()[0]!).getByTestId('project-en')).toHaveTextContent('Published');
     expect(within(rows()[0]!).getByTestId('project-vi')).toHaveTextContent('Draft');
     expect(within(rows()[1]!).getByTestId('project-en')).toHaveTextContent('Draft');
+  });
+
+  it('names a project in the language of the admin, then in the other, then by its slug', () => {
+    const item = { title: 'Dự án', slug: 'project-1', titleVi: 'Dự án', titleEn: 'Project' };
+
+    expect(titleOfProject(item, 'en')).toBe('Project');
+    expect(titleOfProject(item, 'vi')).toBe('Dự án');
+    expect(titleOfProject({ ...item, titleEn: null }, 'en')).toBe('Dự án');
+    expect(titleOfProject({ ...item, titleVi: ' ', titleEn: null }, 'vi')).toBe('Dự án');
+    expect(titleOfProject({ title: '', slug: 'only-slug' }, 'en')).toBe('only-slug');
   });
 
   it('shows the empty state with a button to create', async () => {

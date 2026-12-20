@@ -21,6 +21,7 @@ import {
   pick,
   projectsFor,
   skillGroupsOf,
+  displayMetricValue,
   stripMetrics,
 } from '@/lib/content/localized';
 import { en } from '@/lib/i18n/en';
@@ -32,6 +33,7 @@ import {
   otherLocale,
   stripLocale,
 } from '@/lib/locale-path';
+import { headingSlug, topHeadings } from '@/lib/content/headings';
 import { buildMetadata, firstParagraph, truncateDescription } from '@/lib/seo';
 import { renderSitemap, sitemapEntries } from '@/lib/sitemap';
 import { assertRevalidateSecret } from '@/lib/startup';
@@ -172,10 +174,37 @@ describe('localized content', () => {
 
     expect(cardMetrics(p.metrics, 'vi')).toEqual([{ label: 'C', value: '3' }]);
     expect(cardMetrics(p.metrics, 'en')).toHaveLength(2);
-    expect(stripMetrics([p, project('b')], 'en').map((m) => m.slug)).toEqual(['a', 'a', 'b', 'b']);
+    expect(stripMetrics([p, project('b')], 'en').map((m) => m.slug)).toEqual(['a', 'b', 'a', 'b']);
     expect(stripMetrics([project('x', L(null, 'v'))], 'en')).toEqual([]);
     // Up to four figures reach the strip, even when each of the featured projects brings two.
     expect(stripMetrics([p, project('b'), project('c')], 'en')).toHaveLength(4);
+  });
+
+  it('gives the strip the first figure of each featured project before any second one', () => {
+    const many = (slug: string, count: number): ProjectSummary => ({
+      ...project(slug),
+      metrics: Array.from({ length: count }, (_, index) => ({
+        label: L(`${slug}${index}`, null),
+        value: `${index}`,
+      })),
+    });
+
+    // The first project has four figures, yet it does not fill the strip.
+    expect(
+      stripMetrics([many('a', 4), many('b', 2), many('c', 1)], 'en').map((m) => m.label),
+    ).toEqual(['a0', 'b0', 'c0', 'a1']);
+    expect(stripMetrics([many('a', 1)], 'en').map((m) => m.label)).toEqual(['a0']);
+    expect(stripMetrics([many('a', 0), many('b', 2)], 'en').map((m) => m.label)).toEqual([
+      'b0',
+      'b1',
+    ]);
+    expect(stripMetrics([], 'en')).toEqual([]);
+  });
+
+  it('writes a date range with an en dash and leaves other values alone', () => {
+    expect(displayMetricValue('05/2026 - 12/2026')).toBe('05/2026 – 12/2026');
+    expect(displayMetricValue('3,000+')).toBe('3,000+');
+    expect(displayMetricValue('a-b')).toBe('a-b');
   });
 
   it('builds experience and skill lists in the language', () => {
@@ -188,6 +217,7 @@ describe('localized content', () => {
         endMonth: null,
         description: L('d', null),
         achievements: [L('x', null), L('y', 'y')],
+        hideDates: false,
       },
       {
         kind: 'work',
@@ -197,6 +227,7 @@ describe('localized content', () => {
         endMonth: '2020-02',
         description: L(null, null),
         achievements: [],
+        hideDates: false,
       },
       {
         kind: 'education',
@@ -206,6 +237,7 @@ describe('localized content', () => {
         endMonth: '2019-06',
         description: L(null, null),
         achievements: [],
+        hideDates: false,
       },
     ];
 
@@ -283,6 +315,77 @@ describe('seo', () => {
     });
     expect(one.alternates?.languages).toBeUndefined();
     expect(one.robots).toEqual({ index: false, follow: false });
+  });
+});
+
+describe('open graph and twitter card', () => {
+  it('writes the title, address, language and picture of a shared link', () => {
+    const metadata = buildMetadata({
+      locale: 'vi',
+      path: '/projects/x',
+      title: 'Tiêu đề',
+      description: 'Mô tả',
+      available: ['en', 'vi'],
+      image: { publicPath: '/media/abc.webp', alt: 'Bìa', wide: true },
+    });
+
+    expect(metadata.openGraph).toMatchObject({
+      type: 'website',
+      url: 'http://localhost:3000/vi/projects/x',
+      title: 'Tiêu đề',
+      description: 'Mô tả',
+      locale: 'vi_VN',
+      alternateLocale: ['en_US'],
+      images: [{ url: 'http://localhost:3000/media/abc.webp', alt: 'Bìa' }],
+    });
+    expect(metadata.twitter).toMatchObject({
+      card: 'summary_large_image',
+      title: 'Tiêu đề',
+      images: [{ url: 'http://localhost:3000/media/abc.webp' }],
+    });
+  });
+
+  it('is a plain summary card without a picture, and a square picture is not a large card', () => {
+    const none = buildMetadata({ locale: 'en', path: '/x', title: 't', description: 'd' });
+    const square = buildMetadata({
+      locale: 'en',
+      path: '/x',
+      title: 't',
+      description: 'd',
+      image: { publicPath: '/media/a.webp' },
+    });
+
+    expect(none.twitter).toMatchObject({ card: 'summary' });
+    expect(none.openGraph).not.toHaveProperty('images');
+    expect(none.openGraph).not.toHaveProperty('alternateLocale');
+    expect(square.twitter).toMatchObject({ card: 'summary' });
+    expect(square.openGraph?.images).toEqual([{ url: 'http://localhost:3000/media/a.webp' }]);
+  });
+});
+
+describe('headings of a text', () => {
+  it('lists the highest headings with anchors, outside code, and makes repeated titles unique', () => {
+    const source = [
+      '## Problem',
+      'text',
+      '```',
+      '## not a heading',
+      '```',
+      '### Detail',
+      '## Key **decisions**',
+      '## Problem',
+      '## Đánh đổi',
+    ].join('\n');
+
+    expect(topHeadings(source)).toEqual([
+      { text: 'Problem', id: 'section-problem', line: 1 },
+      { text: 'Key decisions', id: 'section-key-decisions', line: 7 },
+      { text: 'Problem', id: 'section-problem-2', line: 8 },
+      { text: 'Đánh đổi', id: 'section-danh-doi', line: 9 },
+    ]);
+    expect(topHeadings('no heading')).toEqual([]);
+    expect(topHeadings(null)).toEqual([]);
+    expect(headingSlug('  !!  ')).toBe('');
   });
 });
 

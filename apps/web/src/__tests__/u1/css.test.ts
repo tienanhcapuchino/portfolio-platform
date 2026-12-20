@@ -50,29 +50,23 @@ function allAtRules(css: string, header: string): string {
 }
 
 describe('.reveal (FR5.1)', () => {
-  const supports = atRule(globals, '@supports (animation-timeline: view())');
-
-  it('animates only where scroll driven animations exist', () => {
-    expect(supports).toContain('.reveal');
-    expect(supports).toContain('animation-timeline: view()');
+  it('is not animated: the content is always fully visible', () => {
+    expect(globals).not.toContain('reveal-blur-fade');
+    expect(globals).not.toMatch(/animation-timeline/);
+    const rest = globals
+      .replace(atRule(globals, '@media (prefers-reduced-motion: reduce)'), '')
+      .replace(atRule(globals, '@media print'), '');
+    expect(rest).not.toMatch(/\.reveal\s*[{,]/);
   });
 
-  it('finishes after the first 240px of the block are in view', () => {
-    expect(supports).toContain('animation-range: entry 0px entry 240px');
-  });
-
-  it('does not animate outside the support block', () => {
-    const outside = globals.replace(supports, '');
-    expect(outside).not.toMatch(/animation-timeline/);
-    expect(outside).not.toMatch(/\.reveal\s*\{[^}]*animation:\s*reveal/);
-  });
-
-  it('is a short fade that never starts fully transparent, with no blur or movement, and ends fully visible', () => {
-    const keyframes = atRule(globals, '@keyframes reveal-blur-fade');
-    expect(keyframes).toMatch(/from\s*\{[^}]*opacity:\s*0\.[1-9]/);
-    expect(keyframes).not.toContain('blur(');
-    expect(keyframes).not.toContain('translateY');
-    expect(keyframes).toMatch(/to\s*\{[^}]*opacity:\s*1/);
+  it('has no malformed at-rule and no keyframes that nothing uses', () => {
+    // A name typed twice (`@keyframes@keyframes x`) is ignored by the browser, and a search for the
+    // right name still finds it as a substring, so it is checked on its own.
+    expect(globals).not.toMatch(/@[a-z-]+@/);
+    for (const [, name] of globals.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
+      const uses = globals.split(new RegExp(`animation[^;]*\\b${name}\\b`)).length - 1;
+      expect(uses, `@keyframes ${name} is never used`).toBeGreaterThan(0);
+    }
   });
 
   it('shows every block on paper', () => {

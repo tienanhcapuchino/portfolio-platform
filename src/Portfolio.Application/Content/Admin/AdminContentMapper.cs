@@ -78,6 +78,7 @@ public static class AdminContentMapper
             experience.EndMonth is { } end ? Month(end) : null,
             Stored(experience.Description),
             experience.Achievements.Select(Stored).ToList(),
+            experience.HideDates,
             experience.DisplayOrder,
             experience.Version);
     }

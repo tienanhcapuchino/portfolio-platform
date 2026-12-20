@@ -7,6 +7,8 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 ## [Unreleased]
 
 ### Added
+- Experience: a "Hide the dates on the site" option per entry (`hide_dates` column, default false, added by a backward compatible migration). The home page, the CV page and the CV PDF then leave the period out; the months are still stored and sort the list. The admin list marks such an entry. Meant for the freelance entry.
+- Open Graph and Twitter card tags on every public page: title, description, address, language and a picture (the cover of a project, else the profile avatar), so a link pasted into LinkedIn shows a preview.
 - English `README.md` with an architecture diagram, "what to look at", scope and trade-offs, and a "How this was built" section; the Vietnamese README moved to `README.vi.md`.
 - `docs/adr/README.md`: one decision log with stable global numbers for all 42 architecture decisions.
 - `docs/hotfix-portfolio-review/README.md`: the record of this hotfix (steps, review items done and not done, checks before the merge and after the deploy).
@@ -19,8 +21,15 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - `STATUS_PAGE_URL` (web): when set to an https address the home page links to it.
 
 ### Changed
+- `deploy/README.md` keeps only the local run and the repository settings; the checklist for the production server and the steps that run on it moved to the private runbook of the owner.
+- README: the sentence about who commits now matches the `Co-Authored-By` trailer on commits the AI wrote at the owner's request.
+- Admin > Media: the menu of an image hangs from its button and is no longer cut off by the card (it opens upwards near the bottom of the screen); every card has a Delete button; Delete on an image in use lists the places that use it instead of asking; "Remove from project cover" is offered only for an image a project uses.
+- Admin > Projects: the list shows the title in the language of the admin (the api sends `titleVi` and `titleEn` next to `title`).
+- The numbers strip takes the first figure of each featured project before any second figure, so one project with many figures no longer fills it. A date range is written with an en dash and a long figure is sized to its cell and kept on one line.
+- The table of contents of a project page lists the headings of the case study text (Problem, Key decisions, ...) followed by the running-system sections, and the headings carry the anchors it links to.
+- Admin image: base is now `nginxinc/nginx-unprivileged:mainline-alpine` (pinned by digest, nginx 1.31.7) because `stable-alpine` still ships nginx 1.30.6; the four nginx findings accepted in `.trivyignore` are fixed, so the file has no entries left.
 - Home page look: the hero is left aligned with the picture on the right and draws no letter circle when there is no avatar; the numbers strip, skill groups and the "production system" block lose their cards (big numbers, chips, a plain panel with an accent rule); more room between blocks; extra room at the bottom so the dock never covers the last lines.
-- The scroll reveal is a short fade that never starts fully transparent (no blur, no movement), and is off for print and reduced motion.
+- The blocks of the home page show at once, with no scroll reveal (the blur and movement are gone, and the fade rule turned out to be malformed and never ran).
 - The numbers strip of the home page shows up to four figures (a project card still shows three).
 - The public profile now returns the avatar chosen in the admin, so the home page shows it instead of the letter circle.
 - The contact page shows the owner's email (the profile link of kind email).
@@ -29,6 +38,12 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - `ci.yml` now runs the unit and integration tests (back end) and the UI tests (web and admin) on every pull request; a red test blocks the merge through the `ci-gate` check.
 - `Program.cs` hands the four command line tools (`seed-sample`, `seed-cv`, `seed-admin`, `reset-admin-2fa`) to a `CommandDispatcher` instead of repeating the same setup four times.
 - ADR-004 (escalating lockout) is marked superseded by the fixed 60 minute lockout; ADR-005 is marked amended.
+
+### Fixed
+- A new project stores an empty repository or demo link as none, as saving an existing one already did.
+- Saving a project reports every problem at once: a bad fact no longer hides a bad slug or title until the next save.
+- The profile avatar sent by the public api carries the person's name as its alt text (it was empty).
+- Removed a malformed `@keyframes` rule and the unused scroll-reveal animation from `globals.css`; the browser ignored the rule, so nothing visible changes. A CSS test now rejects malformed at-rules and keyframes that nothing uses.
 
 ### Removed
 - The invented "30-day uptime: updating" line of the home page; it appears only as a link to a real status page.

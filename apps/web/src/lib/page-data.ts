@@ -4,6 +4,7 @@ import { ApiUnavailableError } from '@/lib/api/api-fetch';
 import { getProfilePage } from '@/lib/api/content';
 import { defaultSiteName, isLocale, type Locale } from '@/lib/config';
 import { pick } from '@/lib/content/localized';
+import type { ShareImage } from '@/lib/seo';
 
 export interface LocaleParams {
   readonly params: Promise<{ readonly locale: string }>;
@@ -32,6 +33,12 @@ export async function profileOrNull(route: string): Promise<ProfilePage | null> 
     }
     throw error;
   }
+}
+
+/** The square picture of the profile for a shared link, or null without an avatar. */
+export function avatarShareImage(page: ProfilePage | null, locale: Locale): ShareImage | null {
+  const avatar = page?.profile?.avatar;
+  return avatar ? { publicPath: avatar.publicPath, alt: pick(avatar.alt, locale) } : null;
 }
 
 /**

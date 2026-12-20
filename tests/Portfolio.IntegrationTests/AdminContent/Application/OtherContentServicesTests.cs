@@ -178,6 +178,29 @@ public sealed class OtherContentServicesTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task An_experience_can_hide_its_dates_and_an_update_that_does_not_say_keeps_the_choice()
+    {
+        var harness = new ContentHarness(await ContentDb.CreateAsync(postgres));
+        var organization = new Localized("Org", "Org");
+        var role = new Localized("Vai", "Role");
+
+        var created = (await harness.Experiences().CreateAsync(
+            new ExperienceRequest("work", organization, role, "2024-06", null, null, null, HideDates: true), CancellationToken.None)).Value!;
+        var plain = (await harness.Experiences().CreateAsync(
+            new ExperienceRequest("work", organization, role, "2024-06", null, null, null), CancellationToken.None)).Value!;
+        var kept = (await harness.Experiences().UpdateAsync(
+            created.Id, created.Version, new ExperienceRequest("work", organization, role, "2024-06", null, null, null), CancellationToken.None)).Value!;
+        var shown = (await harness.Experiences().UpdateAsync(
+            created.Id, kept.Version, new ExperienceRequest("work", organization, role, "2024-06", null, null, null, HideDates: false), CancellationToken.None)).Value!;
+
+        Assert.True(created.HideDates);
+        Assert.False(plain.HideDates);
+        Assert.True(kept.HideDates);
+        Assert.False(shown.HideDates);
+        Assert.Equal("2024-06", shown.StartMonth);
+    }
+
+    [Fact]
     public async Task A_reorder_writes_the_whole_list_and_refuses_a_gone_id_a_stale_version_a_short_list_and_a_repeat()
     {
         var harness = new ContentHarness(await ContentDb.CreateAsync(postgres));

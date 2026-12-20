@@ -108,14 +108,12 @@ describe('project cards (FR2.3)', () => {
   });
 });
 
-describe('.reveal keyframes (FR5.1)', () => {
-  it('ends fully visible and leaves no filter or blur(0) behind', () => {
-    const keyframes = atRule(globals, '@keyframes reveal-blur-fade');
-    const end = keyframes.slice(keyframes.indexOf('to {'));
-
-    expect(end).toContain('opacity: 1');
-    expect(end).not.toContain('blur(0)');
-    expect(end).not.toContain('filter: blur');
+describe('a long figure of the strip', () => {
+  it('is sized to its cell and kept on one line', () => {
+    expect(rule(globals, '.metrics-strip > div')).toContain('container-type: inline-size');
+    const long = rule(globals, '.metrics-strip dd.metric-long:first-of-type');
+    expect(long).toContain('cqw');
+    expect(long).toContain('white-space: nowrap');
   });
 });
 

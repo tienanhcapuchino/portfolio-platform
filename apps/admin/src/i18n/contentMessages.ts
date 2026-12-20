@@ -252,6 +252,10 @@ export const contentVi = {
   'content.experience.start': 'Tháng bắt đầu',
   'content.experience.end': 'Tháng kết thúc',
   'content.experience.endHint': 'Để trống nếu là hiện tại.',
+  'content.experience.hideDates': 'Ẩn thời gian trên site',
+  'content.experience.hideDatesHint':
+    'Trang chủ, trang CV và file CV PDF không in khoảng thời gian của mục này; các tháng vẫn được lưu và dùng để sắp xếp.',
+  'content.experience.datesHidden': 'ẩn thời gian trên site',
   'content.experience.monthsOrder': 'Tháng kết thúc không được trước tháng bắt đầu.',
   'content.experience.achievements': 'Thành tích',
   'content.experience.achievementN': 'Thành tích {n}',
@@ -529,6 +533,10 @@ export const contentEn: Record<ContentKey, string> = {
   'content.experience.start': 'Start month',
   'content.experience.end': 'End month',
   'content.experience.endHint': 'Leave empty for the present.',
+  'content.experience.hideDates': 'Hide the dates on the site',
+  'content.experience.hideDatesHint':
+    'The home page, the CV page and the CV PDF leave out the period of this entry; the months are still saved and sort the list.',
+  'content.experience.datesHidden': 'dates hidden on the site',
   'content.experience.monthsOrder': 'The end month cannot be before the start month.',
   'content.experience.achievements': 'Achievements',
   'content.experience.achievementN': 'Achievement {n}',

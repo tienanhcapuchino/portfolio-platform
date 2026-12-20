@@ -120,7 +120,7 @@ public sealed partial class ExperienceAdminService(
         }
 
         var experience = scope.Entity!;
-        var (draft, requestIssues) = ToDraft(request, experience.DisplayOrder);
+        var (draft, requestIssues) = ToDraft(request, experience.DisplayOrder, experience.HideDates);
         var issues = requestIssues.Concat(experience.Update(draft)).ToList();
         if (issues.Count > 0)
         {
@@ -188,7 +188,8 @@ public sealed partial class ExperienceAdminService(
         return Log("reorder", Guid.Empty, new WriteResult<IReadOnlyList<ExperienceDto>>(WriteStatus.Ok, ordered));
     }
 
-    private static (ExperienceDraft Draft, List<ContentIssue> Issues) ToDraft(ExperienceRequest request, int displayOrder)
+    /// <summary>`currentHideDates` is what an update keeps when the request does not say.</summary>
+    private static (ExperienceDraft Draft, List<ContentIssue> Issues) ToDraft(ExperienceRequest request, int displayOrder, bool currentHideDates = false)
     {
         var issues = new List<ContentIssue>();
         var kind = ExperienceKind.Work;
@@ -223,6 +224,7 @@ public sealed partial class ExperienceAdminService(
             EndMonth = end,
             Description = AdminContentMapper.ToText(request.Description),
             Achievements = (request.Achievements ?? []).Select(AdminContentMapper.ToText).ToList(),
+            HideDates = request.HideDates ?? currentHideDates,
         };
         return (draft, issues);
     }

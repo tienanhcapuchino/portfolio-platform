@@ -33,6 +33,7 @@ interface Form {
   endMonth: string;
   description: L;
   achievements: Achievement[];
+  hideDates: boolean;
 }
 
 let counter = 0;
@@ -46,6 +47,7 @@ const emptyForm = (): Form => ({
   endMonth: '',
   description: { vi: '', en: '' },
   achievements: [],
+  hideDates: false,
 });
 
 function formOf(item: ExperienceDto | null): Form {
@@ -58,6 +60,7 @@ function formOf(item: ExperienceDto | null): Form {
     endMonth: item.endMonth ? item.endMonth.slice(0, 7) : '',
     description: localizedOf(item.description),
     achievements: item.achievements.map((entry) => ({ key: nextKey(), ...localizedOf(entry) })),
+    hideDates: item.hideDates === true,
   };
 }
 
@@ -68,6 +71,7 @@ function fieldsOf(form: Form): Record<string, string> {
     kind: form.kind,
     startMonth: form.startMonth,
     endMonth: form.endMonth,
+    hideDates: form.hideDates ? 'true' : 'false',
     achievements: JSON.stringify(form.achievements.map(({ vi, en }) => ({ vi, en }))),
   };
   for (const name of TEXTS) {
@@ -84,6 +88,7 @@ function formFrom(fields: Record<string, string>, base: Form): Form {
     kind: fields.kind ?? base.kind,
     startMonth: fields.startMonth ?? base.startMonth,
     endMonth: fields.endMonth ?? base.endMonth,
+    hideDates: fields.hideDates === undefined ? base.hideDates : fields.hideDates === 'true',
   };
   for (const name of TEXTS) {
     next[name] = {
@@ -219,6 +224,7 @@ export function ExperienceDialog({
       achievements: form.achievements
         .filter((entry) => !(isBlank(entry.vi) && isBlank(entry.en)))
         .map((entry) => localizedBody(entry)),
+      hideDates: form.hideDates,
     };
     const result = stored
       ? await api.updateExperience(stored.id, stored.version, request)
@@ -323,6 +329,21 @@ export function ExperienceDialog({
             testId="experience-end"
           />
         </div>
+        <label className="flex min-h-11 items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={form.hideDates}
+            data-testid="experience-hide-dates"
+            onChange={(event) => setForm({ ...form, hideDates: event.target.checked })}
+          />
+          <span>
+            {t('content.experience.hideDates')}
+            <span className="block text-xs text-muted-foreground">
+              {t('content.experience.hideDatesHint')}
+            </span>
+          </span>
+        </label>
         {otherErrors.some((issue) => issue.field === 'kind') && (
           <p role="alert" className="text-sm text-danger">
             {t('content.issue.invalid')}

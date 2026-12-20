@@ -6,6 +6,7 @@ const content = vi.hoisted(() => ({
   getProjects: vi.fn(),
   getProject: vi.fn(),
   getPage: vi.fn(),
+  getProfilePage: vi.fn(async () => ({ kind: 'not-found' })),
 }));
 vi.mock('@/lib/api/content', () => content);
 vi.mock('next/navigation', () => ({

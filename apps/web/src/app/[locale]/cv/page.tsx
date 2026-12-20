@@ -12,7 +12,7 @@ import {
 import { translator } from '@/lib/i18n';
 import { features, type Locale } from '@/lib/config';
 import { localizedPath } from '@/lib/locale-path';
-import { resolveLocale, type LocaleParams } from '@/lib/page-data';
+import { avatarShareImage, profileOrNull, resolveLocale, type LocaleParams } from '@/lib/page-data';
 import { buildMetadata } from '@/lib/seo';
 
 export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
@@ -24,6 +24,7 @@ export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
     title: t('seo.cv.title'),
     description: t('seo.cv.description'),
     available: ['en', 'vi'],
+    image: avatarShareImage(await profileOrNull('/cv'), locale),
   });
 }
 
@@ -42,10 +43,12 @@ function Entries({
           <h3>
             {item.role} · {item.organization}
           </h3>
-          <p className="muted">
-            {formatMonth(item.startMonth)} -{' '}
-            {item.endMonth ? formatMonth(item.endMonth) : t('cv.present')}
-          </p>
+          {item.hideDates ? null : (
+            <p className="muted">
+              {formatMonth(item.startMonth)} -{' '}
+              {item.endMonth ? formatMonth(item.endMonth) : t('cv.present')}
+            </p>
+          )}
           {item.description ? <p>{item.description}</p> : null}
           {item.achievements.length > 0 ? (
             <ul>

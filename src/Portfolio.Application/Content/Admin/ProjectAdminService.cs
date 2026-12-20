@@ -101,7 +101,8 @@ public sealed partial class ProjectAdminService(
             factIssues);
         var previousSlug = project.Slug;
 
-        var issues = factIssues.Count > 0 ? factIssues : project.Edit(edit);
+        // One answer with every problem: the ones found while reading the facts and the ones in the text, slug and facts of the edit.
+        IReadOnlyList<ContentIssue> issues = factIssues.Count > 0 ? [.. factIssues.Concat(project.Validate(edit)).Distinct()] : project.Edit(edit);
         var (markdownErrors, mediaIds) = AdminContentSupport.CheckMarkdown(markdown, "body", edit.Body);
         var errors = AdminContentSupport.ToErrors(issues).Concat(markdownErrors).ToList();
         if (errors.Count > 0)

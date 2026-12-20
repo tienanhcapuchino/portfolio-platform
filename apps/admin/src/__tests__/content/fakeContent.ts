@@ -79,6 +79,7 @@ export function experience(
     endMonth: null,
     description: loc('', ''),
     achievements: [],
+    hideDates: false,
     displayOrder: index,
     version: 1,
     ...over,
@@ -111,6 +112,8 @@ const listItem = (p: S['ProjectDto']): S['ProjectListItem'] => ({
   id: p.id,
   slug: p.slug,
   title: p.title.en ?? p.title.vi ?? p.slug,
+  titleVi: p.title.vi,
+  titleEn: p.title.en,
   publication: p.publication,
   deletedAt: p.deletedAt,
   version: p.version,
@@ -410,6 +413,7 @@ export function fakeContent(initial: Partial<FakeContent> = {}): FakeContent {
         role: body.role,
         startMonth: body.startMonth,
         endMonth: body.endMonth,
+        hideDates: body.hideDates ?? found.hideDates,
         version: found.version + 1,
       });
       return HttpResponse.json(found);

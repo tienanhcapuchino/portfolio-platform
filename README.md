@@ -70,7 +70,7 @@ Known gaps, stated plainly:
 
 ## How this was built
 
-This project was built with an AI-assisted workflow that I designed (AI-DLC): requirements, design and code are produced in reviewed stages, each ending in my approval. I chose the stack, wrote or approved every decision record, defined the security model and the quality gates, and reviewed every change before it was committed. The AI never commits or pushes; I do.
+This project was built with an AI-assisted workflow that I designed (AI-DLC): requirements, design and code are produced in reviewed stages, each ending in my approval. I chose the stack, wrote or approved every decision record, defined the security model and the quality gates, and reviewed every change before it was committed. The AI does not commit or push on its own: it does so only when I tell it to in that session, and a commit made that way carries a `Co-Authored-By` trailer, which marks a change the AI wrote and I reviewed.
 
 The process records live in [aidlc/](aidlc/) and [CLAUDE.md](CLAUDE.md), and the approved documents are in [docs/](docs/README.md).
 

@@ -146,6 +146,18 @@ public sealed class PublicContentMapperTests
     }
 
     [Fact]
+    public void An_experience_that_hides_its_dates_says_so()
+    {
+        var profile = Profile.Create(new ProfileDraft(new LocalizedText("A", null)));
+        var shown = Experience.Create(ContentSamples.ExperienceDraft());
+        var hidden = Experience.Create(ContentSamples.ExperienceDraft() with { HideDates = true });
+
+        var response = PublicContentMapper.ToResponse(new ProfileData(profile, [shown, hidden], []));
+
+        Assert.Equal([false, true], response.Experiences.Select(item => item.HideDates));
+    }
+
+    [Fact]
     public void The_profile_returns_each_field_as_stored_with_months_and_kinds_as_text()
     {
         var avatarId = Guid.CreateVersion7();
@@ -171,8 +183,8 @@ public sealed class PublicContentMapperTests
         Assert.Equal(new Localized("Nguyễn Văn A", null), response.Profile!.FullName);
         Assert.Equal(new Localized(null, "Backend engineer"), response.Profile.Headline);
         Assert.Equal(["email", "github"], response.Profile.Links.Select(link => link.Kind));
-        // The avatar chosen in the admin reaches the public answer; it has no alt text of its own.
-        Assert.Equal(new ImageResponse(MediaAsset.PublicPathOf(avatarId), new Localized(string.Empty, string.Empty)), response.Profile.Avatar);
+        // The avatar chosen in the admin reaches the public answer; its alt text is the name, in each language that has one.
+        Assert.Equal(new ImageResponse(MediaAsset.PublicPathOf(avatarId), new Localized("Nguyễn Văn A", string.Empty)), response.Profile.Avatar);
         var shown = Assert.Single(response.Experiences);
         Assert.Equal("work", shown.Kind);
         Assert.Equal("2020-03", shown.StartMonth);

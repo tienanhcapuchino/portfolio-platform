@@ -39,6 +39,7 @@ const page = (patch: Partial<ProfilePage> = {}): ProfilePage => ({
       endMonth: null,
       description: L('Led the team', 'Dẫn dắt đội'),
       achievements: [L('Cut cost', 'Giảm chi phí')],
+      hideDates: false,
     },
   ],
   skills: [
@@ -61,6 +62,17 @@ describe('MetricsStrip (FR1.2)', () => {
       '/projects/alpha',
     );
     expect(within(strip).getByRole('heading', { level: 2 })).toHaveClass('sr-only');
+  });
+
+  it('marks a long figure, such as a date range, so that it is set smaller', () => {
+    const range = {
+      ...project('alpha'),
+      metrics: [{ label: L('Time', 'Thời gian'), value: '05/2026 - 12/2026' }],
+    };
+    render(<MetricsStrip locale="en" projects={[range]} />);
+
+    const value = within(screen.getByTestId('metrics-strip')).getByText('05/2026 – 12/2026');
+    expect(value).toHaveClass('metric-long');
   });
 
   it('shows no block when there are no numbers', () => {
@@ -198,12 +210,25 @@ describe('ExperienceTimeline (FR1.5)', () => {
       ...base.experiences[0]!,
       description: L(null, null),
       achievements: [],
+      hideDates: false,
     };
     render(<ExperienceTimeline locale="en" page={page({ experiences: [work] })} />);
     const item = screen.getByTestId('experience').querySelector('li')!;
 
     expect(item.querySelector('ul')).toBeNull();
     expect(item.querySelectorAll('p')).toHaveLength(1);
+  });
+
+  it('leaves out the period of an entry that hides its dates, and keeps the rest', () => {
+    const base = page();
+    const hidden = { ...base.experiences[0]!, hideDates: true };
+    render(<ExperienceTimeline locale="en" page={page({ experiences: [hidden] })} />);
+    const item = screen.getByTestId('experience').querySelector('li')!;
+
+    expect(item).toHaveTextContent('Lead · Acme');
+    expect(item).not.toHaveTextContent(/03\/2020|Present/);
+    expect(item).toHaveTextContent('Led the team');
+    expect(item).toHaveTextContent('Cut cost');
   });
 
   it('shows no block without work entries', () => {

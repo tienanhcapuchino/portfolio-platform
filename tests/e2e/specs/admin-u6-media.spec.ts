@@ -94,10 +94,8 @@ test('wide screen: upload, public file, cover on the site, blocked delete, then 
   await expect(page.getByTestId('toast').filter({ hasText: 'Cover set for' })).toBeVisible();
   await expect(card(page).getByTestId('media-card-usage')).toContainText('Used in 1');
 
-  // The delete is blocked and names the project.
+  // The delete of an image that is used is not asked about: the dialog names the project at once.
   await openMenu(page, 'delete');
-  await expect(page.getByTestId('media-delete-cancel')).toBeFocused();
-  await page.getByTestId('media-delete-confirm').click();
   const blocked = page.getByTestId('media-inuse-dialog');
   await expect(blocked).toBeVisible();
   await expect(blocked).toContainText(projectName);
@@ -140,6 +138,7 @@ test('wide screen: upload, public file, cover on the site, blocked delete, then 
   await expect(card(page).getByTestId('media-card-usage')).toHaveText('Not used');
 
   await openMenu(page, 'delete');
+  await expect(page.getByTestId('media-delete-cancel')).toBeFocused();
   await page.getByTestId('media-delete-confirm').click();
   await expect(page.getByTestId('toast').filter({ hasText: `Deleted ${name}` })).toBeVisible();
   await expect(card(page)).toHaveCount(0);

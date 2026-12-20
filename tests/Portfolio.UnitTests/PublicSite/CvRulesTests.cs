@@ -134,6 +134,19 @@ public sealed class CvRulesTests
     }
 
     [Fact]
+    public void Hiding_the_dates_of_an_entry_changes_the_fingerprint_and_the_data()
+    {
+        var shown = CvSamples.Source(CvSamples.Profile(), experiences: [CvSamples.Work()]);
+        var hidden = CvSamples.Source(CvSamples.Profile(), experiences: [CvSamples.Work() with { HideDates = true }]);
+
+        Assert.False(Assert.Single(CvSamples.Data(shown).Work).HideDates);
+        Assert.True(Assert.Single(CvSamples.Data(hidden).Work).HideDates);
+        Assert.NotEqual(
+            CvContentFingerprint.Compute(CvSamples.Data(shown)),
+            CvContentFingerprint.Compute(CvSamples.Data(hidden)));
+    }
+
+    [Fact]
     public void The_fingerprint_ignores_content_of_the_other_language_and_differs_per_language()
     {
         var source = CvSamples.Source(CvSamples.Profile());

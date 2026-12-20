@@ -38,6 +38,7 @@ const full: ProfilePage = {
       endMonth: null,
       description: L('Led', 'Dẫn'),
       achievements: [L('Cut cost', 'Giảm')],
+      hideDates: false,
     },
     {
       kind: 'education',
@@ -47,6 +48,7 @@ const full: ProfilePage = {
       endMonth: '2016-06',
       description: L(null, null),
       achievements: [],
+      hideDates: false,
     },
   ],
   skills: [{ name: L('C#', 'C#'), group: L('Backend', 'Backend') }],
@@ -89,6 +91,21 @@ describe('CV page (FR4.1, FR5.1, FR6.1)', () => {
     expect(sections.every((section) => section.classList.contains('reveal'))).toBe(true);
     expect(page.querySelectorAll('ol.timeline')).toHaveLength(2);
     expect(page.querySelector('section[aria-labelledby="cv-skills"] ul.tags')).not.toBeNull();
+  });
+
+  it('leaves out the period of an entry that hides its dates', async () => {
+    content.getProfilePage.mockResolvedValue(
+      ok({
+        ...full,
+        experiences: [{ ...full.experiences[0]!, hideDates: true }, full.experiences[1]!],
+      }),
+    );
+    await show(CvPage(params('en')));
+
+    const page = screen.getByTestId('cv-page');
+    expect(page).toHaveTextContent('Lead · Acme');
+    expect(page).not.toHaveTextContent('03/2020');
+    expect(page).toHaveTextContent('09/2012');
   });
 
   it('leaves out the sections that have no data', async () => {

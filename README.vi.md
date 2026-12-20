@@ -30,7 +30,7 @@ Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy pr
 **Còn nợ:**
 
 - Lighthouse trang `/projects` đang sát ngưỡng 95 (đo được 93–94 trên runner CI, trung vị 5 lượt) và làm đỏ `test.yml` ở một số lần chạy; chưa điều tra nguyên nhân.
-- Ảnh admin dùng nginx có 4 CVE được `.trivyignore` cho phép đến 22/12/2026; cần cập nhật digest nginx trước mốc đó.
+- Ảnh admin dùng `nginx-unprivileged:mainline-alpine` (ghim digest) vì `stable-alpine` chưa có bản sửa nginx 1.30.7; `.trivyignore` không còn mục nào.
 
 ## Lộ trình
 
@@ -135,8 +135,8 @@ Khi guideline ban đầu khác với tài liệu Inception hoặc Construction �
 
 ## Làm tiếp với AI-DLC
 
-Mở Claude Code ở gốc repo và gõ `/aidlc`; trạng thái để làm tiếp nằm trong `aidlc/`, tài liệu đã duyệt đọc ở `docs/`. Quy tắc cho AI: [CLAUDE.md](CLAUDE.md). AI không tự commit hoặc push; chủ dự án commit sau mỗi checkpoint, gồm cả `aidlc/`.
+Mở Claude Code ở gốc repo và gõ `/aidlc`; trạng thái để làm tiếp nằm trong `aidlc/`, tài liệu đã duyệt đọc ở `docs/`. Quy tắc cho AI: [CLAUDE.md](CLAUDE.md). AI không tự commit hoặc push: chỉ làm khi chủ dự án yêu cầu trong phiên, và commit đó có dòng `Co-Authored-By` đánh dấu thay đổi do AI viết và chủ dự án đã review. Chủ dự án commit sau mỗi checkpoint, gồm cả `aidlc/`.
 
 ## Lưu ý bảo mật
 
-Repo không được chứa IP VPS, tunnel token, mật khẩu hay khóa SSH. Secret nằm trong GitHub Environments hoặc file `.env` quyền 600. Trước khi công khai repo, rà lại `docs/` và `aidlc/` vì có mô tả hạ tầng.
+Repo không được chứa IP VPS, tunnel token, mật khẩu hay khóa SSH. Secret nằm trong GitHub Environments hoặc file `.env` quyền 600. Repo đã công khai: trước mỗi lần thêm tài liệu, rà `docs/` và `aidlc/` để không đưa chi tiết hạ tầng vào.

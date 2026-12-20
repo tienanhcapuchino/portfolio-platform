@@ -135,7 +135,12 @@ export function MediaPage({ config }: { config: RuntimeConfig }) {
         setDialog({ kind: 'alt', item });
         break;
       default:
-        setDialog({ kind: 'delete', item });
+        // An image that is used is not asked about: the places that use it are listed at once (the API refuses it all the same).
+        if (item.usages && item.usages.length > 0) {
+          setDialog({ kind: 'in-use', item, usages: item.usages });
+        } else {
+          setDialog({ kind: 'delete', item });
+        }
     }
   }
 

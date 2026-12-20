@@ -10,7 +10,8 @@ public sealed record CvExperience(
     DateOnly StartMonth,
     DateOnly? EndMonth,
     string? Description,
-    IReadOnlyList<string> Achievements);
+    IReadOnlyList<string> Achievements,
+    bool HideDates = false);
 
 /// <summary>A project of the CV: its summary, the bullet points of its text and its technologies.</summary>
 public sealed record CvProject(

@@ -1008,6 +1008,7 @@ export interface components {
             endMonth: null | string;
             description: components["schemas"]["Localized"];
             achievements: components["schemas"]["Localized"][];
+            hideDates: boolean;
             /** Format: int32 */
             displayOrder: number;
             /** Format: int32 */
@@ -1021,6 +1022,7 @@ export interface components {
             endMonth: null | string;
             description: null | components["schemas"]["Localized"];
             achievements: null | components["schemas"]["Localized"][];
+            hideDates?: null | boolean;
         };
         ExperienceResponse: {
             kind: string;
@@ -1030,6 +1032,7 @@ export interface components {
             endMonth: null | string;
             description: components["schemas"]["Localized"];
             achievements: components["schemas"]["Localized"][];
+            hideDates: boolean;
         };
         /** Format: binary */
         IFormFile: string;
@@ -1320,6 +1323,8 @@ export interface components {
             deletedAt: null | string;
             /** Format: int32 */
             version: number;
+            titleVi?: null | string;
+            titleEn?: null | string;
         };
         ProjectMetricDto: {
             label: null | components["schemas"]["Localized"];

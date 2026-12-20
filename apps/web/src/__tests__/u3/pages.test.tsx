@@ -74,6 +74,7 @@ const profile: ProfilePage = {
       endMonth: null,
       description: L('Led', 'Dẫn'),
       achievements: [L('Cut cost', 'Giảm')],
+      hideDates: false,
     },
     {
       kind: 'education',
@@ -83,6 +84,7 @@ const profile: ProfilePage = {
       endMonth: '2016-06',
       description: L(null, null),
       achievements: [],
+      hideDates: false,
     },
   ],
   skills: [{ name: L('C#', 'C#'), group: L('Backend', 'Backend') }],
@@ -270,6 +272,42 @@ describe('project page', () => {
     expect(screen.getByTestId('project-repo')).toHaveAttribute('href', 'https://github.com/x/y');
     expect(screen.queryByTestId('project-demo')).toBeNull();
     expect(screen.getByRole('img')).toHaveAttribute('alt', 'cover');
+  });
+
+  it('lists the headings of a case study in the table of contents and anchors them', async () => {
+    content.getProject.mockResolvedValue(
+      ok({
+        ...detail('alpha'),
+        body: L('## Problem\n\ntext\n\n## Key decisions\n\ntext', null),
+      }),
+    );
+    await show(ProjectPage(props()));
+
+    const toc = within(screen.getByTestId('project-toc'));
+    const links = toc.getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Problem',
+      'Key decisions',
+      'Scale',
+      'Architecture',
+      'Trade-offs',
+      'Measured results',
+    ]);
+    expect(links[1]).toHaveAttribute('href', '#section-key-decisions');
+    expect(screen.getByRole('heading', { name: 'Key decisions' })).toHaveAttribute(
+      'id',
+      'section-key-decisions',
+    );
+  });
+
+  it('writes the cover as the large card picture of a project', async () => {
+    content.getProject.mockResolvedValue(ok(detail('alpha')));
+    const metadata = await projectMetadata(props());
+
+    expect(metadata.openGraph?.images).toEqual([
+      { url: 'http://localhost:3000/media/c.png', alt: 'cover' },
+    ]);
+    expect(metadata.twitter).toMatchObject({ card: 'summary_large_image' });
   });
 
   it('leaves out a section that has no text in the language', async () => {
