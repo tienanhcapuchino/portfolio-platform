@@ -1,6 +1,6 @@
 # Vận hành production (tổng quan)
 
-Tài liệu này mô tả cách hệ thống được triển khai và vận hành ở mức kiến trúc. Nó không chứa tên máy chủ nội bộ, đường dẫn trên server, dải mạng, bảng route chi tiết hay danh sách lỗ hổng đang mở. Các chi tiết đó (runbook VPS và Cloudflare, hướng dẫn cài đặt, trạng thái triển khai, nhật ký deploy, danh mục môi trường) nằm ở nơi lưu trữ riêng của chủ dự án, không nằm trong repo public.
+Tài liệu này mô tả cách hệ thống được triển khai và vận hành ở mức kiến trúc. Nó không chứa tên máy chủ nội bộ, đường dẫn trên server, dải mạng, bảng route chi tiết hay danh sách lỗ hổng đang mở. Các chi tiết đó (runbook VPS và Cloudflare, hướng dẫn cài đặt, trạng thái triển khai, nhật ký deploy, danh mục môi trường) nằm trong repo **private** `portfolio-runbook` của chủ dự án, không nằm trong repo public này.
 
 ## Kiến trúc triển khai
 

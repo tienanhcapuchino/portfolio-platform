@@ -2,7 +2,7 @@
 
 Mọi lệnh chạy từ gốc repo bằng PowerShell 7 (`pwsh`).
 
-Tài liệu này chỉ giữ phần chạy cục bộ và cấu hình repo. Các bước trên máy chủ production (bố cục thư mục, tài khoản, tạo và đặt lại khóa, route Cloudflare Tunnel, checklist deploy lần đầu, rollback, kiểm tra tài nguyên) nằm trong runbook riêng của chủ dự án, không trong repo public.
+Tài liệu này chỉ giữ phần chạy cục bộ và cấu hình repo. Các bước trên máy chủ production (bố cục thư mục, tài khoản, tạo và đặt lại khóa, route Cloudflare Tunnel, checklist deploy lần đầu, rollback, kiểm tra tài nguyên) nằm trong repo private `portfolio-runbook` của chủ dự án, không trong repo public.
 
 Quy tắc không đổi: không service nào publish port; không commit secret; mọi lệnh Compose dùng tên project `portfolio`; không chạy `docker system prune` hay prune không có bộ lọc; trên VPS chỉ thêm cấu hình cho portfolio, không sửa gì của `odoo-school` và site cũ.
 
@@ -258,4 +258,4 @@ Check `ci-gate` chỉ xuất hiện để chọn sau khi `ci.yml` đã chạy í
 
 ## 3. Triển khai lên máy chủ production
 
-Chạy bằng workflow `deploy.yml` (và `rollback.yml` để quay lại), có bước duyệt của GitHub Environment `production`. Các bước chi tiết trên máy chủ nằm trong runbook riêng của chủ dự án. Quy tắc áp dụng cho mọi thay đổi: không publish port, không commit secret, secret nằm trong GitHub Environments hoặc file `.env` quyền 600 trên máy chủ, migration tương thích ngược để rollback về SHA trước vẫn chạy, và không được ảnh hưởng tới các dịch vụ khác dùng chung máy chủ.
+Chạy bằng workflow `deploy.yml` (và `rollback.yml` để quay lại), có bước duyệt của GitHub Environment `production`. Các bước chi tiết trên máy chủ nằm trong repo private `portfolio-runbook` của chủ dự án. Quy tắc áp dụng cho mọi thay đổi: không publish port, không commit secret, secret nằm trong GitHub Environments hoặc file `.env` quyền 600 trên máy chủ, migration tương thích ngược để rollback về SHA trước vẫn chạy, và không được ảnh hưởng tới các dịch vụ khác dùng chung máy chủ.

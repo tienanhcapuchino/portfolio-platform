@@ -21,6 +21,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - `STATUS_PAGE_URL` (web): when set to an https address the home page links to it.
 
 ### Changed
+- The pages that mention the production runbook (`CLAUDE.md`, `docs/README.md`, `docs/operation/README.md`, `docs/03-quy-trinh-ai-dlc.md`, `docs/technical-environment.md`, `deploy/README.md`) name the private repository `portfolio-runbook` instead of "a separate wiki".
 - `deploy/README.md` keeps only the local run and the repository settings; the checklist for the production server and the steps that run on it moved to the private runbook of the owner.
 - README: the sentence about who commits now matches the `Co-Authored-By` trailer on commits the AI wrote at the owner's request.
 - Admin > Media: the menu of an image hangs from its button and is no longer cut off by the card (it opens upwards near the bottom of the screen); every card has a Delete button; Delete on an image in use lists the places that use it instead of asking; "Remove from project cover" is offered only for an image a project uses.
