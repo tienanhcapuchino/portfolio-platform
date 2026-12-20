@@ -50,6 +50,9 @@ public sealed class BrandingRollbackTests(PostgresFixture postgres)
             await context.GetService<IMigrator>().MigrateAsync(PreviousMigration);
         }
 
+        // Going down to PreviousMigration also removes the later column experiences.hide_dates, which this test is not about: put it back so the API (current code) can still read the table.
+        await ExecuteAsync(db, "ALTER TABLE experiences ADD COLUMN hide_dates boolean NOT NULL DEFAULT false");
+
         Assert.Equal(0L, await postgres.ScalarAsync<long>(db.Database.Name, "SELECT count(*) FROM information_schema.tables WHERE table_name = 'site_settings'"));
         Assert.Equal(1L, await postgres.ScalarAsync<long>(db.Database.Name, $"SELECT count(*) FROM media WHERE id = '{logo.Id}'"));
         Assert.Equal(before, await PublicProfileAsync(db));
