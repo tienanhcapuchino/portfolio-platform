@@ -173,6 +173,29 @@ describe('the experiences (BR6)', () => {
     expect(await screen.findByText('Saved.')).toBeInTheDocument();
   });
 
+  it('sends the choice to hide the dates, and marks a hidden entry in the list', async () => {
+    const state = fakeContent({ experiences: [experience(1, { hideDates: true })] });
+    const user = userEvent.setup();
+    renderApp('/experiences');
+
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(within(rows()[0]!).getByTestId('experience-dates-hidden')).toHaveTextContent(
+      'dates hidden on the site',
+    );
+
+    await user.click(within(rows()[0]!).getByTestId('experience-edit'));
+    const dialog = screen.getByTestId('experience-dialog');
+    const box = within(dialog).getByTestId('experience-hide-dates');
+    expect(box).toBeChecked();
+    await user.click(box);
+    await user.click(within(dialog).getByTestId('experience-save'));
+
+    await waitFor(() =>
+      expect(state.calls.some((call) => call.startsWith('update-experience'))).toBe(true),
+    );
+    expect(state.bodies.at(-1)).toMatchObject({ hideDates: false });
+  });
+
   it('does not send an end month before the start month', async () => {
     const state = fakeContent({ experiences: [] });
     const user = userEvent.setup();

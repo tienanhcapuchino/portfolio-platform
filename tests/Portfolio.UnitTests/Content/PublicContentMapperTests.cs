@@ -146,6 +146,18 @@ public sealed class PublicContentMapperTests
     }
 
     [Fact]
+    public void An_experience_that_hides_its_dates_says_so()
+    {
+        var profile = Profile.Create(new ProfileDraft(new LocalizedText("A", null)));
+        var shown = Experience.Create(ContentSamples.ExperienceDraft());
+        var hidden = Experience.Create(ContentSamples.ExperienceDraft() with { HideDates = true });
+
+        var response = PublicContentMapper.ToResponse(new ProfileData(profile, [shown, hidden], []));
+
+        Assert.Equal([false, true], response.Experiences.Select(item => item.HideDates));
+    }
+
+    [Fact]
     public void The_profile_returns_each_field_as_stored_with_months_and_kinds_as_text()
     {
         var avatarId = Guid.CreateVersion7();

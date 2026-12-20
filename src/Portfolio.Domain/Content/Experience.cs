@@ -19,6 +19,9 @@ public sealed record ExperienceDraft(
     public LocalizedText? Description { get; init; }
 
     public IReadOnlyList<LocalizedText> Achievements { get; init; } = [];
+
+    /// <summary>When true the site and the CV leave the dates of the entry out (a job done now and then, for one); the months are still stored and sort the list.</summary>
+    public bool HideDates { get; init; }
 }
 
 /// <summary>A work or education entry. Months are held as the first day of the month.</summary>
@@ -49,6 +52,7 @@ public sealed class Experience : ContentEntity
         Achievements = draft.Achievements
             .Select(item => ContentRules.Localized(item, AchievementMaxLength, "achievements", required: true))
             .ToList();
+        HideDates = draft.HideDates;
         DisplayOrder = ContentRules.DisplayOrder(draft.DisplayOrder);
     }
 
@@ -65,6 +69,8 @@ public sealed class Experience : ContentEntity
     public LocalizedText Description { get; private set; } = LocalizedText.Empty;
 
     public IReadOnlyList<LocalizedText> Achievements { get; private set; } = [];
+
+    public bool HideDates { get; private set; }
 
     public int DisplayOrder { get; private set; }
 
@@ -112,6 +118,7 @@ public sealed class Experience : ContentEntity
         EndMonth = draft.EndMonth is { } end ? FirstDay(end) : null;
         Description = draft.Description ?? LocalizedText.Empty;
         Achievements = draft.Achievements.ToList();
+        HideDates = draft.HideDates;
         NextVersion();
         return [];
     }

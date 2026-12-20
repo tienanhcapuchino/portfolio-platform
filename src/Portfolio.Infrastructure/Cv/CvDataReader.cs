@@ -30,7 +30,8 @@ public sealed class CvDataReader(PortfolioDbContext db, ReadRetryPolicy retry, T
                         item.StartMonth,
                         item.EndMonth,
                         item.Description,
-                        item.Achievements))
+                        item.Achievements,
+                        item.HideDates))
                     .ToListAsync(token);
                 var skills = await db.Skills.AsNoTracking()
                     .OrderBy(item => item.DisplayOrder)

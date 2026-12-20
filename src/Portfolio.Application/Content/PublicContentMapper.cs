@@ -122,7 +122,8 @@ public static class PublicContentMapper
             Month(experience.StartMonth),
             experience.EndMonth is { } end ? Month(end) : null,
             Stored(experience.Description),
-            experience.Achievements.Select(Stored).ToList());
+            experience.Achievements.Select(Stored).ToList(),
+            experience.HideDates);
 
     private static string KindName(ProfileLinkKind kind) => kind.ToString().ToLowerInvariant();
 

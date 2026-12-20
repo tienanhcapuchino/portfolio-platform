@@ -6258,6 +6258,7 @@
           "endMonth",
           "description",
           "achievements",
+          "hideDates",
           "displayOrder",
           "version"
         ],
@@ -6293,6 +6294,9 @@
             "items": {
               "$ref": "#/components/schemas/Localized"
             }
+          },
+          "hideDates": {
+            "type": "boolean"
           },
           "displayOrder": {
             "type": "integer",
@@ -6372,6 +6376,12 @@
             "items": {
               "$ref": "#/components/schemas/Localized"
             }
+          },
+          "hideDates": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -6383,7 +6393,8 @@
           "startMonth",
           "endMonth",
           "description",
-          "achievements"
+          "achievements",
+          "hideDates"
         ],
         "type": "object",
         "properties": {
@@ -6413,6 +6424,9 @@
             "items": {
               "$ref": "#/components/schemas/Localized"
             }
+          },
+          "hideDates": {
+            "type": "boolean"
           }
         }
       },

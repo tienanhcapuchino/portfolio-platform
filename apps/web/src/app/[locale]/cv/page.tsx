@@ -43,10 +43,12 @@ function Entries({
           <h3>
             {item.role} · {item.organization}
           </h3>
-          <p className="muted">
-            {formatMonth(item.startMonth)} -{' '}
-            {item.endMonth ? formatMonth(item.endMonth) : t('cv.present')}
-          </p>
+          {item.hideDates ? null : (
+            <p className="muted">
+              {formatMonth(item.startMonth)} -{' '}
+              {item.endMonth ? formatMonth(item.endMonth) : t('cv.present')}
+            </p>
+          )}
           {item.description ? <p>{item.description}</p> : null}
           {item.achievements.length > 0 ? (
             <ul>

@@ -55,6 +55,8 @@ internal static class ContentModelConfiguration
         experience.Property(item => item.EndMonth);
         Localized(experience, item => item.Description, "description", Experience.DescriptionMaxLength);
         experience.Property(item => item.Achievements).IsJsonList();
+        // New column with a default, so the image of the release before it still runs on the new schema.
+        experience.Property(item => item.HideDates).HasDefaultValue(false);
         experience.Property(item => item.DisplayOrder);
         experience.Property(item => item.Version);
     }

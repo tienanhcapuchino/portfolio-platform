@@ -73,6 +73,7 @@ public sealed record ExperienceDto(
     string? EndMonth,
     Localized Description,
     IReadOnlyList<Localized> Achievements,
+    bool HideDates,
     int DisplayOrder,
     int Version);
 
@@ -115,7 +116,8 @@ public sealed record ExperienceRequest(
     string? StartMonth,
     string? EndMonth,
     Localized? Description,
-    IReadOnlyList<Localized>? Achievements);
+    IReadOnlyList<Localized>? Achievements,
+    bool? HideDates = null);
 
 public sealed record SkillRequest(Localized? Name, Localized? Group);
 

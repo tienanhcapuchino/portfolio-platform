@@ -114,7 +114,10 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
                             text.Span(item.Role).Bold();
                             text.Span($" - {item.Organization}");
                         });
-                        row.AutoItem().Text(Period(item, labels)).FontColor(Colors.Grey.Darken2);
+                        if (!item.HideDates)
+                        {
+                            row.AutoItem().Text(Period(item, labels)).FontColor(Colors.Grey.Darken2);
+                        }
                     });
                     if (item.Description is not null)
                     {

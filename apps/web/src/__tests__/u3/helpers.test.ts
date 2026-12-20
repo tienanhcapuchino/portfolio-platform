@@ -217,6 +217,7 @@ describe('localized content', () => {
         endMonth: null,
         description: L('d', null),
         achievements: [L('x', null), L('y', 'y')],
+        hideDates: false,
       },
       {
         kind: 'work',
@@ -226,6 +227,7 @@ describe('localized content', () => {
         endMonth: '2020-02',
         description: L(null, null),
         achievements: [],
+        hideDates: false,
       },
       {
         kind: 'education',
@@ -235,6 +237,7 @@ describe('localized content', () => {
         endMonth: '2019-06',
         description: L(null, null),
         achievements: [],
+        hideDates: false,
       },
     ];
 

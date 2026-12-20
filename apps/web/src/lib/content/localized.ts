@@ -139,6 +139,8 @@ export interface ShownExperience {
   readonly endMonth: string | null;
   readonly description: string | null;
   readonly achievements: string[];
+  /** The entry asks for no dates: the page leaves the period out. */
+  readonly hideDates: boolean;
 }
 
 /** Entries of one kind in the language; one that misses organization or role in it is left out (PS14). */
@@ -160,6 +162,7 @@ export function experiencesOf(
     shown.push({
       organization,
       role,
+      hideDates: item.hideDates === true,
       startMonth: item.startMonth,
       endMonth: item.endMonth,
       description: pick(item.description, locale),

@@ -79,6 +79,7 @@ export function experience(
     endMonth: null,
     description: loc('', ''),
     achievements: [],
+    hideDates: false,
     displayOrder: index,
     version: 1,
     ...over,
@@ -410,6 +411,7 @@ export function fakeContent(initial: Partial<FakeContent> = {}): FakeContent {
         role: body.role,
         startMonth: body.startMonth,
         endMonth: body.endMonth,
+        hideDates: body.hideDates ?? found.hideDates,
         version: found.version + 1,
       });
       return HttpResponse.json(found);

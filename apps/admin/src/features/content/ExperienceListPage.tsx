@@ -218,6 +218,12 @@ export function ExperienceListPage({ config }: { config: RuntimeConfig }) {
                   <p className="text-sm text-muted-foreground" data-testid="experience-period">
                     {formatMonth(entry.startMonth)} –{' '}
                     {entry.endMonth ? formatMonth(entry.endMonth) : t('content.experience.present')}
+                    {entry.hideDates === true && (
+                      <span data-testid="experience-dates-hidden">
+                        {' · '}
+                        {t('content.experience.datesHidden')}
+                      </span>
+                    )}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-1">

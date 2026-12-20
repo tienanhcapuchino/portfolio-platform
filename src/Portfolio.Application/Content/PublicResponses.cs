@@ -21,7 +21,8 @@ public sealed record ExperienceResponse(
     string StartMonth,
     string? EndMonth,
     Localized Description,
-    IReadOnlyList<Localized> Achievements);
+    IReadOnlyList<Localized> Achievements,
+    bool HideDates);
 
 public sealed record SkillResponse(Localized Name, Localized Group);
 

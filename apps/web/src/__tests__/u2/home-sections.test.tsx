@@ -39,6 +39,7 @@ const page = (patch: Partial<ProfilePage> = {}): ProfilePage => ({
       endMonth: null,
       description: L('Led the team', 'Dẫn dắt đội'),
       achievements: [L('Cut cost', 'Giảm chi phí')],
+      hideDates: false,
     },
   ],
   skills: [
@@ -209,12 +210,25 @@ describe('ExperienceTimeline (FR1.5)', () => {
       ...base.experiences[0]!,
       description: L(null, null),
       achievements: [],
+      hideDates: false,
     };
     render(<ExperienceTimeline locale="en" page={page({ experiences: [work] })} />);
     const item = screen.getByTestId('experience').querySelector('li')!;
 
     expect(item.querySelector('ul')).toBeNull();
     expect(item.querySelectorAll('p')).toHaveLength(1);
+  });
+
+  it('leaves out the period of an entry that hides its dates, and keeps the rest', () => {
+    const base = page();
+    const hidden = { ...base.experiences[0]!, hideDates: true };
+    render(<ExperienceTimeline locale="en" page={page({ experiences: [hidden] })} />);
+    const item = screen.getByTestId('experience').querySelector('li')!;
+
+    expect(item).toHaveTextContent('Lead · Acme');
+    expect(item).not.toHaveTextContent(/03\/2020|Present/);
+    expect(item).toHaveTextContent('Led the team');
+    expect(item).toHaveTextContent('Cut cost');
   });
 
   it('shows no block without work entries', () => {

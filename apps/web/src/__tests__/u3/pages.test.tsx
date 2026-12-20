@@ -74,6 +74,7 @@ const profile: ProfilePage = {
       endMonth: null,
       description: L('Led', 'Dẫn'),
       achievements: [L('Cut cost', 'Giảm')],
+      hideDates: false,
     },
     {
       kind: 'education',
@@ -83,6 +84,7 @@ const profile: ProfilePage = {
       endMonth: '2016-06',
       description: L(null, null),
       achievements: [],
+      hideDates: false,
     },
   ],
   skills: [{ name: L('C#', 'C#'), group: L('Backend', 'Backend') }],

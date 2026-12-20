@@ -60,7 +60,8 @@ public static class CvAvailability
                 item.StartMonth,
                 item.EndMonth,
                 Pick(item.Description, language),
-                item.Achievements.Select(achievement => Pick(achievement, language)).OfType<string>().ToList()));
+                item.Achievements.Select(achievement => Pick(achievement, language)).OfType<string>().ToList(),
+                item.HideDates));
         }
 
         return result;
