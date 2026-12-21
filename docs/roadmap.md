@@ -29,6 +29,7 @@ Cập nhật 21/12/2026. Gộp từ `inception/units-generation/unit-of-work.md`
 
 ## Việc mở ngoài Unit
 
+- Backup và giám sát backup (ADR-0010, ADR-0011, đã chấp nhận nhưng chưa làm): backup cơ sở dữ liệu hằng đêm giữ 7 ngày, heartbeat ngoài VPS báo khi backup lỗi. Nên làm trước U7 (blog) vì nội dung sẽ nhiều hơn. Cỡ M.
 - U5: đo RAM RustFS khi có tải, thử ảnh 40 megapixel, sao lưu volume ảnh lên R2.
 - Danh sách task ngày 16/12: trường dự án, đường dẫn trang trạng thái (`STATUS_PAGE_URL`) và email liên hệ đã làm trong hotfix 19/12 (xem CHANGELOG); cần xác nhận lại tiêu đề Context và nhãn loại experience.
 - Operation: giám sát, xử lý sự cố, đo hiệu năng, phản hồi; làm thành việc riêng khi cần.

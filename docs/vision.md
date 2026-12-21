@@ -1,6 +1,6 @@
 # Vision – Portfolio cá nhân (Senior Backend Dev)
 
-> Đầu vào cho AI-DLC (Ideation 1.1). Sửa các chỗ `<...>` trước khi chạy `/aidlc`.
+> Đầu vào ban đầu cho AI-DLC (Ideation 1.1), dùng khi dự án khởi động tháng 12/2026. Quy trình hiện tại: [workflow.vi.md](workflow.vi.md).
 
 ## Vấn đề
 CV dạng PDF/LinkedIn không thể hiện được năng lực thiết kế và vận hành hệ thống của một Senior Backend Dev. Nhà tuyển dụng và tech lead cần thấy case study có số liệu, cách ra quyết định kỹ thuật, và một hệ thống thật đang chạy.

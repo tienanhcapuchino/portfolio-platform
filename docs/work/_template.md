@@ -13,7 +13,7 @@ Vấn đề, ai dùng, thế nào là xong, ngoài phạm vi.
 - [ ] AC1 ...
 
 ## Thiết kế (khi cần: API, DB, UI, bảo mật, hạ tầng)
-Chỉ ghi phần áp dụng. Quyết định kiến trúc mới thì tạo ADR và link ở đây.
+Chỉ ghi phần áp dụng. Quyết định kiến trúc mới thì tạo `docs/adr/NNNN-<slug>.md` và link ở đây.
 
 ## Task
 - [ ] T1 ... (AC1) · test viết kèm: ...
@@ -23,6 +23,9 @@ Chỉ ghi phần áp dụng. Quyết định kiến trúc mới thì tạo ADR v
 
 ## Quyết định
 - dd/mm: ... (ai chốt)
+
+## Review (bắt buộc khi đụng xác thực, migration, secret, hạ tầng)
+Kết quả của agent reviewer: Phải sửa, Nên sửa, đã xử lý thế nào.
 
 ## Cần bạn chạy
 - `pwsh -File scripts/verify.ps1`

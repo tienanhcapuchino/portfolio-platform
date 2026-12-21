@@ -1,6 +1,6 @@
 ---
 name: review
-description: Nhờ agent reviewer đọc diff của một việc theo checklist trước khi chủ dự án commit. Dùng khi chủ dự án gõ /review.
+description: Nhờ agent reviewer đọc diff của một việc theo checklist trước khi chủ dự án commit. Chủ dự án gọi bằng /review; /build tự gọi agent reviewer khi review là bắt buộc.
 argument-hint: [đường dẫn file việc]
 disable-model-invocation: true
 ---

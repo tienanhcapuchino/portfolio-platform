@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Ghi kết quả deploy của một việc đã merge, cập nhật roadmap và CHANGELOG. Dùng khi chủ dự án gõ /ship hoặc báo đã deploy.
+description: Ghi kết quả deploy của một việc đã merge vào file việc. Chủ dự án gọi bằng /ship.
 argument-hint: [đường dẫn file việc]
 disable-model-invocation: true
 ---
@@ -16,7 +16,6 @@ File việc: $ARGUMENTS (bỏ trống thì dùng file có trạng thái `chờ s
    - [ ] Route Cloudflare mới (nếu có) đã cấu hình; không ảnh hưởng `odoo-school`.
    - [ ] Có cách rollback (`rollback.yml`).
    - [ ] Lighthouse ≥ 95 nếu đổi giao diện public.
-3. Ghi mục Ship của file việc, đổi trạng thái `xong`.
-4. Cập nhật `docs/roadmap.md` (trạng thái Unit, link file việc) và thêm dòng vào `CHANGELOG.md`.
-5. Có quyết định kiến trúc trong việc này mà chưa thành ADR thì đề xuất ADR.
-6. Trả lời ngắn: đã cập nhật file nào, còn gì mở. Không commit.
+3. Ghi mục Ship của file việc (PR, deploy, smoke), đổi trạng thái `xong`, và đổi ngày deploy của Unit trong `docs/roadmap.md`. Roadmap, CHANGELOG và ADR đã được cập nhật trong PR tính năng ở bước `/build`.
+4. Thay đổi nhỏ này không cần PR riêng: nó đi cùng nhánh của việc kế tiếp.
+5. Trả lời ngắn: đã cập nhật file nào, còn gì mở. Không commit.

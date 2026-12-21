@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Lập kế hoạch cho một việc cỡ M hoặc L và dừng chờ chủ dự án duyệt. Dùng khi chủ dự án gõ /plan hoặc nhờ lập kế hoạch cho một tính năng.
+description: Lập kế hoạch cho một việc cỡ M hoặc L và dừng chờ chủ dự án duyệt. Chủ dự án gọi bằng /plan.
 argument-hint: <mô tả việc>
 disable-model-invocation: true
 ---
@@ -14,10 +14,11 @@ Việc cần lập kế hoạch: $ARGUMENTS
 3. **Tạo file** `docs/work/<yymmdd>-<slug>.md` từ `docs/work/_template.md`, trạng thái `chờ duyệt`:
    - Hiện trạng: bảng chỗ cần đổi, code hiện tại, cần đổi gì.
    - Tiêu chí chấp nhận: kiểm tra được, đánh số AC1, AC2…
-   - Thiết kế: chỉ phần áp dụng (API, DB, UI, bảo mật, hạ tầng). Quyết định kiến trúc mới thì phác ADR và ghi rõ là bản nháp.
+   - Thiết kế: chỉ phần áp dụng (API, DB, UI, bảo mật, hạ tầng). Quyết định kiến trúc mới thì phác `docs/adr/NNNN-<slug>.md` (số tiếp theo trong `docs/adr/README.md`) và ghi rõ là bản nháp.
    - Task: nhỏ, mỗi task ghi AC nó đáp ứng và test sẽ viết kèm.
    - Câu hỏi cần chốt: chỉ câu ảnh hưởng tới kết quả; mỗi câu kèm đề xuất của bạn.
    - Cần bạn chạy: lệnh kiểm chứng dự kiến.
+   - Review: ghi "bắt buộc" nếu việc đụng xác thực hoặc phân quyền, migration, secret hoặc hạ tầng.
 4. **Cỡ L**: viết Mục tiêu và Thiết kế trước, dừng xin duyệt, rồi mới chia Task.
 5. **Dừng**. Trả lời ngắn: cỡ việc, đường dẫn file, các câu hỏi cần chốt. Không viết code, không sửa file nào khác.
 

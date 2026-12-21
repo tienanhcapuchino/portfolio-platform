@@ -4,6 +4,8 @@ One log for every architecture decision in this project, with **stable global nu
 
 Why a separate log: each AI-DLC intent numbered its ADRs from 001 again, and U6 and U11 added prefixes to avoid clashes. The global ID below never changes. Cite `ADR-0016`, not "ADR-002 of the admin intent".
 
+**New decisions** (from ADR-0043): the full record is `docs/adr/NNNN-<slug>.md`, numbered after the last ID on this page, and gets a row here in the same pull request.
+
 **Status values:** Accepted · Superseded (replaced by a later ADR, kept for history) · Amended (still in force, behaviour changed by a later ADR).
 
 ## Program (intent `261202-portfolio-platform`)
@@ -89,6 +91,12 @@ Source: [docs/u11-site-branding/inception/domain-design/decisions.md](../u11-sit
 | ADR-0040 | Five themes are fixed in code; the database stores only the theme code. | No arbitrary CSS and no data migration to change colours; a new theme needs a release. | Accepted |
 | ADR-0041 | Logo and favicon are a new Media usage kind, so in-use images cannot be deleted. | Reuses the existing delete protection; small domain extension in Media. | Accepted |
 | ADR-0042 | The favicon is a single square image; no derived sizes. | No image processing added; icons may look soft at small sizes. | Accepted |
+
+## Process
+
+| ID | Decision | Key trade-off | Status |
+| --- | --- | --- | --- |
+| <a id="adr-0043"></a>ADR-0043 | Replace the full 33-stage AI-DLC with a lean loop: plan, owner approval, build, owner-run verification, ship ([record](0043-lean-workflow.md), [workflow](../workflow.md)). | Two or three human gates per feature and far less context per session; automatic traceability, the per-approval audit log and hook-enforced guards are gone. | Accepted |
 
 ## Known gaps
 

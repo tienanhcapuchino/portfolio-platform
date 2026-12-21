@@ -140,4 +140,4 @@ Mở Claude Code ở gốc repo. Việc nhỏ thì nói thẳng yêu cầu; tín
 
 ## Lưu ý bảo mật
 
-Repo không được chứa IP VPS, tunnel token, mật khẩu hay khóa SSH. Secret nằm trong GitHub Environments hoặc file `.env` quyền 600. Repo đã công khai: trước mỗi lần thêm tài liệu, rà `docs/` và `aidlc/` để không đưa chi tiết hạ tầng vào.
+Repo không được chứa IP VPS, tunnel token, mật khẩu hay khóa SSH. Secret nằm trong GitHub Environments hoặc file `.env` quyền 600. Repo đã công khai: trước mỗi lần thêm tài liệu, rà `docs/` để không đưa chi tiết hạ tầng vào.
