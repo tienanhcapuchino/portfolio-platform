@@ -21,6 +21,8 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - `STATUS_PAGE_URL` (web): when set to an https address the home page links to it.
 
 ### Changed
+- Development process: the full 33-stage AI-DLC is replaced by a lean loop (plan, owner approval, build, owner-run verification, ship) described in `docs/workflow.md` and `docs/workflow.vi.md`, with `/plan`, `/build`, `/review` and `/ship` skills, one reviewer agent, `docs/roadmap.md` and a work file template in `docs/work/`. The AI no longer runs `scripts/verify.ps1`, the end-to-end or Lighthouse suites or any test command (`CLAUDE.md` forbids it and `.claude/settings.json` refuses the common forms); `git commit` and `git push` always ask first. Changes to authentication, migrations, secrets or infrastructure need a reviewer-agent pass. Recorded as ADR-0043 (`docs/adr/0043-lean-workflow.md`); new ADRs are written as `docs/adr/NNNN-<slug>.md`.
+- The U11 build-and-test drafts moved from `aidlc/` to `docs/u11-site-branding/construction/build-and-test/`.
 - The pages that mention the production runbook (`CLAUDE.md`, `docs/README.md`, `docs/operation/README.md`, `docs/03-quy-trinh-ai-dlc.md`, `docs/technical-environment.md`, `deploy/README.md`) name the private repository `portfolio-runbook` instead of "a separate wiki".
 - `deploy/README.md` keeps only the local run and the repository settings; the checklist for the production server and the steps that run on it moved to the private runbook of the owner.
 - README: the sentence about who commits now matches the `Co-Authored-By` trailer on commits the AI wrote at the owner's request.
@@ -47,6 +49,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - Removed a malformed `@keyframes` rule and the unused scroll-reveal animation from `globals.css`; the browser ignored the rule, so nothing visible changes. A CSS test now rejects malformed at-rules and keyframes that nothing uses.
 
 ### Removed
+- The AI-DLC framework (`aidlc/`, `aidlc.settings.json`, the engine, hooks, sensors, agents and stage skills under `.claude/`). Its records are kept at the git tag `aidlc-archive-2026-12`.
 - The invented "30-day uptime: updating" line of the home page; it appears only as a link to a real status page.
 - The VPS and Cloudflare runbook, the production install guide, the deployment status page and the Operation stage records from the public repository.
 - `.mcp.json` (it configured AWS MCP servers the project does not use) and `extras/odoo-school/` (a pipeline of another project).

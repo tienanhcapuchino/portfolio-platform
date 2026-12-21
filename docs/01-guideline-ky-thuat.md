@@ -645,7 +645,7 @@ Mục tiêu: Lighthouse ≥ 95, tên bạn đứng đầu Google, mỗi case stu
 4. **Analytics và dashboard** — Umami, event, UTM, dashboard. Gate: có số liệu thật.
 5. **Vận hành và nội dung** — monitoring, backup, hardening, SEO, Lighthouse CI, 3 case study + 2 bài blog.
 
-> Khi chạy theo AI-DLC, roadmap này được thay bằng 9 Unit / 5 bolt trong `03-quy-trinh-ai-dlc.md` (nội dung tương đương, chia mịn hơn).
+> Roadmap này đã được thay bằng các Unit trong [roadmap.md](roadmap.md) (nội dung tương đương, chia mịn hơn).
 
 ## Nguồn
 

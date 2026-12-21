@@ -19,7 +19,7 @@ Assert-CommandAvailable -Name 'git' -Hint 'Install Git.'
 & git -C $root rev-parse --is-inside-work-tree 2>$null | Out-Null
 if ($LASTEXITCODE -ne 0) {
     Write-Host 'FAIL The secret scan needs the list of files git knows about, but this folder is not a git repository.'
-    Write-Host '     Run "git init" in the project root first (docs/03-quy-trinh-ai-dlc.md, section 2).'
+    Write-Host '     Run "git init" in the project root first.'
     exit 1
 }
 

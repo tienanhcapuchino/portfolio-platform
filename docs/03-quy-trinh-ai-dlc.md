@@ -1,5 +1,7 @@
 # Quy trình AI-DLC cho dự án Portfolio
 
+> **Lưu trữ.** Từ 21/12/2026 dự án dùng quy trình gọn: [workflow.vi.md](workflow.vi.md) (tiếng Anh: [workflow.md](workflow.md)). Tài liệu này mô tả quy trình AI-DLC đầy đủ đã dùng từ 02 đến 19/12/2026; bản ghi `aidlc/` của giai đoạn đó nằm ở tag git `aidlc-archive-2026-12`.
+
 Cập nhật: 01/12/2026
 
 ## 1. Tổng quan
