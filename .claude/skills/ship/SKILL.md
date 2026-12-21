@@ -18,4 +18,5 @@ File việc: $ARGUMENTS (bỏ trống thì dùng file có trạng thái `chờ s
    - [ ] Lighthouse ≥ 95 nếu đổi giao diện public.
 3. Ghi mục Ship của file việc (PR, deploy, smoke), đổi trạng thái `xong`, và đổi ngày deploy của Unit trong `docs/roadmap.md`. Roadmap, CHANGELOG và ADR đã được cập nhật trong PR tính năng ở bước `/build`.
 4. Thay đổi nhỏ này không cần PR riêng: nó đi cùng nhánh của việc kế tiếp.
-5. Trả lời ngắn: đã cập nhật file nào, còn gì mở. Không commit.
+5. Nhắc cập nhật `operation/trang-thai-trien-khai.md` trong repo private `portfolio-runbook` (clone cạnh repo này): ngày deploy, việc làm tay sau deploy, việc còn mở. Không ghi secret, IP hay token. Chỉ sửa repo đó khi chủ dự án yêu cầu, qua nhánh và PR.
+6. Trả lời ngắn: đã cập nhật file nào, còn gì mở. Không commit.
