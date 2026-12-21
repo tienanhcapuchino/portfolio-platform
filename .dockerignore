@@ -2,7 +2,6 @@
 .git
 .claude
 .verify-tmp
-aidlc
 docs
 **/node_modules
 **/bin

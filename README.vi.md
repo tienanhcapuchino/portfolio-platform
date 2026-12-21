@@ -6,7 +6,7 @@ Website portfolio cá nhân cho một Senior Backend Developer: CV, blog kỹ th
 
 ## Trạng thái hiện tại (19/12/2026)
 
-Dự án đi theo quy trình **AI-DLC** (plan `feature`). **Site đang chạy production** tại `https://tienanh2709.id.vn` từ 08/12/2026 (Docker Compose project `portfolio` trên VPS dùng chung với Odoo, qua Cloudflare Tunnel); tổng quan vận hành: [docs/operation/README.md](docs/operation/README.md).
+Dự án đi theo quy trình AI-DLC bản gọn do chủ dự án thiết kế ([docs/workflow.vi.md](docs/workflow.vi.md)). **Site đang chạy production** tại `https://tienanh2709.id.vn` từ 08/12/2026 (Docker Compose project `portfolio` trên VPS dùng chung với Odoo, qua Cloudflare Tunnel); tổng quan vận hành: [docs/operation/README.md](docs/operation/README.md).
 
 **Đã có:**
 
@@ -79,7 +79,7 @@ Ràng buộc: không dùng dịch vụ AWS; không publish port trong Compose; k
 | `deploy/` | Dockerfile, Compose, smoke, Seq, Lighthouse |
 | `scripts/` | Verify, skeleton check, E2E, chuẩn bị database |
 | `docs/` | Tài liệu dự án ([mục lục](docs/README.md), [log ADR](docs/adr/README.md)) |
-| `aidlc/` | Bản ghi AI-DLC: trạng thái, câu hỏi, review |
+| `docs/work/` | Mỗi tính năng một file việc: kế hoạch, quyết định, kết quả kiểm chứng |
 
 ## Chạy cục bộ (Windows)
 
@@ -129,13 +129,14 @@ Chuẩn bị PostgreSQL, branch protection và checklist deploy: [deploy/README.
 | Quản lý nội dung trong admin (U6, đã deploy) | [docs/u6-admin-content/](docs/u6-admin-content/) |
 | Vận hành production (tổng quan) | [docs/operation/README.md](docs/operation/README.md), [deploy/README.md](deploy/README.md) |
 | Guideline kỹ thuật ban đầu | [01-guideline-ky-thuat.md](docs/01-guideline-ky-thuat.md) |
-| Quy trình làm việc | [03-quy-trinh-ai-dlc.md](docs/03-quy-trinh-ai-dlc.md) |
+| Quy trình làm việc | [workflow.vi.md](docs/workflow.vi.md) (tiếng Anh: [workflow.md](docs/workflow.md)) |
+| Thứ tự và trạng thái các Unit | [roadmap.md](docs/roadmap.md) |
 
 Khi guideline ban đầu khác với tài liệu Inception hoặc Construction đã duyệt, lấy tài liệu đã duyệt.
 
-## Làm tiếp với AI-DLC
+## Làm tiếp với Claude Code
 
-Mở Claude Code ở gốc repo và gõ `/aidlc`; trạng thái để làm tiếp nằm trong `aidlc/`, tài liệu đã duyệt đọc ở `docs/`. Quy tắc cho AI: [CLAUDE.md](CLAUDE.md). AI không tự commit hoặc push: chỉ làm khi chủ dự án yêu cầu trong phiên, và commit đó có dòng `Co-Authored-By` đánh dấu thay đổi do AI viết và chủ dự án đã review. Chủ dự án commit sau mỗi checkpoint, gồm cả `aidlc/`.
+Mở Claude Code ở gốc repo. Việc nhỏ thì nói thẳng yêu cầu; tính năng thì gõ `/plan <việc>`, duyệt file trong `docs/work/`, rồi `/build`. Claude không chạy verify hay e2e: chủ dự án chạy `pwsh -File scripts/verify.ps1` và các spec e2e được liệt kê, rồi gửi kết quả. Sau khi merge và deploy, gõ `/ship`. Quy tắc cho AI: [CLAUDE.md](CLAUDE.md). AI không tự commit hoặc push: chỉ làm khi chủ dự án yêu cầu trong phiên, và commit đó có dòng `Co-Authored-By`. Thứ tự các Unit: [docs/roadmap.md](docs/roadmap.md).
 
 ## Lưu ý bảo mật
 

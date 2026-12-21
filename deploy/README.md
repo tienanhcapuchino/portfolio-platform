@@ -244,7 +244,7 @@ Từ u2-two-factor không còn đường đăng nhập chỉ bằng mật khẩu
 
 ## 2. GitHub: branch protection
 
-> Repo dùng object format **sha1** (`git rev-parse --show-object-format`), được chuyển từ sha256 ngày 03/12/2026. Hash commit ghi trong `aidlc/` trước lần chuyển không còn khớp với lịch sử hiện tại.
+> Repo dùng object format **sha1** (`git rev-parse --show-object-format`), được chuyển từ sha256 ngày 03/12/2026. Hash commit ghi trong bản ghi AI-DLC cũ (tag `aidlc-archive-2026-12`) trước lần chuyển không còn khớp với lịch sử hiện tại.
 
 
 Trong **Settings** của repo:

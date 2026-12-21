@@ -1,15 +1,17 @@
 # Mục lục tài liệu
 
-Cập nhật 19/12/2026. Mọi tài liệu đã duyệt đọc ở `docs/`. Với các công việc đã hoàn tất, tài liệu **chỉ có ở đây** (thư mục cũ có `MOVED.md` nếu có). `aidlc/` giữ trạng thái để làm tiếp: engine state, file câu hỏi, review, `memory.md`, `traceability.json`.
+Cập nhật 21/12/2026. Quy trình làm việc: [workflow.md](workflow.md) (tiếng Anh, cho người đọc ngoài) và [workflow.vi.md](workflow.vi.md). Thứ tự và trạng thái các Unit: [roadmap.md](roadmap.md). Mỗi tính năng từ 21/12/2026 có một file việc trong [work/](work/).
+
+Các thư mục theo giai đoạn và theo intent bên dưới là tài liệu đã duyệt của giai đoạn dùng AI-DLC đầy đủ (02–19/12/2026). Bản ghi gốc (`aidlc/`: câu hỏi, review, audit) đã lưu ở tag git `aidlc-archive-2026-12`.
 
 ## Tài liệu nền
 
 - [vision.md](vision.md), [technical-environment.md](technical-environment.md): đầu vào của AI-DLC.
-- [hotfix-portfolio-review/README.md](hotfix-portfolio-review/README.md) (đợt sửa theo review 19/12/2026, làm ngoài AI-DLC), - [adr/README.md](adr/README.md) (log ADR chung, tiếng Anh), [01-guideline-ky-thuat.md](01-guideline-ky-thuat.md), [03-quy-trinh-ai-dlc.md](03-quy-trinh-ai-dlc.md).
+- [hotfix-portfolio-review/README.md](hotfix-portfolio-review/README.md) (đợt sửa theo review 19/12/2026, làm ngoài AI-DLC), - [adr/README.md](adr/README.md) (log ADR chung, tiếng Anh), [01-guideline-ky-thuat.md](01-guideline-ky-thuat.md), [03-quy-trinh-ai-dlc.md](03-quy-trinh-ai-dlc.md) (quy trình AI-DLC đầy đủ, đã lưu trữ).
 
 ## Trạng thái các Unit
 
-Bảy công việc (intent) AI-DLC, mỗi công việc có bản ghi riêng trong `aidlc/spaces/default/intents/`:
+Bảng dưới ghi trạng thái tới 19/12/2026 của bảy công việc (intent) chạy theo AI-DLC đầy đủ; trạng thái mới nhất ở [roadmap.md](roadmap.md).
 
 | Intent | Trạng thái | Tài liệu |
 | --- | --- | --- |
@@ -60,6 +62,4 @@ Làm lại giao diện public site (`261207`): `u1-theme-dock-hero`, `u2-home-an
 
 ## Quy ước
 
-Các đường dẫn viết dạng `inception/...` hoặc `construction/...` trong tài liệu tính từ thư mục `docs/` (với intent `261207` và `261209`, tính từ thư mục con của intent). File câu hỏi (`*-questions.md`), review, `memory.md` và `traceability.json` nằm trong `aidlc/spaces/default/intents/<intent>/`.
-
-Theo rule trong [project.md](../aidlc/spaces/default/memory/project.md): tài liệu được duyệt thì đưa sang `docs/` ngay (chuyển hẳn nếu AI-DLC không còn đọc nó tại `aidlc/`; nếu còn đọc thì sao chép và chép lại sau mỗi lần sửa được duyệt), rồi cập nhật mục lục này. Muốn xem tài liệu đã duyệt thì đọc ở `docs/`. Khi intent kết thúc, bản gốc trùng với bản trong `docs/` được xóa khỏi `aidlc/`.
+Các đường dẫn viết dạng `inception/...` hoặc `construction/...` trong tài liệu tính từ thư mục `docs/` (với intent `261207` và `261209`, tính từ thư mục con của intent). File câu hỏi (`*-questions.md`), review, `memory.md` và `traceability.json` của giai đoạn đó nằm trong `aidlc/` ở tag `aidlc-archive-2026-12`.

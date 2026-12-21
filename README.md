@@ -70,9 +70,9 @@ Known gaps, stated plainly:
 
 ## How this was built
 
-This project was built with an AI-assisted workflow that I designed (AI-DLC): requirements, design and code are produced in reviewed stages, each ending in my approval. I chose the stack, wrote or approved every decision record, defined the security model and the quality gates, and reviewed every change before it was committed. The AI does not commit or push on its own: it does so only when I tell it to in that session, and a commit made that way carries a `Co-Authored-By` trailer, which marks a change the AI wrote and I reviewed.
+I build this platform alone, with Claude Code as an AI pair, under a process I designed: a lean version of the AI-Driven Development Life Cycle (AI-DLC). Every feature goes through the same loop: the AI writes a plan into [docs/work/](docs/work/), I approve it, the AI writes the code and tests, **I run the verification and end-to-end suites myself**, then I review the diff, commit and ship. I chose the stack, wrote or approved every [decision record](docs/adr/README.md), defined the security model and the quality gates, and reviewed every change. The AI does not commit or push on its own: it does so only when I tell it to, and such a commit carries a `Co-Authored-By` trailer.
 
-The process records live in [aidlc/](aidlc/) and [CLAUDE.md](CLAUDE.md), and the approved documents are in [docs/](docs/README.md).
+The project started on the full 33-stage AI-DLC and shipped eight units with it; I then measured its overhead and cut it down to the parts that paid off. The process, its gates and the before-and-after numbers: **[docs/workflow.md](docs/workflow.md)**.
 
 ## Run it locally (Windows)
 
@@ -110,7 +110,7 @@ Database preparation and deployment settings: [deploy/README.md](deploy/README.m
 | `tests/` | Unit, integration (Testcontainers) and end-to-end (Playwright) tests |
 | `deploy/`, `scripts/` | Dockerfiles, Compose, smoke and load checks, PowerShell tooling |
 | `docs/` | Approved documents and the [decision log](docs/adr/README.md) |
-| `aidlc/` | Process records of the AI-assisted workflow |
+| `docs/work/` | One work file per feature: plan, decisions, verification results |
 
 ## License
 

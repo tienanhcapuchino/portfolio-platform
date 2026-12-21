@@ -4,8 +4,9 @@
 # Mặc định: mọi file
 *                       @tienanhcapuchino
 
-# Vùng nhạy cảm: CI/CD, hạ tầng, quy trình AI-DLC
+# Vùng nhạy cảm: CI/CD, hạ tầng, quy tắc cho AI
 /.github/               @tienanhcapuchino
 /docker-compose*.yml    @tienanhcapuchino
-/aidlc/                 @tienanhcapuchino
+/.claude/                @tienanhcapuchino
+/CLAUDE.md               @tienanhcapuchino
 /scripts/               @tienanhcapuchino
