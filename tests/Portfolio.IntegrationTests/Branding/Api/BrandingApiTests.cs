@@ -38,8 +38,8 @@ public sealed class BrandingApiTests(PostgresFixture postgres)
         string? siteName = null,
         string? copyright = null,
         string mode = "besideName",
-        string publicTheme = "claude",
-        string adminTheme = "claude",
+        string publicTheme = "workshop",
+        string adminTheme = "workshop",
         Guid? sharedLight = null,
         Guid? sharedDark = null,
         Guid? adminLight = null,
@@ -104,8 +104,8 @@ public sealed class BrandingApiTests(PostgresFixture postgres)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("no-store", response.Headers.CacheControl!.ToString());
         Assert.Equal(0, json.GetProperty("version").GetInt32());
-        Assert.Equal("claude", json.GetProperty("publicTheme").GetString());
-        Assert.Equal("claude", json.GetProperty("adminTheme").GetString());
+        Assert.Equal("workshop", json.GetProperty("publicTheme").GetString());
+        Assert.Equal("workshop", json.GetProperty("adminTheme").GetString());
         Assert.Equal("besideName", json.GetProperty("logoDisplayMode").GetString());
         Assert.Equal(JsonValueKind.Null, json.GetProperty("sharedLogo").GetProperty("light").ValueKind);
         Assert.Equal(JsonValueKind.Null, json.GetProperty("favicon").ValueKind);
@@ -301,7 +301,7 @@ public sealed class BrandingApiTests(PostgresFixture postgres)
         Assert.Equal(JsonValueKind.Null, json.GetProperty("copyrightText").ValueKind);
         Assert.Equal("besideName", json.GetProperty("logoDisplayMode").GetString());
         Assert.Equal(JsonValueKind.Null, json.GetProperty("favicon").ValueKind);
-        Assert.Equal("claude", json.GetProperty("public").GetProperty("theme").GetString());
+        Assert.Equal("workshop", json.GetProperty("public").GetProperty("theme").GetString());
         Assert.Equal(JsonValueKind.Null, json.GetProperty("admin").GetProperty("logo").ValueKind);
     }
 
@@ -331,11 +331,11 @@ public sealed class BrandingApiTests(PostgresFixture postgres)
         var sharedDark = await AddImageAsync(host, 300, 100);
         var own = await AddImageAsync(host, 120, 40);
         var favicon = await AddImageAsync(host, 512, 512);
-        await host.Client.SendAsync(Put(cookie, Body("Saved", "© {year} {name}", "replacesName", "ocean", "forest", shared.Id, sharedDark.Id, own.Id, favicon.Id)));
+        await host.Client.SendAsync(Put(cookie, Body("Saved", "© {year} {name}", "replacesName", "blueprint", "verdigris", shared.Id, sharedDark.Id, own.Id, favicon.Id)));
 
         var json = await JsonOf(await host.Client.GetAsync($"{PublicPath}?lang=en"));
 
-        Assert.Equal(["admin", "copyrightText", "favicon", "logoDisplayMode", "public", "siteName"], Names(json));
+        Assert.Equal(["admin", "closingText", "closingTitle", "copyrightText", "favicon", "logoDisplayMode", "public", "siteName"], Names(json));
         Assert.Equal("Saved", json.GetProperty("siteName").GetString());
         Assert.Equal("© {year} {name}", json.GetProperty("copyrightText").GetString());
         Assert.Equal("replacesName", json.GetProperty("logoDisplayMode").GetString());
@@ -343,12 +343,12 @@ public sealed class BrandingApiTests(PostgresFixture postgres)
         Assert.Equal(512, json.GetProperty("favicon").GetProperty("width").GetInt32());
         var site = json.GetProperty("public");
         Assert.Equal(["logo", "theme"], Names(site));
-        Assert.Equal("ocean", site.GetProperty("theme").GetString());
+        Assert.Equal("blueprint", site.GetProperty("theme").GetString());
         Assert.Equal(["dark", "light"], Names(site.GetProperty("logo")));
         Assert.Equal($"/api/public/media/{shared.Id}.webp", site.GetProperty("logo").GetProperty("light").GetProperty("path").GetString());
         Assert.Equal($"/api/public/media/{sharedDark.Id}.webp", site.GetProperty("logo").GetProperty("dark").GetProperty("path").GetString());
         var admin = json.GetProperty("admin");
-        Assert.Equal("forest", admin.GetProperty("theme").GetString());
+        Assert.Equal("verdigris", admin.GetProperty("theme").GetString());
         Assert.Equal($"/api/public/media/{own.Id}.webp", admin.GetProperty("logo").GetProperty("light").GetProperty("path").GetString());
         Assert.Equal(JsonValueKind.Null, admin.GetProperty("logo").GetProperty("dark").ValueKind);
     }

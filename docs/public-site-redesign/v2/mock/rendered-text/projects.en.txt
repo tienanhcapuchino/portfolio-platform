@@ -1,0 +1,64 @@
+# Chữ hiển thị của prototype v7, route #/projects, ngôn ngữ en. Một dòng là một nút chữ, theo thứ tự DOM. Không gồm chữ ẩn (.vh, aria-hidden) và chữ trong hình SVG. Dùng để tra nội dung; khi so thật thì bài parity đo trong Chrome mới là chuẩn.
+7 systems
+Projects
+Every system here is real. Filter by technology, then open a case study.
+Noi Bai International Airport
+Smart Cabinet: an IoT smart locker system
+Cabinets in operation
+4
+Version 1 in production
+10/2025
+Read the case study
+EIU · Becamex Bình Dương
+NVR camera and alert platform
+Cameras
+32
+Team size
+3
+Read the case study
+On-premise · Etek & EIU
+Factory order integration server (ERP, MES, WMS)
+Team size
+3
+Open API endpoints
+12
+Read the case study
+All systems
+All
+.NET
+React
+PostgreSQL
+RabbitMQ
+MQTT
+Docker
+Kubernetes
+Microservices
+Portfolio platform
+This site
+In production since:
+12/2026
+Factory order integration server (ERP, MES, WMS)
+On-premise · Etek & EIU
+Team size:
+3
+NVR camera and alert platform
+EIU · Becamex Bình Dương
+Cameras:
+32
+PC quality check platform
+Freelance
+Team size:
+2
+Smart Cabinet: an IoT smart locker system
+Noi Bai International Airport
+Cabinets in operation:
+4
+Learning management system for National Healthcare Group (Singapore)
+AvePoint
+Team size:
+20
+Curricula for Corporate Learning (AvePoint)
+AvePoint
+Client countries:
+6
+7 of 7 systems shown

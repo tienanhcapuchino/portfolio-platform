@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ProtoIcon } from '@/components/ui/ProtoIcon';
 import type { Locale } from '@/lib/config';
 
 export type DownloadState = 'idle' | 'loading' | 'rate-limited' | 'error' | 'unavailable';
@@ -16,7 +17,7 @@ export interface CvDownloadButtonProps {
   readonly retryLabel: string;
   /** The PDF is not there yet (the API says so): a message instead of a button (PS14). */
   readonly unavailable?: boolean;
-  readonly variant?: 'primary' | 'secondary';
+  readonly variant?: 'primary' | 'secondary' | 'link';
   readonly testId?: string;
 }
 
@@ -101,13 +102,14 @@ export function CvDownloadButton(props: CvDownloadButtonProps) {
   return (
     <div className="cv-download">
       <a
-        className={`button button-${variant}`}
+        className={variant === 'link' ? 'd-link' : variant === 'secondary' ? 'btn' : 'btn primary'}
         href={cvUrl(lang, null)}
         download
         onClick={download}
         aria-busy={state === 'loading'}
         data-testid={testId}
       >
+        {state === 'idle' && variant !== 'link' ? <ProtoIcon name="down" /> : null}
         {state === 'loading' ? props.loadingLabel : message ? props.retryLabel : label}
       </a>
       {message ? (

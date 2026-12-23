@@ -1,0 +1,43 @@
+# Chữ hiển thị của prototype v7, route #/projects/factory-order-integration-server, ngôn ngữ en. Một dòng là một nút chữ, theo thứ tự DOM. Không gồm chữ ẩn (.vh, aria-hidden) và chữ trong hình SVG. Dùng để tra nội dung; khi so thật thì bài parity đo trong Chrome mới là chuẩn.
+On-premise · Etek & EIU
+Factory order integration server (ERP, MES, WMS)
+An on-premise integration server that takes orders from the customer’s ERP, drives them through manufacturing and warehouse systems, and runs the reception, production, gift and camera-tracking screens around them.
+Run the simulation
+On-premise · Etek & EIU
+07/2026 – 12/2026
+Team size
+3
+Open API endpoints
+12
+Duration
+07/2026 – 12/2026
+.NET
+React
+PostgreSQL
+ERP/MES/WMS integration
+Open API
+Docker
+GitLab CI
+On-premise
+One order across five systems, step by step
+One order across five systems, step by step
+Every line between two systems is a REST API call.
+Step 1 / 9
+An order can start in two places
+The customer’s ERP sends it, or someone enters it on our own ERP screen.
+Back
+Next step
+Play it all
+The warehouse is out of stock
+Message log
+illustration, example IDs
+09:54:23.596
+customer erp
+POST /api/orders ORD-1042
+09:54:23.602
+erp
+request received, not an order yet
+Previous
+Curricula for Corporate Learning (AvePoint)
+Next
+NVR camera and alert platform

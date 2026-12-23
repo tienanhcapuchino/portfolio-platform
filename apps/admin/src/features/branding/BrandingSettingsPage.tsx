@@ -15,6 +15,8 @@ import type { RuntimeConfig } from '@/lib/config';
 import { BrandingConflictDialog } from './BrandingConflictDialog';
 import { useBranding } from './BrandingProvider';
 import {
+  CLOSING_TEXT_MAX,
+  CLOSING_TITLE_MAX,
   COPYRIGHT_MAX,
   FAVICON_MIN_EDGE,
   FIELD_ORDER,
@@ -64,10 +66,20 @@ const ISSUE_KEYS: Record<string, MessageKey> = {
   invalid_display_mode: 'branding.issue.invalid_display_mode',
 };
 
+function maxOfField(field: string): number {
+  if (field === 'siteName') {
+    return SITE_NAME_MAX;
+  }
+  if (field.startsWith('closingTitle')) {
+    return CLOSING_TITLE_MAX;
+  }
+  return field.startsWith('closingText') ? CLOSING_TEXT_MAX : COPYRIGHT_MAX;
+}
+
 /** The text of one error, in the language of the admin; nothing of the API text is shown (BR13.3). */
 function issueMessage(t: I18n['t'], issue: LocalIssue): string {
   return t(ISSUE_KEYS[issue.code] ?? 'branding.issue.invalid', {
-    max: String(issue.field === 'siteName' ? SITE_NAME_MAX : COPYRIGHT_MAX),
+    max: String(maxOfField(issue.field)),
     min: String(FAVICON_MIN_EDGE),
     pair: issue.detail ?? '',
   });
@@ -77,6 +89,10 @@ function issueMessage(t: I18n['t'], issue: LocalIssue): string {
 const TEXT_FIELDS: Record<string, string> = {
   siteName: 'branding-site-name',
   copyrightText: 'branding-copyright',
+  'closingTitle.vi': 'branding-closing-title-vi',
+  'closingTitle.en': 'branding-closing-title-en',
+  'closingText.vi': 'branding-closing-text-vi',
+  'closingText.en': 'branding-closing-text-en',
 };
 
 function focusField(field: string): void {
@@ -314,7 +330,7 @@ function BrandingEditor({ config, initial }: { config: RuntimeConfig; initial: B
       }));
       setStatus('saved');
       // The sidebar and the colours of the admin change at once (BR27.2).
-      shared.refresh();
+      shared.refresh({ publicTheme: result.data.publicTheme, adminTheme: result.data.adminTheme });
     } else if (result.kind === 'invalid') {
       const reported = result.errors.map((error) => ({
         field: error.field,
@@ -575,6 +591,41 @@ function BrandingEditor({ config, initial }: { config: RuntimeConfig; initial: B
             testId="branding-copyright"
             onChange={(value) => change((previous) => ({ ...previous, copyrightText: value }))}
           />
+          <p className="m-0 text-sm text-muted-foreground">{t('branding.closing.hint')}</p>
+          {(['vi', 'en'] as const).map((lang) => (
+            <div key={lang} className="flex flex-col gap-3">
+              <TextField
+                label={t('branding.closing.titleLabel', { lang: lang.toUpperCase() })}
+                value={form.closingTitle[lang]}
+                max={CLOSING_TITLE_MAX}
+                errors={errorsOf(`closingTitle.${lang}`)}
+                testId={`branding-closing-title-${lang}`}
+                lang={lang}
+                onChange={(value) =>
+                  change((previous) => ({
+                    ...previous,
+                    closingTitle: { ...previous.closingTitle, [lang]: value },
+                  }))
+                }
+              />
+              <TextField
+                label={t('branding.closing.textLabel', { lang: lang.toUpperCase() })}
+                value={form.closingText[lang]}
+                max={CLOSING_TEXT_MAX}
+                multiline
+                rows={3}
+                errors={errorsOf(`closingText.${lang}`)}
+                testId={`branding-closing-text-${lang}`}
+                lang={lang}
+                onChange={(value) =>
+                  change((previous) => ({
+                    ...previous,
+                    closingText: { ...previous.closingText, [lang]: value },
+                  }))
+                }
+              />
+            </div>
+          ))}
         </GroupSection>
       </form>
 

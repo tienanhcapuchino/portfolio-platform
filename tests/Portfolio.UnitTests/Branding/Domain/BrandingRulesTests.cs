@@ -26,8 +26,8 @@ public sealed class BrandingRulesTests
         var draft = BrandingDraft.Default;
 
         Assert.Empty(BrandingRules.Validate(draft, NoImages));
-        Assert.Equal(ThemeIds.Claude, draft.PublicThemeId);
-        Assert.Equal(ThemeIds.Claude, draft.AdminThemeId);
+        Assert.Equal(ThemeIds.Workshop, draft.PublicThemeId);
+        Assert.Equal(ThemeIds.Workshop, draft.AdminThemeId);
         Assert.Equal(LogoDisplayModes.BesideName, draft.LogoDisplayMode);
         Assert.Null(draft.SiteName);
         Assert.Null(draft.CopyrightText);
@@ -36,11 +36,11 @@ public sealed class BrandingRulesTests
     }
 
     [Theory]
-    [InlineData("claude")]
-    [InlineData("ocean")]
-    [InlineData("forest")]
-    [InlineData("violet")]
-    [InlineData("slate")]
+    [InlineData("workshop")]
+    [InlineData("safety")]
+    [InlineData("blueprint")]
+    [InlineData("verdigris")]
+    [InlineData("arc")]
     public void Each_of_the_five_themes_is_accepted_for_both_sites(string theme)
     {
         var draft = BrandingDraft.Default with { PublicThemeId = theme, AdminThemeId = theme };
@@ -330,7 +330,7 @@ public sealed class BrandingRulesTests
         Assert.Equal(["logo"], BrandingRules.ChangedGroups(before, before with { LogoDisplayMode = LogoDisplayModes.ReplacesName }));
         Assert.Equal(["logo"], BrandingRules.ChangedGroups(before, before with { AdminLogo = new LogoIds(Own, null) }));
         Assert.Equal(["favicon"], BrandingRules.ChangedGroups(before, before with { FaviconMediaId = Favicon }));
-        Assert.Equal(["theme"], BrandingRules.ChangedGroups(before, before with { AdminThemeId = ThemeIds.Slate }));
+        Assert.Equal(["theme"], BrandingRules.ChangedGroups(before, before with { AdminThemeId = ThemeIds.Safety }));
         Assert.Equal(["text"], BrandingRules.ChangedGroups(before, before with { CopyrightText = "text" }));
         Assert.Equal(
             ["logo", "favicon", "theme", "text"],
@@ -340,7 +340,7 @@ public sealed class BrandingRulesTests
                 {
                     SharedLogo = new LogoIds(Shared, null),
                     FaviconMediaId = Favicon,
-                    PublicThemeId = ThemeIds.Violet,
+                    PublicThemeId = ThemeIds.Arc,
                     SiteName = "Other",
                 }));
     }
@@ -364,7 +364,7 @@ public sealed class BrandingRulesTests
     [Fact]
     public void The_lists_of_known_values_are_closed()
     {
-        Assert.Equal(["claude", "ocean", "forest", "violet", "slate"], ThemeIds.All);
+        Assert.Equal(["workshop", "safety", "blueprint", "verdigris", "arc"], ThemeIds.All);
         Assert.Equal(["besideName", "replacesName"], LogoDisplayModes.All);
         Assert.Equal(120, BrandingLimits.SiteNameMaxLength);
         Assert.Equal(500, BrandingLimits.CopyrightTextMaxLength);

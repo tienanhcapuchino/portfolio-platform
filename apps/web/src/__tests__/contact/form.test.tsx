@@ -317,7 +317,7 @@ describe('sending (US1.2 to US1.4)', () => {
     await open('vi');
     press();
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Liên hệ');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mượn một kỹ sư.');
     expect(screen.getByTestId('contact-name-error')).toHaveTextContent('Vui lòng điền ô này.');
     expect(screen.getByTestId('contact-submit')).toHaveTextContent('Gửi');
   });

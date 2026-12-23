@@ -1,3 +1,5 @@
+using Portfolio.Domain.Content;
+
 namespace Portfolio.Application.Content;
 
 // The bodies of the public API (BR4.4). Every key always exists: a missing value is null, an empty
@@ -31,7 +33,16 @@ public sealed record ProfileResponse(
     Localized Headline,
     Localized Summary,
     IReadOnlyList<LinkResponse> Links,
-    ImageResponse? Avatar);
+    ImageResponse? Avatar,
+    Localized? Statement = null,
+    IReadOnlyList<HobbyResponse>? Hobbies = null,
+    ProfileShowcase? Showcase = null);
+
+/// <summary>A hobby of the "outside work" section: an icon code of the closed list and a sentence.</summary>
+public sealed record HobbyResponse(string Icon, Localized Text);
+
+/// <summary>When a project was done: months as <c>yyyy-MM</c>; no end means it goes on.</summary>
+public sealed record PeriodResponse(string Start, string? End);
 
 /// <summary>The profile page: the profile (null before the owner has made one), experiences and skills.</summary>
 public sealed record ProfilePageResponse(
@@ -50,7 +61,13 @@ public sealed record ProjectSummary(
     IReadOnlyList<MetricResponse> Metrics,
     bool Featured,
     ImageResponse? Cover,
-    IReadOnlyList<string> AvailableLanguages);
+    IReadOnlyList<string> AvailableLanguages,
+    Localized? CaseTitle = null,
+    Localized? CaseLead = null,
+    Localized? Place = null,
+    PeriodResponse? Period = null,
+    FlowScenario? Flow = null,
+    ProjectShowcase? Showcase = null);
 
 /// <summary>The "running system" block of a case study.</summary>
 public sealed record ProductionSystemResponse(
@@ -72,7 +89,11 @@ public sealed record ProjectDetail(
     ProductionSystemResponse ProductionSystemBlock,
     string? RepositoryUrl,
     string? DemoUrl,
-    IReadOnlyList<string> AvailableLanguages);
+    IReadOnlyList<string> AvailableLanguages,
+    Localized? Place = null,
+    PeriodResponse? Period = null,
+    FlowScenario? Flow = null,
+    ProjectShowcase? Showcase = null);
 
 public sealed record PostSummary(
     string Slug,

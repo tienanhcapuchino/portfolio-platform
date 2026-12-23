@@ -18,3 +18,8 @@ playwright-report/
 deploy/.env*
 !deploy/.env.example
 !deploy/.env.cloudflared.example
+
+# Bài so prototype v7 (U15): số đo và ảnh sinh ra khi chạy scripts/design-parity.ps1, rất nặng
+tests/e2e/parity/__prototype__/
+tests/e2e/parity/__results__/
+tests/e2e/parity/__report__/

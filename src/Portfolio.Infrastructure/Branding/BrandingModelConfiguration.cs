@@ -24,10 +24,10 @@ internal static class BrandingModelConfiguration
         settings.ToTable("site_settings", table =>
         {
             table.HasCheckConstraint("ck_site_settings_admin_logo_light", "admin_logo_dark_media_id IS NULL OR admin_logo_media_id IS NOT NULL");
-            table.HasCheckConstraint("ck_site_settings_admin_theme", "admin_theme_id IN ('claude', 'ocean', 'forest', 'violet', 'slate')");
+            table.HasCheckConstraint("ck_site_settings_admin_theme", "admin_theme_id IN ('workshop', 'safety', 'blueprint', 'verdigris', 'arc')");
             table.HasCheckConstraint("ck_site_settings_logo_display_mode", "logo_display_mode IN ('besideName', 'replacesName')");
             table.HasCheckConstraint("ck_site_settings_public_logo_light", "public_logo_dark_media_id IS NULL OR public_logo_media_id IS NOT NULL");
-            table.HasCheckConstraint("ck_site_settings_public_theme", "public_theme_id IN ('claude', 'ocean', 'forest', 'violet', 'slate')");
+            table.HasCheckConstraint("ck_site_settings_public_theme", "public_theme_id IN ('workshop', 'safety', 'blueprint', 'verdigris', 'arc')");
             table.HasCheckConstraint("ck_site_settings_shared_logo_light", "shared_logo_dark_media_id IS NULL OR shared_logo_media_id IS NOT NULL");
             table.HasCheckConstraint("ck_site_settings_single_row", "id = '00000000-0000-0000-0000-000000000011'");
             table.HasCheckConstraint("ck_site_settings_version", "version >= 1");
@@ -41,9 +41,13 @@ internal static class BrandingModelConfiguration
         settings.Property(item => item.Version).HasDefaultValue(1);
         settings.Property(item => item.SiteName).HasMaxLength(BrandingLimits.SiteNameMaxLength);
         settings.Property(item => item.CopyrightText).HasMaxLength(BrandingLimits.CopyrightTextMaxLength);
+        settings.Property(item => item.ClosingTitleVi).HasColumnName("closing_title_vi").HasMaxLength(BrandingLimits.ClosingTitleMaxLength);
+        settings.Property(item => item.ClosingTitleEn).HasColumnName("closing_title_en").HasMaxLength(BrandingLimits.ClosingTitleMaxLength);
+        settings.Property(item => item.ClosingTextVi).HasColumnName("closing_text_vi").HasMaxLength(BrandingLimits.ClosingTextMaxLength);
+        settings.Property(item => item.ClosingTextEn).HasColumnName("closing_text_en").HasMaxLength(BrandingLimits.ClosingTextMaxLength);
         settings.Property(item => item.LogoDisplayMode).HasMaxLength(16).HasDefaultValue(LogoDisplayModes.BesideName);
-        settings.Property(item => item.PublicThemeId).HasMaxLength(16).HasDefaultValue(ThemeIds.Claude);
-        settings.Property(item => item.AdminThemeId).HasMaxLength(16).HasDefaultValue(ThemeIds.Claude);
+        settings.Property(item => item.PublicThemeId).HasMaxLength(16).HasDefaultValue(ThemeIds.Workshop);
+        settings.Property(item => item.AdminThemeId).HasMaxLength(16).HasDefaultValue(ThemeIds.Workshop);
 
         MediaKey(settings, item => item.SharedLogoMediaId);
         MediaKey(settings, item => item.SharedLogoDarkMediaId);

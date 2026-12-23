@@ -2,23 +2,28 @@
 
 :root {
   color-scheme: light;
-  --pf-background: #faf9f5;
-  --pf-foreground: #141413;
-  --pf-card: #f5f0e8;
-  --pf-card-foreground: #141413;
-  --pf-primary: #b3573a;
-  --pf-primary-foreground: #ffffff;
-  --pf-secondary: #e8e0d2;
-  --pf-secondary-foreground: #141413;
-  --pf-muted: #efe9de;
-  --pf-muted-foreground: #65635d;
-  --pf-accent: #9c4f36;
+  --pf-background: #ecedea;
+  --pf-foreground: #24292e;
+  --pf-card: #f8f8f6;
+  --pf-card-foreground: #1d2226;
+  --pf-primary: #ff6a13;
+  --pf-primary-foreground: #15171a;
+  --pf-primary-hover: #1d2226;
+  --pf-primary-hover-foreground: #ecedea;
+  --pf-secondary: #dfe1dd;
+  --pf-secondary-foreground: #1d2226;
+  --pf-muted: #e2e4e0;
+  --pf-muted-foreground: #575d63;
+  --pf-accent: #a8420a;
   --pf-accent-foreground: #ffffff;
+  --pf-accent-soft: #ffe1cf;
+  --pf-on-board: #ff6a13;
+  --pf-board: #1e2a33;
   --pf-success: #146c34;
   --pf-danger: #b91c1c;
-  --pf-border: #e6dfd8;
-  --pf-input: #85827a;
-  --pf-focus-ring: #a9583e;
+  --pf-border: #d1d4cf;
+  --pf-input: #80868b;
+  --pf-focus-ring: #a8420a;
   --pf-space-xs: 0.25rem;
   --pf-space-sm: 0.5rem;
   --pf-space-md: 1rem;
@@ -30,311 +35,381 @@
   --pf-radius-xl: 1rem;
   --pf-shadow-sm: 0 1px 3px 0 rgb(20 20 19 / 0.08);
   --pf-shadow-md: 0 4px 12px -2px rgb(20 20 19 / 0.12);
-  --pf-font-sans: var(--font-geist-sans, "Geist"), ui-sans-serif, system-ui, sans-serif;
-  --pf-font-mono: var(--font-geist-mono, "Geist Mono"), ui-monospace, monospace;
-  --pf-font-serif: "Tiempos Headline", "Cormorant Garamond", "EB Garamond", Georgia, "Times New Roman", serif;
+  --pf-font-sans: var(--font-barlow, "Barlow"), ui-sans-serif, system-ui, sans-serif;
+  --pf-font-mono: var(--font-plex-mono, "IBM Plex Mono"), ui-monospace, monospace;
+  --pf-font-display: var(--font-barlow-semi-condensed, "Barlow Semi Condensed"), var(--font-barlow, "Barlow"), ui-sans-serif, system-ui, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
     color-scheme: dark;
-    --pf-background: #181715;
-    --pf-foreground: #faf9f5;
-    --pf-card: #252320;
-    --pf-card-foreground: #faf9f5;
-    --pf-primary: #cc785c;
-    --pf-primary-foreground: #181715;
-    --pf-secondary: #2f2d29;
-    --pf-secondary-foreground: #faf9f5;
-    --pf-muted: #2a2825;
-    --pf-muted-foreground: #a09d96;
-    --pf-accent: #e08a6c;
-    --pf-accent-foreground: #181715;
+    --pf-background: #1b1e21;
+    --pf-foreground: #d9dde0;
+    --pf-card: #24282c;
+    --pf-card-foreground: #eceef0;
+    --pf-primary: #ff7a2e;
+    --pf-primary-foreground: #1b1e21;
+    --pf-primary-hover: #ffb27f;
+    --pf-primary-hover-foreground: #1b1e21;
+    --pf-secondary: #2a2f34;
+    --pf-secondary-foreground: #eceef0;
+    --pf-muted: #212529;
+    --pf-muted-foreground: #a5abb1;
+    --pf-accent: #ffa266;
+    --pf-accent-foreground: #1b1e21;
+    --pf-accent-soft: #3e2716;
+    --pf-on-board: #ff7a2e;
+    --pf-board: #1a242c;
     --pf-success: #5db872;
     --pf-danger: #ee7676;
-    --pf-border: #3a3834;
-    --pf-input: #8a8780;
-    --pf-focus-ring: #e08a6c;
+    --pf-border: #33393e;
+    --pf-input: #7f868d;
+    --pf-focus-ring: #ffa266;
   }
 }
 
 :root.dark {
   color-scheme: dark;
-  --pf-background: #181715;
-  --pf-foreground: #faf9f5;
-  --pf-card: #252320;
-  --pf-card-foreground: #faf9f5;
-  --pf-primary: #cc785c;
-  --pf-primary-foreground: #181715;
-  --pf-secondary: #2f2d29;
-  --pf-secondary-foreground: #faf9f5;
-  --pf-muted: #2a2825;
-  --pf-muted-foreground: #a09d96;
-  --pf-accent: #e08a6c;
-  --pf-accent-foreground: #181715;
+  --pf-background: #1b1e21;
+  --pf-foreground: #d9dde0;
+  --pf-card: #24282c;
+  --pf-card-foreground: #eceef0;
+  --pf-primary: #ff7a2e;
+  --pf-primary-foreground: #1b1e21;
+  --pf-primary-hover: #ffb27f;
+  --pf-primary-hover-foreground: #1b1e21;
+  --pf-secondary: #2a2f34;
+  --pf-secondary-foreground: #eceef0;
+  --pf-muted: #212529;
+  --pf-muted-foreground: #a5abb1;
+  --pf-accent: #ffa266;
+  --pf-accent-foreground: #1b1e21;
+  --pf-accent-soft: #3e2716;
+  --pf-on-board: #ff7a2e;
+  --pf-board: #1a242c;
   --pf-success: #5db872;
   --pf-danger: #ee7676;
-  --pf-border: #3a3834;
-  --pf-input: #8a8780;
-  --pf-focus-ring: #e08a6c;
+  --pf-border: #33393e;
+  --pf-input: #7f868d;
+  --pf-focus-ring: #ffa266;
 }
 
-:root[data-theme='ocean'] {
+:root[data-theme='safety'] {
   color-scheme: light;
-  --pf-background: #f4f9fc;
-  --pf-foreground: #14171a;
-  --pf-card: #e9f1f7;
-  --pf-card-foreground: #14171a;
-  --pf-primary: #0b6e99;
-  --pf-primary-foreground: #ffffff;
-  --pf-secondary: #d3e3ef;
-  --pf-secondary-foreground: #14171a;
-  --pf-muted: #e0ebf3;
-  --pf-muted-foreground: #565a60;
-  --pf-accent: #0b628a;
+  --pf-background: #eeede8;
+  --pf-foreground: #2a2924;
+  --pf-card: #f9f8f4;
+  --pf-card-foreground: #1f1e1a;
+  --pf-primary: #f2b300;
+  --pf-primary-foreground: #1f1e1a;
+  --pf-primary-hover: #1f1e1a;
+  --pf-primary-hover-foreground: #eeede8;
+  --pf-secondary: #e2e0d8;
+  --pf-secondary-foreground: #1f1e1a;
+  --pf-muted: #e4e2db;
+  --pf-muted-foreground: #5c5a52;
+  --pf-accent: #7a5600;
   --pf-accent-foreground: #ffffff;
+  --pf-accent-soft: #fdf0c4;
+  --pf-on-board: #f2b300;
+  --pf-board: #26251f;
   --pf-success: #146c34;
   --pf-danger: #b91c1c;
-  --pf-border: #d0dde8;
-  --pf-input: #6f757c;
-  --pf-focus-ring: #0b6e99;
+  --pf-border: #d5d3ca;
+  --pf-input: #85837a;
+  --pf-focus-ring: #7a5600;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root[data-theme='ocean']:not(.light) {
+  :root[data-theme='safety']:not(.light) {
     color-scheme: dark;
-    --pf-background: #0f1a22;
-    --pf-foreground: #f3f5f7;
-    --pf-card: #16232d;
-    --pf-card-foreground: #f3f5f7;
-    --pf-primary: #3aa0d0;
-    --pf-primary-foreground: #0e1114;
-    --pf-secondary: #223644;
-    --pf-secondary-foreground: #f3f5f7;
-    --pf-muted: #1c2c38;
-    --pf-muted-foreground: #a3a9b0;
-    --pf-accent: #6cc0e8;
-    --pf-accent-foreground: #0e1114;
+    --pf-background: #1c1b18;
+    --pf-foreground: #dcdad2;
+    --pf-card: #26251f;
+    --pf-card-foreground: #efeee8;
+    --pf-primary: #ffc21a;
+    --pf-primary-foreground: #1c1b18;
+    --pf-primary-hover: #ffd866;
+    --pf-primary-hover-foreground: #1c1b18;
+    --pf-secondary: #2c2b25;
+    --pf-secondary-foreground: #efeee8;
+    --pf-muted: #22211d;
+    --pf-muted-foreground: #a9a69c;
+    --pf-accent: #ffcf4d;
+    --pf-accent-foreground: #1c1b18;
+    --pf-accent-soft: #3a3115;
+    --pf-on-board: #ffc21a;
+    --pf-board: #21201b;
     --pf-success: #5db872;
     --pf-danger: #ee7676;
-    --pf-border: #2a3d4b;
-    --pf-input: #8b929a;
-    --pf-focus-ring: #6cc0e8;
+    --pf-border: #36352e;
+    --pf-input: #827f75;
+    --pf-focus-ring: #ffcf4d;
   }
 }
 
-:root.dark[data-theme='ocean'] {
+:root.dark[data-theme='safety'] {
   color-scheme: dark;
-  --pf-background: #0f1a22;
-  --pf-foreground: #f3f5f7;
-  --pf-card: #16232d;
-  --pf-card-foreground: #f3f5f7;
-  --pf-primary: #3aa0d0;
-  --pf-primary-foreground: #0e1114;
-  --pf-secondary: #223644;
-  --pf-secondary-foreground: #f3f5f7;
-  --pf-muted: #1c2c38;
-  --pf-muted-foreground: #a3a9b0;
-  --pf-accent: #6cc0e8;
-  --pf-accent-foreground: #0e1114;
+  --pf-background: #1c1b18;
+  --pf-foreground: #dcdad2;
+  --pf-card: #26251f;
+  --pf-card-foreground: #efeee8;
+  --pf-primary: #ffc21a;
+  --pf-primary-foreground: #1c1b18;
+  --pf-primary-hover: #ffd866;
+  --pf-primary-hover-foreground: #1c1b18;
+  --pf-secondary: #2c2b25;
+  --pf-secondary-foreground: #efeee8;
+  --pf-muted: #22211d;
+  --pf-muted-foreground: #a9a69c;
+  --pf-accent: #ffcf4d;
+  --pf-accent-foreground: #1c1b18;
+  --pf-accent-soft: #3a3115;
+  --pf-on-board: #ffc21a;
+  --pf-board: #21201b;
   --pf-success: #5db872;
   --pf-danger: #ee7676;
-  --pf-border: #2a3d4b;
-  --pf-input: #8b929a;
-  --pf-focus-ring: #6cc0e8;
+  --pf-border: #36352e;
+  --pf-input: #827f75;
+  --pf-focus-ring: #ffcf4d;
 }
 
-:root[data-theme='forest'] {
+:root[data-theme='blueprint'] {
   color-scheme: light;
-  --pf-background: #f5faf5;
-  --pf-foreground: #14171a;
-  --pf-card: #e8f2e8;
-  --pf-card-foreground: #14171a;
-  --pf-primary: #2d6a4f;
+  --pf-background: #edf0f5;
+  --pf-foreground: #1d2536;
+  --pf-card: #f9fafc;
+  --pf-card-foreground: #141b2b;
+  --pf-primary: #2f5bea;
   --pf-primary-foreground: #ffffff;
-  --pf-secondary: #cfe3d1;
-  --pf-secondary-foreground: #14171a;
-  --pf-muted: #dfece0;
-  --pf-muted-foreground: #565a60;
-  --pf-accent: #1e5a3e;
+  --pf-primary-hover: #141b2b;
+  --pf-primary-hover-foreground: #edf0f5;
+  --pf-secondary: #dfe4ec;
+  --pf-secondary-foreground: #141b2b;
+  --pf-muted: #e2e7ef;
+  --pf-muted-foreground: #545e72;
+  --pf-accent: #2347c8;
   --pf-accent-foreground: #ffffff;
+  --pf-accent-soft: #dde5ff;
+  --pf-on-board: #8aa4ff;
+  --pf-board: #17223a;
   --pf-success: #146c34;
   --pf-danger: #b91c1c;
-  --pf-border: #cfe0d1;
-  --pf-input: #6f757c;
-  --pf-focus-ring: #2d6a4f;
+  --pf-border: #d3d9e3;
+  --pf-input: #7b869a;
+  --pf-focus-ring: #2347c8;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root[data-theme='forest']:not(.light) {
+  :root[data-theme='blueprint']:not(.light) {
     color-scheme: dark;
-    --pf-background: #0f1a14;
-    --pf-foreground: #f3f5f7;
-    --pf-card: #16241b;
-    --pf-card-foreground: #f3f5f7;
-    --pf-primary: #4fae70;
-    --pf-primary-foreground: #0e1114;
-    --pf-secondary: #25382b;
-    --pf-secondary-foreground: #f3f5f7;
-    --pf-muted: #1d2f23;
-    --pf-muted-foreground: #a3a9b0;
-    --pf-accent: #86d19f;
-    --pf-accent-foreground: #0e1114;
+    --pf-background: #161a22;
+    --pf-foreground: #d5dbe6;
+    --pf-card: #1f2530;
+    --pf-card-foreground: #e9edf5;
+    --pf-primary: #7391ff;
+    --pf-primary-foreground: #0f1420;
+    --pf-primary-hover: #a8bbff;
+    --pf-primary-hover-foreground: #0f1420;
+    --pf-secondary: #262d39;
+    --pf-secondary-foreground: #e9edf5;
+    --pf-muted: #1b2029;
+    --pf-muted-foreground: #a0a9b8;
+    --pf-accent: #9cb1ff;
+    --pf-accent-foreground: #0f1420;
+    --pf-accent-soft: #1f2a4a;
+    --pf-on-board: #7391ff;
+    --pf-board: #141d32;
     --pf-success: #5db872;
     --pf-danger: #ee7676;
-    --pf-border: #2c4234;
-    --pf-input: #8b929a;
-    --pf-focus-ring: #86d19f;
+    --pf-border: #2e3542;
+    --pf-input: #7a8496;
+    --pf-focus-ring: #9cb1ff;
   }
 }
 
-:root.dark[data-theme='forest'] {
+:root.dark[data-theme='blueprint'] {
   color-scheme: dark;
-  --pf-background: #0f1a14;
-  --pf-foreground: #f3f5f7;
-  --pf-card: #16241b;
-  --pf-card-foreground: #f3f5f7;
-  --pf-primary: #4fae70;
-  --pf-primary-foreground: #0e1114;
-  --pf-secondary: #25382b;
-  --pf-secondary-foreground: #f3f5f7;
-  --pf-muted: #1d2f23;
-  --pf-muted-foreground: #a3a9b0;
-  --pf-accent: #86d19f;
-  --pf-accent-foreground: #0e1114;
+  --pf-background: #161a22;
+  --pf-foreground: #d5dbe6;
+  --pf-card: #1f2530;
+  --pf-card-foreground: #e9edf5;
+  --pf-primary: #7391ff;
+  --pf-primary-foreground: #0f1420;
+  --pf-primary-hover: #a8bbff;
+  --pf-primary-hover-foreground: #0f1420;
+  --pf-secondary: #262d39;
+  --pf-secondary-foreground: #e9edf5;
+  --pf-muted: #1b2029;
+  --pf-muted-foreground: #a0a9b8;
+  --pf-accent: #9cb1ff;
+  --pf-accent-foreground: #0f1420;
+  --pf-accent-soft: #1f2a4a;
+  --pf-on-board: #7391ff;
+  --pf-board: #141d32;
   --pf-success: #5db872;
   --pf-danger: #ee7676;
-  --pf-border: #2c4234;
-  --pf-input: #8b929a;
-  --pf-focus-ring: #86d19f;
+  --pf-border: #2e3542;
+  --pf-input: #7a8496;
+  --pf-focus-ring: #9cb1ff;
 }
 
-:root[data-theme='violet'] {
+:root[data-theme='verdigris'] {
   color-scheme: light;
-  --pf-background: #f9f6fd;
-  --pf-foreground: #14171a;
-  --pf-card: #efe9f8;
-  --pf-card-foreground: #14171a;
-  --pf-primary: #6a3fb5;
+  --pf-background: #ebefee;
+  --pf-foreground: #1c2e2c;
+  --pf-card: #f7f9f9;
+  --pf-card-foreground: #142422;
+  --pf-primary: #0b7d72;
   --pf-primary-foreground: #ffffff;
-  --pf-secondary: #ddd2f0;
-  --pf-secondary-foreground: #14171a;
-  --pf-muted: #ece6f7;
-  --pf-muted-foreground: #565a60;
-  --pf-accent: #5b2f9e;
+  --pf-primary-hover: #142422;
+  --pf-primary-hover-foreground: #ebefee;
+  --pf-secondary: #dce4e2;
+  --pf-secondary-foreground: #142422;
+  --pf-muted: #e0e6e5;
+  --pf-muted-foreground: #52625f;
+  --pf-accent: #0a6b62;
   --pf-accent-foreground: #ffffff;
+  --pf-accent-soft: #d3efea;
+  --pf-on-board: #4fd1c0;
+  --pf-board: #172a2a;
   --pf-success: #146c34;
   --pf-danger: #b91c1c;
-  --pf-border: #ddd3ee;
-  --pf-input: #6f757c;
-  --pf-focus-ring: #6a3fb5;
+  --pf-border: #d0dad8;
+  --pf-input: #7b8a87;
+  --pf-focus-ring: #0a6b62;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root[data-theme='violet']:not(.light) {
+  :root[data-theme='verdigris']:not(.light) {
     color-scheme: dark;
-    --pf-background: #171222;
-    --pf-foreground: #f3f5f7;
-    --pf-card: #1f1930;
-    --pf-card-foreground: #f3f5f7;
-    --pf-primary: #a78bfa;
-    --pf-primary-foreground: #0e1114;
-    --pf-secondary: #2f2647;
-    --pf-secondary-foreground: #f3f5f7;
-    --pf-muted: #271f3b;
-    --pf-muted-foreground: #a3a9b0;
-    --pf-accent: #c4b0fc;
-    --pf-accent-foreground: #0e1114;
+    --pf-background: #151c1b;
+    --pf-foreground: #d2dcda;
+    --pf-card: #1e2726;
+    --pf-card-foreground: #e6efed;
+    --pf-primary: #3cc7b4;
+    --pf-primary-foreground: #0f1716;
+    --pf-primary-hover: #86e3d6;
+    --pf-primary-hover-foreground: #0f1716;
+    --pf-secondary: #243030;
+    --pf-secondary-foreground: #e6efed;
+    --pf-muted: #1a2221;
+    --pf-muted-foreground: #9db0ac;
+    --pf-accent: #6fd8c9;
+    --pf-accent-foreground: #0f1716;
+    --pf-accent-soft: #173430;
+    --pf-on-board: #3cc7b4;
+    --pf-board: #142424;
     --pf-success: #5db872;
     --pf-danger: #ee7676;
-    --pf-border: #3a2f55;
-    --pf-input: #8b929a;
-    --pf-focus-ring: #c4b0fc;
+    --pf-border: #2c3836;
+    --pf-input: #788986;
+    --pf-focus-ring: #6fd8c9;
   }
 }
 
-:root.dark[data-theme='violet'] {
+:root.dark[data-theme='verdigris'] {
   color-scheme: dark;
-  --pf-background: #171222;
-  --pf-foreground: #f3f5f7;
-  --pf-card: #1f1930;
-  --pf-card-foreground: #f3f5f7;
-  --pf-primary: #a78bfa;
-  --pf-primary-foreground: #0e1114;
-  --pf-secondary: #2f2647;
-  --pf-secondary-foreground: #f3f5f7;
-  --pf-muted: #271f3b;
-  --pf-muted-foreground: #a3a9b0;
-  --pf-accent: #c4b0fc;
-  --pf-accent-foreground: #0e1114;
+  --pf-background: #151c1b;
+  --pf-foreground: #d2dcda;
+  --pf-card: #1e2726;
+  --pf-card-foreground: #e6efed;
+  --pf-primary: #3cc7b4;
+  --pf-primary-foreground: #0f1716;
+  --pf-primary-hover: #86e3d6;
+  --pf-primary-hover-foreground: #0f1716;
+  --pf-secondary: #243030;
+  --pf-secondary-foreground: #e6efed;
+  --pf-muted: #1a2221;
+  --pf-muted-foreground: #9db0ac;
+  --pf-accent: #6fd8c9;
+  --pf-accent-foreground: #0f1716;
+  --pf-accent-soft: #173430;
+  --pf-on-board: #3cc7b4;
+  --pf-board: #142424;
   --pf-success: #5db872;
   --pf-danger: #ee7676;
-  --pf-border: #3a2f55;
-  --pf-input: #8b929a;
-  --pf-focus-ring: #c4b0fc;
+  --pf-border: #2c3836;
+  --pf-input: #788986;
+  --pf-focus-ring: #6fd8c9;
 }
 
-:root[data-theme='slate'] {
+:root[data-theme='arc'] {
   color-scheme: light;
-  --pf-background: #f6f7f9;
-  --pf-foreground: #14171a;
-  --pf-card: #eceff3;
-  --pf-card-foreground: #14171a;
-  --pf-primary: #2f4a66;
+  --pf-background: #eeedf3;
+  --pf-foreground: #252139;
+  --pf-card: #faf9fc;
+  --pf-card-foreground: #1c1830;
+  --pf-primary: #6b46e5;
   --pf-primary-foreground: #ffffff;
-  --pf-secondary: #d4dbe4;
-  --pf-secondary-foreground: #14171a;
-  --pf-muted: #e2e7ed;
-  --pf-muted-foreground: #565a60;
-  --pf-accent: #2c5282;
+  --pf-primary-hover: #1c1830;
+  --pf-primary-hover-foreground: #eeedf3;
+  --pf-secondary: #e2dfea;
+  --pf-secondary-foreground: #1c1830;
+  --pf-muted: #e4e2ec;
+  --pf-muted-foreground: #5b5670;
+  --pf-accent: #5634c9;
   --pf-accent-foreground: #ffffff;
+  --pf-accent-soft: #e6defe;
+  --pf-on-board: #ab95ff;
+  --pf-board: #211d35;
   --pf-success: #146c34;
   --pf-danger: #b91c1c;
-  --pf-border: #d5dbe3;
-  --pf-input: #6f757c;
-  --pf-focus-ring: #2f4a66;
+  --pf-border: #d7d4e0;
+  --pf-input: #84809a;
+  --pf-focus-ring: #5634c9;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root[data-theme='slate']:not(.light) {
+  :root[data-theme='arc']:not(.light) {
     color-scheme: dark;
-    --pf-background: #111418;
-    --pf-foreground: #f3f5f7;
-    --pf-card: #1a1f25;
-    --pf-card-foreground: #f3f5f7;
-    --pf-primary: #8fb3d9;
-    --pf-primary-foreground: #0e1114;
-    --pf-secondary: #2b343e;
-    --pf-secondary-foreground: #f3f5f7;
-    --pf-muted: #232a32;
-    --pf-muted-foreground: #a3a9b0;
-    --pf-accent: #b8cde6;
-    --pf-accent-foreground: #0e1114;
+    --pf-background: #18161f;
+    --pf-foreground: #dcd9e6;
+    --pf-card: #23202d;
+    --pf-card-foreground: #eeecf5;
+    --pf-primary: #9d82ff;
+    --pf-primary-foreground: #15121f;
+    --pf-primary-hover: #c4b5ff;
+    --pf-primary-hover-foreground: #15121f;
+    --pf-secondary: #2a2735;
+    --pf-secondary-foreground: #eeecf5;
+    --pf-muted: #1e1b27;
+    --pf-muted-foreground: #aaa5bb;
+    --pf-accent: #b3a0ff;
+    --pf-accent-foreground: #15121f;
+    --pf-accent-soft: #2d2550;
+    --pf-on-board: #9d82ff;
+    --pf-board: #1c192e;
     --pf-success: #5db872;
     --pf-danger: #ee7676;
-    --pf-border: #313b46;
-    --pf-input: #8b929a;
-    --pf-focus-ring: #b8cde6;
+    --pf-border: #343041;
+    --pf-input: #827d96;
+    --pf-focus-ring: #b3a0ff;
   }
 }
 
-:root.dark[data-theme='slate'] {
+:root.dark[data-theme='arc'] {
   color-scheme: dark;
-  --pf-background: #111418;
-  --pf-foreground: #f3f5f7;
-  --pf-card: #1a1f25;
-  --pf-card-foreground: #f3f5f7;
-  --pf-primary: #8fb3d9;
-  --pf-primary-foreground: #0e1114;
-  --pf-secondary: #2b343e;
-  --pf-secondary-foreground: #f3f5f7;
-  --pf-muted: #232a32;
-  --pf-muted-foreground: #a3a9b0;
-  --pf-accent: #b8cde6;
-  --pf-accent-foreground: #0e1114;
+  --pf-background: #18161f;
+  --pf-foreground: #dcd9e6;
+  --pf-card: #23202d;
+  --pf-card-foreground: #eeecf5;
+  --pf-primary: #9d82ff;
+  --pf-primary-foreground: #15121f;
+  --pf-primary-hover: #c4b5ff;
+  --pf-primary-hover-foreground: #15121f;
+  --pf-secondary: #2a2735;
+  --pf-secondary-foreground: #eeecf5;
+  --pf-muted: #1e1b27;
+  --pf-muted-foreground: #aaa5bb;
+  --pf-accent: #b3a0ff;
+  --pf-accent-foreground: #15121f;
+  --pf-accent-soft: #2d2550;
+  --pf-on-board: #9d82ff;
+  --pf-board: #1c192e;
   --pf-success: #5db872;
   --pf-danger: #ee7676;
-  --pf-border: #313b46;
-  --pf-input: #8b929a;
-  --pf-focus-ring: #b8cde6;
+  --pf-border: #343041;
+  --pf-input: #827d96;
+  --pf-focus-ring: #b3a0ff;
 }

@@ -129,10 +129,10 @@ test('set a logo, a favicon, themes, a name and a copyright; preview; take a gro
     await expect(page.getByTestId('branding-field-favicon-thumb')).toBeVisible();
 
     // The themes of the two sites are chosen apart; the chosen card says "Selected" in words.
-    await page.getByTestId('branding-theme-public-ocean').check();
-    await expect(page.getByTestId('branding-theme-public-ocean-state')).toHaveText('Selected');
-    await page.getByTestId('branding-theme-admin-forest').check();
-    await expect(page.getByTestId('branding-theme-admin-forest-state')).toHaveText('Selected');
+    await page.getByTestId('branding-theme-public-blueprint').check();
+    await expect(page.getByTestId('branding-theme-public-blueprint-state')).toHaveText('Selected');
+    await page.getByTestId('branding-theme-admin-verdigris').check();
+    await expect(page.getByTestId('branding-theme-admin-verdigris-state')).toHaveText('Selected');
 
     await page.getByTestId('branding-site-name').fill(siteName);
     await page.getByTestId('branding-copyright').fill(copyright);
@@ -147,25 +147,25 @@ test('set a logo, a favicon, themes, a name and a copyright; preview; take a gro
     );
     await page.getByTestId('branding-preview-dark').check();
     await expect(page.getByTestId('preview-public-copyright')).toHaveText(rendered);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'claude');
-    expect((await publicLook(page)).public.theme).toBe('claude');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'workshop');
+    expect((await publicLook(page)).public.theme).toBe('workshop');
     await expectNoSeriousAccessibilityViolations(page);
 
     // Save: the sidebar and the colours of the admin change at once, the public site follows.
     await page.getByTestId('branding-save').click();
     await expect(page.getByTestId('branding-status')).toHaveAttribute('data-state', 'saved');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'forest');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'verdigris');
     await expect(page.getByTestId('sidebar-brand-logo')).toHaveAttribute('alt', siteName);
     await expect(page.getByTestId('sidebar-copyright')).toHaveText(rendered);
     await expectNoSeriousAccessibilityViolations(page);
     await expect
       .poll(async () => (await publicLook(page)).public.theme, { timeout: 10_000 })
-      .toBe('ocean');
+      .toBe('blueprint');
     const saved = await publicLook(page);
     expect(saved.siteName).toBe(siteName);
     expect(saved.copyrightText).toBe(copyright);
     expect(saved.favicon?.width).toBe(256);
-    expect(saved.admin.theme).toBe('forest');
+    expect(saved.admin.theme).toBe('verdigris');
 
     // The sign in page of a visitor without a session shows the saved look.
     const visitor = await browser.newContext();
@@ -173,7 +173,7 @@ test('set a logo, a favicon, themes, a name and a copyright; preview; take a gro
     await login.goto(`${adminUrl}/`);
     await expect(login.getByTestId('login-brand-logo')).toHaveAttribute('alt', siteName);
     await expect(login.getByTestId('login-copyright')).toHaveText(rendered);
-    await expect(login.locator('html')).toHaveAttribute('data-theme', 'forest');
+    await expect(login.locator('html')).toHaveAttribute('data-theme', 'verdigris');
     await visitor.close();
 
     // One group back to its defaults: the form changes, nothing is saved until Save.
@@ -184,22 +184,22 @@ test('set a logo, a favicon, themes, a name and a copyright; preview; take a gro
     );
     await expectNoSeriousAccessibilityViolations(page);
     await page.getByTestId('branding-reset-dialog-cancel').click();
-    await expect(page.getByTestId('branding-theme-public-ocean')).toBeChecked();
+    await expect(page.getByTestId('branding-theme-public-blueprint')).toBeChecked();
     await page.getByTestId('branding-reset-theme').click();
     await page.getByTestId('branding-reset-dialog-confirm').click();
     await expect(page.getByTestId('branding-reset-dialog')).toHaveCount(0);
-    await expect(page.getByTestId('branding-theme-public-claude')).toBeChecked();
-    await expect(page.getByTestId('branding-theme-admin-claude')).toBeChecked();
+    await expect(page.getByTestId('branding-theme-public-workshop')).toBeChecked();
+    await expect(page.getByTestId('branding-theme-admin-workshop')).toBeChecked();
     await expect(page.getByTestId('branding-site-name')).toHaveValue(siteName);
     await expect(page.getByTestId('branding-status')).toHaveAttribute('data-state', 'dirty');
-    expect((await publicLook(page)).public.theme).toBe('ocean');
+    expect((await publicLook(page)).public.theme).toBe('blueprint');
 
     await page.getByTestId('branding-save').click();
     await expect(page.getByTestId('branding-status')).toHaveAttribute('data-state', 'saved');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'claude');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'workshop');
     await expect
       .poll(async () => (await publicLook(page)).public.theme, { timeout: 10_000 })
-      .toBe('claude');
+      .toBe('workshop');
     // The name and the copyright were not part of the group and are still there.
     expect((await publicLook(page)).siteName).toBe(siteName);
 
@@ -407,13 +407,13 @@ test('keyboard: the picker, the theme cards and the own logo switch work without
   await expect(choose).toBeFocused();
 
   // The cards are a group of radio buttons: the arrow keys move the choice, and moving back is a clean form again.
-  const claude = page.getByTestId('branding-theme-public-claude');
-  await claude.focus();
+  const workshop = page.getByTestId('branding-theme-public-workshop');
+  await workshop.focus();
   await page.keyboard.press('ArrowRight');
-  await expect(claude).not.toBeChecked();
+  await expect(workshop).not.toBeChecked();
   await expect(page.getByTestId('branding-status')).toHaveAttribute('data-state', 'dirty');
   await page.keyboard.press('ArrowLeft');
-  await expect(claude).toBeChecked();
+  await expect(workshop).toBeChecked();
   await expect(page.getByTestId('branding-status')).toHaveAttribute('data-state', 'clean');
 
   // Space turns the own logo of the public site on and off.
@@ -476,7 +476,7 @@ test('360 px: no sideways scroll, every control is reached with the Tab key and 
   for (const id of [
     'branding-field-sharedLogo-light',
     'branding-own-public',
-    'branding-theme-public-claude',
+    'branding-theme-public-workshop',
     'branding-site-name',
     'branding-copyright',
     'branding-reset-text',

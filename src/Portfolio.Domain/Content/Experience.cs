@@ -4,6 +4,8 @@ public enum ExperienceKind
 {
     Work,
     Education,
+    /// <summary>Self-employed work for clients; it has its own lane in the route map of the home page (U15).</summary>
+    Freelance,
 }
 
 public sealed record ExperienceDraft(

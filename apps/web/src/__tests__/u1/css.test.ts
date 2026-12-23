@@ -7,6 +7,9 @@ const read = (relative: string) =>
 
 const globals = read('../../app/globals.css');
 const theme = read('../../app/web-theme.css');
+const frame = read('../../app/frame.css');
+const home = read('../../app/home.css');
+const projectsCss = read('../../app/projects.css');
 
 /** The text of the first rule that starts with `selector` (up to its closing brace). */
 function rule(css: string, selector: string): string {
@@ -35,18 +38,6 @@ function atRule(css: string, header: string): string {
     }
   }
   throw new Error(`at-rule not closed: ${header}`);
-}
-
-/** Every block that starts with `header`, joined: a stylesheet can ask for less motion in several places. */
-function allAtRules(css: string, header: string): string {
-  const blocks: string[] = [];
-  let from = 0;
-  for (let at = css.indexOf(header, from); at >= 0; at = css.indexOf(header, from)) {
-    const block = atRule(css.slice(at), header);
-    blocks.push(block);
-    from = at + block.length;
-  }
-  return blocks.join('\n');
 }
 
 describe('.reveal (FR5.1)', () => {
@@ -81,20 +72,7 @@ describe('.reveal (FR5.1)', () => {
   });
 
   it('is not used by the hero', () => {
-    expect(rule(globals, '.hero')).not.toContain('reveal');
-  });
-});
-
-describe('dotted grid of the hero (FR5.3)', () => {
-  it('is a repeated radial gradient faded out with a mask', () => {
-    const grid = rule(globals, '.hero::before');
-    expect(grid).toContain('radial-gradient');
-    expect(grid).toContain('background-size');
-    expect(grid).toContain('mask-image');
-  });
-
-  it('does not take clicks from the content', () => {
-    expect(rule(globals, '.hero::before')).toContain('pointer-events: none');
+    expect(rule(home, '.hero')).not.toContain('reveal');
   });
 });
 
@@ -102,13 +80,18 @@ describe('no outside resource (FR5.3, NFR4)', () => {
   it.each([
     ['globals.css', globals],
     ['web-theme.css', theme],
+    ['frame.css', frame],
+    ['home.css', home],
+    ['projects.css', projectsCss],
   ])('%s loads no address from another origin', (_name, css) => {
     expect(css).not.toMatch(/https?:\/\//);
     expect(css).not.toMatch(/url\(\s*['"]?\/\//);
   });
 
-  it('globals.css has no url() at all except none', () => {
-    expect(globals).not.toMatch(/url\(/);
+  it('the stylesheets have no url() at all', () => {
+    for (const css of [globals, frame, home, projectsCss]) {
+      expect(css).not.toMatch(/url\(/);
+    }
   });
 
   it('only imports the packages and the theme it needs', () => {
@@ -122,71 +105,96 @@ describe('no outside resource (FR5.3, NFR4)', () => {
   });
 });
 
-describe('dock (FR3.1, FR5.2)', () => {
-  it('is fixed at the bottom with a fixed height and never wider than the screen minus 32px', () => {
-    const dock = rule(globals, '.site-dock');
-    expect(dock).toContain('position: fixed');
-    expect(dock).toContain('height: var(--dock-height)');
-    expect(dock).toContain('max-width: calc(100% - 2rem)');
-    expect(dock).toContain('env(safe-area-inset-bottom');
+describe('header and bar of tabs (U15, AC6)', () => {
+  it('fixes the header at the top, with the height of one variable', () => {
+    const header = rule(frame, '.site-header');
+    expect(header).toContain('position: fixed');
+    expect(header).toContain('height: var(--header-height)');
   });
 
-  it('slides away and leaves the tab order when hidden', () => {
-    const hidden = rule(globals, '.site-dock[data-hidden]');
-    expect(hidden).toContain('translateY');
-    expect(hidden).toContain('visibility: hidden');
+  it('does not hide the header on scroll', () => {
+    expect(frame).not.toContain('data-hidden');
+    expect(globals).not.toContain('data-hidden');
   });
 
-  it('has no transition when less motion is asked for', () => {
-    const reduced = allAtRules(globals, '@media (prefers-reduced-motion: reduce)');
-    expect(reduced).toContain('.site-dock');
-    expect(reduced).toContain('transition: none');
-  });
-
-  it('falls back to a solid card when backdrop-filter is missing', () => {
-    expect(rule(globals, '.site-dock')).toContain('background: var(--pf-card)');
-    expect(atRule(globals, '@supports (backdrop-filter')).toContain('backdrop-filter: blur');
-  });
-
-  it('keeps every entry at least 44px', () => {
-    expect(rule(globals, '.dock-link,\n.lang-switch,\n.theme-toggle')).toContain(
-      'min-width: 2.75rem',
+  it('shows the menu from 48rem and the bar of tabs only below it', () => {
+    expect(rule(frame, '.main-nav')).toContain('display: none');
+    expect(atRule(frame, '@media (min-width: 48rem)')).toContain('.main-nav');
+    expect(atRule(frame.slice(frame.indexOf('.tab-bar {')), '@media (min-width: 48rem)')).toContain(
+      'display: none',
     );
-    expect(rule(globals, '.dock-link,\n.lang-switch,\n.theme-toggle')).toContain(
-      'min-height: 2.75rem',
-    );
+    expect(rule(frame, '.tab-bar')).toContain('env(safe-area-inset-bottom');
   });
 
-  it('does not keep the old header, the menu button or the drawer', () => {
+  it('gives every control of the header a target of at least 2.75rem', () => {
+    expect(rule(frame, '.lang-switch,\n.theme-toggle')).toContain('min-height: 2.75rem');
+    expect(rule(frame, '.lang-switch,\n.theme-toggle')).toContain('min-width: 2.75rem');
+    expect(rule(frame, '.main-nav-list a')).toContain('min-height: 2.75rem');
+    expect(rule(frame, '.tab-list a')).toContain('min-height: var(--tab-height)');
+    expect(rule(frame, '.site-footer a')).toContain('min-height: 2.75rem');
+  });
+
+  it('has no colour picker and nothing of the old dock', () => {
     for (const old of [
-      '.site-header',
+      '.site-dock',
+      '.dock-link',
+      '.dock-list',
+      '.dock-tools',
+      'ft-pal',
       '.menu-button',
-      '.nav-panel',
-      '.site-nav',
-      '.header-tools',
     ]) {
-      expect(globals, old).not.toContain(old);
+      expect(frame + globals, old).not.toContain(old);
     }
   });
 });
 
-describe('room for the dock (FR3.3)', () => {
-  it('is one value: dock height, 16px gap, 24px air and the safe area', () => {
-    expect(globals).toContain(
-      '--dock-clearance: calc(var(--dock-height) + 1rem + 1.5rem + env(safe-area-inset-bottom, 0px))',
+describe('room for the bar of tabs (U15)', () => {
+  it('is the bar and the safe area on a small screen, and nothing above 48rem', () => {
+    expect(globals).toContain('--bottom-clearance: 0px;');
+    expect(atRule(globals, '@media (max-width: 47.99rem)')).toContain(
+      '--bottom-clearance: calc(var(--tab-height) + env(safe-area-inset-bottom, 0px))',
     );
   });
 
-  it('is used by the footer and by the scroll padding', () => {
-    expect(rule(globals, '.site-footer')).toContain('var(--dock-clearance)');
-    expect(rule(globals, 'html')).toContain('scroll-padding-bottom: var(--dock-clearance)');
+  it('is used by the footer and by the scroll padding, and the header by the top padding', () => {
+    expect(rule(frame, '.site-footer')).toContain('var(--bottom-clearance)');
+    expect(rule(globals, 'html')).toContain('scroll-padding-bottom: var(--bottom-clearance)');
+    expect(rule(globals, 'html')).toContain('scroll-padding-top');
+    expect(rule(globals, '.site-main')).toContain('var(--header-height)');
+  });
+
+  it('scrolls smoothly only when motion is allowed', () => {
+    expect(rule(globals, 'html')).toContain('scroll-behavior: smooth');
+    expect(atRule(frame, '@media (prefers-reduced-motion: reduce)')).toContain(
+      'scroll-behavior: auto',
+    );
+  });
+});
+
+describe('the tool board (U15, AC7)', () => {
+  it('stops its movement when less motion is asked for', () => {
+    const reduced = atRule(
+      home.slice(home.indexOf('.tool-out')),
+      '@media (prefers-reduced-motion: reduce)',
+    );
+    expect(reduced).toContain('transition: none');
+  });
+
+  it('draws the board and the tool that is out from the board tokens', () => {
+    expect(rule(home, '.wall-board')).toContain('var(--pf-board)');
+    expect(rule(home, '.tool-out .sp:not(.nb)')).toContain('var(--pf-on-board)');
+    expect(rule(home, '.tool-out .tool-body')).toContain('translateY(-14px)');
+  });
+
+  it('keeps the board to 16rem on a small screen', () => {
+    expect(atRule(home, '@media (max-width: 47.99rem)')).toContain('max-width: 16rem');
   });
 });
 
 describe('long names (FR6.2)', () => {
   it('lets the title and the lines of the hero break anywhere', () => {
-    expect(rule(globals, '.hero h1')).toContain('overflow-wrap: anywhere');
-    expect(rule(globals, '.hero-headline')).toContain('overflow-wrap: anywhere');
-    expect(rule(globals, '.hero-summary')).toContain('overflow-wrap: anywhere');
+    expect(rule(home, '.hero h1')).toContain('overflow-wrap: anywhere');
+    expect(rule(home, '.hero-role')).toContain('overflow-wrap: anywhere');
+    expect(rule(home, '.hero-summary')).toContain('overflow-wrap: anywhere');
   });
 });

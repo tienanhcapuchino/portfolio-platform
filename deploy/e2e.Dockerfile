@@ -9,6 +9,7 @@ COPY apps/web/package.json apps/web/
 COPY apps/admin/package.json apps/admin/
 COPY packages/design-tokens/package.json packages/design-tokens/
 COPY packages/api-client/package.json packages/api-client/
+COPY packages/flow-sim/package.json packages/flow-sim/
 COPY tests/e2e/package.json tests/e2e/
 RUN pnpm install --frozen-lockfile --filter "@portfolio/e2e..."
 COPY packages/design-tokens/src packages/design-tokens/src

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Portfolio.Application.Content.Admin;
 using Portfolio.Application.Errors;
 using Portfolio.Application.Revalidation;
+using Portfolio.Application.Content;
 using Portfolio.Domain.Branding;
 
 namespace Portfolio.Application.Branding;
@@ -37,7 +38,7 @@ public sealed partial class BrandingService(
         var draft = ToDraft(request);
         try
         {
-            return await SaveCoreAsync(expectedVersion, draft, started, cancellationToken);
+            return await SaveCoreAsync(expectedVersion, draft, request.ClosingTitle is null, request.ClosingText is null, started, cancellationToken);
         }
         catch (BrandingMediaMissingException)
         {
@@ -99,11 +100,13 @@ public sealed partial class BrandingService(
             BrandingRules.Clean(draft.CopyrightText),
             draft.LogoDisplayMode ?? LogoDisplayModes.BesideName,
             ImageOf(draft.FaviconMediaId),
-            SiteOf(draft.PublicThemeId ?? ThemeIds.Claude, draft.PublicLogo),
-            SiteOf(draft.AdminThemeId ?? ThemeIds.Claude, draft.AdminLogo));
+            SiteOf(draft.PublicThemeId ?? ThemeIds.Workshop, draft.PublicLogo),
+            SiteOf(draft.AdminThemeId ?? ThemeIds.Workshop, draft.AdminLogo),
+            BrandingRules.Clean(language == "vi" ? draft.ClosingTitleVi : draft.ClosingTitleEn),
+            BrandingRules.Clean(language == "vi" ? draft.ClosingTextVi : draft.ClosingTextEn));
     }
 
-    private async Task<WriteResult<BrandingSettingsDto>> SaveCoreAsync(int expectedVersion, BrandingDraft draft, long started, CancellationToken cancellationToken)
+    private async Task<WriteResult<BrandingSettingsDto>> SaveCoreAsync(int expectedVersion, BrandingDraft draft, bool keepClosingTitle, bool keepClosingText, long started, CancellationToken cancellationToken)
     {
         await using var scope = await repository.OpenAsync(cancellationToken);
         var current = scope.Entity;
@@ -123,7 +126,22 @@ public sealed partial class BrandingService(
             return Finish(new WriteResult<BrandingSettingsDto>(WriteStatus.Invalid, Errors: issues.Select(ToError).ToList()), versionBefore, versionBefore, started);
         }
 
-        var changed = BrandingRules.ChangedGroups(current?.ToDraft() ?? BrandingDraft.Default, draft);
+        var stored = current?.ToDraft() ?? BrandingDraft.Default;
+
+        // A request that does not carry the closing text (null, not empty) leaves what is stored, so a client that does not know the
+        // fields does not wipe them. An object with empty texts clears them.
+        if (keepClosingTitle || keepClosingText)
+        {
+            draft = draft with
+            {
+                ClosingTitleVi = keepClosingTitle ? stored.ClosingTitleVi : draft.ClosingTitleVi,
+                ClosingTitleEn = keepClosingTitle ? stored.ClosingTitleEn : draft.ClosingTitleEn,
+                ClosingTextVi = keepClosingText ? stored.ClosingTextVi : draft.ClosingTextVi,
+                ClosingTextEn = keepClosingText ? stored.ClosingTextEn : draft.ClosingTextEn,
+            };
+        }
+
+        var changed = BrandingRules.ChangedGroups(stored, draft);
         SiteSettings settings;
         if (current is null)
         {
@@ -176,14 +194,16 @@ public sealed partial class BrandingService(
             draft.SiteName,
             draft.CopyrightText,
             draft.LogoDisplayMode ?? LogoDisplayModes.BesideName,
-            draft.PublicThemeId ?? ThemeIds.Claude,
-            draft.AdminThemeId ?? ThemeIds.Claude,
+            draft.PublicThemeId ?? ThemeIds.Workshop,
+            draft.AdminThemeId ?? ThemeIds.Workshop,
             SetOf(draft.SharedLogo),
             SetOf(draft.PublicLogo),
             SetOf(draft.AdminLogo),
             RefOf(draft.FaviconMediaId),
             settings?.Version ?? 0,
-            settings?.UpdatedAt);
+            settings?.UpdatedAt,
+            new Localized(draft.ClosingTitleVi, draft.ClosingTitleEn),
+            new Localized(draft.ClosingTextVi, draft.ClosingTextEn));
     }
 
     private static BrandingDraft ToDraft(BrandingSettingsRequest request) => new(
@@ -195,7 +215,13 @@ public sealed partial class BrandingService(
         IdsOf(request.SharedLogo),
         IdsOf(request.PublicLogo),
         IdsOf(request.AdminLogo),
-        request.Favicon?.MediaId);
+        request.Favicon?.MediaId)
+    {
+        ClosingTitleVi = request.ClosingTitle?.Vi,
+        ClosingTitleEn = request.ClosingTitle?.En,
+        ClosingTextVi = request.ClosingText?.Vi,
+        ClosingTextEn = request.ClosingText?.En,
+    };
 
     private static LogoIds IdsOf(LogoSet? set) => new(set?.Light?.MediaId, set?.Dark?.MediaId);
 

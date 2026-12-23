@@ -11,11 +11,10 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
 vi.mock('next/headers', () => ({
   headers: async () => ({ get: (name: string) => (name === 'x-locale' ? 'vi' : null) }),
 }));
-vi.mock('geist/font/sans', () => ({ GeistSans: { variable: 'sans' } }));
 
 import RootLayout, { generateMetadata } from '@/app/layout';
 import LocaleLayout from '@/app/[locale]/layout';
-import type { BrandLogo } from '@/components/layout/DockNav';
+import type { BrandLogo } from '@/components/layout/SiteNav';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { brandLogoOf, defaultBranding } from '@/lib/branding/model';
@@ -55,7 +54,7 @@ describe('the header of the public site (BR22.1, BR22.2, BR22.4, BR22.7)', () =>
 
     expect(screen.getByTestId('brand')).toHaveTextContent('Tien Anh');
     expect(screen.queryByTestId('brand-logo')).toBeNull();
-    expect(screen.getByTestId('brand')).toHaveAccessibleName('Tien Anh - Home page');
+    expect(screen.getByTestId('brand')).toHaveAccessibleName('Tien Anh, home page');
   });
 
   it('shows the logo next to the name, with an empty alt so the name is not read twice', () => {
@@ -65,7 +64,7 @@ describe('the header of the public site (BR22.1, BR22.2, BR22.4, BR22.7)', () =>
     expect(img).toHaveAttribute('alt', '');
     expect(img).toHaveAttribute('src', '/api/public/media/l.webp');
     expect(screen.getByTestId('brand')).toHaveTextContent('Tien Anh');
-    expect(screen.getByTestId('brand')).toHaveAccessibleName('Tien Anh - Home page');
+    expect(screen.getByTestId('brand')).toHaveAccessibleName('Tien Anh, home page');
   });
 
   it('shows the logo in place of the name, with the name as its alt', () => {
@@ -73,9 +72,9 @@ describe('the header of the public site (BR22.1, BR22.2, BR22.4, BR22.7)', () =>
 
     const brand = screen.getByTestId('brand');
     expect(screen.getByTestId('brand-logo')).toHaveAttribute('alt', 'Tien Anh');
-    expect(brand).toHaveClass('dock-home--replaced');
-    expect(brand.querySelector('.dock-label')).toBeNull();
-    expect(brand).toHaveAccessibleName('Tien Anh - Home page');
+    expect(brand).toHaveClass('brand--replaced');
+    expect(brand.querySelector('.brand-name')).toBeNull();
+    expect(brand).toHaveAccessibleName('Tien Anh, home page');
   });
 
   it('declares the real size of the image so the page does not shift', () => {
@@ -115,7 +114,7 @@ describe('the header of the public site (BR22.1, BR22.2, BR22.4, BR22.7)', () =>
   it('takes the logo of the public site from the answer, with the mode of the owner', () => {
     const answer = look({
       logoDisplayMode: 'replacesName',
-      public: { theme: 'ocean', logo: { light: picture('p'), dark: picture('pd') } },
+      public: { theme: 'blueprint', logo: { light: picture('p'), dark: picture('pd') } },
     });
 
     expect(brandLogoOf(answer)).toEqual({
@@ -173,14 +172,14 @@ describe('the layouts of the public site', () => {
   const html = async () => renderToStaticMarkup(await RootLayout({ children: <p>content</p> }));
 
   it('writes the theme of the owner on the root element, in the HTML of the response', async () => {
-    serve(look({ public: { theme: 'violet', logo: null } }));
+    serve(look({ public: { theme: 'arc', logo: null } }));
 
-    expect(await html()).toContain('<html lang="vi" data-theme="violet"');
+    expect(await html()).toContain('<html lang="vi" data-theme="arc"');
     expect(branding.getPublicBranding).toHaveBeenCalledWith('vi');
   });
 
-  it('uses the theme claude when the look cannot be read', async () => {
-    expect(await html()).toContain('data-theme="claude"');
+  it('uses the default theme when the look cannot be read', async () => {
+    expect(await html()).toContain('data-theme="workshop"');
   });
 
   it('never writes a theme it does not know', async () => {
@@ -188,7 +187,7 @@ describe('the layouts of the public site', () => {
 
     const markup = await html();
 
-    expect(markup).toContain('data-theme="claude"');
+    expect(markup).toContain('data-theme="workshop"');
     expect(markup).not.toContain('alert(1)');
   });
 
@@ -219,7 +218,7 @@ describe('the layouts of the public site', () => {
         siteName: 'Studio Anh',
         copyrightText: 'Made by {name}',
         logoDisplayMode: 'replacesName',
-        public: { theme: 'ocean', logo: { light: picture('p'), dark: null } },
+        public: { theme: 'blueprint', logo: { light: picture('p'), dark: null } },
       }),
     );
 

@@ -1,0 +1,5 @@
+/* Thanh tab cố định che ảnh chụp tuỳ chỗ cuộn của từng bên: ẩn ở cả hai phía khi chụp. */
+.tabs,
+.tab-bar {
+  visibility: hidden !important;
+}

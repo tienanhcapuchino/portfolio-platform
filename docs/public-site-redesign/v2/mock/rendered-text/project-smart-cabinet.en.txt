@@ -1,0 +1,60 @@
+# Chữ hiển thị của prototype v7, route #/projects/smart-cabinet, ngôn ngữ en. Một dòng là một nút chữ, theo thứ tự DOM. Không gồm chữ ẩn (.vh, aria-hidden) và chữ trong hình SVG. Dùng để tra nội dung; khi so thật thì bài parity đo trong Chrome mới là chuẩn.
+Noi Bai International Airport
+Smart Cabinet: an IoT smart locker system
+An IoT smart locker system that manages asset lending and access control through RFID cabinets, connected to a mobile app and devices in real time. Live in production at Noi Bai International Airport.
+Run the simulation
+Noi Bai International Airport
+Cabinets in operation
+4
+Version 1 in production
+10/2025
+Version 2 released
+03/2026
+Team size
+2
+C#
+MQTT
+IoT
+RFID
+CI/CD
+Problem
+One loan, step by step
+Key decisions
+What I did
+Results
+Problem
+The customer Etek needed a system for asset lending and access control through RFID cabinets, where an Android app, a web server and the cabinet hardware talk to each other in real time. It was a freelance project for two people: I built the whole back end on my own, and my teammate made the UI.
+One loan, step by step
+The cabinet waits
+A card touches the reader
+The back end checks the card
+Door 3 opens
+The loan is recorded
+The cabinet waits
+All doors are locked. The cabinet keeps a connection open to the broker.
+Hold a card to the reader
+Message log
+illustration, example IDs
+09:54:25.395
+cabinet-01
+waiting for card…
+A simplified drawing. The real cabinets hold about 30 tools each.
+Key decisions
+MQTT for all real-time messages
+Between the app, the web server and the cabinets.
+A custom MQTT broker instead of Mosquitto
+I wrote it myself, for two-way, real-time communication with the cabinet hardware. My back end is the main server of the system; with Mosquitto it would have become a client behind a third-party broker. Owning the broker let me shape it around the business rules, depend less on third-party software and keep full control of the real-time layer.
+CI/CD and infrastructure owned end to end
+To keep production stable and easy to maintain.
+What I did
+Designed and built the whole back end on my own: cabinet operations, user authentication, transaction tracking and device status monitoring.
+Integrated MQTT and wrote the custom broker server. It connects the Android app, the web server and the cabinet hardware.
+Led the production deployment.
+Results
+Version 1 live in production at Noi Bai International Airport since October 2025.
+Version 2 released in March 2026, expanding features and operational coverage.
+Scale: 4 cabinets with about 30 tools each, and 10 RFID access cards.
+Previous
+Portfolio platform
+Next
+Learning management system for National Healthcare Group (Singapore)

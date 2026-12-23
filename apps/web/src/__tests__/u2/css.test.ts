@@ -36,36 +36,8 @@ function atRule(css: string, header: string, from = 0): string {
   throw new Error(`at-rule not closed: ${header}`);
 }
 
-describe('strip of numbers (FR1.2)', () => {
-  it('uses 9rem columns, so two fit side by side at 360px', () => {
-    const strip = rule(globals, '.metrics-strip');
-
-    expect(strip).toContain('repeat(auto-fit, minmax(9rem, 1fr))');
-    // 2 columns x 144px + 16px gap must fit the 312px of content of a 360px screen.
-    expect(2 * 9 * 16 + 16).toBeLessThanOrEqual(360 - 2 * 24);
-  });
-
-  it('leaves the numbers inside a project card at 10rem', () => {
-    const metrics = rule(globals, '.metrics');
-
-    expect(metrics).toContain('minmax(10rem, 1fr)');
-    expect(globals).not.toMatch(/\.metrics-strip,\s*\.metrics\s*\{/);
-  });
-
-  it('shows the value in a monospace font', () => {
-    expect(rule(globals, '.metrics-strip dd:first-of-type')).toContain('var(--pf-font-mono)');
-  });
-});
-
 describe('long text (FR6.2)', () => {
-  it.each([
-    '.metrics-strip > div',
-    '.project-card',
-    '.tags li',
-    '.timeline',
-    '.skill-group',
-    '.production',
-  ])('%s may break anywhere', (selector) => {
+  it.each(['.project-card', '.tags li'])('%s may break anywhere', (selector) => {
     expect(rule(globals, selector)).toContain('overflow-wrap: anywhere');
   });
 });
@@ -105,29 +77,6 @@ describe('project cards (FR2.3)', () => {
     expect(
       atRule(globals, '@media (min-width: 64rem)', globals.indexOf('.project-grid')),
     ).toContain('repeat(3, minmax(0, 1fr))');
-  });
-});
-
-describe('a long figure of the strip', () => {
-  it('is sized to its cell and kept on one line', () => {
-    expect(rule(globals, '.metrics-strip > div')).toContain('container-type: inline-size');
-    const long = rule(globals, '.metrics-strip dd.metric-long:first-of-type');
-    expect(long).toContain('cqw');
-    expect(long).toContain('white-space: nowrap');
-  });
-});
-
-describe('timeline and skills (FR1.5, FR1.6)', () => {
-  it('draws the line and the dot with CSS only', () => {
-    expect(rule(globals, '.timeline')).toContain('border-left');
-    expect(rule(globals, '.timeline > li::before')).toContain("content: ''");
-  });
-
-  it('puts the skill groups in 1, 2 and 3 columns', () => {
-    expect(rule(globals, '.skills')).toContain('grid-template-columns: minmax(0, 1fr)');
-    expect(atRule(globals, '@media (min-width: 48rem)', globals.indexOf('\n.skills {'))).toContain(
-      'repeat(2, minmax(0, 1fr))',
-    );
   });
 });
 

@@ -49,7 +49,7 @@ describe('the contact page', () => {
 
     const metadata = await generateMetadata(params('vi'));
 
-    expect(metadata.title).toEqual({ absolute: 'Liên hệ' });
+    expect(metadata.title).toEqual({ absolute: 'Liên hệ · Portfolio' });
     expect(metadata.robots).toBeUndefined();
     expect(metadata.alternates).toMatchObject({
       canonical: 'http://localhost:3000/vi/contact',
@@ -77,6 +77,70 @@ describe('the contact page', () => {
 
     expect(screen.getByTestId('contact-privacy-note')).toHaveTextContent('after 6 months');
     expect(screen.queryByTestId('contact-privacy-link')).toBeNull();
+    expect(screen.getByTestId('contact-form')).toBeInTheDocument();
+  });
+});
+
+describe('the other ways to reach the owner (U15)', () => {
+  const withLinks = (links: { kind: string; label: string | null; url: string }[]) =>
+    content.getProfilePage.mockResolvedValue(
+      ok({
+        profile: {
+          fullName: { en: 'A', vi: 'A' },
+          headline: { en: null, vi: null },
+          summary: { en: null, vi: null },
+          links,
+          avatar: null,
+        },
+        experiences: [],
+        skills: [],
+      }),
+    );
+
+  it('puts the form on the left as the lending slip and the other ways on the right', async () => {
+    on();
+    withLinks([{ kind: 'email', label: null, url: 'mailto:me@example.test' }]);
+
+    render(await ContactPage(params('en')));
+
+    const grid = screen.getByTestId('contact-page').querySelector('.contact-grid')!;
+    expect(grid.children[0]).toHaveClass('contact-slip');
+    expect(grid.children[0]).toContainElement(screen.getByTestId('contact-form'));
+    expect(grid.children[1]).toHaveClass('contact-other');
+    expect(grid.children[0]).toHaveTextContent('Lending slip');
+    expect(screen.getByRole('heading', { level: 2, name: 'Other ways' })).toBeInTheDocument();
+  });
+
+  it('links the email, GitHub and LinkedIn of the profile, the last two in a new tab', async () => {
+    on();
+    withLinks([
+      { kind: 'email', label: null, url: 'mailto:me@example.test' },
+      { kind: 'github', label: null, url: 'https://github.com/x' },
+      { kind: 'linkedin', label: null, url: 'https://linkedin.com/in/x' },
+    ]);
+
+    render(await ContactPage(params('vi')));
+
+    expect(screen.getByTestId('contact-owner-email')).toHaveTextContent('me@example.test');
+    expect(screen.getByRole('heading', { level: 2, name: 'Cách khác' })).toBeInTheDocument();
+    for (const [id, href] of [
+      ['contact-github', 'https://github.com/x'],
+      ['contact-linkedin', 'https://linkedin.com/in/x'],
+    ] as const) {
+      expect(screen.getByTestId(id)).toHaveAttribute('href', href);
+      expect(screen.getByTestId(id)).toHaveAttribute('target', '_blank');
+      expect(screen.getByTestId(id)).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    }
+  });
+
+  it('shows no link that is not http, https or mailto, and no column when there is nothing', async () => {
+    on();
+    withLinks([{ kind: 'github', label: null, url: 'javascript:alert(1)' }]);
+
+    render(await ContactPage(params('en')));
+
+    expect(screen.queryByTestId('contact-github')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Other ways' })).toBeNull();
     expect(screen.getByTestId('contact-form')).toBeInTheDocument();
   });
 });

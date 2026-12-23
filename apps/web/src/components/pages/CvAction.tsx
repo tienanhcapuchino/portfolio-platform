@@ -8,7 +8,7 @@ export interface CvActionProps {
   readonly locale: Locale;
   /** Null when the API did not say: the button is shown and the download answers for itself. */
   readonly availability: CvAvailability | null;
-  readonly variant?: 'primary' | 'secondary';
+  readonly variant?: 'primary' | 'secondary' | 'link';
   readonly testId?: string;
 }
 

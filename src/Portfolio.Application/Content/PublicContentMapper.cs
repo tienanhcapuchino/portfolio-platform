@@ -33,7 +33,13 @@ public static class PublicContentMapper
             Metrics(row.Metrics, languages),
             row.Featured,
             Image(row.CoverMediaId, row.CoverAltVi, row.CoverAltEn),
-            languages.Available());
+            languages.Available(),
+            languages.Pick(row.CaseTitle ?? LocalizedText.Empty),
+            languages.Pick(row.CaseLead ?? LocalizedText.Empty),
+            languages.Pick(row.Place ?? LocalizedText.Empty),
+            PeriodOf(row.StartMonth, row.EndMonth),
+            row.Featured ? row.FlowScenario?.ForLanguages(languages.Vietnamese, languages.English) : null,
+            row.Showcase?.ForLanguages(languages.Vietnamese, languages.English));
     }
 
     /// <param name="coverAlt">The alt text of the cover image, when the project has one.</param>
@@ -60,7 +66,11 @@ public static class PublicContentMapper
                 languages.Pick(block.MeasuredResults)),
             project.RepositoryUrl,
             project.DemoUrl,
-            languages.Available());
+            languages.Available(),
+            languages.Pick(project.Place),
+            PeriodOf(project.StartMonth, project.EndMonth),
+            project.FlowScenario?.ForLanguages(languages.Vietnamese, languages.English),
+            project.Showcase?.ForLanguages(languages.Vietnamese, languages.English));
     }
 
     public static PostSummary ToSummary(PostListRow row)
@@ -112,7 +122,13 @@ public static class PublicContentMapper
                 .OrderBy(link => link.DisplayOrder)
                 .Select(link => new LinkResponse(KindName(link.Kind), link.Label, link.Url))
                 .ToList(),
-            Image(profile.AvatarMediaId, profile.FullName.Vi, profile.FullName.En));
+            Image(profile.AvatarMediaId, profile.FullName.Vi, profile.FullName.En),
+            Stored(profile.Statement),
+            profile.Hobbies
+                .OrderBy(hobby => hobby.DisplayOrder)
+                .Select(hobby => new HobbyResponse(hobby.Icon, Stored(hobby.Text)))
+                .ToList(),
+            profile.Showcase?.Normalized());
 
     private static ExperienceResponse ToResponse(Experience experience) =>
         new(
@@ -124,6 +140,9 @@ public static class PublicContentMapper
             Stored(experience.Description),
             experience.Achievements.Select(Stored).ToList(),
             experience.HideDates);
+
+    private static PeriodResponse? PeriodOf(DateOnly? start, DateOnly? end) =>
+        start is { } first ? new PeriodResponse(Month(first), end is { } last ? Month(last) : null) : null;
 
     private static string KindName(ProfileLinkKind kind) => kind.ToString().ToLowerInvariant();
 

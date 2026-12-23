@@ -1,0 +1,25 @@
+# Chữ hiển thị của prototype v7, route #/contact, ngôn ngữ en. Một dòng là một nút chữ, theo thứ tự DOM. Không gồm chữ ẩn (.vh, aria-hidden) và chữ trong hình SVG. Dùng để tra nội dung; khi so thật thì bài parity đo trong Chrome mới là chuẩn.
+Contact
+Borrow an
+engineer.
+Send me a message and I will answer by email.
+Lending slip
+No.
+7737
+Your name
+(required)
+Email to reply to
+(required)
+What do you need?
+(required)
+0/5000
+Send the slip
+Your details are used only to reply to you. Messages are deleted automatically after 6 months.
+Privacy policy
+Other ways
+Email
+tienanh27092001@gmail.com
+GitHub
+tienanhcapuchino
+LinkedIn
+tienanh2709

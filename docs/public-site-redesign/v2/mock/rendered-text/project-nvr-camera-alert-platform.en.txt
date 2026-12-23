@@ -1,0 +1,67 @@
+# Chữ hiển thị của prototype v7, route #/projects/nvr-camera-alert-platform, ngôn ngữ en. Một dòng là một nút chữ, theo thứ tự DOM. Không gồm chữ ẩn (.vh, aria-hidden) và chữ trong hình SVG. Dùng để tra nội dung; khi so thật thì bài parity đo trong Chrome mới là chuẩn.
+EIU · Becamex Bình Dương
+NVR camera and alert platform
+An AI camera-surveillance web platform that connects to network video recorders, keeps their cameras in sync, and turns recorder events into realtime alerts, live view and zone reports.
+Run the simulation
+EIU · Becamex Bình Dương
+05/2026 – 12/2026
+Cameras
+32
+Team size
+3
+Duration
+05/2026 – 12/2026
+.NET
+React
+PostgreSQL
+RabbitMQ
+Redis
+SignalR
+Docker
+Nginx
+Problem
+One camera event, step by step
+Key decisions
+What I did
+Results
+Problem
+Built for Etek as investor and EIU (Becamex Bình Dương) as end user, to manage staff, zones and many recorders (NVR, DVR and VMS) with face-recognition cameras. The recorders’ own APIs are low level: events arrive as raw callbacks that are easy to lose, and face history can only be read 32 records at a time. A report over a wide date range meant about 500 pages, roughly 16,000 records, and took several minutes.
+One camera event, step by step
+Step 1 / 10
+Our server subscribes first
+The gateway opens a channel to the recorder and listens for events.
+Back
+Next step
+Play it all
+The database is down
+Message log
+illustration, example IDs
+09:54:24.197
+gateway
+subscribe nvr-01, face events
+09:54:24.232
+nvr-01
+subscribed, channel open
+Key decisions
+Keep the device side thin
+A gateway worker holds subscriptions with each recorder, receives callbacks, turns vendor payloads into one event format and puts them on RabbitMQ. A separate processor saves events, drops duplicates with an idempotency key and creates alerts. The extra hop adds a little latency and more to run; in return no event is lost when the database or API is down, and each part scales on its own.
+Alerts go out only after they are saved
+Realtime alerts travel Redis → SignalR → browser after the alert is in the database, so the bell and history stay correct for anyone who was offline.
+Trace without storing
+A correlation ID follows each request and event through the API, queue, workers and SignalR logs, but is not stored in the database.
+History from the database, with a live tail
+A background sync and a nightly check copy 30 days of face records into PostgreSQL. Queries read the database up to the last synced point and only ask the recorder for what came after.
+Offline releases
+The system ships as an offline install package with obfuscated builds.
+What I did
+Led the project end to end as tech lead, solution architect, project manager and business analyst, alongside the backend and DevOps work.
+Main point of contact for Etek (investor) and EIU (end user): led requirement and review meetings and turned feedback into agreed scope and change requests.
+Built the employee, zone, zone report, search and recent activity APIs.
+Set up deployment with Docker, Nginx and the release flow; handled customer support after release.
+Results
+Wide-range reports no longer scan the recorder page by page; only the newest records are read live.
+Running on the customer’s site with 1 network video recorder and 32 cameras.
+Previous
+Factory order integration server (ERP, MES, WMS)
+Next
+PC quality check platform

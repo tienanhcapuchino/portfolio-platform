@@ -1,0 +1,25 @@
+# Chữ hiển thị của prototype v7, route #/contact, ngôn ngữ vi. Một dòng là một nút chữ, theo thứ tự DOM. Không gồm chữ ẩn (.vh, aria-hidden) và chữ trong hình SVG. Dùng để tra nội dung; khi so thật thì bài parity đo trong Chrome mới là chuẩn.
+Liên hệ
+Mượn một
+kỹ sư.
+Gửi tôi một tin nhắn, tôi sẽ trả lời qua email.
+Phiếu mượn
+No.
+8189
+Tên của bạn
+(bắt buộc)
+Email để tôi trả lời
+(bắt buộc)
+Bạn cần gì?
+(bắt buộc)
+0/5000
+Gửi phiếu
+Thông tin của bạn chỉ dùng để trả lời. Tin nhắn tự xóa sau 6 tháng.
+Chính sách quyền riêng tư
+Cách khác
+Email
+tienanh27092001@gmail.com
+GitHub
+tienanhcapuchino
+LinkedIn
+tienanh2709

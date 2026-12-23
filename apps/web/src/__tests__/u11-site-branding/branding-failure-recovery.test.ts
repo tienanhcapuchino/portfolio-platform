@@ -9,8 +9,8 @@ const answer = {
   copyrightText: '© {year} {name}',
   logoDisplayMode: 'besideName',
   favicon: null,
-  public: { theme: 'ocean', logo: { light: image('/api/public/media/l.webp'), dark: null } },
-  admin: { theme: 'claude', logo: null },
+  public: { theme: 'blueprint', logo: { light: image('/api/public/media/l.webp'), dark: null } },
+  admin: { theme: 'workshop', logo: null },
 };
 
 const ok = () =>

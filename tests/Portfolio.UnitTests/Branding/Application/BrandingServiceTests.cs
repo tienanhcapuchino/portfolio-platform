@@ -23,8 +23,8 @@ public sealed class BrandingServiceTests
         string? siteName = null,
         string? copyright = null,
         string? mode = LogoDisplayModes.BesideName,
-        string? publicTheme = ThemeIds.Claude,
-        string? adminTheme = ThemeIds.Claude,
+        string? publicTheme = ThemeIds.Workshop,
+        string? adminTheme = ThemeIds.Workshop,
         LogoSet? shared = null,
         LogoSet? publicLogo = null,
         LogoSet? adminLogo = null,
@@ -46,8 +46,8 @@ public sealed class BrandingServiceTests
         Assert.Null(dto.SiteName);
         Assert.Null(dto.CopyrightText);
         Assert.Equal(LogoDisplayModes.BesideName, dto.LogoDisplayMode);
-        Assert.Equal(ThemeIds.Claude, dto.PublicTheme);
-        Assert.Equal(ThemeIds.Claude, dto.AdminTheme);
+        Assert.Equal(ThemeIds.Workshop, dto.PublicTheme);
+        Assert.Equal(ThemeIds.Workshop, dto.AdminTheme);
         Assert.Equal(new LogoSet(null, null), dto.SharedLogo);
         Assert.Null(dto.Favicon);
     }
@@ -250,9 +250,9 @@ public sealed class BrandingServiceTests
         Assert.Null(vi.CopyrightText);
         Assert.Equal(LogoDisplayModes.BesideName, vi.LogoDisplayMode);
         Assert.Null(vi.Favicon);
-        Assert.Equal("claude", vi.Public.Theme);
+        Assert.Equal("workshop", vi.Public.Theme);
         Assert.Null(vi.Public.Logo);
-        Assert.Equal("claude", vi.Admin.Theme);
+        Assert.Equal("workshop", vi.Admin.Theme);
         Assert.Null(vi.Admin.Logo);
     }
 
@@ -297,6 +297,23 @@ public sealed class BrandingServiceTests
         var result = await Service().GetPublicAsync("en", CancellationToken.None);
 
         Assert.Equal("© {year} {name}", result.CopyrightText);
+    }
+
+    [Fact]
+    public async Task A_save_that_does_not_carry_the_closing_text_keeps_it_and_an_empty_one_clears_it()
+    {
+        var withText = Request("Name") with { ClosingTitle = new Portfolio.Application.Content.Localized("Tiêu đề", "Title"), ClosingText = new Portfolio.Application.Content.Localized("Câu", "Line") };
+        await Service().SaveAsync(0, withText, CancellationToken.None);
+
+        await Service().SaveAsync(1, Request("Name 2"), CancellationToken.None);
+        var kept = await Service().GetAdminAsync(CancellationToken.None);
+        Assert.Equal("Title", kept.ClosingTitle!.En);
+        Assert.Equal("Câu", kept.ClosingText!.Vi);
+
+        await Service().SaveAsync(2, Request("Name 3") with { ClosingTitle = new Portfolio.Application.Content.Localized(null, null), ClosingText = new Portfolio.Application.Content.Localized(null, null) }, CancellationToken.None);
+        var cleared = await Service().GetAdminAsync(CancellationToken.None);
+        Assert.Null(cleared.ClosingTitle!.En);
+        Assert.Null(cleared.ClosingText!.Vi);
     }
 
     [Fact]
@@ -351,7 +368,7 @@ public sealed class BrandingServiceTests
     {
         var names = typeof(PublicBranding).GetProperties().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray();
 
-        Assert.Equal(["Admin", "CopyrightText", "Favicon", "LogoDisplayMode", "Public", "SiteName"], names);
+        Assert.Equal(["Admin", "ClosingText", "ClosingTitle", "CopyrightText", "Favicon", "LogoDisplayMode", "Public", "SiteName"], names);
         Assert.Equal(["Alt", "Height", "Path", "Width"], typeof(PublicImage).GetProperties().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray());
         Assert.Equal(["Logo", "Theme"], typeof(PublicSiteBranding).GetProperties().Select(property => property.Name).Order(StringComparer.Ordinal).ToArray());
         Assert.DoesNotContain(typeof(PublicBranding).GetProperties(), property => property.Name is "Version" or "UpdatedAt" or "MediaId");

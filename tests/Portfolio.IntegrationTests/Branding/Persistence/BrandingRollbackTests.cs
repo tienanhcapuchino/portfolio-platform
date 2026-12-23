@@ -53,6 +53,16 @@ public sealed class BrandingRollbackTests(PostgresFixture postgres)
         // Going down to PreviousMigration also removes the later column experiences.hide_dates, which this test is not about: put it back so the API (current code) can still read the table.
         await ExecuteAsync(db, "ALTER TABLE experiences ADD COLUMN hide_dates boolean NOT NULL DEFAULT false");
 
+        // The same for the columns of U15 (AddPublicSiteV2), which the way back to this migration also removed.
+        await ExecuteAsync(
+            db,
+            """
+            ALTER TABLE profile ADD COLUMN statement_vi varchar(200), ADD COLUMN statement_en varchar(200), ADD COLUMN hobbies jsonb NOT NULL DEFAULT '[]'::jsonb;
+            ALTER TABLE projects ADD COLUMN case_title_vi varchar(160), ADD COLUMN case_title_en varchar(160), ADD COLUMN case_lead_vi varchar(500),
+                ADD COLUMN case_lead_en varchar(500), ADD COLUMN place_vi varchar(80), ADD COLUMN place_en varchar(80),
+                ADD COLUMN start_month date, ADD COLUMN end_month date, ADD COLUMN flow_scenario jsonb;
+            """);
+
         Assert.Equal(0L, await postgres.ScalarAsync<long>(db.Database.Name, "SELECT count(*) FROM information_schema.tables WHERE table_name = 'site_settings'"));
         Assert.Equal(1L, await postgres.ScalarAsync<long>(db.Database.Name, $"SELECT count(*) FROM media WHERE id = '{logo.Id}'"));
         Assert.Equal(before, await PublicProfileAsync(db));

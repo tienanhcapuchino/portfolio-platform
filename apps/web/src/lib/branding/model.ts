@@ -1,6 +1,6 @@
 import type { PublicBranding, PublicImage, PublicSiteBranding } from '@portfolio/api-client';
 import { defaultThemeId, isThemeId, type ThemeId } from '@portfolio/design-tokens';
-import type { BrandLogo } from '@/components/layout/DockNav';
+import type { BrandLogo } from '@/components/layout/SiteNav';
 
 /** How the logo shows in the header (BR22.4). */
 export const LOGO_DISPLAY_MODES = ['besideName', 'replacesName'] as const;

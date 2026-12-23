@@ -181,8 +181,39 @@ public sealed partial class ProjectAdminService(
                 AdminContentMapper.ToText(system.MeasuredResults)));
         }
 
+        DateOnly? start = null;
+        DateOnly? end = null;
+        var clearPeriod = false;
+        if (request.Period is { } period)
+        {
+            clearPeriod = period.Start is null && period.End is null;
+            if (period.Start is not null)
+            {
+                ContentChecks.Guard(issues, () => start = ParseMonth(period.Start, "period.start"));
+            }
+
+            if (period.End is not null)
+            {
+                ContentChecks.Guard(issues, () => end = ParseMonth(period.End, "period.end"));
+            }
+
+            if (period.Start is null && period.End is not null)
+            {
+                issues.Add(new ContentIssue("period.start", ContentIssue.MissingField));
+            }
+        }
+
         return edit with
         {
+            CaseTitle = request.CaseTitle is null ? null : AdminContentMapper.ToText(request.CaseTitle),
+            CaseLead = request.CaseLead is null ? null : AdminContentMapper.ToText(request.CaseLead),
+            Place = request.Place is null ? null : AdminContentMapper.ToText(request.Place),
+            StartMonth = start,
+            EndMonth = end,
+            ClearPeriod = clearPeriod,
+            FlowScenario = request.FlowScenario,
+            ClearFlowScenario = request.ClearFlowScenario == true,
+            Showcase = request.Showcase,
             Featured = request.Featured,
             RepositoryUrl = request.RepositoryUrl,
             DemoUrl = request.DemoUrl,
@@ -191,6 +222,11 @@ public sealed partial class ProjectAdminService(
             ProductionSystem = block,
         };
     }
+
+    private static DateOnly ParseMonth(string value, string field) =>
+        DateOnly.TryParseExact(value + "-01", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var month)
+            ? month
+            : throw new ContentValidationException(field, "must be a month as yyyy-MM");
 
     public Task<WriteResult<PublishedResponse<ProjectDto>>> PublishAsync(Guid id, int expectedVersion, IReadOnlyList<string>? languages, CancellationToken cancellationToken) =>
         ChangePublicationAsync(id, expectedVersion, languages, publish: true, cancellationToken);

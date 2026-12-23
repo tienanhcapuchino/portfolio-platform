@@ -32,11 +32,14 @@ public sealed class ContentSchemaTests(PostgresFixture postgres)
             "__ef_migrations_history,admin_account,admin_session,contact_messages,experiences,media,media_usages,pending_logins,posts,profile,projects,"
             + "recovery_codes,security_events,site_pages,site_settings,skills,totp_credentials",
             tables);
+        // Compared as sets: the order of a database sort depends on its collation, which is not the point of this test.
+        // The columns of U15 (case_*, place_*, start_month, end_month, flow_scenario) are the last nine in this list.
         Assert.Equal(
-            "architecture_en,architecture_vi,body_en,body_vi,cover_media_id,created_at,deleted_at,demo_url,en_first_published_at,en_visible,featured,id,"
+            ("architecture_en,architecture_vi,body_en,body_vi,cover_media_id,created_at,deleted_at,demo_url,en_first_published_at,en_visible,featured,id,"
             + "measured_results_en,measured_results_vi,metrics,published_at,repository_url,scale_en,scale_vi,scheduled_at,"
-            + "slug,status,summary_en,summary_vi,tags,title_en,title_vi,trade_offs_en,trade_offs_vi,updated_at,version,vi_first_published_at,vi_visible",
-            projectColumns);
+            + "slug,status,summary_en,summary_vi,tags,title_en,title_vi,trade_offs_en,trade_offs_vi,updated_at,version,vi_first_published_at,vi_visible,"
+            + "case_title_vi,case_title_en,case_lead_vi,case_lead_en,place_vi,place_en,start_month,end_month,flow_scenario").Split(',').Order(StringComparer.Ordinal),
+            projectColumns!.Split(',').Order(StringComparer.Ordinal));
         await using var context = db.NewContext();
         Assert.Equal(["20261202092113_InitialBaseline"], (await context.Database.GetAppliedMigrationsAsync()).Take(1));
     }

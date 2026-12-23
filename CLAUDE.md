@@ -21,7 +21,7 @@ Gate bắt buộc:
 - Quyết định kiến trúc mới: viết `docs/adr/NNNN-<slug>.md` theo số tiếp theo trong `docs/adr/README.md` và thêm một dòng vào log đó, trong cùng PR.
 
 ## Kiểm chứng do chủ dự án chạy
-- Claude KHÔNG chạy, dưới bất kỳ dạng nào: `scripts/verify.ps1`, `scripts/e2e.ps1`, `scripts/lighthouse.ps1`, Playwright, vitest, `dotnet test`, `pnpm test`, `pnpm run test:coverage`, hay workflow GitHub Actions (`gh workflow run`). Các lệnh này rất lâu và là việc của chủ dự án. `.claude/settings.json` chặn các dạng thường gặp, nhưng luật này áp dụng cả với dạng không bị chặn.
+- Claude KHÔNG chạy, dưới bất kỳ dạng nào: `scripts/verify.ps1`, `scripts/e2e.ps1`, `scripts/lighthouse.ps1`, Playwright, vitest, `dotnet test`, `pnpm test`, `pnpm run test:coverage`, hay workflow GitHub Actions (`gh workflow run`). Riêng scripts/design-parity.ps1 (đo parity U15) Claude được tự chạy. Các lệnh này rất lâu và là việc của chủ dự án. `.claude/settings.json` chặn các dạng thường gặp, nhưng luật này áp dụng cả với dạng không bị chặn.
 - Claude viết hoặc sửa test đi kèm code, rồi ghi vào mục "Cần bạn chạy" của file việc (hoặc cuối câu trả lời với việc S): lệnh verify và đúng các spec e2e liên quan.
 - Chủ dự án chạy và gửi kết quả. Có lỗi thì Claude sửa theo log, không đoán; log không đủ thì hỏi thêm phần log cần.
 - Không nói "đã xanh", "đã qua test" khi chưa có kết quả chủ dự án gửi.

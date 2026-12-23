@@ -38,9 +38,9 @@ public sealed class BrandingLogAndErrorTests(PostgresFixture postgres)
     private static HttpRequestMessage Put(string cookie, string json, string? ifMatch = "\"0\"") => Send(HttpMethod.Put, AdminPath, cookie, json, ifMatch);
 
     /// <summary>A whole body; <paramref name="sharedLightJson"/> is the raw JSON of <c>sharedLogo.light</c> when a test needs a shape the form never sends.</summary>
-    private static string Body(string? siteName = null, string? copyright = null, string publicTheme = "claude", string sharedLightJson = "null") =>
+    private static string Body(string? siteName = null, string? copyright = null, string publicTheme = "workshop", string sharedLightJson = "null") =>
         $$"""
-        {"siteName":{{JsonSerializer.Serialize(siteName)}},"copyrightText":{{JsonSerializer.Serialize(copyright)}},"logoDisplayMode":"besideName","publicTheme":"{{publicTheme}}","adminTheme":"claude","sharedLogo":{"light":{{sharedLightJson}},"dark":null},"publicLogo":{"light":null,"dark":null},"adminLogo":{"light":null,"dark":null},"favicon":null}
+        {"siteName":{{JsonSerializer.Serialize(siteName)}},"copyrightText":{{JsonSerializer.Serialize(copyright)}},"logoDisplayMode":"besideName","publicTheme":"{{publicTheme}}","adminTheme":"workshop","sharedLogo":{"light":{{sharedLightJson}},"dark":null},"publicLogo":{"light":null,"dark":null},"adminLogo":{"light":null,"dark":null},"favicon":null}
         """;
 
     private async Task<(AdminApiHost Host, string Cookie)> StartAsync(Action<ApiFactory>? configure = null)
@@ -71,8 +71,8 @@ public sealed class BrandingLogAndErrorTests(PostgresFixture postgres)
         var (host, cookie) = await StartAsync();
         await using var _ = host;
 
-        await host.Client.SendAsync(Put(cookie, Body("FirstTypedName", publicTheme: "ocean")));
-        await host.Client.SendAsync(Put(cookie, Body("SecondTypedName", publicTheme: "ocean"), "\"1\""));
+        await host.Client.SendAsync(Put(cookie, Body("FirstTypedName", publicTheme: "blueprint")));
+        await host.Client.SendAsync(Put(cookie, Body("SecondTypedName", publicTheme: "blueprint"), "\"1\""));
 
         var saves = Saves(host);
         Assert.Equal(2, saves.Count);

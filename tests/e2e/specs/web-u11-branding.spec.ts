@@ -86,7 +86,7 @@ function look(overrides: Partial<BrandingBody> = {}): BrandingBody {
     ...defaultBranding,
     siteName,
     copyrightText: copyright,
-    publicTheme: 'ocean',
+    publicTheme: 'blueprint',
     sharedLogo: { light: mediaId(light), dark: mediaId(dark) },
     favicon: mediaId(favicon),
     ...overrides,
@@ -152,13 +152,13 @@ test('the unconfigured site: the default look in the API and in the first HTML',
   ]);
   expect(body.siteName.trim()).not.toBe('');
   expect(body.logoDisplayMode).toBe('besideName');
-  expect(body.public).toEqual({ theme: 'claude', logo: null });
-  expect(body.admin).toEqual({ theme: 'claude', logo: null });
+  expect(body.public).toEqual({ theme: 'workshop', logo: null });
+  expect(body.admin).toEqual({ theme: 'workshop', logo: null });
   expect(body.favicon).toBeNull();
   // A language that is not known is English, never an error.
   expect(await (await request.get(`${WEB_URL}/api/public/branding?lang=xx`)).json()).toEqual(body);
 
-  const html = await untilHtml(request, /<html[^>]*\sdata-theme="claude"/);
+  const html = await untilHtml(request, /<html[^>]*\sdata-theme="workshop"/);
   expect(html).not.toContain('data-testid="brand-logo"');
   expect(html).toMatch(/data-testid="footer-copyright"[^>]*>© \d{4} /);
 });
@@ -169,10 +169,10 @@ test('a new look shows within 10 seconds, with the theme in the first HTML and n
   await saveBranding(admin, look());
   const saved = Date.now();
 
-  const html = await untilHtml(request, /<html[^>]*\sdata-theme="ocean"/);
+  const html = await untilHtml(request, /<html[^>]*\sdata-theme="blueprint"/);
   expect(Date.now() - saved).toBeLessThan(10_000);
   const body = await publicRead(request);
-  expect(body.public.theme).toBe('ocean');
+  expect(body.public.theme).toBe('blueprint');
   expect(body.siteName).toBe(siteName);
   expect(body.public.logo?.light.width).toBe(light.width);
   expect(body.public.logo?.light.height).toBe(light.height);
@@ -195,8 +195,8 @@ test('a new look shows within 10 seconds, with the theme in the first HTML and n
     const themes = await page.evaluate(
       () => (window as unknown as { __themes: string[] }).__themes,
     );
-    expect(themes).toEqual(['ocean']);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'ocean');
+    expect(themes).toEqual(['blueprint']);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'blueprint');
     await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute('href', faviconPath);
 
     // The logo is next to the name, with the real size of the image, and the dark version waits for the dark mode.
@@ -331,10 +331,10 @@ test('taking the look back to the defaults shows on the next request, within 10 
   request,
 }) => {
   await restoreDefaultBranding(admin);
-  const html = await untilHtml(request, /<html[^>]*\sdata-theme="claude"/);
+  const html = await untilHtml(request, /<html[^>]*\sdata-theme="workshop"/);
   expect(html).not.toContain('data-testid="brand-logo"');
   const body = await publicRead(request);
-  expect(body.public).toEqual({ theme: 'claude', logo: null });
+  expect(body.public).toEqual({ theme: 'workshop', logo: null });
   expect(body.favicon).toBeNull();
   expect(body.siteName).not.toBe(siteName);
   expect(html).toMatch(/data-testid="footer-copyright"[^>]*>© \d{4} /);

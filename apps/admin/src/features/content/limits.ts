@@ -9,6 +9,12 @@ export const LIMITS = {
   profileName: 120,
   profileHeadline: 200,
   profileSummary: 5_000,
+  profileStatement: 200,
+  hobbyText: 140,
+  hobbyCount: 6,
+  caseTitle: 160,
+  caseLead: 500,
+  place: 80,
   linkLabel: 60,
   linkUrl: 500,
   organization: 160,
@@ -72,6 +78,7 @@ export const experienceKindOf = (kind: string): string => {
   const lower = kind.toLowerCase();
   if (lower === 'education') return 'Education';
   if (lower === 'work') return 'Work';
+  if (lower === 'freelance') return 'Freelance';
   return kind;
 };
 

@@ -59,6 +59,11 @@ export interface ShareImage {
 
 const OPEN_GRAPH_LOCALE: Record<Locale, string> = { en: 'en_US', vi: 'vi_VN' };
 
+/** The title of a tab: the page, then the name of the site ("Dự án · Tên"). */
+export function tabTitle(label: string, name: string): string {
+  return `${label} · ${name}`;
+}
+
 export interface PageMetadata {
   readonly locale: Locale;
   /** A language independent path such as `/projects/x`. */

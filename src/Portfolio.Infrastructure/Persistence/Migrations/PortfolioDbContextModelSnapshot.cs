@@ -337,8 +337,28 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
-                        .HasDefaultValue("claude")
+                        .HasDefaultValue("workshop")
                         .HasColumnName("admin_theme_id");
+
+                    b.Property<string>("ClosingTextEn")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("closing_text_en");
+
+                    b.Property<string>("ClosingTextVi")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("closing_text_vi");
+
+                    b.Property<string>("ClosingTitleEn")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("closing_title_en");
+
+                    b.Property<string>("ClosingTitleVi")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("closing_title_vi");
 
                     b.Property<string>("CopyrightText")
                         .HasMaxLength(500)
@@ -374,7 +394,7 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
-                        .HasDefaultValue("claude")
+                        .HasDefaultValue("workshop")
                         .HasColumnName("public_theme_id");
 
                     b.Property<Guid?>("SharedLogoDarkMediaId")
@@ -428,13 +448,13 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_site_settings_admin_logo_light", "admin_logo_dark_media_id IS NULL OR admin_logo_media_id IS NOT NULL");
 
-                            t.HasCheckConstraint("ck_site_settings_admin_theme", "admin_theme_id IN ('claude', 'ocean', 'forest', 'violet', 'slate')");
+                            t.HasCheckConstraint("ck_site_settings_admin_theme", "admin_theme_id IN ('workshop', 'safety', 'blueprint', 'verdigris', 'arc')");
 
                             t.HasCheckConstraint("ck_site_settings_logo_display_mode", "logo_display_mode IN ('besideName', 'replacesName')");
 
                             t.HasCheckConstraint("ck_site_settings_public_logo_light", "public_logo_dark_media_id IS NULL OR public_logo_media_id IS NOT NULL");
 
-                            t.HasCheckConstraint("ck_site_settings_public_theme", "public_theme_id IN ('claude', 'ocean', 'forest', 'violet', 'slate')");
+                            t.HasCheckConstraint("ck_site_settings_public_theme", "public_theme_id IN ('workshop', 'safety', 'blueprint', 'verdigris', 'arc')");
 
                             t.HasCheckConstraint("ck_site_settings_shared_logo_light", "shared_logo_dark_media_id IS NULL OR shared_logo_media_id IS NOT NULL");
 
@@ -605,7 +625,7 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
 
                     b.ToTable("experiences", null, t =>
                         {
-                            t.HasCheckConstraint("ck_experiences_kind", "kind IN ('work', 'education')");
+                            t.HasCheckConstraint("ck_experiences_kind", "kind IN ('work', 'education', 'freelance')");
 
                             t.HasCheckConstraint("ck_experiences_text_not_blank", "(organization_vi IS NULL OR organization_vi ~ '[^[:space:]]') AND (organization_en IS NULL OR organization_en ~ '[^[:space:]]') AND (role_vi IS NULL OR role_vi ~ '[^[:space:]]') AND (role_en IS NULL OR role_en ~ '[^[:space:]]') AND (description_vi IS NULL OR description_vi ~ '[^[:space:]]') AND (description_en IS NULL OR description_en ~ '[^[:space:]]')");
                         });
@@ -741,10 +761,21 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("Hobbies")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("hobbies")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
                     b.Property<string>("Links")
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("links");
+
+                    b.Property<string>("Showcase")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("showcase");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -782,6 +813,21 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(200)
                                 .HasColumnType("character varying(200)")
                                 .HasColumnName("headline_vi");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Statement", "Portfolio.Domain.Content.Profile.Statement#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("statement_en");
+
+                            b1.Property<string>("Vi")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("statement_vi");
                         });
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Summary", "Portfolio.Domain.Content.Profile.Summary#LocalizedText", b1 =>
@@ -831,9 +877,17 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("demo_url");
 
+                    b.Property<DateOnly?>("EndMonth")
+                        .HasColumnType("date")
+                        .HasColumnName("end_month");
+
                     b.Property<bool>("Featured")
                         .HasColumnType("boolean")
                         .HasColumnName("featured");
+
+                    b.Property<string>("FlowScenario")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("flow_scenario");
 
                     b.Property<string>("Metrics")
                         .IsRequired()
@@ -853,12 +907,20 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("scheduled_at");
 
+                    b.Property<string>("Showcase")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("showcase");
+
                     b.Property<string>("Slug")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("slug")
                         .UseCollation("C");
+
+                    b.Property<DateOnly?>("StartMonth")
+                        .HasColumnType("date")
+                        .HasColumnName("start_month");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -892,6 +954,51 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(100000)
                                 .HasColumnType("character varying(100000)")
                                 .HasColumnName("body_vi");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "CaseLead", "Portfolio.Domain.Content.Project.CaseLead#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("case_lead_en");
+
+                            b1.Property<string>("Vi")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("case_lead_vi");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "CaseTitle", "Portfolio.Domain.Content.Project.CaseTitle#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(160)
+                                .HasColumnType("character varying(160)")
+                                .HasColumnName("case_title_en");
+
+                            b1.Property<string>("Vi")
+                                .HasMaxLength(160)
+                                .HasColumnType("character varying(160)")
+                                .HasColumnName("case_title_vi");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Place", "Portfolio.Domain.Content.Project.Place#LocalizedText", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<string>("En")
+                                .HasMaxLength(80)
+                                .HasColumnType("character varying(80)")
+                                .HasColumnName("place_en");
+
+                            b1.Property<string>("Vi")
+                                .HasMaxLength(80)
+                                .HasColumnType("character varying(80)")
+                                .HasColumnName("place_vi");
                         });
 
                     b.ComplexProperty(typeof(Dictionary<string, object>), "ProductionSystem", "Portfolio.Domain.Content.Project.ProductionSystem#ProductionSystemBlock", b1 =>

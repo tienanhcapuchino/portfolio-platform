@@ -1,0 +1,46 @@
+# Chữ hiển thị của prototype v7, route #/projects/curricula-corporate-learning, ngôn ngữ vi. Một dòng là một nút chữ, theo thứ tự DOM. Không gồm chữ ẩn (.vh, aria-hidden) và chữ trong hình SVG. Dùng để tra nội dung; khi so thật thì bài parity đo trong Chrome mới là chuẩn.
+AvePoint
+Curricula for Corporate Learning (AvePoint)
+A cloud-based corporate learning platform to design, deliver and manage training programs, with learning analytics, progress tracking and workplace collaboration integrations. Built at AvePoint Vietnam, Sep 2022 – Dec 2024.
+Chạy mô phỏng
+AvePoint
+09/2022 – 12/2024
+Client countries
+6
+Team size
+50+
+Duration
+09/2022 – 12/2024
+ASP.NET Core
+Microservices
+Multi-tenant
+RabbitMQ
+PostgreSQL
+Kubernetes
+gRPC
+Bài toán
+Một học viên ở một công ty, từng bước
+Phần tôi làm
+Bài toán
+A large-scale corporate learning platform serving enterprise clients in Singapore, Japan, Vietnam, Australia, the US and the UK.
+Một học viên ở một công ty, từng bước
+Bước 1 / 6
+Học viên vào một buổi học
+Từ một trong nhiều công ty khách trên cùng nền tảng.
+Lùi
+Bước tiếp
+Chạy hết
+Log message
+minh họa, mã là ví dụ
+09:54:34.928
+browser
+join session 552
+Phần tôi làm
+Designed and developed scalable RESTful APIs with ASP.NET Core in a microservices architecture, supporting multi-tenant deployments and high availability.
+Integrated Microsoft Graph API (Microsoft Teams) and Zoom API for communication and collaboration features.
+Used Azure Storage, Redis Cache, RabbitMQ and PostgreSQL for data consistency, performance and reliable asynchronous processing.
+Worked in a cross-functional team of 50+ members following CI/CD best practices.
+Trước
+Learning management system for National Healthcare Group (Singapore)
+Tiếp
+Factory order integration server (ERP, MES, WMS)

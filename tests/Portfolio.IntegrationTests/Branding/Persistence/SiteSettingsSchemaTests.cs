@@ -78,8 +78,8 @@ public sealed class SiteSettingsSchemaTests(PostgresFixture postgres)
 
         await ExecuteAsync(db, $"INSERT INTO site_settings (id, created_at, updated_at) VALUES ('{Row}', now(), now())");
 
-        Assert.Equal("claude", await postgres.ScalarAsync<string>(db.Database.Name, "SELECT public_theme_id FROM site_settings"));
-        Assert.Equal("claude", await postgres.ScalarAsync<string>(db.Database.Name, "SELECT admin_theme_id FROM site_settings"));
+        Assert.Equal("workshop", await postgres.ScalarAsync<string>(db.Database.Name, "SELECT public_theme_id FROM site_settings"));
+        Assert.Equal("workshop", await postgres.ScalarAsync<string>(db.Database.Name, "SELECT admin_theme_id FROM site_settings"));
         Assert.Equal("besideName", await postgres.ScalarAsync<string>(db.Database.Name, "SELECT logo_display_mode FROM site_settings"));
         Assert.Equal(1, await postgres.ScalarAsync<int>(db.Database.Name, "SELECT version FROM site_settings"));
     }

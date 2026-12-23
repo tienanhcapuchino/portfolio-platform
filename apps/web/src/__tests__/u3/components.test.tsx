@@ -7,7 +7,7 @@ import { LanguageNotice } from '@/components/layout/LanguageNotice';
 import { LanguageSwitch } from '@/components/layout/LanguageSwitch';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader, SkipLink, navItems } from '@/components/layout/SiteHeader';
-import { DockNav } from '@/components/layout/DockNav';
+import { BrandLink, MainNav, TabBar } from '@/components/layout/SiteNav';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { TagFilter } from '@/components/pages/TagFilter';
 
@@ -30,41 +30,67 @@ const items = [
 const nav = () => (
   <>
     <button type="button">before</button>
-    <DockNav items={items} siteName="Tien Anh" homeAriaLabel="Tien Anh - Home page" />
+    <BrandLink href="/" siteName="Tien Anh" ariaLabel="Tien Anh, home page" />
+    <MainNav items={items} />
+    <TabBar items={items} />
   </>
 );
 
-describe('DockNav', () => {
-  it('marks the current page', () => {
+describe('the header and the bar of tabs', () => {
+  it('marks the current page in both lists', () => {
     pathname = '/projects/x';
     render(nav());
 
     expect(screen.getByTestId('nav-projects')).toHaveAttribute('aria-current', 'page');
-    // The Home entry is the brand link: `brand` instead of `nav-home`.
-    expect(screen.getByTestId('brand')).not.toHaveAttribute('aria-current');
+    expect(screen.getByTestId('tab-projects')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('nav-home')).not.toHaveAttribute('aria-current');
+    expect(screen.getByTestId('tab-home')).not.toHaveAttribute('aria-current');
   });
 
-  it('makes the Home entry the brand link: the name of the site, with its own accessible name', () => {
+  it('marks Home only for the home page', () => {
+    pathname = '/';
+    const view = render(nav());
+    expect(screen.getByTestId('nav-home')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('nav-projects')).not.toHaveAttribute('aria-current');
+
+    pathname = '/projects';
+    view.rerender(nav());
+    expect(screen.getByTestId('nav-projects')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('nav-home')).not.toHaveAttribute('aria-current');
+  });
+
+  it('makes the brand a link home: the name of the site, with its own accessible name', () => {
     render(nav());
 
     const brand = screen.getByTestId('brand');
     expect(brand).toHaveTextContent('Tien Anh');
-    expect(brand).toHaveAttribute('aria-label', 'Tien Anh - Home page');
+    expect(brand).toHaveAttribute('aria-label', 'Tien Anh, home page');
     expect(brand).toHaveAttribute('href', '/');
-    expect(screen.queryByTestId('nav-home')).toBeNull();
+    expect(brand.querySelector('i')).toHaveTextContent('T');
   });
 
-  // The menu button, the drawer and their tests are gone with the dock (u1-theme-dock-hero):
-  // the entries are a plain list of links, so there is nothing to open, close or trap.
-  it('lists every entry as a link, in order, with no button', () => {
+  it('lists every entry as a link, in order, in the menu and in the bar, with no button', () => {
     render(nav());
 
-    const links = within(screen.getByRole('list')).getAllByRole('link');
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/', '/projects']);
+    for (const list of screen.getAllByRole('list')) {
+      expect(
+        within(list)
+          .getAllByRole('link')
+          .map((link) => link.getAttribute('href')),
+      ).toEqual(['/', '/projects']);
+    }
     expect(screen.queryByRole('button', { name: /menu/i })).toBeNull();
   });
 
-  it('keeps the Tab order of the links and gives each a keyboard focus stop', async () => {
+  it('gives the bar an icon and a label for each entry', () => {
+    render(nav());
+
+    const tab = screen.getByTestId('tab-projects');
+    expect(tab.querySelector('svg')).not.toBeNull();
+    expect(tab).toHaveTextContent('Projects');
+  });
+
+  it('keeps the Tab order of the links', async () => {
     const user = userEvent.setup();
     render(nav());
 
@@ -73,19 +99,9 @@ describe('DockNav', () => {
     await user.tab();
     expect(screen.getByTestId('brand')).toHaveFocus();
     await user.tab();
+    expect(screen.getByTestId('nav-home')).toHaveFocus();
+    await user.tab();
     expect(screen.getByTestId('nav-projects')).toHaveFocus();
-  });
-
-  it('marks the page below an entry as current, and Home only for the home page', () => {
-    pathname = '/';
-    const view = render(nav());
-    expect(screen.getByTestId('brand')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByTestId('nav-projects')).not.toHaveAttribute('aria-current');
-
-    pathname = '/projects';
-    view.rerender(nav());
-    expect(screen.getByTestId('nav-projects')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByTestId('brand')).not.toHaveAttribute('aria-current');
   });
 });
 
@@ -306,7 +322,8 @@ describe('TagFilter', () => {
     expect(screen.getByTestId('tag-a')).toHaveAttribute('aria-current', 'true');
     expect(screen.getByTestId('tag-a')).toHaveAttribute('href', '/vi/projects');
     expect(screen.getByTestId('tag-b c')).toHaveAttribute('href', '/vi/projects?tag=b%20c');
-    expect(screen.getByTestId('tag-clear')).toBeInTheDocument();
+    expect(screen.getByTestId('tag-all')).toHaveAttribute('href', '/vi/projects');
+    expect(screen.getByTestId('tag-all')).not.toHaveAttribute('aria-current');
   });
 
   it('draws nothing without tags', () => {
@@ -371,6 +388,8 @@ describe('header and footer', () => {
 
     expect(screen.getByTestId('skip-link')).toHaveAttribute('href', '#content');
     expect(screen.getByTestId('brand')).toHaveAttribute('href', '/');
+    expect(screen.getByTestId('site-header')).toBeInTheDocument();
+    expect(screen.getByTestId('tab-bar')).toBeInTheDocument();
     expect(screen.getByTestId('language-switch')).toBeInTheDocument();
     expect(screen.getByTestId('theme-toggle')).toBeInTheDocument();
   });

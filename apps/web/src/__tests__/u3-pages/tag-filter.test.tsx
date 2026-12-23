@@ -19,21 +19,22 @@ describe('TagFilter (FR2.1)', () => {
     expect(chip).toHaveTextContent('dotnet (selected)');
     expect(chip.querySelector('.sr-only')).not.toBeNull();
     expect(screen.getByTestId('tag-sql')).not.toHaveAttribute('aria-current');
-    expect(screen.getByTestId('tag-clear')).toHaveTextContent('Clear filter');
+    expect(screen.getByTestId('tag-all')).toHaveTextContent('All');
+    expect(screen.getByTestId('tag-all')).toHaveAttribute('data-active', 'false');
   });
 
   it('leaves the selected chip as a link back to the whole list', () => {
     render(<TagFilter locale="en" tags={['dotnet']} selected="dotnet" />);
 
     expect(screen.getByTestId('tag-dotnet')).toHaveAttribute('href', '/projects');
-    expect(screen.getByTestId('tag-clear')).toHaveAttribute('href', '/projects');
+    expect(screen.getByTestId('tag-all')).toHaveAttribute('href', '/projects');
   });
 
-  it('shows no clear link and no selected chip when nothing is selected', () => {
+  it('marks the All chip, and no tag, when nothing is selected', () => {
     render(<TagFilter locale="en" tags={['dotnet', 'sql']} selected={null} />);
 
-    expect(screen.queryByTestId('tag-clear')).toBeNull();
-    expect(document.querySelector('[data-active="true"]')).toBeNull();
+    expect(screen.getByTestId('tag-all')).toHaveAttribute('aria-current', 'true');
+    expect(document.querySelectorAll('[data-active="true"]')).toHaveLength(1);
     expect(document.querySelector('.sr-only')).toBeNull();
   });
 

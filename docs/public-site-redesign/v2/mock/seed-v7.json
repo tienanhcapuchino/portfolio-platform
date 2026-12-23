@@ -1,0 +1,2723 @@
+{
+  "_readme": "Data mock rút y nguyên từ prototype-v7.html (sha256 a1ae5f30…). Chữ trong prototype: dự án, kinh nghiệm, kỹ năng chỉ có tiếng Anh, nên vi = en. Các chuỗi có sẵn tiếng Việt thì vi là bản tiếng Việt của prototype. Không sửa chữ, dấu câu, khoảng trắng hay số.",
+  "_featured": "featured/featuredOrder = 3 thẻ nổi bật ở trang Dự án (smart-cabinet, nvr, curricula). homeCaseOrder = 3 case ở mục Selected work trang chủ (smart-cabinet, nvr, factory). Hai danh sách khác nhau, đúng như prototype.",
+  "_nbsp": "Một số chuỗi VI có dấu cách không ngắt (U+00A0) để tránh rớt chữ cuối dòng. Giữ nguyên.",
+  "_numberFormat": "Prototype hiển thị số theo ngôn ngữ: en 5,070 / 40,000; vi 5.070 / 40.000. Lưu số ở đây theo bản en.",
+  "profile": {
+    "fullName": "Nguyễn Hữu Tiến Anh",
+    "cvNameLines": [
+      "Nguyễn Hữu",
+      "Tiến Anh"
+    ],
+    "headline": {
+      "en": "Back-end Developer (.NET / C#)",
+      "vi": "Lập trình viên Back-end (.NET / C#)"
+    },
+    "heroRoleLine": {
+      "en": "Back-end engineer, .NET and C#",
+      "vi": "Kỹ sư back-end, .NET và C#"
+    },
+    "avatarMedia": "01a29286-927e-7c0e-a6ff-270cf1df90f5.webp",
+    "avatarUrlInPrototype": "https://tienanh2709.id.vn/api/public/media/01a29286-927e-7c0e-a6ff-270cf1df90f5.webp",
+    "statement": {
+      "en": "I build .NET back ends that have to work with real hardware.",
+      "vi": "Tôi xây back end .NET phải chạy cùng phần cứng thật."
+    },
+    "summaryHtml": {
+      "en": "The tool cabinets at Noi Bai Airport run on a back end I built alone, MQTT broker included. About 30 tools in each, and every loan is tracked against a staff card.",
+      "vi": "Tủ dụng cụ ở sân bay Nội Bài chạy trên back end do một mình tôi xây, gồm cả MQTT broker. Mỗi tủ khoảng 30 món, và lượt mượn nào cũng ghi theo thẻ nhân viên."
+    },
+    "links": {
+      "email": "tienanh27092001@gmail.com",
+      "github": "https://github.com/tienanhcapuchino",
+      "linkedin": "https://www.linkedin.com/in/tienanh2709"
+    },
+    "hobbies": [
+      {
+        "icon": "plane",
+        "text": {
+          "en": "Away somewhere with friends whenever we can",
+          "vi": "Rảnh là cùng bạn bè xách ba lô đi"
+        }
+      },
+      {
+        "icon": "shuttle",
+        "text": {
+          "en": "Badminton now and then",
+          "vi": "Thỉnh thoảng đánh cầu lông"
+        }
+      },
+      {
+        "icon": "film",
+        "text": {
+          "en": "Action films, the louder the better",
+          "vi": "Phim hành động, càng cháy nổ càng thích"
+        }
+      },
+      {
+        "icon": "phones",
+        "text": {
+          "en": "Lofi playlists while I code",
+          "vi": "Nhạc lofi lúc ngồi code"
+        }
+      },
+      {
+        "icon": "spark",
+        "text": {
+          "en": "Something new to take apart and try for real",
+          "vi": "Thấy cái gì mới là muốn mổ ra làm thử"
+        }
+      }
+    ]
+  },
+  "siteSettings": {
+    "publicThemeId": "workshop",
+    "endTitle": {
+      "en": "Borrow an engineer.",
+      "vi": "Mượn một kỹ sư."
+    },
+    "endText": {
+      "en": "Tell me what the system does and where it hurts. I answer by email.",
+      "vi": "Kể tôi nghe hệ thống làm gì và đang đau ở đâu. Tôi trả lời qua email."
+    }
+  },
+  "projects": [
+    {
+      "slug": "portfolio-platform",
+      "kind": "portfolio",
+      "title": {
+        "en": "Portfolio platform",
+        "vi": "Portfolio platform"
+      },
+      "place": {
+        "en": "This site",
+        "vi": "This site"
+      },
+      "summary": {
+        "en": "The bilingual portfolio you are reading, built and run as a production system: a .NET 10 API, a Next.js site and a React admin with two-factor sign-in, on one VPS behind Cloudflare. Live since 08/12/2026.",
+        "vi": "The bilingual portfolio you are reading, built and run as a production system: a .NET 10 API, a Next.js site and a React admin with two-factor sign-in, on one VPS behind Cloudflare. Live since 08/12/2026."
+      },
+      "coverMedia": null,
+      "coverUrlInPrototype": null,
+      "since": "12/2026",
+      "status": "live",
+      "shortName": "This site",
+      "departureBoard": {
+        "title": "PORTFOLIO PLATFORM",
+        "where": "THIS SITE"
+      },
+      "oneLiner": {
+        "en": "This site: a .NET 10 API, a Next.js site and a React admin on one VPS, with no open ports.",
+        "vi": "Chính trang này: API .NET 10, site Next.js và trang admin React trên một VPS, không mở cổng nào."
+      },
+      "featured": false,
+      "featuredOrder": null,
+      "homeCaseOrder": null,
+      "caseTitle": null,
+      "caseLead": null,
+      "caseFigure": null,
+      "proofBand": null,
+      "metrics": [
+        {
+          "label": {
+            "en": "In production since",
+            "vi": "In production since"
+          },
+          "value": "12/2026"
+        },
+        {
+          "label": {
+            "en": "Architecture decision records",
+            "vi": "Architecture decision records"
+          },
+          "value": "42"
+        }
+      ],
+      "tags": [
+        ".NET",
+        "Next.js",
+        "React",
+        "PostgreSQL",
+        "Docker",
+        "Cloudflare",
+        "GitHub Actions"
+      ],
+      "problem": {
+        "en": "A PDF CV cannot show how I design, secure and run a system. So this site is itself the case study: a real production system that recruiters and tech leads can look at, with the source code open on GitHub.",
+        "vi": "A PDF CV cannot show how I design, secure and run a system. So this site is itself the case study: a real production system that recruiters and tech leads can look at, with the source code open on GitHub."
+      },
+      "decisions": [
+        {
+          "title": {
+            "en": "API and data",
+            "vi": "API and data"
+          },
+          "text": {
+            "en": ".NET 10 Minimal API with a slim Clean Architecture, EF Core and PostgreSQL 17, and a typed API client generated from OpenAPI for the web and the admin.",
+            "vi": ".NET 10 Minimal API with a slim Clean Architecture, EF Core and PostgreSQL 17, and a typed API client generated from OpenAPI for the web and the admin."
+          }
+        },
+        {
+          "title": {
+            "en": "Web",
+            "vi": "Web"
+          },
+          "text": {
+            "en": "Next.js for the public site, bilingual in Vietnamese and English, and Vite + React for the admin.",
+            "vi": "Next.js for the public site, bilingual in Vietnamese and English, and Vite + React for the admin."
+          }
+        },
+        {
+          "title": {
+            "en": "Hosting",
+            "vi": "Hosting"
+          },
+          "text": {
+            "en": "One shared VPS with Docker Compose and no published ports. All traffic comes in through Cloudflare Tunnel, and the admin sits behind Cloudflare Access.",
+            "vi": "One shared VPS with Docker Compose and no published ports. All traffic comes in through Cloudflare Tunnel, and the admin sits behind Cloudflare Access."
+          }
+        },
+        {
+          "title": {
+            "en": "Admin sign-in in layers",
+            "vi": "Admin sign-in in layers"
+          },
+          "text": {
+            "en": "Password, two-factor codes with recovery codes, a 60-minute lockout after 5 failed tries, and a limit of 10 requests a minute.",
+            "vi": "Password, two-factor codes with recovery codes, a 60-minute lockout after 5 failed tries, and a limit of 10 requests a minute."
+          }
+        },
+        {
+          "title": {
+            "en": "Delivery",
+            "vi": "Delivery"
+          },
+          "text": {
+            "en": "CI on every pull request with GitHub Actions; deploy and rollback are run by hand, and images are kept in GHCR.",
+            "vi": "CI on every pull request with GitHub Actions; deploy and rollback are run by hand, and images are kept in GHCR."
+          }
+        }
+      ],
+      "whatIDid": [],
+      "results": [
+        {
+          "en": "In production at tienanh2709.id.vn since 08/12/2026, in Vietnamese and English.",
+          "vi": "In production at tienanh2709.id.vn since 08/12/2026, in Vietnamese and English."
+        },
+        {
+          "en": "Built and shipped in small units: public site and CV PDF, admin sign-in with two-factor, contact form with bot protection and a 6-month retention rule, media uploads, and content editing per language.",
+          "vi": "Built and shipped in small units: public site and CV PDF, admin sign-in with two-factor, contact form with bot protection and a 6-month retention rule, media uploads, and content editing per language."
+        },
+        {
+          "en": "Structured logs to Seq, health checks, rate limits, and dependency updates with Dependabot.",
+          "vi": "Structured logs to Seq, health checks, rate limits, and dependency updates with Dependabot."
+        }
+      ],
+      "flowScenario": {
+        "t": [
+          "One contact message, step by step",
+          "Một tin nhắn liên hệ, từng bước"
+        ],
+        "renderer": "envelope",
+        "steps": [
+          {
+            "p": [
+              55,
+              70
+            ],
+            "en": [
+              "A visitor sends a message",
+              "The contact form on the site is filled in and sent."
+            ],
+            "vi": [
+              "Khách gửi tin nhắn",
+              "Form liên hệ trên site được điền và gửi đi."
+            ],
+            "log": [
+              [
+                "browser",
+                "POST /contact name, email, message",
+                "",
+                0
+              ]
+            ]
+          },
+          {
+            "p": [
+              155,
+              36
+            ],
+            "en": [
+              "Cloudflare checks it first",
+              "All traffic comes in through Cloudflare Tunnel. Turnstile turns the bot away."
+            ],
+            "vi": [
+              "Cloudflare kiểm trước",
+              "Mọi lưu lượng đi qua Cloudflare Tunnel. Turnstile chặn bot lại."
+            ],
+            "log": [
+              [
+                "cloudflare",
+                "bot blocked, visitor allowed",
+                "ok",
+                40
+              ]
+            ]
+          },
+          {
+            "p": [
+              255,
+              70
+            ],
+            "en": [
+              "The site passes it on",
+              "The public site calls the API with a typed client."
+            ],
+            "vi": [
+              "Site chuyển tiếp",
+              "Site public gọi API bằng client có kiểu."
+            ],
+            "log": [
+              [
+                "next.js",
+                "api.contact.create()",
+                "",
+                12
+              ]
+            ]
+          },
+          {
+            "p": [
+              355,
+              70
+            ],
+            "en": [
+              "The API validates it",
+              "Name, email and length are checked before anything is stored."
+            ],
+            "vi": [
+              "API kiểm tra",
+              "Tên, email và độ dài được kiểm trước khi lưu."
+            ],
+            "log": [
+              [
+                "api",
+                "201 Created",
+                "ok",
+                18
+              ]
+            ]
+          },
+          {
+            "p": [
+              460,
+              82
+            ],
+            "en": [
+              "Stored, with a delete date",
+              "The message is kept for 6 months, then deleted on its own."
+            ],
+            "vi": [
+              "Lưu lại, kèm ngày xóa",
+              "Tin nhắn giữ 6 tháng rồi tự xóa."
+            ],
+            "log": [
+              [
+                "postgres",
+                "INSERT contact_message",
+                "ok",
+                6
+              ]
+            ]
+          },
+          {
+            "p": [
+              582,
+              140
+            ],
+            "en": [
+              "I read it in the admin",
+              "Behind Cloudflare Access and a two-factor sign-in."
+            ],
+            "vi": [
+              "Tôi đọc trong admin",
+              "Sau Cloudflare Access và đăng nhập hai lớp."
+            ],
+            "log": [
+              [
+                "admin",
+                "signed in with 2FA, 1 new message",
+                "ok",
+                900
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "factory-order-integration-server",
+      "kind": "factory",
+      "title": {
+        "en": "Factory order integration server (ERP, MES, WMS)",
+        "vi": "Factory order integration server (ERP, MES, WMS)"
+      },
+      "place": {
+        "en": "On-premise · Etek & EIU",
+        "vi": "On-premise · Etek & EIU"
+      },
+      "summary": {
+        "en": "An on-premise integration server that takes orders from the customer’s ERP, drives them through manufacturing and warehouse systems, and runs the reception, production, gift and camera-tracking screens around them.",
+        "vi": "An on-premise integration server that takes orders from the customer’s ERP, drives them through manufacturing and warehouse systems, and runs the reception, production, gift and camera-tracking screens around them."
+      },
+      "coverMedia": null,
+      "coverUrlInPrototype": null,
+      "since": "07/2026",
+      "status": "live",
+      "shortName": "Factory server",
+      "departureBoard": {
+        "title": "FACTORY ORDER SERVER",
+        "where": "ETEK & EIU"
+      },
+      "oneLiner": {
+        "en": "Takes orders from the customer ERP and drives them through manufacturing and warehouse systems. Team of 3.",
+        "vi": "Nhận đơn từ ERP của khách rồi đẩy qua hệ thống sản xuất và kho. Nhóm 3 người."
+      },
+      "featured": false,
+      "featuredOrder": null,
+      "homeCaseOrder": 3,
+      "caseTitle": {
+        "en": "One order, five systems, one server on site",
+        "vi": "Một đơn hàng, năm hệ thống, một server tại chỗ"
+      },
+      "caseLead": {
+        "en": "An order comes in from the customer’s ERP or our own screen. This on-premise server checks stock, starts production and has robots bring the finished gift to the customer. 12 open API endpoints, team of three.",
+        "vi": "Đơn đến từ ERP của khách hoặc từ màn hình của chúng tôi. Server tại chỗ này kiểm tồn kho, cho chạy sản xuất, rồi điều robot mang quà tới tay khách. 12 endpoint Open API, nhóm ba người."
+      },
+      "caseFigure": "factory",
+      "proofBand": null,
+      "metrics": [
+        {
+          "label": {
+            "en": "Team size",
+            "vi": "Team size"
+          },
+          "value": "3"
+        },
+        {
+          "label": {
+            "en": "Open API endpoints",
+            "vi": "Open API endpoints"
+          },
+          "value": "12"
+        },
+        {
+          "label": {
+            "en": "Duration",
+            "vi": "Duration"
+          },
+          "value": "07/2026 – 12/2026"
+        }
+      ],
+      "tags": [
+        ".NET",
+        "React",
+        "PostgreSQL",
+        "ERP/MES/WMS integration",
+        "Open API",
+        "Docker",
+        "GitLab CI",
+        "On-premise"
+      ],
+      "problem": null,
+      "decisions": [],
+      "whatIDid": [],
+      "results": [],
+      "flowScenario": {
+        "t": [
+          "One order across five systems, step by step",
+          "Một đơn hàng qua năm hệ thống, từng bước"
+        ],
+        "renderer": "systems",
+        "scene": "factory",
+        "note": [
+          "Every line between two systems is a REST API call.",
+          "Mỗi đường nối giữa hai hệ thống là một lời gọi REST API."
+        ],
+        "hold": {
+          "cls": "no-stock",
+          "before": 2,
+          "label": [
+            "The warehouse is out of stock",
+            "Kho đang hết hàng"
+          ],
+          "en": [
+            "Not enough stock, so no order",
+            "The WMS answers that stock is short. The ERP does not create the order. Untick the box to restock and go on."
+          ],
+          "vi": [
+            "Không đủ hàng, không tạo đơn",
+            "WMS trả lời là thiếu hàng, nên ERP không tạo đơn. Bỏ tích để có hàng lại và chạy tiếp."
+          ],
+          "off": [
+            "wms"
+          ],
+          "bad": [
+            "wms",
+            "erp-wms",
+            "-erp-wms"
+          ],
+          "on": [],
+          "run": [
+            [
+              "erp-wms"
+            ],
+            [
+              "-erp-wms"
+            ]
+          ],
+          "log": [
+            [
+              "erp",
+              "GET wms/stock for ORD-1042",
+              "",
+              4
+            ],
+            [
+              "wms",
+              "200 { inStock: false }",
+              "err",
+              21
+            ],
+            [
+              "erp",
+              "order not created, not enough stock",
+              "err",
+              3
+            ]
+          ],
+          "more": [
+            [
+              "erp",
+              "GET wms/stock for ORD-1042",
+              "",
+              4
+            ],
+            [
+              "wms",
+              "200 { inStock: false }",
+              "err",
+              21
+            ]
+          ],
+          "backEn": [
+            "Back in stock",
+            "The ERP can create the order now. Press Next step."
+          ],
+          "backVi": [
+            "Đã có hàng lại",
+            "Giờ ERP tạo đơn được rồi. Bấm Bước tiếp."
+          ],
+          "backLog": [
+            [
+              "wms",
+              "stock updated",
+              "ok",
+              40
+            ],
+            [
+              "erp",
+              "GET wms/stock for ORD-1042",
+              "",
+              4
+            ],
+            [
+              "wms",
+              "200 { inStock: true }",
+              "ok",
+              21
+            ]
+          ]
+        },
+        "steps": [
+          {
+            "on": [
+              "cust",
+              "screen",
+              "erp"
+            ],
+            "run": [
+              [
+                "cust-erp",
+                "screen-erp"
+              ]
+            ],
+            "en": [
+              "An order can start in two places",
+              "The customer’s ERP sends it, or someone enters it on our own ERP screen."
+            ],
+            "vi": [
+              "Đơn hàng đến từ hai nơi",
+              "ERP của khách gửi sang, hoặc nhập thẳng trên giao diện ERP của chúng tôi."
+            ],
+            "log": [
+              [
+                "customer erp",
+                "POST /api/orders ORD-1042",
+                "",
+                0
+              ],
+              [
+                "erp",
+                "request received, not an order yet",
+                "",
+                6
+              ]
+            ]
+          },
+          {
+            "on": [
+              "erp",
+              "wms"
+            ],
+            "run": [
+              [
+                "erp-wms"
+              ],
+              [
+                "-erp-wms"
+              ]
+            ],
+            "en": [
+              "The ERP checks stock first",
+              "It asks the WMS. Only when there is enough stock can the order be created."
+            ],
+            "vi": [
+              "ERP kiểm tra tồn kho trước",
+              "ERP hỏi WMS. Đủ hàng thì mới được tạo đơn."
+            ],
+            "log": [
+              [
+                "erp",
+                "GET wms/stock for ORD-1042",
+                "",
+                4
+              ],
+              [
+                "wms",
+                "200 { inStock: true }",
+                "ok",
+                21
+              ]
+            ]
+          },
+          {
+            "on": [
+              "erp",
+              "mes",
+              "cam"
+            ],
+            "run": [
+              [
+                "erp-mes",
+                "erp-cam"
+              ]
+            ],
+            "en": [
+              "The order is created",
+              "The ERP sends it to the MES and saves the customer’s photo in Camera AI Tracking."
+            ],
+            "vi": [
+              "Đơn được tạo",
+              "ERP gửi đơn xuống MES và lưu hình ảnh khách hàng vào Camera AI Tracking."
+            ],
+            "log": [
+              [
+                "erp",
+                "ORD-1042 created",
+                "ok",
+                9
+              ],
+              [
+                "erp",
+                "POST mes/orders ORD-1042",
+                "",
+                5
+              ],
+              [
+                "erp",
+                "POST camera/customers photo",
+                "",
+                5
+              ]
+            ]
+          },
+          {
+            "on": [
+              "mes",
+              "wms",
+              "floor"
+            ],
+            "run": [
+              [
+                "mes-wms"
+              ],
+              [
+                "wms-floor"
+              ]
+            ],
+            "en": [
+              "MES and WMS make it together",
+              "The MES plans the work with the WMS. Goods leave the shelf and go into production."
+            ],
+            "vi": [
+              "MES và WMS cùng sản xuất",
+              "MES phối hợp với WMS để điều phối. Hàng rời kệ và vào dây chuyền."
+            ],
+            "log": [
+              [
+                "mes",
+                "POST wms/pick for ORD-1042",
+                "",
+                7
+              ],
+              [
+                "wms",
+                "goods sent to the line",
+                "ok",
+                60
+              ],
+              [
+                "mes",
+                "production started",
+                "ok",
+                12
+              ]
+            ]
+          },
+          {
+            "on": [
+              "mes",
+              "erp"
+            ],
+            "run": [
+              [
+                "-erp-mes"
+              ]
+            ],
+            "en": [
+              "The MES reports back",
+              "Each status goes up to the ERP, until the order is done."
+            ],
+            "vi": [
+              "MES báo lại trạng thái",
+              "Từng trạng thái được cập nhật lên ERP, cho đến khi đơn hoàn thành."
+            ],
+            "log": [
+              [
+                "mes",
+                "PUT erp/orders/1042 in production",
+                "",
+                0
+              ],
+              [
+                "mes",
+                "PUT erp/orders/1042 completed",
+                "ok",
+                900
+              ]
+            ]
+          },
+          {
+            "on": [
+              "erp",
+              "mes"
+            ],
+            "run": [
+              [
+                "erp-mes"
+              ]
+            ],
+            "en": [
+              "The ERP asks for the gift to go out",
+              "The order is complete, so the ERP sends a delivery request to the MES."
+            ],
+            "vi": [
+              "ERP yêu cầu phát quà",
+              "Đơn đã xong, ERP gửi yêu cầu giao quà cho khách xuống MES."
+            ],
+            "log": [
+              [
+                "erp",
+                "POST mes/deliveries ORD-1042",
+                "",
+                6
+              ]
+            ]
+          },
+          {
+            "on": [
+              "mes",
+              "wms",
+              "floor"
+            ],
+            "run": [
+              [
+                "mes-wms"
+              ],
+              [
+                "wms-floor"
+              ]
+            ],
+            "en": [
+              "Robots take it from here",
+              "The MES works with the WMS again. An AMR carries the gift to a humanoid robot."
+            ],
+            "vi": [
+              "Robot nhận việc",
+              "MES lại làm việc với WMS. Xe AMR chở quà tới robot humanoid."
+            ],
+            "log": [
+              [
+                "mes",
+                "POST wms/dispatch AMR, humanoid",
+                "",
+                8
+              ],
+              [
+                "wms",
+                "gift loaded on the AMR",
+                "ok",
+                40
+              ]
+            ]
+          },
+          {
+            "on": [
+              "mes",
+              "erp",
+              "floor"
+            ],
+            "run": [
+              [
+                "-erp-mes"
+              ]
+            ],
+            "en": [
+              "The customer gets the gift",
+              "The MES sends every delivery status to the ERP, up to the moment of handover."
+            ],
+            "vi": [
+              "Quà đến tay khách",
+              "MES cập nhật từng trạng thái giao quà lên ERP, đến khi khách nhận được."
+            ],
+            "log": [
+              [
+                "mes",
+                "PUT erp/deliveries/1042 on the way",
+                "",
+                0
+              ],
+              [
+                "mes",
+                "PUT erp/deliveries/1042 handed over",
+                "ok",
+                600
+              ]
+            ]
+          },
+          {
+            "on": [
+              "cam",
+              "erp",
+              "eye"
+            ],
+            "run": [
+              [
+                "cam-eye"
+              ],
+              [
+                "-erp-cam"
+              ]
+            ],
+            "en": [
+              "The ERP can follow the customer",
+              "It reads the customer’s position from Camera AI Tracking, a system I also built."
+            ],
+            "vi": [
+              "ERP theo dõi được khách hàng",
+              "ERP lấy vị trí khách từ Camera AI Tracking, cũng là một dự án tôi làm."
+            ],
+            "log": [
+              [
+                "erp",
+                "GET camera/customers/1042/track",
+                "",
+                5
+              ],
+              [
+                "camera ai",
+                "200, seen by 1 camera",
+                "ok",
+                30
+              ]
+            ],
+            "link": [
+              "#/projects/nvr-camera-alert-platform",
+              "See the camera project",
+              "Xem dự án camera"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "nvr-camera-alert-platform",
+      "kind": "nvr",
+      "title": {
+        "en": "NVR camera and alert platform",
+        "vi": "NVR camera and alert platform"
+      },
+      "place": {
+        "en": "EIU · Becamex Bình Dương",
+        "vi": "EIU · Becamex Bình Dương"
+      },
+      "summary": {
+        "en": "An AI camera-surveillance web platform that connects to network video recorders, keeps their cameras in sync, and turns recorder events into realtime alerts, live view and zone reports.",
+        "vi": "An AI camera-surveillance web platform that connects to network video recorders, keeps their cameras in sync, and turns recorder events into realtime alerts, live view and zone reports."
+      },
+      "coverMedia": "01a28ee7-f828-7b5c-805c-45c6a75bdb21.webp",
+      "coverUrlInPrototype": "https://tienanh2709.id.vn/api/public/media/01a28ee7-f828-7b5c-805c-45c6a75bdb21.webp",
+      "since": "05/2026",
+      "status": "live",
+      "shortName": "NVR",
+      "departureBoard": {
+        "title": "NVR CAMERA ALERTS",
+        "where": "EIU BECAMEX"
+      },
+      "oneLiner": {
+        "en": "32 cameras with realtime alerts. Wide reports went from about 500 recorder pages to one database query.",
+        "vi": "32 camera, cảnh báo tức thì. Báo cáo dài từ khoảng 500 trang đầu ghi còn một truy vấn database."
+      },
+      "featured": true,
+      "featuredOrder": 2,
+      "homeCaseOrder": 2,
+      "caseTitle": {
+        "en": "A report that no longer reads 500 pages from a camera recorder",
+        "vi": "Báo cáo không còn phải đọc 500 trang từ đầu ghi camera"
+      },
+      "caseLead": {
+        "en": "The recorder returns face history 32 records at a time, so a wide report took several minutes. Now 30 days of history are synced to PostgreSQL, and only the newest records are read live.",
+        "vi": "Đầu ghi chỉ trả lịch sử khuôn mặt 32 bản ghi mỗi lần, nên một báo cáo dài mất vài phút. Giờ 30 ngày lịch sử được đồng bộ vào PostgreSQL, chỉ phần mới nhất mới đọc trực tiếp."
+      },
+      "caseFigure": "nvr",
+      "proofBand": {
+        "order": 2,
+        "value": "32",
+        "label": {
+          "en": "cameras on one alert platform",
+          "vi": "camera trên một nền tảng cảnh báo"
+        },
+        "name": {
+          "en": "NVR camera platform",
+          "vi": "Nền tảng camera NVR"
+        }
+      },
+      "metrics": [
+        {
+          "label": {
+            "en": "Cameras",
+            "vi": "Cameras"
+          },
+          "value": "32"
+        },
+        {
+          "label": {
+            "en": "Team size",
+            "vi": "Team size"
+          },
+          "value": "3"
+        },
+        {
+          "label": {
+            "en": "Duration",
+            "vi": "Duration"
+          },
+          "value": "05/2026 – 12/2026"
+        }
+      ],
+      "tags": [
+        ".NET",
+        "React",
+        "PostgreSQL",
+        "RabbitMQ",
+        "Redis",
+        "SignalR",
+        "Docker",
+        "Nginx"
+      ],
+      "problem": {
+        "en": "Built for Etek as investor and EIU (Becamex Bình Dương) as end user, to manage staff, zones and many recorders (NVR, DVR and VMS) with face-recognition cameras. The recorders’ own APIs are low level: events arrive as raw callbacks that are easy to lose, and face history can only be read 32 records at a time. A report over a wide date range meant about 500 pages, roughly 16,000 records, and took several minutes.",
+        "vi": "Built for Etek as investor and EIU (Becamex Bình Dương) as end user, to manage staff, zones and many recorders (NVR, DVR and VMS) with face-recognition cameras. The recorders’ own APIs are low level: events arrive as raw callbacks that are easy to lose, and face history can only be read 32 records at a time. A report over a wide date range meant about 500 pages, roughly 16,000 records, and took several minutes."
+      },
+      "decisions": [
+        {
+          "title": {
+            "en": "Keep the device side thin",
+            "vi": "Keep the device side thin"
+          },
+          "text": {
+            "en": "A gateway worker holds subscriptions with each recorder, receives callbacks, turns vendor payloads into one event format and puts them on RabbitMQ. A separate processor saves events, drops duplicates with an idempotency key and creates alerts. The extra hop adds a little latency and more to run; in return no event is lost when the database or API is down, and each part scales on its own.",
+            "vi": "A gateway worker holds subscriptions with each recorder, receives callbacks, turns vendor payloads into one event format and puts them on RabbitMQ. A separate processor saves events, drops duplicates with an idempotency key and creates alerts. The extra hop adds a little latency and more to run; in return no event is lost when the database or API is down, and each part scales on its own."
+          }
+        },
+        {
+          "title": {
+            "en": "Alerts go out only after they are saved",
+            "vi": "Alerts go out only after they are saved"
+          },
+          "text": {
+            "en": "Realtime alerts travel Redis → SignalR → browser after the alert is in the database, so the bell and history stay correct for anyone who was offline.",
+            "vi": "Realtime alerts travel Redis → SignalR → browser after the alert is in the database, so the bell and history stay correct for anyone who was offline."
+          }
+        },
+        {
+          "title": {
+            "en": "Trace without storing",
+            "vi": "Trace without storing"
+          },
+          "text": {
+            "en": "A correlation ID follows each request and event through the API, queue, workers and SignalR logs, but is not stored in the database.",
+            "vi": "A correlation ID follows each request and event through the API, queue, workers and SignalR logs, but is not stored in the database."
+          }
+        },
+        {
+          "title": {
+            "en": "History from the database, with a live tail",
+            "vi": "History from the database, with a live tail"
+          },
+          "text": {
+            "en": "A background sync and a nightly check copy 30 days of face records into PostgreSQL. Queries read the database up to the last synced point and only ask the recorder for what came after.",
+            "vi": "A background sync and a nightly check copy 30 days of face records into PostgreSQL. Queries read the database up to the last synced point and only ask the recorder for what came after."
+          }
+        },
+        {
+          "title": {
+            "en": "Offline releases",
+            "vi": "Offline releases"
+          },
+          "text": {
+            "en": "The system ships as an offline install package with obfuscated builds.",
+            "vi": "The system ships as an offline install package with obfuscated builds."
+          }
+        }
+      ],
+      "whatIDid": [
+        {
+          "en": "Led the project end to end as tech lead, solution architect, project manager and business analyst, alongside the backend and DevOps work.",
+          "vi": "Led the project end to end as tech lead, solution architect, project manager and business analyst, alongside the backend and DevOps work."
+        },
+        {
+          "en": "Main point of contact for Etek (investor) and EIU (end user): led requirement and review meetings and turned feedback into agreed scope and change requests.",
+          "vi": "Main point of contact for Etek (investor) and EIU (end user): led requirement and review meetings and turned feedback into agreed scope and change requests."
+        },
+        {
+          "en": "Built the employee, zone, zone report, search and recent activity APIs.",
+          "vi": "Built the employee, zone, zone report, search and recent activity APIs."
+        },
+        {
+          "en": "Set up deployment with Docker, Nginx and the release flow; handled customer support after release.",
+          "vi": "Set up deployment with Docker, Nginx and the release flow; handled customer support after release."
+        }
+      ],
+      "results": [
+        {
+          "en": "Wide-range reports no longer scan the recorder page by page; only the newest records are read live.",
+          "vi": "Wide-range reports no longer scan the recorder page by page; only the newest records are read live."
+        },
+        {
+          "en": "Running on the customer’s site with 1 network video recorder and 32 cameras.",
+          "vi": "Running on the customer’s site with 1 network video recorder and 32 cameras."
+        }
+      ],
+      "flowScenario": {
+        "t": [
+          "One camera event, step by step",
+          "Một sự kiện camera, từng bước"
+        ],
+        "renderer": "systems",
+        "scene": "nvr",
+        "hold": {
+          "cls": "db-down",
+          "before": 7,
+          "count": true,
+          "label": [
+            "The database is down",
+            "Database đang sập"
+          ],
+          "en": [
+            "The database is down",
+            "The processor cannot save, so events stay in RabbitMQ. {n} waiting, none lost. Untick the box to bring the database back."
+          ],
+          "vi": [
+            "Database đang sập",
+            "Processor không lưu được, nên sự kiện nằm lại trong RabbitMQ. {n} đang chờ, không mất cái nào. Bỏ tích để database chạy lại."
+          ],
+          "off": [
+            "db"
+          ],
+          "bad": [
+            "db",
+            "p",
+            "p-db"
+          ],
+          "on": [
+            "q"
+          ],
+          "run": [
+            [
+              "q-p"
+            ],
+            [
+              "-q-p"
+            ]
+          ],
+          "log": [
+            [
+              "processor",
+              "evt-7781 received, saving",
+              "",
+              11
+            ],
+            [
+              "processor",
+              "save failed, evt-7781 back in the queue",
+              "err",
+              30
+            ]
+          ],
+          "more": [
+            [
+              "rabbitmq",
+              "evt-{e} waits too, {n} queued",
+              "",
+              12
+            ]
+          ],
+          "backEn": [
+            "The database is back",
+            "The waiting events are saved, each one once. Press Next step."
+          ],
+          "backVi": [
+            "Database đã chạy lại",
+            "Các sự kiện đang chờ được lưu, mỗi cái một lần. Bấm Bước tiếp."
+          ],
+          "backLog": [
+            [
+              "processor",
+              "database back, queued events saved once each: {n}",
+              "ok",
+              40
+            ]
+          ]
+        },
+        "steps": [
+          {
+            "on": [
+              "gw",
+              "rec"
+            ],
+            "run": [
+              [
+                "sub"
+              ]
+            ],
+            "en": [
+              "Our server subscribes first",
+              "The gateway opens a channel to the recorder and listens for events."
+            ],
+            "vi": [
+              "Server của chúng tôi đăng ký trước",
+              "Gateway subscribe vào đầu ghi và mở sẵn một kênh để nghe sự kiện."
+            ],
+            "log": [
+              [
+                "gateway",
+                "subscribe nvr-01, face events",
+                "",
+                0
+              ],
+              [
+                "nvr-01",
+                "subscribed, channel open",
+                "ok",
+                35
+              ]
+            ]
+          },
+          {
+            "on": [
+              "cams",
+              "rec"
+            ],
+            "run": [
+              [
+                "c1",
+                "c2",
+                "c3"
+              ]
+            ],
+            "en": [
+              "The cameras keep watching",
+              "Every camera feeds the recorder, and each face is checked."
+            ],
+            "vi": [
+              "Camera quan sát liên tục",
+              "Mọi camera đưa hình về đầu ghi, từng khuôn mặt được kiểm tra."
+            ],
+            "log": [
+              [
+                "cam 03",
+                "face found",
+                "",
+                0
+              ],
+              [
+                "cam 14",
+                "face found",
+                "",
+                8
+              ],
+              [
+                "cam 21",
+                "face found",
+                "",
+                5
+              ]
+            ]
+          },
+          {
+            "on": [
+              "rec"
+            ],
+            "run": [],
+            "en": [
+              "Three cases raise an event",
+              "Someone who is not staff, a staff member in a zone they may not enter, or a known person."
+            ],
+            "vi": [
+              "Ba trường hợp tạo sự kiện",
+              "Người không phải nhân viên, nhân viên vào khu vực không được phép, hoặc người quen."
+            ],
+            "log": [
+              [
+                "nvr-01",
+                "cam 03 stranger, not staff",
+                "err",
+                12
+              ],
+              [
+                "nvr-01",
+                "cam 14 staff in a closed zone",
+                "err",
+                4
+              ],
+              [
+                "nvr-01",
+                "cam 21 known person",
+                "ok",
+                4
+              ]
+            ]
+          },
+          {
+            "on": [
+              "rec",
+              "gw"
+            ],
+            "run": [
+              [
+                "evt"
+              ]
+            ],
+            "en": [
+              "The event uses the open channel",
+              "The recorder pushes it to the gateway as a raw callback."
+            ],
+            "vi": [
+              "Sự kiện đi theo kênh đã đăng ký",
+              "Đầu ghi bắn sự kiện sang gateway dưới dạng callback thô."
+            ],
+            "log": [
+              [
+                "nvr-01",
+                "callback stranger cam 03",
+                "",
+                3
+              ]
+            ]
+          },
+          {
+            "on": [
+              "gw"
+            ],
+            "run": [],
+            "en": [
+              "The gateway turns it into one format",
+              "Every vendor’s payload becomes the same kind of event."
+            ],
+            "vi": [
+              "Gateway đổi về một định dạng",
+              "Payload của hãng nào cũng thành cùng một kiểu sự kiện."
+            ],
+            "log": [
+              [
+                "gateway",
+                "event face.stranger evt-7781",
+                "ok",
+                6
+              ]
+            ]
+          },
+          {
+            "on": [
+              "q"
+            ],
+            "run": [
+              [
+                "gw-q"
+              ]
+            ],
+            "en": [
+              "It waits safely in the queue",
+              "Tick “The database is down” and see what happens next."
+            ],
+            "vi": [
+              "Nằm chờ an toàn trong queue",
+              "Thử tích “Database đang sập” rồi xem chuyện gì xảy ra."
+            ],
+            "log": [
+              [
+                "rabbitmq",
+                "queued evt-7781",
+                "",
+                3
+              ]
+            ]
+          },
+          {
+            "on": [
+              "p"
+            ],
+            "run": [
+              [
+                "q-p"
+              ]
+            ],
+            "en": [
+              "The processor handles it once",
+              "An idempotency key drops duplicates."
+            ],
+            "vi": [
+              "Processor xử lý đúng một lần",
+              "Idempotency key bỏ bản trùng."
+            ],
+            "log": [
+              [
+                "processor",
+                "evt-7781 new, creating alert",
+                "ok",
+                11
+              ]
+            ]
+          },
+          {
+            "on": [
+              "p",
+              "db"
+            ],
+            "run": [
+              [
+                "p-db"
+              ]
+            ],
+            "en": [
+              "The alert is saved first",
+              "So history is right for anyone who was offline."
+            ],
+            "vi": [
+              "Cảnh báo được lưu trước",
+              "Nên lịch sử đúng cả với người đang offline."
+            ],
+            "log": [
+              [
+                "postgres",
+                "INSERT alert 3301",
+                "ok",
+                5
+              ]
+            ]
+          },
+          {
+            "on": [
+              "s"
+            ],
+            "run": [
+              [
+                "p-s"
+              ]
+            ],
+            "en": [
+              "Then it is pushed out",
+              "Redis and SignalR send it to everyone watching."
+            ],
+            "vi": [
+              "Rồi mới đẩy đi",
+              "Redis và SignalR gửi tới mọi người đang xem."
+            ],
+            "log": [
+              [
+                "signalr",
+                "alert 3301 to 3 clients",
+                "ok",
+                4
+              ]
+            ]
+          },
+          {
+            "on": [
+              "web"
+            ],
+            "run": [
+              [
+                "s-web"
+              ]
+            ],
+            "en": [
+              "The bell rings in the browser",
+              "Live view and the alert list update together."
+            ],
+            "vi": [
+              "Chuông kêu trên trình duyệt",
+              "Màn hình live và danh sách cảnh báo cập nhật cùng lúc."
+            ],
+            "log": [
+              [
+                "browser",
+                "bell +1, alert 3301",
+                "ok",
+                20
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "pc-quality-check-platform",
+      "kind": "qc",
+      "title": {
+        "en": "PC quality check platform",
+        "vi": "PC quality check platform"
+      },
+      "place": {
+        "en": "Freelance",
+        "vi": "Freelance"
+      },
+      "summary": {
+        "en": "A web portal and Open API where operators define computer QC checklists and PC Check agents report results back, with per-device history and Excel export.",
+        "vi": "A web portal and Open API where operators define computer QC checklists and PC Check agents report results back, with per-device history and Excel export."
+      },
+      "coverMedia": null,
+      "coverUrlInPrototype": null,
+      "since": "03/2026",
+      "status": "live",
+      "shortName": "PC QC",
+      "departureBoard": {
+        "title": "PC QUALITY CHECK",
+        "where": "CUSTOMER SITE"
+      },
+      "oneLiner": {
+        "en": "5,070 computers report their QC checks through an Open API, with history and Excel export.",
+        "vi": "5.070 máy tính gửi kết quả kiểm tra QC qua Open API, có lịch sử và xuất Excel."
+      },
+      "featured": false,
+      "featuredOrder": null,
+      "homeCaseOrder": null,
+      "caseTitle": null,
+      "caseLead": null,
+      "caseFigure": null,
+      "proofBand": {
+        "order": 3,
+        "value": "5,070",
+        "label": {
+          "en": "computers reporting their QC checks",
+          "vi": "máy tính gửi kết quả kiểm tra QC"
+        },
+        "name": {
+          "en": "PC quality check",
+          "vi": "Kiểm tra chất lượng PC"
+        }
+      },
+      "metrics": [
+        {
+          "label": {
+            "en": "Team size",
+            "vi": "Team size"
+          },
+          "value": "2"
+        },
+        {
+          "label": {
+            "en": "Computers in the system",
+            "vi": "Computers in the system"
+          },
+          "value": "5,070"
+        },
+        {
+          "label": {
+            "en": "Duration",
+            "vi": "Duration"
+          },
+          "value": "03/2026 – 05/2026"
+        }
+      ],
+      "tags": [
+        ".NET",
+        "React",
+        "PostgreSQL",
+        "Open API",
+        "JWT",
+        "Kaniko",
+        "GitLab CI"
+      ],
+      "problem": null,
+      "decisions": [],
+      "whatIDid": [],
+      "results": [],
+      "flowScenario": {
+        "t": [
+          "One quality check round, step by step",
+          "Một lượt kiểm tra QC, từng bước"
+        ],
+        "renderer": "pc-grid",
+        "steps": [
+          {
+            "p": [
+              304,
+              30
+            ],
+            "en": [
+              "An operator defines the checklist",
+              "Checks are set once in the portal, by device type."
+            ],
+            "vi": [
+              "Người vận hành soạn checklist",
+              "Bộ kiểm tra đặt một lần trên portal, theo loại máy."
+            ],
+            "log": [
+              [
+                "portal",
+                "checklist office-laptop v3 published",
+                "ok",
+                0
+              ]
+            ]
+          },
+          {
+            "p": [
+              106,
+              89
+            ],
+            "en": [
+              "The agents run it",
+              "The agent on every computer runs each check."
+            ],
+            "vi": [
+              "Agent chạy kiểm tra",
+              "Agent trên từng máy chạy hết các mục."
+            ],
+            "log": [
+              [
+                "agents",
+                "5,070 runs started",
+                "",
+                900
+              ]
+            ]
+          },
+          {
+            "p": [
+              106,
+              89
+            ],
+            "en": [
+              "Results come back through the Open API",
+              "Each agent signs in with a token and posts its result."
+            ],
+            "vi": [
+              "Kết quả về qua Open API",
+              "Mỗi agent đăng nhập bằng token rồi gửi kết quả."
+            ],
+            "log": [
+              [
+                "open api",
+                "POST /results PC-0412 201",
+                "ok",
+                30
+              ]
+            ]
+          },
+          {
+            "p": [
+              106,
+              89
+            ],
+            "en": [
+              "Every device keeps its history",
+              "Each run is stored, so one machine’s record goes back in time."
+            ],
+            "vi": [
+              "Máy nào cũng có lịch sử",
+              "Lần chạy nào cũng lưu, xem ngược lại được."
+            ],
+            "log": [
+              [
+                "postgres",
+                "run 7 saved for PC-0412, 1 check failed",
+                "ok",
+                5
+              ]
+            ]
+          },
+          {
+            "p": [
+              461,
+              116
+            ],
+            "en": [
+              "One file for the report",
+              "All 5,070 computers export to Excel."
+            ],
+            "vi": [
+              "Một file cho báo cáo",
+              "Cả 5.070 máy xuất ra Excel."
+            ],
+            "log": [
+              [
+                "portal",
+                "export qc-report.xlsx",
+                "ok",
+                1200
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "smart-cabinet",
+      "kind": "cabinet",
+      "title": {
+        "en": "Smart Cabinet: an IoT smart locker system",
+        "vi": "Smart Cabinet: an IoT smart locker system"
+      },
+      "place": {
+        "en": "Noi Bai International Airport",
+        "vi": "Noi Bai International Airport"
+      },
+      "summary": {
+        "en": "An IoT smart locker system that manages asset lending and access control through RFID cabinets, connected to a mobile app and devices in real time. Live in production at Noi Bai International Airport.",
+        "vi": "An IoT smart locker system that manages asset lending and access control through RFID cabinets, connected to a mobile app and devices in real time. Live in production at Noi Bai International Airport."
+      },
+      "coverMedia": "01a26d9a-cdb5-76a0-8a37-e3417d37e5aa.webp",
+      "coverUrlInPrototype": "https://tienanh2709.id.vn/api/public/media/01a26d9a-cdb5-76a0-8a37-e3417d37e5aa.webp",
+      "since": "10/2025",
+      "status": "live",
+      "shortName": "Smart Cabinet",
+      "departureBoard": {
+        "title": "SMART CABINET",
+        "where": "NOI BAI AIRPORT"
+      },
+      "oneLiner": {
+        "en": "RFID tool cabinets at Noi Bai Airport, talking to an Android app. I built the whole back end myself, MQTT broker included. Live since 10/2025.",
+        "vi": "Tủ dụng cụ RFID ở sân bay Nội Bài, nói chuyện với app Android. Một mình tôi xây toàn bộ back end, gồm cả MQTT broker, chạy từ 10/2025."
+      },
+      "featured": true,
+      "featuredOrder": 1,
+      "homeCaseOrder": 1,
+      "caseTitle": {
+        "en": "Why I wrote my own MQTT broker",
+        "vi": "Vì sao tôi tự viết MQTT broker"
+      },
+      "caseLead": {
+        "en": "Four RFID tool cabinets at Noi Bai Airport talk to an Android app and a web server in real time. With an off-the-shelf broker, my back end would have been one more client. So I wrote one myself and put it inside.",
+        "vi": "Bốn tủ dụng cụ RFID ở sân bay Nội Bài nói chuyện với app Android và web server theo thời gian thực. Dùng broker có sẵn thì back end của tôi chỉ là thêm một client. Nên tôi tự viết một broker và đặt nó vào trong back end."
+      },
+      "caseFigure": "mqtt",
+      "proofBand": {
+        "order": 1,
+        "value": "4",
+        "label": {
+          "en": "tool cabinets live at Noi Bai Airport",
+          "vi": "tủ dụng cụ đang chạy ở sân bay Nội Bài"
+        },
+        "name": {
+          "en": "Smart Cabinet",
+          "vi": "Smart Cabinet"
+        }
+      },
+      "metrics": [
+        {
+          "label": {
+            "en": "Cabinets in operation",
+            "vi": "Cabinets in operation"
+          },
+          "value": "4"
+        },
+        {
+          "label": {
+            "en": "Version 1 in production",
+            "vi": "Version 1 in production"
+          },
+          "value": "10/2025"
+        },
+        {
+          "label": {
+            "en": "Version 2 released",
+            "vi": "Version 2 released"
+          },
+          "value": "03/2026"
+        },
+        {
+          "label": {
+            "en": "Team size",
+            "vi": "Team size"
+          },
+          "value": "2"
+        }
+      ],
+      "tags": [
+        "C#",
+        "MQTT",
+        "IoT",
+        "RFID",
+        "CI/CD"
+      ],
+      "problem": {
+        "en": "The customer Etek needed a system for asset lending and access control through RFID cabinets, where an Android app, a web server and the cabinet hardware talk to each other in real time. It was a freelance project for two people: I built the whole back end on my own, and my teammate made the UI.",
+        "vi": "The customer Etek needed a system for asset lending and access control through RFID cabinets, where an Android app, a web server and the cabinet hardware talk to each other in real time. It was a freelance project for two people: I built the whole back end on my own, and my teammate made the UI."
+      },
+      "decisions": [
+        {
+          "title": {
+            "en": "MQTT for all real-time messages",
+            "vi": "MQTT for all real-time messages"
+          },
+          "text": {
+            "en": "Between the app, the web server and the cabinets.",
+            "vi": "Between the app, the web server and the cabinets."
+          }
+        },
+        {
+          "title": {
+            "en": "A custom MQTT broker instead of Mosquitto",
+            "vi": "A custom MQTT broker instead of Mosquitto"
+          },
+          "text": {
+            "en": "I wrote it myself, for two-way, real-time communication with the cabinet hardware. My back end is the main server of the system; with Mosquitto it would have become a client behind a third-party broker. Owning the broker let me shape it around the business rules, depend less on third-party software and keep full control of the real-time layer.",
+            "vi": "I wrote it myself, for two-way, real-time communication with the cabinet hardware. My back end is the main server of the system; with Mosquitto it would have become a client behind a third-party broker. Owning the broker let me shape it around the business rules, depend less on third-party software and keep full control of the real-time layer."
+          }
+        },
+        {
+          "title": {
+            "en": "CI/CD and infrastructure owned end to end",
+            "vi": "CI/CD and infrastructure owned end to end"
+          },
+          "text": {
+            "en": "To keep production stable and easy to maintain.",
+            "vi": "To keep production stable and easy to maintain."
+          }
+        }
+      ],
+      "whatIDid": [
+        {
+          "en": "Designed and built the whole back end on my own: cabinet operations, user authentication, transaction tracking and device status monitoring.",
+          "vi": "Designed and built the whole back end on my own: cabinet operations, user authentication, transaction tracking and device status monitoring."
+        },
+        {
+          "en": "Integrated MQTT and wrote the custom broker server. It connects the Android app, the web server and the cabinet hardware.",
+          "vi": "Integrated MQTT and wrote the custom broker server. It connects the Android app, the web server and the cabinet hardware."
+        },
+        {
+          "en": "Led the production deployment.",
+          "vi": "Led the production deployment."
+        }
+      ],
+      "results": [
+        {
+          "en": "Version 1 live in production at Noi Bai International Airport since October 2025.",
+          "vi": "Version 1 live in production at Noi Bai International Airport since October 2025."
+        },
+        {
+          "en": "Version 2 released in March 2026, expanding features and operational coverage.",
+          "vi": "Version 2 released in March 2026, expanding features and operational coverage."
+        },
+        {
+          "en": "Scale: 4 cabinets with about 30 tools each, and 10 RFID access cards.",
+          "vi": "Scale: 4 cabinets with about 30 tools each, and 10 RFID access cards."
+        }
+      ],
+      "flowScenario": {
+        "renderer": "cabinet-stepper",
+        "steps": [
+          {
+            "en": [
+              "The cabinet waits",
+              "All doors are locked. The cabinet keeps a connection open to the broker."
+            ],
+            "vi": [
+              "Tủ đang chờ",
+              "Mọi cửa đều khóa. Tủ giữ một kết nối mở tới broker."
+            ],
+            "btn": [
+              "Hold a card to the reader",
+              "Chạm thẻ vào đầu đọc"
+            ],
+            "log": []
+          },
+          {
+            "en": [
+              "A card touches the reader",
+              "The cabinet sends the card ID to the broker inside the back end."
+            ],
+            "vi": [
+              "Thẻ chạm đầu đọc",
+              "Tủ gửi mã thẻ tới broker nằm trong back end."
+            ],
+            "btn": [
+              "Check the card",
+              "Kiểm tra thẻ"
+            ],
+            "log": [
+              [
+                "cabinet-01",
+                "PUBLISH cabinet/01/card card=0007",
+                "",
+                0
+              ]
+            ]
+          },
+          {
+            "en": [
+              "The back end checks the card",
+              "It looks up this person and the lending rules, then answers on the same connection."
+            ],
+            "vi": [
+              "Back end kiểm tra thẻ",
+              "Nó tra người này và quy định mượn, rồi trả lời trên chính kết nối đó."
+            ],
+            "btn": [
+              "Open the door",
+              "Mở cửa"
+            ],
+            "log": [
+              [
+                "back end",
+                "card 0007 allowed, door 03",
+                "ok",
+                18
+              ],
+              [
+                "back end",
+                "PUBLISH cabinet/01/door/03/unlock",
+                "",
+                4
+              ]
+            ]
+          },
+          {
+            "en": [
+              "Door 3 opens",
+              "The person takes a wrench and closes the door."
+            ],
+            "vi": [
+              "Cửa 3 mở",
+              "Người mượn lấy một cờ lê rồi đóng cửa."
+            ],
+            "btn": [
+              "Close the door",
+              "Đóng cửa"
+            ],
+            "log": [
+              [
+                "cabinet-01",
+                "ACK door 03 unlocked",
+                "ok",
+                26
+              ]
+            ]
+          },
+          {
+            "en": [
+              "The loan is recorded",
+              "The cabinet reports the door closed. The back end saves the loan against the card, and the app and the web show it straight away."
+            ],
+            "vi": [
+              "Lượt mượn được ghi lại",
+              "Tủ báo cửa đã đóng. Back end lưu lượt mượn theo thẻ, app và web hiện ngay."
+            ],
+            "btn": [
+              "Start again",
+              "Làm lại"
+            ],
+            "log": [
+              [
+                "cabinet-01",
+                "PUBLISH cabinet/01/door/03/closed",
+                "",
+                0
+              ],
+              [
+                "back end",
+                "loan saved, card 0007, cabinet 01",
+                "ok",
+                12
+              ],
+              [
+                "web, app",
+                "loan list updated",
+                "ok",
+                30
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "nhg-learning-management-cluster",
+      "kind": "nhg",
+      "title": {
+        "en": "Learning management system for National Healthcare Group (Singapore)",
+        "vi": "Learning management system for National Healthcare Group (Singapore)"
+      },
+      "place": {
+        "en": "AvePoint",
+        "vi": "AvePoint"
+      },
+      "summary": {
+        "en": "A learning management system for the medical staff of National Healthcare Group, with third-party integrations and migration of legacy training data. Built at AvePoint Vietnam, Feb 2025 – Feb 2026.",
+        "vi": "A learning management system for the medical staff of National Healthcare Group, with third-party integrations and migration of legacy training data. Built at AvePoint Vietnam, Feb 2025 – Feb 2026."
+      },
+      "coverMedia": null,
+      "coverUrlInPrototype": null,
+      "since": "02/2025",
+      "status": "done",
+      "shortName": "NHG LMS",
+      "departureBoard": {
+        "title": "NHG LEARNING SYSTEM",
+        "where": "NHG SINGAPORE"
+      },
+      "oneLiner": {
+        "en": "A learning system for about 40,000 medical staff in Singapore. I led the legacy data migration.",
+        "vi": "Hệ thống học tập cho khoảng 40.000 nhân viên y tế ở Singapore. Tôi dẫn phần chuyển dữ liệu cũ."
+      },
+      "featured": false,
+      "featuredOrder": null,
+      "homeCaseOrder": null,
+      "caseTitle": null,
+      "caseLead": null,
+      "caseFigure": null,
+      "proofBand": {
+        "order": 4,
+        "value": "40,000",
+        "label": {
+          "en": "medical staff on a learning system in Singapore",
+          "vi": "nhân viên y tế trên hệ thống học tập ở Singapore"
+        },
+        "name": {
+          "en": "NHG learning platform",
+          "vi": "Hệ thống học tập NHG"
+        }
+      },
+      "metrics": [
+        {
+          "label": {
+            "en": "Team size",
+            "vi": "Team size"
+          },
+          "value": "20"
+        },
+        {
+          "label": {
+            "en": "Users",
+            "vi": "Users"
+          },
+          "value": "~40,000"
+        },
+        {
+          "label": {
+            "en": "Duration",
+            "vi": "Duration"
+          },
+          "value": "02/2025 – 02/2026"
+        }
+      ],
+      "tags": [
+        "ASP.NET Core",
+        "LMS",
+        "Data migration",
+        "Integrations",
+        "Kubernetes",
+        "gRPC"
+      ],
+      "problem": {
+        "en": "An LMS for National Healthcare Group (Singapore) that manages training programs for medical staff, with enterprise integrations to third-party systems and seamless migration of legacy training data from existing platforms.",
+        "vi": "An LMS for National Healthcare Group (Singapore) that manages training programs for medical staff, with enterprise integrations to third-party systems and seamless migration of legacy training data from existing platforms."
+      },
+      "decisions": [],
+      "whatIDid": [
+        {
+          "en": "Owned several core modules: led design, implementation and optimization for scalability and long-term maintainability.",
+          "vi": "Owned several core modules: led design, implementation and optimization for scalability and long-term maintainability."
+        },
+        {
+          "en": "Designed and implemented third-party integrations: API contracts, authentication, data synchronization and error management.",
+          "vi": "Designed and implemented third-party integrations: API contracts, authentication, data synchronization and error management."
+        },
+        {
+          "en": "Led the migration of legacy data from the client’s existing system to the new platform, keeping data integrity and consistency with minimal operational disruption.",
+          "vi": "Led the migration of legacy data from the client’s existing system to the new platform, keeping data integrity and consistency with minimal operational disruption."
+        },
+        {
+          "en": "Had the authority to review and merge pull requests into the main branch, keeping code quality and architectural consistency in a 20-member team.",
+          "vi": "Had the authority to review and merge pull requests into the main branch, keeping code quality and architectural consistency in a 20-member team."
+        }
+      ],
+      "results": [],
+      "flowScenario": {
+        "t": [
+          "Moving the old training records, step by step",
+          "Chuyển dữ liệu đào tạo cũ, từng bước"
+        ],
+        "renderer": "two-tanks",
+        "steps": [
+          {
+            "p": [
+              84,
+              60
+            ],
+            "en": [
+              "Records sit in the old system",
+              "Years of training history that staff still need."
+            ],
+            "vi": [
+              "Dữ liệu nằm ở hệ thống cũ",
+              "Nhiều năm lịch sử đào tạo mà nhân viên vẫn cần."
+            ],
+            "log": [
+              [
+                "legacy",
+                "source ready, batch size 1,000",
+                "",
+                0
+              ]
+            ]
+          },
+          {
+            "p": [
+              220,
+              118
+            ],
+            "en": [
+              "Exported in batches",
+              "Small batches, so one bad record never stops the run."
+            ],
+            "vi": [
+              "Xuất theo từng lô",
+              "Lô nhỏ, một bản ghi lỗi không làm dừng cả lượt."
+            ],
+            "log": [
+              [
+                "migrate",
+                "batch 1 of 40 exported",
+                "ok",
+                400
+              ]
+            ]
+          },
+          {
+            "p": [
+              320,
+              118
+            ],
+            "en": [
+              "Mapped to the new model",
+              "Old fields are matched and cleaned on the way."
+            ],
+            "vi": [
+              "Ánh xạ sang mô hình mới",
+              "Trường cũ được khớp và làm sạch dọc đường."
+            ],
+            "log": [
+              [
+                "mapper",
+                "batch 1 mapped, 3 records fixed",
+                "ok",
+                220
+              ]
+            ]
+          },
+          {
+            "p": [
+              556,
+              150
+            ],
+            "en": [
+              "Loaded into the new LMS",
+              "Without stopping the people who use it."
+            ],
+            "vi": [
+              "Nạp vào LMS mới",
+              "Không làm gián đoạn người đang dùng."
+            ],
+            "log": [
+              [
+                "loader",
+                "batch 1 loaded",
+                "ok",
+                310
+              ]
+            ]
+          },
+          {
+            "p": [
+              420,
+              118
+            ],
+            "en": [
+              "Counted and compared",
+              "Source and target must match before the next batch."
+            ],
+            "vi": [
+              "Đếm và so khớp",
+              "Nguồn và đích phải khớp mới sang lô tiếp."
+            ],
+            "log": [
+              [
+                "check",
+                "source 1,000 = target 1,000",
+                "ok",
+                90
+              ]
+            ]
+          },
+          {
+            "p": [
+              556,
+              60
+            ],
+            "en": [
+              "All 40 batches later",
+              "About 40,000 medical staff keep their training records."
+            ],
+            "vi": [
+              "Sau đủ 40 lô",
+              "Khoảng 40.000 nhân viên y tế giữ nguyên hồ sơ đào tạo."
+            ],
+            "log": [
+              [
+                "lms",
+                "batches 40 of 40, history available",
+                "ok",
+                30
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slug": "curricula-corporate-learning",
+      "kind": "curricula",
+      "title": {
+        "en": "Curricula for Corporate Learning (AvePoint)",
+        "vi": "Curricula for Corporate Learning (AvePoint)"
+      },
+      "place": {
+        "en": "AvePoint",
+        "vi": "AvePoint"
+      },
+      "summary": {
+        "en": "A cloud-based corporate learning platform to design, deliver and manage training programs, with learning analytics, progress tracking and workplace collaboration integrations. Built at AvePoint Vietnam, Sep 2022 – Dec 2024.",
+        "vi": "A cloud-based corporate learning platform to design, deliver and manage training programs, with learning analytics, progress tracking and workplace collaboration integrations. Built at AvePoint Vietnam, Sep 2022 – Dec 2024."
+      },
+      "coverMedia": null,
+      "coverUrlInPrototype": null,
+      "since": "09/2022",
+      "status": "done",
+      "shortName": "Curricula",
+      "departureBoard": {
+        "title": "CURRICULA PLATFORM",
+        "where": "6 COUNTRIES"
+      },
+      "oneLiner": {
+        "en": "A multi-tenant learning platform on microservices, for clients in six countries.",
+        "vi": "Nền tảng học tập nhiều tenant trên microservices, cho khách ở sáu nước."
+      },
+      "featured": true,
+      "featuredOrder": 3,
+      "homeCaseOrder": null,
+      "caseTitle": null,
+      "caseLead": null,
+      "caseFigure": null,
+      "proofBand": null,
+      "metrics": [
+        {
+          "label": {
+            "en": "Client countries",
+            "vi": "Client countries"
+          },
+          "value": "6"
+        },
+        {
+          "label": {
+            "en": "Team size",
+            "vi": "Team size"
+          },
+          "value": "50+"
+        },
+        {
+          "label": {
+            "en": "Duration",
+            "vi": "Duration"
+          },
+          "value": "09/2022 – 12/2024"
+        }
+      ],
+      "tags": [
+        "ASP.NET Core",
+        "Microservices",
+        "Multi-tenant",
+        "RabbitMQ",
+        "PostgreSQL",
+        "Kubernetes",
+        "gRPC"
+      ],
+      "problem": {
+        "en": "A large-scale corporate learning platform serving enterprise clients in Singapore, Japan, Vietnam, Australia, the US and the UK.",
+        "vi": "A large-scale corporate learning platform serving enterprise clients in Singapore, Japan, Vietnam, Australia, the US and the UK."
+      },
+      "decisions": [],
+      "whatIDid": [
+        {
+          "en": "Designed and developed scalable RESTful APIs with ASP.NET Core in a microservices architecture, supporting multi-tenant deployments and high availability.",
+          "vi": "Designed and developed scalable RESTful APIs with ASP.NET Core in a microservices architecture, supporting multi-tenant deployments and high availability."
+        },
+        {
+          "en": "Integrated Microsoft Graph API (Microsoft Teams) and Zoom API for communication and collaboration features.",
+          "vi": "Integrated Microsoft Graph API (Microsoft Teams) and Zoom API for communication and collaboration features."
+        },
+        {
+          "en": "Used Azure Storage, Redis Cache, RabbitMQ and PostgreSQL for data consistency, performance and reliable asynchronous processing.",
+          "vi": "Used Azure Storage, Redis Cache, RabbitMQ and PostgreSQL for data consistency, performance and reliable asynchronous processing."
+        },
+        {
+          "en": "Worked in a cross-functional team of 50+ members following CI/CD best practices.",
+          "vi": "Worked in a cross-functional team of 50+ members following CI/CD best practices."
+        }
+      ],
+      "results": [],
+      "flowScenario": {
+        "t": [
+          "One learner in one company, step by step",
+          "Một học viên ở một công ty, từng bước"
+        ],
+        "renderer": "systems",
+        "scene": "lanes",
+        "steps": [
+          {
+            "on": [
+              "me"
+            ],
+            "run": [],
+            "en": [
+              "A learner joins a session",
+              "From one of many client companies on the same platform."
+            ],
+            "vi": [
+              "Học viên vào một buổi học",
+              "Từ một trong nhiều công ty khách trên cùng nền tảng."
+            ],
+            "log": [
+              [
+                "browser",
+                "join session 552",
+                "",
+                0
+              ]
+            ]
+          },
+          {
+            "on": [
+              "gw"
+            ],
+            "run": [
+              [
+                "me-gw"
+              ]
+            ],
+            "en": [
+              "The gateway finds the tenant",
+              "Every request is tied to its company, so data never mixes."
+            ],
+            "vi": [
+              "Gateway xác định tenant",
+              "Request nào cũng gắn với công ty của nó, dữ liệu không lẫn."
+            ],
+            "log": [
+              [
+                "gateway",
+                "tenant acme-sg routed",
+                "ok",
+                4
+              ]
+            ]
+          },
+          {
+            "on": [
+              "course"
+            ],
+            "run": [
+              [
+                "gw-course"
+              ]
+            ],
+            "en": [
+              "The course service records it",
+              "The enrolment is saved for that tenant only."
+            ],
+            "vi": [
+              "Course service ghi nhận",
+              "Lượt tham gia được lưu riêng cho tenant đó."
+            ],
+            "log": [
+              [
+                "course",
+                "enrolment saved, acme-sg",
+                "ok",
+                12
+              ]
+            ]
+          },
+          {
+            "on": [
+              "q"
+            ],
+            "run": [
+              [
+                "course-q"
+              ]
+            ],
+            "en": [
+              "An event goes on the queue",
+              "Slow work happens later, so the learner never waits."
+            ],
+            "vi": [
+              "Một sự kiện vào queue",
+              "Việc chậm làm sau, học viên không phải chờ."
+            ],
+            "log": [
+              [
+                "rabbitmq",
+                "session.joined queued",
+                "",
+                2
+              ]
+            ]
+          },
+          {
+            "on": [
+              "meet"
+            ],
+            "run": [
+              [
+                "q-meet"
+              ]
+            ],
+            "en": [
+              "Teams or Zoom gets the meeting",
+              "Through Microsoft Graph or the Zoom API."
+            ],
+            "vi": [
+              "Teams hoặc Zoom nhận cuộc họp",
+              "Qua Microsoft Graph hoặc Zoom API."
+            ],
+            "log": [
+              [
+                "integrations",
+                "Teams meeting created",
+                "ok",
+                180
+              ]
+            ]
+          },
+          {
+            "on": [
+              "an"
+            ],
+            "run": [
+              [
+                "meet-an"
+              ]
+            ],
+            "en": [
+              "Progress shows in analytics",
+              "Each company sees only its own learners."
+            ],
+            "vi": [
+              "Tiến độ hiện trong analytics",
+              "Mỗi công ty chỉ thấy học viên của mình."
+            ],
+            "log": [
+              [
+                "analytics",
+                "progress updated, acme-sg",
+                "ok",
+                40
+              ]
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "experience": [
+    {
+      "when": "04/2026 – Present",
+      "badge": "On duty",
+      "current": true,
+      "role": {
+        "en": "Middle Software Developer",
+        "vi": "Middle Software Developer"
+      },
+      "org": {
+        "en": "NTQ Solution JSC",
+        "vi": "NTQ Solution JSC"
+      },
+      "description": {
+        "en": "Software development across several company projects: e-commerce for European customers, internal company systems, and a real estate platform built from scratch.",
+        "vi": "Software development across several company projects: e-commerce for European customers, internal company systems, and a real estate platform built from scratch."
+      },
+      "bullets": [
+        {
+          "en": "Worked on a real estate platform built from scratch: a mobile app backed by a .NET API, with Stripe, Google, Apple and Singpass integrations.",
+          "vi": "Worked on a real estate platform built from scratch: a mobile app backed by a .NET API, with Stripe, Google, Apple and Singpass integrations."
+        },
+        {
+          "en": "Developed an e-commerce website for customers in Europe.",
+          "vi": "Developed an e-commerce website for customers in Europe."
+        },
+        {
+          "en": "Built internal company systems with Odoo, Python and Java.",
+          "vi": "Built internal company systems with Odoo, Python and Java."
+        }
+      ]
+    },
+    {
+      "when": "Part-time, alongside full-time roles",
+      "badge": "On duty",
+      "current": true,
+      "role": {
+        "en": "Software Engineer (end-to-end delivery)",
+        "vi": "Software Engineer (end-to-end delivery)"
+      },
+      "org": {
+        "en": "Freelance",
+        "vi": "Freelance"
+      },
+      "description": {
+        "en": "I own each project end to end and take on every role it needs: meeting customers, gathering requirements, planning, back-end development, DevOps and customer support.",
+        "vi": "I own each project end to end and take on every role it needs: meeting customers, gathering requirements, planning, back-end development, DevOps and customer support."
+      },
+      "bullets": [
+        {
+          "en": "Smart Cabinet: built the whole back end for asset lending and RFID access control on my own, MQTT broker server included, while a teammate made the UI; version 1 live at Noi Bai International Airport in October 2025, version 2 in March 2026.",
+          "vi": "Smart Cabinet: built the whole back end for asset lending and RFID access control on my own, MQTT broker server included, while a teammate made the UI; version 1 live at Noi Bai International Airport in October 2025, version 2 in March 2026."
+        },
+        {
+          "en": "Factory order integration server linking ERP, MES and WMS for Etek and EIU (Becamex Bình Dương), team of three.",
+          "vi": "Factory order integration server linking ERP, MES and WMS for Etek and EIU (Becamex Bình Dương), team of three."
+        },
+        {
+          "en": "NVR camera and alert platform with realtime alerts and zone reports for Etek and EIU, team of three.",
+          "vi": "NVR camera and alert platform with realtime alerts and zone reports for Etek and EIU, team of three."
+        },
+        {
+          "en": "PC quality check platform with an Open API for QC agents, team of two.",
+          "vi": "PC quality check platform with an Open API for QC agents, team of two."
+        },
+        {
+          "en": "All three systems went live on customer sites and passed customer acceptance in December 2026.",
+          "vi": "All three systems went live on customer sites and passed customer acceptance in December 2026."
+        }
+      ]
+    },
+    {
+      "when": "08/2022 – 03/2026",
+      "badge": "",
+      "current": false,
+      "role": {
+        "en": "Software Developer",
+        "vi": "Software Developer"
+      },
+      "org": {
+        "en": "AvePoint",
+        "vi": "AvePoint"
+      },
+      "description": {
+        "en": "Back-end development of learning management systems (LMS) and corporate learning platforms on a microservices architecture.",
+        "vi": "Back-end development of learning management systems (LMS) and corporate learning platforms on a microservices architecture."
+      },
+      "bullets": [
+        {
+          "en": "Delivered back-end features for about five LMS projects, each serving over 20,000 students.",
+          "vi": "Delivered back-end features for about five LMS projects, each serving over 20,000 students."
+        },
+        {
+          "en": "Designed and operated a production-grade microservice platform serving 3,000+ concurrent users and 10+ tenants.",
+          "vi": "Designed and operated a production-grade microservice platform serving 3,000+ concurrent users and 10+ tenants."
+        },
+        {
+          "en": "Implemented cloud-native storage, caching, messaging and database solutions (Azure Storage, Redis, RabbitMQ, PostgreSQL) for reliability and fault-tolerant asynchronous processing.",
+          "vi": "Implemented cloud-native storage, caching, messaging and database solutions (Azure Storage, Redis, RabbitMQ, PostgreSQL) for reliability and fault-tolerant asynchronous processing."
+        },
+        {
+          "en": "Automated CI/CD pipelines (GitLab CI), reducing release time by about 60%.",
+          "vi": "Automated CI/CD pipelines (GitLab CI), reducing release time by about 60%."
+        }
+      ]
+    }
+  ],
+  "routeMap": [
+    {
+      "lane": 0,
+      "a": [
+        2022,
+        8
+      ],
+      "b": [
+        2026,
+        3
+      ],
+      "en": "AvePoint",
+      "vi": "AvePoint",
+      "kind": "ft"
+    },
+    {
+      "lane": 0,
+      "a": [
+        2026,
+        4
+      ],
+      "b": [
+        2026,
+        12
+      ],
+      "en": "NTQ Solution",
+      "vi": "NTQ Solution",
+      "kind": "ft",
+      "now": true
+    },
+    {
+      "lane": 1,
+      "a": [
+        2025,
+        10
+      ],
+      "b": [
+        2026,
+        3
+      ],
+      "en": "Smart Cabinet v1 to v2",
+      "vi": "Smart Cabinet v1 đến v2",
+      "kind": "fl"
+    },
+    {
+      "lane": 2,
+      "a": [
+        2026,
+        3
+      ],
+      "b": [
+        2026,
+        5
+      ],
+      "en": "PC QC",
+      "vi": "PC QC",
+      "kind": "fl",
+      "sh": true
+    },
+    {
+      "lane": 2,
+      "a": [
+        2026,
+        7
+      ],
+      "b": [
+        2026,
+        12
+      ],
+      "en": "Factory server",
+      "vi": "Factory server",
+      "kind": "fl",
+      "end": true
+    },
+    {
+      "lane": 3,
+      "a": [
+        2026,
+        5
+      ],
+      "b": [
+        2026,
+        12
+      ],
+      "en": "NVR, 32 cameras",
+      "vi": "NVR, 32 camera",
+      "kind": "fl",
+      "end": true
+    }
+  ],
+  "skills": [
+    {
+      "group": "Programming languages",
+      "items": [
+        "C#",
+        "SQL",
+        "JavaScript",
+        "TypeScript"
+      ]
+    },
+    {
+      "group": "Frameworks",
+      "items": [
+        "ASP.NET Core",
+        "React"
+      ]
+    },
+    {
+      "group": "ORM",
+      "items": [
+        "Entity Framework Core"
+      ]
+    },
+    {
+      "group": "Architecture",
+      "items": [
+        "Microservices",
+        "CQRS",
+        "Clean Architecture"
+      ]
+    },
+    {
+      "group": "Messaging & service communication",
+      "items": [
+        "RabbitMQ",
+        "MQTT",
+        "gRPC",
+        "REST"
+      ]
+    },
+    {
+      "group": "Data",
+      "items": [
+        "PostgreSQL",
+        "Redis"
+      ]
+    },
+    {
+      "group": "DevOps & cloud",
+      "items": [
+        "Docker",
+        "Kubernetes",
+        "GitLab CI",
+        "Azure Storage",
+        "Azure Key Vault"
+      ]
+    },
+    {
+      "group": "Spoken languages",
+      "items": [
+        "English (good working proficiency)"
+      ]
+    }
+  ],
+  "readings": [
+    {
+      "value": "3,000",
+      "suffix": "+",
+      "label": "Concurrent users",
+      "source": "Microservice platform, AvePoint",
+      "number": 3000
+    },
+    {
+      "value": "10",
+      "suffix": "+",
+      "label": "Tenants",
+      "source": "Multi-tenant deployments",
+      "number": 10
+    },
+    {
+      "value": "60",
+      "suffix": "%",
+      "label": "Faster releases",
+      "source": "After CI/CD automation",
+      "number": 60
+    },
+    {
+      "value": "6",
+      "suffix": "",
+      "label": "Client countries",
+      "source": "Curricula for Corporate Learning",
+      "number": 6
+    },
+    {
+      "value": "32",
+      "suffix": "",
+      "label": "Cameras",
+      "source": "NVR camera and alert platform",
+      "number": 32
+    },
+    {
+      "value": "4",
+      "suffix": "",
+      "label": "Cabinets",
+      "source": "Smart Cabinet, Noi Bai Airport",
+      "number": 4
+    },
+    {
+      "value": "5,070",
+      "suffix": "",
+      "label": "Computers",
+      "source": "PC quality check platform",
+      "number": 5070
+    },
+    {
+      "value": "40,000",
+      "suffix": "+",
+      "label": "Users",
+      "source": "NHG learning management system",
+      "number": 40000
+    }
+  ],
+  "education": {
+    "when": "09/2019 – 06/2023",
+    "degree": {
+      "en": "Bachelor’s degree, Software Engineering",
+      "vi": "Cử nhân Kỹ thuật phần mềm"
+    },
+    "school": "FPT University"
+  }
+}

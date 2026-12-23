@@ -1,2 +1,6 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- The closed list of the flow simulation, shared with the web app and the admin (U15, ADR-0045). -->
+    <EmbeddedResource Include="..\..\contracts\flow\renderers.json" LogicalName="Portfolio.Flow.renderers.json" />
+  </ItemGroup>
 </Project>

@@ -69,9 +69,11 @@ describe('CV page (FR4.1, FR5.1, FR6.1)', () => {
 
     const page = screen.getByTestId('cv-page');
     const header = page.querySelector('header.page-header');
-    expect(page.firstElementChild).toBe(header);
-    expect(header?.querySelector('h1')).toHaveTextContent('CV');
-    expect(header?.querySelector('p.muted')).toHaveTextContent('Tien Anh');
+    expect(page.firstElementChild).toBe(screen.getByTestId('crumbs'));
+    expect(page.children[1]).toBe(header);
+    expect(header?.querySelector('.eyebrow')).toHaveTextContent('Curriculum vitae');
+    expect(header?.querySelector('h1')).toHaveTextContent('Tien Anh');
+    expect(header?.querySelector('.cv-role-line')).toHaveTextContent('Backend engineer');
     expect(header).toContainElement(screen.getByTestId('cv-page-download'));
     expect(header?.querySelector('.reveal')).toBeNull();
     expect(page.querySelectorAll('h1')).toHaveLength(1);
@@ -83,14 +85,60 @@ describe('CV page (FR4.1, FR5.1, FR6.1)', () => {
     const page = screen.getByTestId('cv-page');
     const sections = Array.from(page.querySelectorAll('section'));
     expect(sections.map((section) => section.getAttribute('aria-labelledby'))).toEqual([
-      'cv-summary',
       'cv-experience',
       'cv-education',
       'cv-skills',
     ]);
     expect(sections.every((section) => section.classList.contains('reveal'))).toBe(true);
-    expect(page.querySelectorAll('ol.timeline')).toHaveLength(2);
+    expect(page.querySelectorAll('.cv-roles details')).toHaveLength(1);
+    expect(page.querySelectorAll('ol.cv-edu > li')).toHaveLength(1);
     expect(page.querySelector('section[aria-labelledby="cv-skills"] ul.tags')).not.toBeNull();
+  });
+
+  it('makes the jobs an accordion with the current role open and marked, and no script', async () => {
+    content.getProfilePage.mockResolvedValue(
+      ok({
+        ...full,
+        experiences: [
+          {
+            ...full.experiences[0]!,
+            kind: 'freelance',
+            organization: L('Self', 'Tự do'),
+            startMonth: '2025-10',
+          },
+          full.experiences[0]!,
+          {
+            ...full.experiences[0]!,
+            organization: L('Old Co', 'Công ty cũ'),
+            role: L('Dev', 'Dev'),
+            startMonth: '2016-07',
+            endMonth: '2020-02',
+          },
+          full.experiences[1]!,
+        ],
+      }),
+    );
+    await show(CvPage(params('en')));
+
+    const roles = screen.getAllByTestId('cv-role');
+    expect(
+      roles.map(
+        (role) =>
+          `${role.querySelector('.cv-role-name')?.textContent} · ${role.querySelector('.cv-org')?.textContent}`,
+      ),
+    ).toEqual(['Lead · Self', 'Lead · Acme', 'Dev · Old Co']);
+    expect(roles.map((role) => role.hasAttribute('open'))).toEqual([true, true, false]);
+    expect(roles[0]!.querySelector('.cv-now')).toHaveTextContent('Current');
+    expect(roles[2]!.querySelector('.cv-now')).toBeNull();
+    expect(roles[2]!.querySelector('.cv-when')).toHaveTextContent('07/2016 – 02/2020');
+    expect(roles[0]!.querySelector('.cv-when')).toHaveTextContent('10/2025 – Present');
+    expect(screen.getByTestId('cv-page').querySelector('script')).toBeNull();
+  });
+
+  it('writes the current label in Vietnamese', async () => {
+    await show(CvPage(params('vi')));
+
+    expect(screen.getByTestId('cv-role').querySelector('.cv-now')).toHaveTextContent('Hiện tại');
   });
 
   it('leaves out the period of an entry that hides its dates', async () => {
@@ -103,7 +151,8 @@ describe('CV page (FR4.1, FR5.1, FR6.1)', () => {
     await show(CvPage(params('en')));
 
     const page = screen.getByTestId('cv-page');
-    expect(page).toHaveTextContent('Lead · Acme');
+    expect(page).toHaveTextContent('Lead');
+    expect(page).toHaveTextContent('Acme');
     expect(page).not.toHaveTextContent('03/2020');
     expect(page).toHaveTextContent('09/2012');
   });
@@ -175,7 +224,12 @@ describe('privacy page (FR4.2, FR5.1)', () => {
     const reading = article.querySelector('div.reading');
     expect(reading?.querySelector('.markdown')).not.toBeNull();
     expect(reading).not.toContainElement(article.querySelector('h1'));
-    expect(Array.from(article.children).map((child) => child.tagName)).toEqual(['H1', 'P', 'DIV']);
+    expect(Array.from(article.children).map((child) => child.tagName)).toEqual([
+      'NAV',
+      'H1',
+      'P',
+      'DIV',
+    ]);
   });
 
   it('has no reveal', async () => {

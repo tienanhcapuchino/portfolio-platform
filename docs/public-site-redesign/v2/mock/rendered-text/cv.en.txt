@@ -1,0 +1,69 @@
+# Chữ hiển thị của prototype v7, route #/cv, ngôn ngữ en. Một dòng là một nút chữ, theo thứ tự DOM. Không gồm chữ ẩn (.vh, aria-hidden) và chữ trong hình SVG. Dùng để tra nội dung; khi so thật thì bài parity đo trong Chrome mới là chuẩn.
+Curriculum vitae
+Nguyễn Hữu
+Tiến Anh
+Back-end Developer (.NET / C#)
+Download CV (PDF)
+Experience
+04/2026 – Present
+Current
+Middle Software Developer
+NTQ Solution JSC
+Software development across several company projects: e-commerce for European customers, internal company systems, and a real estate platform built from scratch.
+Worked on a real estate platform built from scratch: a mobile app backed by a .NET API, with Stripe, Google, Apple and Singpass integrations.
+Developed an e-commerce website for customers in Europe.
+Built internal company systems with Odoo, Python and Java.
+Part-time, alongside full-time roles
+Current
+Software Engineer (end-to-end delivery)
+Freelance
+I own each project end to end and take on every role it needs: meeting customers, gathering requirements, planning, back-end development, DevOps and customer support.
+Smart Cabinet: built the whole back end for asset lending and RFID access control on my own, MQTT broker server included, while a teammate made the UI; version 1 live at Noi Bai International Airport in October 2025, version 2 in March 2026.
+Factory order integration server linking ERP, MES and WMS for Etek and EIU (Becamex Bình Dương), team of three.
+NVR camera and alert platform with realtime alerts and zone reports for Etek and EIU, team of three.
+PC quality check platform with an Open API for QC agents, team of two.
+All three systems went live on customer sites and passed customer acceptance in December 2026.
+08/2022 – 03/2026
+Software Developer
+AvePoint
+Back-end development of learning management systems (LMS) and corporate learning platforms on a microservices architecture.
+Delivered back-end features for about five LMS projects, each serving over 20,000 students.
+Designed and operated a production-grade microservice platform serving 3,000+ concurrent users and 10+ tenants.
+Implemented cloud-native storage, caching, messaging and database solutions (Azure Storage, Redis, RabbitMQ, PostgreSQL) for reliability and fault-tolerant asynchronous processing.
+Automated CI/CD pipelines (GitLab CI), reducing release time by about 60%.
+Education
+09/2019 – 06/2023
+Bachelor’s degree, Software Engineering
+FPT University
+Tools
+Programming languages
+C#
+SQL
+JavaScript
+TypeScript
+Frameworks
+ASP.NET Core
+React
+ORM
+Entity Framework Core
+Architecture
+Microservices
+CQRS
+Clean Architecture
+Messaging & service communication
+RabbitMQ
+MQTT
+gRPC
+REST
+Data
+PostgreSQL
+Redis
+DevOps & cloud
+Docker
+Kubernetes
+GitLab CI
+Azure Storage
+Azure Key Vault
+Spoken languages
+English (good working proficiency)
+Contact me

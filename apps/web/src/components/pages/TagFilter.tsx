@@ -18,6 +18,16 @@ export function TagFilter({ locale, tags, selected }: TagFilterProps) {
   return (
     <nav aria-label={t('projects.filter.label')} className="tag-filter" data-testid="tag-filter">
       <ul className="tags">
+        <li>
+          <a
+            href={base}
+            aria-current={selected === null ? 'true' : undefined}
+            data-active={selected === null}
+            data-testid="tag-all"
+          >
+            {t('projects.filter.all')}
+          </a>
+        </li>
         {tags.map((tag) => {
           const active = tag === selected;
           return (
@@ -37,11 +47,6 @@ export function TagFilter({ locale, tags, selected }: TagFilterProps) {
           );
         })}
       </ul>
-      {selected ? (
-        <a href={base} data-testid="tag-clear">
-          {t('projects.filter.clear')}
-        </a>
-      ) : null}
     </nav>
   );
 }

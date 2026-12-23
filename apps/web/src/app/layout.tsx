@@ -1,4 +1,3 @@
-import { GeistSans } from 'geist/font/sans';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Script from 'next/script';
@@ -6,7 +5,17 @@ import type { ReactNode } from 'react';
 import { getPublicBranding } from '@/lib/api/branding';
 import { themeOf } from '@/lib/branding/model';
 import { defaultSiteName, isLocale, umami, type Locale } from '@/lib/config';
+import './fonts.css';
 import './globals.css';
+import './tokens-v7.css';
+import './shared.css';
+import './frame.css';
+import './palette.css';
+import './projects.css';
+import './cv.css';
+import '@portfolio/flow-sim/flow.css';
+// The generated sheets of the prototype come last: its class names (`.d-link`, `.wk`…) are shared with the pages not rebuilt yet.
+import './home-v7.css';
 
 // A script nonce exists per request, so nothing is prerendered; the data is cached per fetch.
 export const dynamic = 'force-dynamic';
@@ -47,7 +56,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const theme = themeOf((await getPublicBranding(locale))?.public);
 
   return (
-    <html lang={locale} data-theme={theme} className={GeistSans.variable} suppressHydrationWarning>
+    <html lang={locale} data-theme={theme} suppressHydrationWarning>
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>

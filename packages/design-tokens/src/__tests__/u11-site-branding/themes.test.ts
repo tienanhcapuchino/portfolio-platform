@@ -22,20 +22,21 @@ const modes = ['light', 'dark'] as const;
 const colorNames = Object.keys(colors) as ColorName[];
 
 describe('themes (U11, BR24)', () => {
-  it('lists the five themes with claude first', () => {
-    expect(themeIds).toEqual(['claude', 'ocean', 'forest', 'violet', 'slate']);
-    expect(defaultThemeId).toBe('claude');
-    expect(Object.keys(themes)).toEqual(['ocean', 'forest', 'violet', 'slate']);
+  it('lists the five themes with workshop first', () => {
+    expect(themeIds).toEqual(['workshop', 'safety', 'blueprint', 'verdigris', 'arc']);
+    expect(defaultThemeId).toBe('workshop');
+    expect(Object.keys(themes)).toEqual(['safety', 'blueprint', 'verdigris', 'arc']);
   });
 
-  it('uses the original colours as the claude theme', () => {
-    expect(themePalettes.claude).toBe(colors);
+  it('uses the original colours as the workshop theme', () => {
+    expect(themePalettes.workshop).toBe(colors);
   });
 
   it.each([
-    ['claude', true],
-    ['slate', true],
-    ['Claude', false],
+    ['workshop', true],
+    ['arc', true],
+    ['Workshop', false],
+    ['claude', false],
     ['red', false],
     ['', false],
     [null, false],
@@ -78,6 +79,23 @@ describe('themes (U11, BR24)', () => {
     expect(colorNames.filter((name) => !checked.has(name))).toEqual(['border']);
   });
 
+  it('measures the pairs the handoff names (U15 AC4)', () => {
+    const has = (foreground: ColorName, background: ColorName) =>
+      colorPairs.some((p) => p.foreground === foreground && p.background === background);
+
+    expect(has('primaryForeground', 'primary')).toBe(true);
+    expect(has('onBoard', 'board')).toBe(true);
+    expect(has('accent', 'background')).toBe(true);
+    expect(has('accent', 'card')).toBe(true);
+    expect(has('accent', 'accentSoft')).toBe(true);
+    expect(has('primaryHoverForeground', 'primaryHover')).toBe(true);
+  });
+
+  it('draws the dark board as the light board mixed with 14% black', () => {
+    expect(colors.board.dark).toBe('#1a242c');
+    expect(themes.blueprint.board.dark).toBe('#141d32');
+  });
+
   it('makes the palettes differ from each other in the brand colour', () => {
     const primaries = themeIds.flatMap((id) =>
       modes.map((mode) => themePalettes[id].primary[mode]),
@@ -101,13 +119,13 @@ describe('generated CSS of the themes', () => {
     expect(generated).toContain(`:root.dark[data-theme='${id}'] {`);
   });
 
-  it('writes no block for the claude theme, so its CSS is the one before U11', () => {
-    expect(generated).not.toContain("data-theme='claude'");
-    const base = generated.slice(0, generated.indexOf(":root[data-theme='ocean']"));
+  it('writes no block for the workshop theme: its palette is the base one', () => {
+    expect(generated).not.toContain("data-theme='workshop'");
+    const base = generated.slice(0, generated.indexOf(":root[data-theme='safety']"));
 
     expect(base.trimEnd().endsWith('}')).toBe(true);
-    expect(base).toContain('--pf-background: #faf9f5;');
-    expect(base).toContain('--pf-background: #181715;');
+    expect(base).toContain('--pf-background: #ecedea;');
+    expect(base).toContain('--pf-background: #1b1e21;');
     expect(base).not.toContain('data-theme');
   });
 
@@ -125,7 +143,7 @@ describe('generated CSS of the themes', () => {
 
   it('lets the class "light" pin light mode and the operating system choose otherwise', () => {
     expect(generated).toMatch(
-      /@media \(prefers-color-scheme: dark\) \{\n {2}:root\[data-theme='ocean'\]:not\(\.light\) \{/,
+      /@media \(prefers-color-scheme: dark\) \{\n {2}:root\[data-theme='safety'\]:not\(\.light\) \{/,
     );
   });
 });

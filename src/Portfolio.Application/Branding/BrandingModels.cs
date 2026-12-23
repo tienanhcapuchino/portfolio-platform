@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Portfolio.Application.Content;
 
 namespace Portfolio.Application.Branding;
 
@@ -30,7 +31,9 @@ public sealed record BrandingSettingsRequest(
     LogoSet? SharedLogo,
     LogoSet? PublicLogo,
     LogoSet? AdminLogo,
-    MediaRef? Favicon);
+    MediaRef? Favicon,
+    Localized? ClosingTitle = null,
+    Localized? ClosingText = null);
 
 /// <summary>
 /// The settings as the admin screen reads them (schema BrandingSettings, contract C12). Before the first save it holds every default at
@@ -47,7 +50,9 @@ public sealed record BrandingSettingsDto(
     LogoSet AdminLogo,
     MediaRef? Favicon,
     int Version,
-    DateTimeOffset? UpdatedAt);
+    DateTimeOffset? UpdatedAt,
+    Localized? ClosingTitle = null,
+    Localized? ClosingText = null);
 
 /// <summary>An image as the public site draws it (schema Image, contract C11): the public path of the library, its size and its alt text.</summary>
 public sealed record PublicImage(string Path, int Width, int Height, string? Alt);
@@ -69,4 +74,6 @@ public sealed record PublicBranding(
     string LogoDisplayMode,
     PublicImage? Favicon,
     PublicSiteBranding Public,
-    PublicSiteBranding Admin);
+    PublicSiteBranding Admin,
+    string? ClosingTitle = null,
+    string? ClosingText = null);

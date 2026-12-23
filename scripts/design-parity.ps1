@@ -1,0 +1,40 @@
+#requires -Version 7
+<#
+  So bản local với prototype v7. Chủ dự án chạy, Claude Code không chạy.
+  Cần: web chạy ở http://localhost:3000 với data mock v7 (scripts/seed-design-mock.ps1), API dev đang chạy.
+  Ví dụ:
+    pwsh scripts/design-parity.ps1                      # đủ bộ
+    pwsh scripts/design-parity.ps1 -Route home -Vp m390,d1440
+    pwsh scripts/design-parity.ps1 -PrototypeOnly        # chỉ đo prototype, ra số đo cho Claude Code đọc (không cần web local)
+    pwsh scripts/design-parity.ps1 -SkipPrototype        # chỉ đo lại bản local
+#>
+param(
+  [string]$Route, [string]$Vp, [string]$Mode, [string]$Lang,
+  [string]$LocalUrl = 'http://localhost:3000',
+  [switch]$SkipPrototype,
+  [switch]$PrototypeOnly
+)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+Set-Location $root
+# Playwright is a dependency of tests/e2e (not of the root), so every call runs from that folder.
+$cfg = 'parity/playwright.parity.config.ts'
+if ($Route) { $env:PARITY_ROUTE = $Route } else { Remove-Item Env:PARITY_ROUTE -ErrorAction SilentlyContinue }
+if ($Vp) { $env:PARITY_VP = $Vp } else { Remove-Item Env:PARITY_VP -ErrorAction SilentlyContinue }
+if ($Mode) { $env:PARITY_MODE = $Mode } else { Remove-Item Env:PARITY_MODE -ErrorAction SilentlyContinue }
+if ($Lang) { $env:PARITY_LANG = $Lang } else { Remove-Item Env:PARITY_LANG -ErrorAction SilentlyContinue }
+$env:PARITY_LOCAL_URL = $LocalUrl
+
+if (-not $SkipPrototype) {
+  Write-Host '== Bước 1: đo prototype (ghi chuẩn vào tests/e2e/parity/__prototype__) =='
+  pnpm --dir tests/e2e exec playwright test -c $cfg --project=prototype --update-snapshots=all
+  if ($LASTEXITCODE -ne 0) { throw 'Bước 1 lỗi: prototype không đo được, xem log ở trên.' }
+  node tests/e2e/parity/spec-to-md.mjs
+}
+if ($PrototypeOnly) { Write-Host 'Xong bước 1. Số đo: tests/e2e/parity/__spec__/*.md, ảnh chuẩn: tests/e2e/parity/__prototype__/*.png'; exit 0 }
+try { Invoke-WebRequest -Uri $LocalUrl -Method Head -TimeoutSec 10 | Out-Null } catch { throw "Không mở được $LocalUrl. Bật web dev trước." }
+Write-Host '== Bước 2: so bản local với prototype =='
+pnpm --dir tests/e2e exec playwright test -c $cfg --project=local
+$code = $LASTEXITCODE
+Write-Host "Báo cáo: tests/e2e/parity/__report__/index.html (mở bằng: pnpm --dir tests/e2e exec playwright show-report parity/__report__)"
+exit $code

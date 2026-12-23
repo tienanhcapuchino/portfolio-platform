@@ -5,30 +5,85 @@
 @import './web-theme.css';
 
 :root {
-  /* The space the dock needs below the page: its height, the gap under it, 24px of air and the
-     safe area of the device. The footer and `scroll-padding-bottom` use this one value, so the last
-     link of the footer is visible and a focused element is never hidden behind the dock. */
-  --dock-clearance: calc(var(--dock-height) + 1rem + 1.5rem + env(safe-area-inset-bottom, 0px));
+  /* The header is 4rem. Below 48rem the bar of tabs adds `--tab-height` at the bottom, and the safe area of the device;
+     the footer and `scroll-padding-bottom` use `--bottom-clearance`, so a focused element is never hidden behind the bar. */
+  --header-height: 4rem;
+  --tab-height: 3.75rem;
+  --bottom-clearance: 0px;
+}
+
+@media (max-width: 47.99rem) {
+  :root {
+    --bottom-clearance: calc(var(--tab-height) + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 html {
-  scroll-padding-bottom: var(--dock-clearance);
+  scroll-padding-top: calc(var(--header-height) + 1rem);
+  scroll-padding-bottom: var(--bottom-clearance);
+  scroll-behavior: smooth;
 }
 
 @layer base {
+  /* A border that is not given a colour takes the colour of the text, as in the prototype. */
   * {
-    border-color: var(--pf-border);
+    border-color: currentColor;
   }
 
+  /* Prototype v7: the colours are its own variables (`tokens-v7.css`), 18px text on a 1.6 line, the header's 4rem above the
+     content and, on a small screen, room for the bar of tabs below it. */
   body {
-    background-color: var(--pf-background);
-    color: var(--pf-foreground);
-    font-family: var(--pf-font-sans);
+    margin: 0;
+    padding: var(--header-height) 0 0;
+    background: var(--paper);
+    color: var(--text);
+    font: 400 1.125rem/1.6 var(--f);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
   }
 
+  /* Paragraphs, list items and definitions sit on 1.62, the rest of the text on the body's 1.6 (prototype v7). */
+  p,
+  li,
+  dd,
+  .d-lead {
+    line-height: 1.62;
+  }
+
+  @media (max-width: 47.99rem) {
+    body {
+      padding-bottom: calc(4.2rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  /* Every heading is Barlow Semi Condensed. The line height is never below 1.14: the stacked tone marks of Vietnamese
+     (ễ, ỗ, ẫ) need the room, and the letters stay unspaced. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--pf-font-display);
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  h1 {
+    line-height: 1.14;
+  }
+
+  h2 {
+    line-height: 1.18;
+  }
+
+  h3,
+  h4 {
+    line-height: 1.25;
+  }
+
+  /* Every control that can be pressed: a 3px ring, 3px away (U15, handoff 6.3). */
   :focus-visible {
-    outline: 2px solid var(--pf-focus-ring);
-    outline-offset: 2px;
+    outline: 3px solid var(--pf-focus-ring);
+    outline-offset: 3px;
   }
 }
 
@@ -72,298 +127,109 @@ html {
 
 /* ---- Public site. Colours come from the design tokens and `web-theme.css`; light and dark are in them. ---- */
 
+/* Headings of the prototype v7. Its last rounds set these with `!important`, so a class that does not do the same does not change
+   them: Barlow Semi Condensed, 700, no letter spacing, and a line of 1.14 (h1), 1.18 (h2) or 1.25 (h3, h4). */
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--fd) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  line-height: 1.25 !important;
+}
+
+h1 {
+  line-height: 1.14 !important;
+}
+
+h2 {
+  line-height: 1.18 !important;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 3px;
+}
+
 .skip-link {
   position: absolute;
-  left: 0.5rem;
+  left: 1rem;
   top: -4rem;
-  z-index: 60;
-  padding: 0.5rem 1rem;
-  border-radius: var(--pf-radius-md);
-  background: var(--pf-primary);
-  color: var(--pf-primary-foreground);
+  z-index: 300;
+  padding: 0.75rem 1rem;
+  background: var(--acc);
+  color: var(--on-acc);
+  font-weight: 700;
 }
 
 .skip-link:focus {
-  top: 0.5rem;
-}
-
-/* ---- The dock: a pill fixed at the bottom of the screen. Without scripts it is always shown;
-   `DOCK_SCRIPT` adds `data-hidden` while the visitor scrolls down. ---- */
-
-.site-dock {
-  position: fixed;
-  right: 0;
-  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-  left: 0;
-  z-index: 40;
-  box-sizing: border-box;
-  width: max-content;
-  max-width: calc(100% - 2rem);
-  height: var(--dock-height);
-  margin-inline: auto;
-  padding: 0 0.5rem;
-  border: 1px solid var(--pf-border);
-  border-radius: var(--pf-radius-pill);
-  background: var(--pf-card);
-  color: var(--pf-card-foreground);
-  box-shadow: var(--pf-shadow-md);
-  transition:
-    transform 0.25s ease,
-    visibility 0s;
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .site-dock {
-    background: color-mix(in srgb, var(--pf-card) 82%, transparent);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-  }
-}
-
-/* Slides down, then leaves the tab order and the accessibility tree once the slide is over. */
-.site-dock[data-hidden] {
-  transform: translateY(calc(100% + 2rem + env(safe-area-inset-bottom, 0px)));
-  visibility: hidden;
-  transition:
-    transform 0.25s ease,
-    visibility 0s linear 0.25s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .site-dock,
-  .site-dock[data-hidden] {
-    transition: none;
-  }
-}
-
-.dock-inner {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  height: 100%;
-  min-width: 0;
-}
-
-.dock-list {
-  display: flex;
-  align-items: center;
-  gap: 0.125rem;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.dock-tools {
-  display: flex;
-  align-items: center;
-  gap: 0.125rem;
-}
-
-.dock-link,
-.lang-switch,
-.theme-toggle {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.125rem;
-  box-sizing: border-box;
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  padding: 0.25rem;
-  border: 0;
-  border-radius: var(--pf-radius-xl);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  line-height: 1;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.dock-link:hover,
-.lang-switch:hover,
-.theme-toggle:hover {
-  background: var(--pf-muted);
-}
-
-.dock-link[aria-current='page'] {
-  background: var(--pf-primary-soft);
-  color: var(--pf-primary);
-}
-
-.dock-icon {
-  flex: none;
-}
-
-.dock-label {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* The logo of the owner (U11). The image carries its real width and height, so the ratio is known
-   before it loads and the dock does not move (BR22.7); only the height is set here. The dark image,
-   when there is one, replaces the light one in dark mode: the visitor's choice (`.dark`) or the
-   system's when no choice was made (BR22.2). */
-.brand-logo {
-  display: block;
-  flex: none;
-  width: auto;
-  height: 1.5rem;
-  max-width: 8rem;
-  object-fit: contain;
-}
-
-.dock-home--replaced .brand-logo {
-  height: 2rem;
-  max-width: 10rem;
-}
-
-.brand-logo-dark {
-  display: none;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) .brand-logo--paired {
-    display: none;
-  }
-
-  :root:not(.light) .brand-logo-dark {
-    display: block;
-  }
-}
-
-:root.dark .brand-logo--paired {
-  display: none;
-}
-
-:root.dark .brand-logo-dark {
-  display: block;
-}
-
-/* The language link shows its code on a narrow dock and its name on a wide one. */
-.lang-switch {
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.lang-name {
-  display: none;
-}
-
-/* Under 640px the Home entry is only its icon; the name stays in the page for screen readers. */
-@media (max-width: 39.99rem) {
-  .dock-home .dock-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-@media (min-width: 40rem) {
-  .dock-inner {
-    gap: 0.5rem;
-  }
-
-  .dock-list,
-  .dock-tools {
-    gap: 0.25rem;
-  }
-
-  .dock-link {
-    flex-direction: row;
-    gap: 0.5rem;
-    padding: 0 0.75rem;
-    font-size: 0.875rem;
-  }
-
-  .dock-home .dock-label {
-    max-width: 20ch;
-  }
-}
-
-@media (min-width: 64.01rem) {
-  .dock-inner {
-    gap: 0.75rem;
-  }
-
-  .lang-code {
-    display: none;
-  }
-
-  .lang-name {
-    display: inline;
-  }
-
-  .lang-switch {
-    padding: 0 0.75rem;
-    font-size: 0.875rem;
-  }
+  top: 1rem;
 }
 
 .site-main {
-  margin: 0 auto;
-  max-width: 64rem;
-  /* The room at the bottom keeps the last lines clear of the floating dock. */
-  padding: 2rem 1.5rem 7rem;
+  /* The main area is as wide as the window; the header above it is fixed (the body pads for it), the bar of tabs is fixed at the
+     bottom of a small screen (the body pads for it as well). */
+  width: 100%;
+  padding: 0;
+}
+
+.page:not(.home) > :not(.crumbs),
+.site-main > :is(.error-page, .notice) {
+  width: min(80rem, 100% - 2.5rem);
+  margin-inline: auto;
 }
 
 .site-main:focus {
   outline: none;
 }
 
-.page > * + *,
-.home > * + * {
+.page:not(.home) > * + * {
   margin-top: 2.5rem;
 }
 
-/* More room between the blocks of the home page on a wide screen, so the headings stand out. */
-@media (min-width: 48rem) {
-  .home > * + * {
-    margin-top: 4rem;
-  }
-}
-
-.page h1,
-.page h2,
-.home h1,
-.home h2 {
-  font-family: var(--pf-font-sans);
-  font-weight: 600;
+.page :is(h1, h2) {
+  font-family: var(--pf-font-display);
+  font-weight: 700;
 }
 
 .page h1 {
-  font-size: 2.25rem;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem);
+  line-height: 1.14;
+  letter-spacing: 0;
   /* A long title wraps instead of widening the page (FR6.2). */
   overflow-wrap: anywhere;
 }
 
-.page h2 {
+.page:not(.home) h2 {
   margin-bottom: 1rem;
-  font-size: 1.75rem;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+  line-height: 1.18;
+  letter-spacing: 0;
 }
 
 .page h3 {
-  font-size: 1.125rem;
-  line-height: 1.4;
-  font-weight: 500;
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  line-height: 1.25;
+  font-weight: 600;
 }
 
-.page p a,
-.page li a {
+/* `:where` keeps the weight of this rule at one class, so a component that styles its own links (a row, a card) wins over it. */
+.page :where(p a, li a) {
   color: var(--pf-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 
 .muted {
@@ -371,7 +237,7 @@ html {
 }
 
 .lead {
-  font-size: 1.125rem;
+  font-size: 1.25rem;
   color: var(--pf-muted-foreground);
 }
 
@@ -384,15 +250,18 @@ html {
   white-space: nowrap;
 }
 
+a.button,
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
-  padding: 0 1.25rem;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0 1.3rem;
   border: 1px solid transparent;
-  border-radius: var(--pf-radius-md);
-  font-weight: 500;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  font-weight: 600;
   text-decoration: none;
   transition: background-color 0.15s ease;
 }
@@ -402,13 +271,16 @@ html {
   color: var(--pf-primary-foreground);
 }
 
+/* Hover keeps the label readable in every theme: ink with the page colour in light mode, a lighter signal with dark
+   text in dark mode (both pairs are measured in the token package). */
 .button-primary:hover {
-  background: var(--pf-accent);
-  color: var(--pf-accent-foreground);
+  background: var(--pf-primary-hover);
+  color: var(--pf-primary-hover-foreground);
 }
 
 .button-primary:active {
-  background: color-mix(in srgb, var(--pf-primary) 82%, #000);
+  background: var(--pf-primary-hover);
+  color: var(--pf-primary-hover-foreground);
 }
 
 .button-secondary {
@@ -418,11 +290,13 @@ html {
 }
 
 .button-secondary:hover {
-  background: var(--pf-muted);
+  background: var(--pf-card-foreground);
+  border-color: var(--pf-card-foreground);
+  color: var(--pf-background);
 }
 
 .button-ghost {
-  color: var(--pf-primary);
+  color: var(--pf-accent);
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
@@ -434,106 +308,6 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .button {
     transition: none;
-  }
-}
-
-/* ---- Hero. The dotted grid is a repeated radial gradient on a pseudo element, faded out
-   downwards with a mask; no image is loaded (FR5.3). ---- */
-
-.hero {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 2.5rem 0 3rem;
-  text-align: left;
-}
-
-.hero::before {
-  content: '';
-  position: absolute;
-  inset: 0 -1.5rem;
-  z-index: -1;
-  background-image: radial-gradient(circle at center, var(--pf-input) 1px, transparent 1.5px);
-  background-size: 22px 22px;
-  opacity: 0.5;
-  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
-  pointer-events: none;
-}
-
-.hero h1 {
-  max-width: 100%;
-  margin-top: 1.25rem;
-  font-size: clamp(2rem, 1.2rem + 3.5vw, 3.5rem);
-  line-height: 1.05;
-  letter-spacing: -0.025em;
-  overflow-wrap: anywhere;
-}
-
-/* Without a picture the name is the first thing in the block. */
-.hero > h1:first-child {
-  margin-top: 0;
-}
-
-/* With a picture: the text on the left, the picture on the right (from 768px); below that the picture comes first. */
-@media (min-width: 48rem) {
-  .hero:has(.media-avatar) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 3rem;
-    align-items: center;
-  }
-
-  .hero:has(.media-avatar) > * {
-    grid-column: 1;
-  }
-
-  .hero:has(.media-avatar) > .media-avatar {
-    grid-column: 2;
-    grid-row: 1 / span 5;
-  }
-}
-
-.hero-headline {
-  margin-top: 0.75rem;
-  font-size: 1.25rem;
-  color: var(--pf-muted-foreground);
-  overflow-wrap: anywhere;
-}
-
-.hero-summary {
-  max-width: 60ch;
-  margin-top: 1rem;
-  overflow-wrap: anywhere;
-}
-
-.hero-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 0.75rem;
-  width: 100%;
-  margin-top: 1.75rem;
-}
-
-.hero-actions .cv-download {
-  justify-content: flex-start;
-  margin-top: 0;
-}
-
-/* On a narrow screen the buttons are stacked and as wide as each other. */
-.hero-actions .cv-download .button {
-  flex: 1 1 auto;
-}
-
-@media (min-width: 40rem) {
-  .hero-actions {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
   }
 }
 
@@ -584,98 +358,10 @@ html {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--pf-primary);
+  color: var(--pf-accent);
   font-size: 2.75rem;
   font-weight: 600;
   line-height: 1;
-}
-
-/* The strip of numbers. 9rem columns give 2 columns at 360px (2 x 144 + 16 = 304 <= 312px of
-   content, the page pads 1.5rem each side); 10rem would need 336px. */
-.metrics-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 1rem;
-  margin: 0;
-}
-
-.metrics-strip > div {
-  min-width: 0;
-  /* Big numbers on the page itself, with one accent rule: no card around them. */
-  padding: 0.75rem 0 0;
-  border-top: 2px solid var(--pf-primary);
-  overflow-wrap: anywhere;
-  /* The cell is the container of its value, so a long value can be sized to the width of the cell. */
-  container-type: inline-size;
-}
-
-.metrics-strip dt {
-  font-size: 0.875rem;
-  color: var(--pf-muted-foreground);
-}
-
-.metrics-strip dd:first-of-type {
-  margin-top: 0.25rem;
-  font-family: var(--pf-font-mono);
-  font-size: clamp(2rem, 1.4rem + 2.5vw, 2.75rem);
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-/* A date range such as `05/2026 – 12/2026` is about 17 characters: smaller, and never broken over two lines. */
-.metrics-strip dd.metric-long:first-of-type {
-  font-size: clamp(0.8rem, 8cqw, 1.75rem);
-  white-space: nowrap;
-}
-
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 1rem;
-  margin: 0;
-}
-
-.metrics dd {
-  font-size: 1.5rem;
-  font-weight: 600;
-}
-
-.metric-source {
-  margin-top: 0.5rem;
-  font-size: 0.875rem;
-}
-
-.metric-source a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  color: var(--pf-primary);
-  text-underline-offset: 0.2em;
-}
-
-/* Block "this site is a production system": a plain panel with an accent rule, a static dot by the title. */
-.production {
-  padding: 0.25rem 0 0.25rem 1.5rem;
-  border-left: 3px solid var(--pf-primary);
-  overflow-wrap: anywhere;
-}
-
-.production > * + * {
-  margin-top: 1rem;
-}
-
-.production-dot {
-  display: inline-block;
-  width: 0.625rem;
-  height: 0.625rem;
-  margin-right: 0.625rem;
-  border-radius: 50%;
-  background: var(--pf-primary);
-  vertical-align: middle;
-}
-
-.production .button {
-  margin-top: 1.5rem;
 }
 
 /* 1 column on a phone, 2 on a tablet, 3 from 1024px. */
@@ -842,54 +528,6 @@ html {
   overflow-wrap: anywhere;
 }
 
-/* "See all projects": the full width of a phone, to the right from 640px. */
-.featured-all {
-  display: flex;
-  width: 100%;
-  margin-top: 1.5rem;
-}
-
-@media (min-width: 40rem) {
-  .featured-all {
-    width: fit-content;
-    margin-left: auto;
-  }
-}
-
-/* Groups of skills as small cards: 1 column, then 2 and 3. The title spans the whole row. */
-.skills {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-}
-
-.skills > h2 {
-  grid-column: 1 / -1;
-  margin-bottom: 0;
-}
-
-@media (min-width: 48rem) {
-  .skills {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 64rem) {
-  .skills {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-.skill-group {
-  /* A group of chips on the page itself, not a card. */
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.skill-group h3 {
-  margin-bottom: 0.75rem;
-}
-
 /* The filter chips: plain links. The "Clear filter" link (`a` straight under the nav) is drawn as one more
    outline chip after the list. */
 .tag-filter {
@@ -904,53 +542,26 @@ html {
   align-items: center;
   min-width: 0;
   min-height: 2.75rem;
+  padding: 0 1rem;
+  border-color: var(--pf-input);
+  color: var(--pf-foreground);
+  font-size: 0.875rem;
+  font-weight: 600;
   background: transparent;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 
 .tag-filter a:hover {
-  border-color: var(--pf-accent);
+  border-color: var(--pf-foreground);
 }
 
-/* The selected chip: a light accent background, an accent border and a tick before the text. The tick
-   is decoration; the state is read from `aria-current` and the hidden "selected" text. */
+/* The selected chip is filled with the text colour, like the other pressed buttons of the site. */
 .tag-filter a[data-active='true'] {
-  border-color: var(--pf-primary);
-  background: color-mix(in srgb, var(--pf-primary) 14%, var(--pf-background));
-  color: var(--pf-foreground);
+  border-color: var(--pf-foreground);
+  background: var(--pf-foreground);
+  color: var(--pf-background);
   font-weight: 600;
-}
-
-.tag-filter a[data-active='true']::before {
-  content: '\2713';
-  margin-right: 0.375rem;
-  color: var(--pf-primary);
-}
-
-/* Link back to the project list, the first element of a project page. The arrow is a decoration
-   on a pseudo element, so the link text stays "Projects". */
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  color: var(--pf-accent);
-  text-decoration: none;
-}
-
-.back-link::before {
-  content: '\2190';
-  margin-right: 0.5rem;
-}
-
-.back-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-}
-
-/* The title follows the link closely; the generic `.page > * + *` gap would push it far down. */
-.back-link + h1 {
-  margin-top: 0.5rem;
 }
 
 /* The narrow reading column (about 70 characters) of the long Markdown text of a project and of the
@@ -998,52 +609,6 @@ html {
   .page-header .cv-download .button {
     width: auto;
   }
-}
-
-/* The line and the dots are decoration on pseudo elements: the list stays a plain `ol > li`. The dot
-   is centred on the 2px line (1.25rem of padding + the line, then half the dot back). */
-.timeline {
-  margin: 0;
-  padding: 0 0 0 1.25rem;
-  border-left: 2px solid var(--pf-border);
-  list-style: none;
-  overflow-wrap: anywhere;
-}
-
-.timeline > li {
-  position: relative;
-}
-
-.timeline > li::before {
-  content: '';
-  position: absolute;
-  top: 0.4rem;
-  left: calc(-1.25rem - 7px);
-  width: 0.75rem;
-  height: 0.75rem;
-  border: 2px solid var(--pf-card);
-  border-radius: 50%;
-  background: var(--pf-primary);
-  box-sizing: border-box;
-}
-
-.timeline > li + li {
-  margin-top: 1.5rem;
-}
-
-.timeline ul {
-  margin-top: 0.5rem;
-  padding-left: 1.25rem;
-  list-style: disc;
-}
-
-/* The diagram of the production block: at most 20rem, so it never needs to scroll sideways. */
-.diagram {
-  display: block;
-  width: 100%;
-  max-width: 20rem;
-  height: auto;
-  color: var(--pf-foreground);
 }
 
 .toc ol {
@@ -1094,27 +659,111 @@ html {
   }
 }
 
-/* ---- Contact page: one column of at most 640px. ---- */
-.contact {
-  max-width: 40rem;
-  margin-inline: auto;
+/* ---- Contact page: the lending slip (the form) and the other ways, two columns from 56rem. ---- */
+.contact-head h1 {
+  margin-top: 0.4rem;
+  font-size: clamp(2.25rem, 1.58rem + 2.4vw, 3.42rem);
+  line-height: 1.14;
+}
+
+.contact-head .lead {
+  margin-top: 1rem;
+  color: var(--pf-muted-foreground);
+}
+
+.contact-grid {
+  display: grid;
+  gap: 2rem 3rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@media (min-width: 56rem) {
+  .contact-grid {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+
+.contact-slip {
+  border: 1px solid var(--pf-border);
+  border-radius: 12px;
+  background: var(--pf-card);
+  overflow: hidden;
+}
+
+/* The head of the slip: a band with an orange line on top and the number of the slip on the right. */
+.contact-slip > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.4rem;
+  background: var(--pf-muted);
+  box-shadow:
+    inset 0 3px 0 var(--pf-primary),
+    inset 0 -1px 0 var(--pf-border);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.contact-slip-body {
+  padding: 1.4rem;
+}
+
+.contact-other h2 {
+  margin: 0 0 1rem;
+  font-size: 1.375rem;
+}
+
+.contact-other ul {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--pf-border);
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.contact-other li {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  min-height: 3.4rem;
+  border-bottom: 1px solid var(--pf-border);
+}
+
+.contact-other li > span {
+  color: var(--pf-muted-foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.contact-other a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--pf-foreground);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .contact-form {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.4rem;
 }
 
 .contact-field {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
+  gap: 0.4rem;
 }
 
 .contact-field label {
-  font-weight: 500;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
 /* `scroll-margin-top` keeps a focused field clear of the notification at the top. */
@@ -1123,16 +772,19 @@ html {
   box-sizing: border-box;
   width: 100%;
   min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.7rem 0.9rem;
   border: 1px solid var(--pf-input);
-  border-radius: var(--pf-radius-md);
-  background: var(--pf-card);
-  color: var(--pf-card-foreground);
+  border-radius: 8px;
+  background: var(--pf-background);
+  color: var(--pf-foreground);
   font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
   scroll-margin-top: 6rem;
 }
 
 .contact-field textarea {
+  min-height: 9rem;
   resize: vertical;
 }
 
@@ -1235,33 +887,6 @@ html {
 
 .contact-toast-close:hover {
   background: var(--pf-muted);
-}
-
-/* The bottom padding keeps the last link of the footer above the dock at the end of the page. */
-.site-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 1rem;
-  margin: 0 auto;
-  max-width: 64rem;
-  padding: 1.5rem 1.5rem var(--dock-clearance);
-  border-top: 1px solid var(--pf-border);
-  color: var(--pf-muted-foreground);
-}
-
-.site-footer ul {
-  display: flex;
-  gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.site-footer a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
 }
 
 /* Markdown of the content (D1, PS11). */

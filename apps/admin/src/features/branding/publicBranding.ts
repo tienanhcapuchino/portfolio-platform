@@ -115,7 +115,10 @@ export async function readPublicBranding(
 ): Promise<PublicBranding | null> {
   const send = options.fetchImpl ?? ((input, init) => fetch(input, init));
   try {
-    const response = await send(`${apiBaseOf(config)}/api/public/branding?lang=${lang}`, {
+    // A fresh read also changes the address: `cache: 'reload'` passes the cache of the browser only, and the answer may be
+    // kept for 60 s by a proxy or Cloudflare in between.
+    const fresh = options.fresh ? `&fresh=${Date.now()}` : '';
+    const response = await send(`${apiBaseOf(config)}/api/public/branding?lang=${lang}${fresh}`, {
       credentials: 'omit',
       headers: { accept: 'application/json' },
       signal: AbortSignal.timeout(PUBLIC_BRANDING_TIMEOUT_MS),

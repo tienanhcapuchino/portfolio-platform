@@ -1,0 +1,67 @@
+# Chữ hiển thị của prototype v7, route #/projects/portfolio-platform, ngôn ngữ en. Một dòng là một nút chữ, theo thứ tự DOM. Không gồm chữ ẩn (.vh, aria-hidden) và chữ trong hình SVG. Dùng để tra nội dung; khi so thật thì bài parity đo trong Chrome mới là chuẩn.
+This site
+Portfolio platform
+The bilingual portfolio you are reading, built and run as a production system: a .NET 10 API, a Next.js site and a React admin with two-factor sign-in, on one VPS behind Cloudflare. Live since 08/12/2026.
+Run the simulation
+This site
+In production since
+12/2026
+Architecture decision records
+42
+.NET
+Next.js
+React
+PostgreSQL
+Docker
+Cloudflare
+GitHub Actions
+Problem
+How I work
+One contact message, step by step
+Key decisions
+Results
+Problem
+A PDF CV cannot show how I design, secure and run a system. So this site is itself the case study: a real production system that recruiters and tech leads can look at, with the source code open on GitHub.
+How I work
+33 stages
+1 work file
+With AI, and with the final say
+I build this site with Claude Code. It plans and writes code and tests. I choose the architecture, approve each plan, run the verification and review every change.
+The first process had 33 stages. I measured it: one small feature took 68 record files and three days. Now each feature gets one work file.
+Up to 24 hours
+60 minutes
+A decision I changed
+My first login design locked the account for longer and longer, up to 24 hours. It was strong against guessing. It also meant that someone else could lock me out for a day.
+The lock is now a fixed 60 minutes after 5 failed tries, and both versions are in the decision log.
+One contact message, step by step
+Step 1 / 6
+A visitor sends a message
+The contact form on the site is filled in and sent.
+Back
+Next step
+Play it all
+Message log
+illustration, example IDs
+09:54:22.980
+browser
+POST /contact name, email, message
+Key decisions
+API and data
+.NET 10 Minimal API with a slim Clean Architecture, EF Core and PostgreSQL 17, and a typed API client generated from OpenAPI for the web and the admin.
+Web
+Next.js for the public site, bilingual in Vietnamese and English, and Vite + React for the admin.
+Hosting
+One shared VPS with Docker Compose and no published ports. All traffic comes in through Cloudflare Tunnel, and the admin sits behind Cloudflare Access.
+Admin sign-in in layers
+Password, two-factor codes with recovery codes, a 60-minute lockout after 5 failed tries, and a limit of 10 requests a minute.
+Delivery
+CI on every pull request with GitHub Actions; deploy and rollback are run by hand, and images are kept in GHCR.
+Results
+In production at tienanh2709.id.vn since 08/12/2026, in Vietnamese and English.
+Built and shipped in small units: public site and CV PDF, admin sign-in with two-factor, contact form with bot protection and a 6-month retention rule, media uploads, and content editing per language.
+Structured logs to Seq, health checks, rate limits, and dependency updates with Dependabot.
+github.com/tienanhcapuchino/portfolio-platform ↗
+Previous
+PC quality check platform
+Next
+Smart Cabinet: an IoT smart locker system

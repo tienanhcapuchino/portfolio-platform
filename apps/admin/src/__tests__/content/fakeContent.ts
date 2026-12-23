@@ -42,6 +42,11 @@ function factsOfRequest(body: S['ProjectRequest'], found: S['ProjectDto']) {
     metrics: (body.metrics ?? found.metrics) as S['ProjectDto']['metrics'],
     tags: body.tags ?? found.tags,
     productionSystem: body.productionSystem ?? found.productionSystem,
+    caseTitle: body.caseTitle ?? found.caseTitle,
+    caseLead: body.caseLead ?? found.caseLead,
+    place: body.place ?? found.place,
+    period: body.period ?? found.period,
+    flowScenario: body.clearFlowScenario ? null : (body.flowScenario ?? found.flowScenario),
   };
 }
 
@@ -362,6 +367,8 @@ export function fakeContent(initial: Partial<FakeContent> = {}): FakeContent {
         fullName: body.fullName ?? state.profile.fullName,
         headline: body.headline ?? state.profile.headline,
         summary: body.summary ?? state.profile.summary,
+        statement: body.statement ?? state.profile.statement,
+        hobbies: body.hobbies ?? state.profile.hobbies,
         links: body.links ?? [],
         avatarMediaId: body.avatarMediaId,
         version: state.profile.version + 1,

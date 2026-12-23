@@ -1,0 +1,123 @@
+{
+  "version": 2,
+  "description": "The closed list of the flow simulation (U15, ADR-0045, v7): the renderers the web app can draw, the scenes of the systems renderer with the ids of the blocks and lines each scene draws, and the limits of a scenario. Content (.NET) embeds this file and the web app and admin import it, so one file decides what a scenario may name. A scenario that names anything else is refused by the API and drawn as the static caption by the site.",
+  "limits": {
+    "maxSteps": 10,
+    "maxLogLinesPerStep": 3,
+    "maxRunGroups": 4,
+    "maxRunPerGroup": 4,
+    "maxOn": 6,
+    "maxBeforeAfter": 6,
+    "positionMax": 1100,
+    "titleMaxLength": 80,
+    "noteMaxLength": 120,
+    "stepTitleMaxLength": 80,
+    "stepTextMaxLength": 300,
+    "buttonMaxLength": 40,
+    "logMessageMaxLength": 120,
+    "logSourceMaxLength": 40,
+    "holdLabelMaxLength": 60,
+    "holdTextMaxLength": 300,
+    "linkLabelMaxLength": 60,
+    "beforeAfterLabelMaxLength": 60,
+    "beforeAfterValueMaxLength": 60,
+    "staticCaptionMaxLength": 300,
+    "logMaxMs": 600000
+  },
+  "logStatuses": [
+    "ok",
+    "err"
+  ],
+  "holdClasses": [
+    "no-stock",
+    "db-down"
+  ],
+  "renderers": {
+    "envelope": {
+      "positions": true,
+      "buttons": false,
+      "scenes": {}
+    },
+    "systems": {
+      "positions": false,
+      "buttons": false,
+      "scenes": {
+        "factory": {
+          "hold": true,
+          "blocks": [
+            "cam",
+            "cam-eye",
+            "cust",
+            "cust-erp",
+            "erp",
+            "erp-cam",
+            "erp-mes",
+            "erp-wms",
+            "eye",
+            "floor",
+            "mes",
+            "mes-wms",
+            "screen",
+            "screen-erp",
+            "wms",
+            "wms-floor"
+          ]
+        },
+        "nvr": {
+          "hold": true,
+          "blocks": [
+            "c1",
+            "c2",
+            "c3",
+            "cams",
+            "db",
+            "evt",
+            "gw",
+            "gw-q",
+            "p",
+            "p-db",
+            "p-s",
+            "q",
+            "q-p",
+            "rec",
+            "s",
+            "s-web",
+            "sub",
+            "web"
+          ]
+        },
+        "lanes": {
+          "hold": false,
+          "blocks": [
+            "an",
+            "course",
+            "course-q",
+            "gw",
+            "gw-course",
+            "me",
+            "me-gw",
+            "meet",
+            "meet-an",
+            "q",
+            "q-meet"
+          ]
+        }
+      }
+    },
+    "pc-grid": {
+      "positions": true,
+      "buttons": false,
+      "scenes": {}
+    },
+    "cabinet-stepper": {
+      "positions": false,
+      "buttons": true,
+      "scenes": {}
+    },
+    "two-tanks": {
+      "positions": true,
+      "buttons": false,
+      "scenes": {}
+    }
+  }
+}

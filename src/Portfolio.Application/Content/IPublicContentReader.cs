@@ -50,7 +50,14 @@ public sealed record ProjectListRow(
     bool HasVietnamese,
     bool HasEnglish,
     string? CoverAltVi = null,
-    string? CoverAltEn = null);
+    string? CoverAltEn = null,
+    LocalizedText? CaseTitle = null,
+    LocalizedText? CaseLead = null,
+    LocalizedText? Place = null,
+    DateOnly? StartMonth = null,
+    DateOnly? EndMonth = null,
+    FlowScenario? FlowScenario = null,
+    ProjectShowcase? Showcase = null);
 
 /// <summary>The description of a cover image in both languages (empty when the owner wrote none, BR6.3).</summary>
 public sealed record CoverAlt(string Vi, string En)

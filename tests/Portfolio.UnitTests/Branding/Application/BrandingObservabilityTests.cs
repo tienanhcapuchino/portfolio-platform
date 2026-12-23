@@ -29,16 +29,16 @@ public sealed class BrandingObservabilityTests
     private BrandingService Service() =>
         new(_repository, new ContentRefresher(_notifier, NullLogger<ContentRefresher>.Instance), _log);
 
-    private static BrandingSettingsRequest Request(string? siteName = null, string? copyright = null, string? publicTheme = ThemeIds.Claude) =>
-        new(siteName, copyright, LogoDisplayModes.BesideName, publicTheme, ThemeIds.Claude, null, null, null, null);
+    private static BrandingSettingsRequest Request(string? siteName = null, string? copyright = null, string? publicTheme = ThemeIds.Workshop) =>
+        new(siteName, copyright, LogoDisplayModes.BesideName, publicTheme, ThemeIds.Workshop, null, null, null, null);
 
     private static string[] Messages(ListLogger<BrandingService> log) => log.Entries.Select(entry => entry.Message).ToArray();
 
     [Fact]
     public async Task A_save_that_works_logs_the_versions_before_and_after_the_groups_and_the_time_at_information_level()
     {
-        await Service().SaveAsync(0, Request("Name", publicTheme: ThemeIds.Ocean), CancellationToken.None);
-        await Service().SaveAsync(1, Request("Other name", publicTheme: ThemeIds.Ocean), CancellationToken.None);
+        await Service().SaveAsync(0, Request("Name", publicTheme: ThemeIds.Blueprint), CancellationToken.None);
+        await Service().SaveAsync(1, Request("Other name", publicTheme: ThemeIds.Blueprint), CancellationToken.None);
 
         var (level, first) = _log.Entries[0];
         Assert.Equal(LogLevel.Information, level);
