@@ -1,11 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoHorizontalOverflow } from '../support/page-checks';
 
-// Unit u1-theme-dock-hero: the dock, its auto-hide, the footer under it, the hero with long names,
-// the `.reveal` entrance and the reference screenshots. The e2e stack has FEATURE_CONTACT on and
-// leaves FEATURE_BLOG at its default; the checks below hold for whichever entries the dock has.
-
-const dockOf = (page: Page) => page.getByTestId('site-header');
+// Unit u1 (header and hero), as it is in the redesign v7 (U15): the fixed header, the tab bar of a small screen with the
+// footer above it, the hero with long names and the `.reveal` entrance. The theme dock, its auto-hide and the reference
+// screenshots of the old design are gone with it (the look is held by tests/e2e/parity). The e2e stack has FEATURE_CONTACT
+// on and leaves FEATURE_BLOG at its default; the checks below hold for whichever entries the bar has.
 
 /**
  * Adds a block to the end of `main` (test only). While the page is still being hydrated, React can
@@ -32,51 +31,64 @@ async function addToMain(page: Page, id: string, html: string): Promise<void> {
     .toBe(true);
 }
 
-/** Makes the page tall enough to scroll, whatever the sample data holds (test only). */
-async function makeScrollable(page: Page): Promise<void> {
-  await addToMain(page, 'test-spacer', '<div id="test-spacer" style="height:3000px"></div>');
-}
-
-test.describe('the dock at 360 px (FR3.1, NFR2)', () => {
+test.describe('the header and the tab bar at 360 px (FR3.1, NFR2)', () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
   for (const path of ['/', '/vi']) {
-    test(`${path}: is no wider than the screen minus 32 px and every entry is at least 44 px`, async ({
+    test(`${path}: the tab bar spans the screen and every entry is at least 44 px`, async ({
       page,
     }) => {
       await page.goto(path);
-      const dock = dockOf(page);
+      const bar = page.getByTestId('tab-bar');
 
-      await expect(dock).toBeVisible();
-      const box = await dock.boundingBox();
+      await expect(bar).toBeVisible();
+      await expect(page.getByTestId('site-header')).toBeVisible();
+      // The menu of the header is for wide screens: only one of the two is shown, never both.
+      await expect(page.getByTestId('nav-projects')).toBeHidden();
+      const box = await bar.boundingBox();
       expect(box).not.toBeNull();
-      expect(box!.width).toBeLessThanOrEqual(360 - 32 + 0.5);
-      expect(box!.x).toBeGreaterThanOrEqual(16 - 0.5);
-      expect(box!.x + box!.width).toBeLessThanOrEqual(360 - 16 + 0.5);
+      expect(box!.x).toBeLessThanOrEqual(0.5);
+      expect(box!.width).toBeGreaterThanOrEqual(360 - 0.5);
+      // It sits at the bottom edge of the screen.
+      expect(box!.y + box!.height).toBeGreaterThanOrEqual(740 - 0.5);
 
-      const entries = dock.locator('a, button');
+      const entries = bar.locator('a');
       const count = await entries.count();
-      expect(count).toBeGreaterThanOrEqual(5);
+      expect(count).toBeGreaterThanOrEqual(3);
       for (let index = 0; index < count; index += 1) {
         const entry = await entries.nth(index).boundingBox();
         expect(entry!.width, `entry ${index} width`).toBeGreaterThanOrEqual(43.5);
         expect(entry!.height, `entry ${index} height`).toBeGreaterThanOrEqual(43.5);
-        // Nothing sticks out of the dock.
         expect(entry!.x).toBeGreaterThanOrEqual(box!.x - 0.5);
         expect(entry!.x + entry!.width).toBeLessThanOrEqual(box!.x + box!.width + 0.5);
+      }
+      // The buttons of the header (language, colour mode) are 44 px as well.
+      for (const id of ['language-switch', 'theme-toggle']) {
+        const tool = await page.getByTestId(id).boundingBox();
+        expect(tool!.width, `${id} width`).toBeGreaterThanOrEqual(43.5);
+        expect(tool!.height, `${id} height`).toBeGreaterThanOrEqual(43.5);
       }
     });
   }
 
-  test('has one labelled navigation and never a Blog entry', async ({ page }) => {
+  test('has one labelled navigation in each place and never a Blog entry', async ({ page }) => {
     await page.goto('/');
 
-    await expect(dockOf(page).getByRole('navigation')).toHaveCount(1);
-    await expect(dockOf(page).getByRole('navigation')).toHaveAttribute('aria-label', /.+/);
+    // The menu of the header is hidden on this width (so it is neither read out nor reached with Tab), the tab bar is the
+    // one navigation; both carry a label.
+    await expect(
+      page.getByRole('navigation', { name: /.+/ }).filter({ has: page.getByTestId('tab-home') }),
+    ).toHaveCount(1);
+    await expect(page.getByTestId('site-header').locator('nav.main-nav')).toHaveAttribute(
+      'aria-label',
+      /.+/,
+    );
+    await expect(page.getByTestId('tab-bar')).toHaveAttribute('aria-label', /.+/);
     await expect(page.getByTestId('nav-blog')).toHaveCount(0);
+    await expect(page.getByTestId('tab-blog')).toHaveCount(0);
   });
 
-  test('keeps the last link of the footer above the dock at the end of the page', async ({
+  test('keeps the last link of the footer above the tab bar at the end of the page', async ({
     page,
   }) => {
     await page.goto('/');
@@ -85,9 +97,9 @@ test.describe('the dock at 360 px (FR3.1, NFR2)', () => {
 
     await expect(link).toBeVisible();
     const linkBox = await link.boundingBox();
-    const dockBox = await dockOf(page).boundingBox();
-    expect(linkBox!.y + linkBox!.height).toBeLessThanOrEqual(dockBox!.y + 0.5);
-    // The point in the middle of the link is the link, not the dock over it.
+    const barBox = await page.getByTestId('tab-bar').boundingBox();
+    expect(linkBox!.y + linkBox!.height).toBeLessThanOrEqual(barBox!.y + 0.5);
+    // The point in the middle of the link is the link, not the bar over it.
     const covered = await link.evaluate((element) => {
       const rect = element.getBoundingClientRect();
       const top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
@@ -98,71 +110,16 @@ test.describe('the dock at 360 px (FR3.1, NFR2)', () => {
     await link.click();
     await expect(page).toHaveURL(/\/privacy$/);
   });
-});
 
-test.describe('the dock hides on the way down and shows on the way up (FR5.2)', () => {
-  test.use({ viewport: { width: 375, height: 700 }, reducedMotion: 'no-preference' });
-
-  test('hides while scrolling down and returns while scrolling up', async ({ page }) => {
+  test('is fixed: it stays in view while the page scrolls', async ({ page }) => {
     await page.goto('/');
-    await makeScrollable(page);
-    const dock = dockOf(page);
-    await expect(dock).toBeVisible();
+    const before = await page.getByTestId('tab-bar').boundingBox();
 
-    await page.mouse.move(100, 100);
-    await page.mouse.wheel(0, 600);
-    await expect(dock).toHaveAttribute('data-hidden', '');
-    await expect(dock).toHaveAttribute('inert', '');
-    await expect(dock).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 
-    await page.mouse.wheel(0, -200);
-    await expect(dock).not.toHaveAttribute('data-hidden', '');
-    await expect(dock).not.toHaveAttribute('inert', '');
-    await expect(dock).toBeVisible();
-  });
-
-  test('shows the dock again when the focus moves onto the footer', async ({ page }) => {
-    await page.goto('/');
-    await makeScrollable(page);
-    await page.mouse.move(100, 100);
-    await page.mouse.wheel(0, 600);
-    await expect(dockOf(page)).toHaveAttribute('data-hidden', '');
-
-    await page.getByTestId('footer-privacy').focus();
-
-    await expect(dockOf(page)).not.toHaveAttribute('data-hidden', '');
-    await expect(dockOf(page)).toBeVisible();
-  });
-
-  test('does not take Tab while hidden', async ({ page }) => {
-    await page.goto('/');
-    await makeScrollable(page);
-    await page.mouse.move(100, 100);
-    await page.mouse.wheel(0, 600);
-    await expect(dockOf(page)).toHaveAttribute('data-hidden', '');
-
-    const focusable = await dockOf(page).evaluate((dock) => {
-      dock.querySelector<HTMLElement>('a')?.focus();
-      return dock.contains(document.activeElement);
-    });
-
-    expect(focusable).toBe(false);
-  });
-});
-
-test.describe('the dock with reduced motion (FR5.2)', () => {
-  test.use({ viewport: { width: 375, height: 700 }, reducedMotion: 'reduce' });
-
-  test('is never hidden by scrolling', async ({ page }) => {
-    await page.goto('/');
-    await makeScrollable(page);
-    await page.mouse.move(100, 100);
-
-    await page.mouse.wheel(0, 800);
-    await page.waitForFunction(() => window.scrollY > 600);
-
-    await expect(dockOf(page)).not.toHaveAttribute('data-hidden', '');
-    await expect(dockOf(page)).toBeVisible();
+    await expect(page.getByTestId('tab-bar')).toBeVisible();
+    const after = await page.getByTestId('tab-bar').boundingBox();
+    expect(Math.abs(after!.y - before!.y)).toBeLessThanOrEqual(1);
   });
 });
 
@@ -250,30 +207,3 @@ test.describe('the .reveal entrance (FR5.1)', () => {
     await context.close();
   });
 });
-
-// Reference screenshots of the home page. They run with reduced motion so every block is fully
-// visible. The first run on a new stack writes them (`--update-snapshots`); later runs compare.
-for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`screenshots, ${colorScheme}`, () => {
-    test.use({ colorScheme, reducedMotion: 'reduce' });
-
-    for (const width of [360, 768, 1280]) {
-      for (const [name, path] of [
-        ['en', '/'],
-        ['vi', '/vi'],
-      ] as const) {
-        test(`home ${name} at ${width} px`, async ({ page }) => {
-          await page.setViewportSize({ width, height: 800 });
-          await page.goto(path);
-          await expect(page.getByTestId('hero')).toBeVisible();
-          await page.evaluate(() => document.fonts.ready);
-
-          await expect(page).toHaveScreenshot(`home-${name}-${colorScheme}-${width}.png`, {
-            animations: 'disabled',
-            maxDiffPixelRatio: 0.01,
-          });
-        });
-      }
-    }
-  });
-}

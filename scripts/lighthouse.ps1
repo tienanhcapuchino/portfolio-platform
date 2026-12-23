@@ -9,9 +9,9 @@
   is loaded before the measurement.
   -NoBuild (the tests workflow): the images of the stack were loaded from the build of the run and
   are used as they are; only the browser image of this test is built.
-  U11 (site branding): the seven pages are measured in the default look (claude, light); the home
-  page is measured in the other nine pairs of the five themes (claude, ocean, forest, violet,
-  slate) and the two modes (light, dark). -Themes and -Modes (comma separated) measure a part of
+  U11 (site branding): the seven pages are measured in the default look (workshop, light); the home
+  page is measured in the other nine pairs of the five themes (workshop, safety, blueprint, verdigris,
+  arc) and the two modes (light, dark). -Themes and -Modes (comma separated) measure a part of
   the matrix while developing; the tests workflow always runs all of it.
 #>
 param([string]$EnvFile, [switch]$NoBuild, [string]$Themes = '', [string]$Modes = '')

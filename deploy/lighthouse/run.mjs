@@ -11,9 +11,9 @@ export const RUNS = 5;
 export const categories = ['performance', 'accessibility', 'best-practices', 'seo'];
 
 // The five themes of the site and the two colour modes (U11, NFR21.2): every pair must reach the floor.
-export const THEMES = ['claude', 'ocean', 'forest', 'violet', 'slate'];
+export const THEMES = ['workshop', 'safety', 'blueprint', 'verdigris', 'arc'];
 export const MODES = ['light', 'dark'];
-export const DEFAULT_CELL = { theme: 'claude', mode: 'light' };
+export const DEFAULT_CELL = { theme: 'workshop', mode: 'light' };
 
 const WARM_UP_TIMEOUT_MS = 30_000;
 

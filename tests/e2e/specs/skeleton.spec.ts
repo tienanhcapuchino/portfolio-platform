@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   expectNoHorizontalOverflow,
   expectNoSeriousAccessibilityViolations,
@@ -7,14 +7,17 @@ import {
 
 const adminUrl = process.env.ADMIN_URL ?? 'http://admin:8080';
 
-/** A "#rrggbb" token as the browser reports a computed colour. */
-function cssColor(hex: string): string {
-  const channels = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
-  return `rgb(${channels.join(', ')})`;
+/** What the browser computes for `--paper`, the surface colour of the public site (`tokens-v7.css`) in the current mode. */
+async function paperColor(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const probe = document.createElement('div');
+    probe.style.backgroundColor = 'var(--paper)';
+    document.body.appendChild(probe);
+    const color = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return color;
+  });
 }
-
-/** `--pf-background` of the public site (`web-theme.css`), light and dark. */
-const webBackground = { light: '#fafafa', dark: '#0a0a0a' } as const;
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`home page, ${colorScheme}`, () => {
@@ -27,13 +30,17 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
       expect(response?.status()).toBe(200);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      // The page follows the operating system, so look at what is painted. The public site has its
-      // own neutral palette (`apps/web/src/app/web-theme.css`, `--pf-background`); the shared
-      // design tokens keep the admin colours.
-      await expect(page.locator('body')).toHaveCSS(
-        'background-color',
-        cssColor(webBackground[colorScheme]),
-      );
+      // The page follows the operating system, so look at what is painted: the body takes the `--paper`
+      // of the theme in force (the choice of the owner, so the value is read from the page, not written here).
+      // It must also differ between the modes (a page that ignores the mode would pass the first check alone).
+      const paper = await paperColor(page);
+      expect(paper).not.toBe('');
+      await expect(page.locator('body')).toHaveCSS('background-color', paper);
+      const luminance = paper
+        .match(/\d+/g)!
+        .slice(0, 3)
+        .reduce((sum, channel) => sum + Number(channel), 0);
+      expect(colorScheme === 'dark' ? luminance < 384 : luminance > 384).toBe(true);
       await expectNoSeriousAccessibilityViolations(page);
       await expectNoHorizontalOverflow(page);
       expect(violations).toEqual([]);

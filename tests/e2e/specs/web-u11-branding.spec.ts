@@ -223,7 +223,7 @@ test('a new look shows within 10 seconds, with the theme in the first HTML and n
 
 test('a logo that replaces the name carries the name as its text', async ({ request }) => {
   await saveBranding(admin, look({ logoDisplayMode: 'replacesName' }));
-  await untilHtml(request, /class="dock-link dock-home dock-home--logo dock-home--replaced"/);
+  await untilHtml(request, /class="brand brand--logo brand--replaced"/);
 
   const page = await context.newPage();
   try {
@@ -231,7 +231,7 @@ test('a logo that replaces the name carries the name as its text', async ({ requ
     await page.goto(`${WEB_URL}/`);
     const brand = page.getByTestId('brand');
     await expect(brand.getByTestId('brand-logo')).toHaveAttribute('alt', siteName);
-    await expect(brand.locator('.dock-label')).toHaveCount(0);
+    await expect(brand.locator('.brand-name')).toHaveCount(0);
     await expect(brand).toHaveAttribute('aria-label', new RegExp(siteName));
     await expectNoSeriousAccessibilityViolations(page);
   } finally {
