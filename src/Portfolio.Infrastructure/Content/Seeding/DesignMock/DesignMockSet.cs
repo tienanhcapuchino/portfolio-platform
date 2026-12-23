@@ -74,7 +74,7 @@ public static class DesignMockReader
 
         var covers = new Dictionary<string, Guid>(StringComparer.Ordinal);
         var projects = root.GetProperty("projects").EnumerateArray()
-            .Select((element, index) => Project(element, index, now, images, covers))
+            .Select(element => Project(element, now, images, covers))
             .ToList();
 
         return new DesignMockSet(
@@ -170,7 +170,19 @@ public static class DesignMockReader
             }).ToList()
             : [];
 
-    private static Project Project(JsonElement element, int index, DateTimeOffset now, List<DesignMockImage> images, Dictionary<string, Guid> covers)
+    // The order of the projects of the prototype (its list `P`): the pager of a case study and the list of the API follow it.
+    private static readonly string[] PrototypeOrder =
+    [
+        "factory-order-integration-server",
+        "nvr-camera-alert-platform",
+        "pc-quality-check-platform",
+        "portfolio-platform",
+        "smart-cabinet",
+        "nhg-learning-management-cluster",
+        "curricula-corporate-learning",
+    ];
+
+    private static Project Project(JsonElement element, DateTimeOffset now, List<DesignMockImage> images, Dictionary<string, Guid> covers)
     {
         var slug = element.GetProperty("slug").GetString()!;
         var title = Text(element, "title")!;
@@ -192,7 +204,7 @@ public static class DesignMockReader
         }
 
         var figure = Str(element, "caseFigure");
-        return Domain.Content.Project.Create(new ProjectDraft(slug, PublicationState.Published(now.AddDays(-index)))
+        return Domain.Content.Project.Create(new ProjectDraft(slug, PublicationState.Published(now.AddDays(-Array.IndexOf(PrototypeOrder, slug) - 1)))
         {
             Title = title,
             Summary = Text(element, "summary"),
@@ -200,6 +212,8 @@ public static class DesignMockReader
             Metrics = metrics,
             Tags = element.GetProperty("tags").EnumerateArray().Select((tag, order) => new Tag(tag.GetString()!, order)).ToList(),
             Featured = element.GetProperty("featured").GetBoolean(),
+            // The prototype links the source of this site under the case study.
+            RepositoryUrl = slug == "portfolio-platform" ? "https://github.com/tienanhcapuchino/portfolio-platform" : null,
             CoverMediaId = cover is null ? null : IdOfFile(cover),
             CaseTitle = Text(element, "caseTitle"),
             CaseLead = Text(element, "caseLead"),
@@ -226,6 +240,23 @@ public static class DesignMockReader
         });
     }
 
+    // "How I work" of this site: two decisions with a before and a now. The site reads "~~before~~ **now**" as the figures of a part.
+    private static string HowIWork(string language) => language == "en"
+        ? "## How I work\n\n"
+          + "### With AI, and with the final say\n\n~~33 stages~~ **1 work file**\n\n"
+          + "I build this site with Claude Code. It plans and writes code and tests. I choose the architecture, approve each plan, run the verification and review every change.\n\n"
+          + "The first process had 33 stages. I measured it: one small feature took 68 record files and three days. Now each feature gets one work file.\n\n"
+          + "### A decision I changed\n\n~~Up to 24 hours~~ **60 minutes**\n\n"
+          + "My first login design locked the account for longer and longer, up to 24 hours. It was strong against guessing. It also meant that someone else could lock me out for a day.\n\n"
+          + "The lock is now a fixed 60 minutes after 5 failed tries, and both versions are in the decision log."
+        : "## Cách tôi làm việc\n\n"
+          + "### Làm cùng AI, quyết định cuối là của tôi\n\n~~33 bước~~ **1 file công việc**\n\n"
+          + "Tôi xây trang này cùng Claude Code. Nó lập kế hoạch, viết code và test. Tôi chọn kiến trúc, duyệt từng kế hoạch, chạy kiểm tra và xem lại mọi thay đổi.\n\n"
+          + "Quy trình đầu tiên có 33 bước. Tôi đo thử: một tính năng nhỏ ra 68 file ghi chép và mất ba ngày. Giờ mỗi tính năng chỉ một file công việc.\n\n"
+          + "### Một quyết định tôi đã đổi\n\n~~Tới 24 giờ~~ **60 phút**\n\n"
+          + "Thiết kế đăng nhập đầu tiên khóa tài khoản lâu dần, tới 24 giờ. Đoán mật khẩu thì khó thật, nhưng người khác cũng khóa được tôi cả ngày.\n\n"
+          + "Giờ khóa cố định 60 phút sau 5 lần sai, và cả hai phiên bản đều nằm trong nhật ký quyết định.";
+
     // The case study as the Markdown the site reads: one "##" heading per part, a "###" per decision, a list for the rest.
     private static LocalizedText Body(JsonElement element)
     {
@@ -235,6 +266,11 @@ public static class DesignMockReader
             if (Str(element, "problem", language) is { } problem)
             {
                 parts.Add($"## {headings[0]}\n\n{problem}");
+            }
+
+            if (Str(element, "slug") == "portfolio-platform")
+            {
+                parts.Add(HowIWork(language));
             }
 
             if (element.GetProperty("decisions").EnumerateArray().ToList() is { Count: > 0 } decisions)

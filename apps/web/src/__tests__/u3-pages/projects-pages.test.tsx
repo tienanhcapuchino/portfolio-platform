@@ -1,5 +1,4 @@
 import type { ProjectDetail, ProjectSummary } from '@portfolio/api-client';
-import { scenarioFor } from '../u15/flow-fixtures';
 import { render, screen } from '@testing-library/react';
 import type { ApiResult } from '@/lib/api/api-fetch';
 
@@ -296,37 +295,6 @@ describe('project detail page (FR2.2, FR6.1)', () => {
     await show(ProjectPage(props()));
 
     expect(screen.getByTestId('project-page').querySelector('.reveal')).toBeNull();
-  });
-
-  it('puts the simulation after the first text, with its own place in the table of contents', async () => {
-    content.getProject.mockResolvedValue(ok(detail({ flow: scenarioFor('camera-db') })));
-    await show(ProjectPage(props()));
-
-    const doc = screen.getByTestId('project-page').querySelector('.doc')!;
-    const ids = Array.from(doc.querySelectorAll('section')).map((section) => section.id);
-    expect(ids.slice(0, 2)).toEqual(['context', 'flow']);
-    expect(screen.getByTestId('flow-player')).toHaveAttribute('data-renderer', 'camera-db');
-    expect(screen.getByRole('heading', { name: 'Flow of camera-db' })).toBeInTheDocument();
-    const toc = screen.getByTestId('project-toc');
-    expect(toc.querySelector('a[href="#flow"]')).toHaveTextContent('Flow of camera-db');
-    expect(toc.querySelector('a[href="#how"]')).toHaveTextContent('How I work');
-    expect(ids.at(-1)).toBe('how');
-    expect(screen.getByTestId('before-after')).toHaveTextContent('Speed');
-  });
-
-  it('shows the static caption when the scenario cannot be drawn, and nothing when there is none', async () => {
-    content.getProject.mockResolvedValue(
-      ok(detail({ flow: { ...scenarioFor('camera-db'), renderer: 'hologram' } })),
-    );
-    const { unmount } = await show(ProjectPage(props()));
-    expect(screen.queryByTestId('flow-player')).toBeNull();
-    expect(screen.getByTestId('flow-static')).toHaveTextContent('Caption en');
-    unmount();
-
-    content.getProject.mockResolvedValue(ok(detail()));
-    await show(ProjectPage(props()));
-    expect(screen.queryByTestId('project-flow')).toBeNull();
-    expect(screen.queryByTestId('project-how')).toBeNull();
   });
 
   it('keeps the 404 for a project that does not exist', async () => {

@@ -71,6 +71,25 @@ public static class DesignMockSeeder
 
             await db.SaveChangesAsync(cancellationToken);
         }
+        else if (store is null)
+        {
+            // No media store on this machine: the library gets the rows of the images and not their files, so the pages draw their photo
+            // boxes. The files are answered by the design parity run with a stand-in picture of the same size. Development only.
+            foreach (var image in set.Images)
+            {
+                if (await db.MediaAssets.AnyAsync(item => item.Id == image.Id, cancellationToken))
+                {
+                    await db.MediaAssets.Where(item => item.Id == image.Id).ExecuteDeleteAsync(cancellationToken);
+                }
+
+                var asset = MediaAsset.Create(image.Id, image.FileName, 4096, 1200, 800, now);
+                asset.SetAlt(image.AltVi, image.AltEn);
+                db.MediaAssets.Add(asset);
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+            missing = set.Images.Count;
+        }
         else
         {
             missing = set.Images.Count;

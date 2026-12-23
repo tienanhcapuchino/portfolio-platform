@@ -15,10 +15,7 @@ export function isRenderer(value: unknown): value is RendererId {
   return typeof value === 'string' && Object.hasOwn(list.renderers, value);
 }
 
-export function actorsOf(renderer: RendererId): readonly string[] {
-  return list.renderers[renderer].actors;
-}
-
-export function togglesOf(renderer: RendererId): readonly string[] {
-  return list.renderers[renderer].toggles;
+/** The scenes a renderer draws (only the `systems` renderer has any). */
+export function scenesOf(renderer: RendererId): readonly string[] {
+  return Object.keys(list.renderers[renderer].scenes);
 }

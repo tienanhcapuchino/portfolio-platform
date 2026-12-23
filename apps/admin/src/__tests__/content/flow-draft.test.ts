@@ -1,144 +1,75 @@
+import { describe, expect, it } from 'vitest';
 import type { FlowScenario } from '@portfolio/api-client';
-import { RENDERER_IDS, actorsOf, togglesOf } from '@portfolio/flow-sim';
-import { factsOf, factsRequest } from '@/features/content/projectFacts';
-import { project as base } from './fakeContent';
 import {
-  DEFAULT_TOGGLE_LABELS,
-  blankStep,
   flowDraftOf,
+  flowFromJson,
+  flowJson,
   flowRequest,
+  lineAt,
   newFlowDraft,
-  withRenderer,
+  pairAt,
+  textEntries,
+  withText,
 } from '@/features/content/flowDraft';
 
 const scenario: FlowScenario = {
   version: 1,
-  renderer: 'camera-db',
-  title: { en: 'Event', vi: 'Sự kiện' },
-  actors: [
-    { key: 'gateway', label: { en: 'Gateway', vi: 'Cổng' } },
-    { key: 'postgres', label: { en: 'postgres', vi: 'postgres' } },
-  ],
+  renderer: 'systems',
+  scene: 'nvr',
+  title: { vi: 'Tiêu đề', en: 'Title' },
+  note: { vi: null, en: null },
   steps: [
     {
-      actor: 'gateway',
-      title: { en: 'In', vi: 'Vào' },
-      text: { en: 'It arrives.', vi: 'Nó tới.' },
-      log: [{ source: 'gateway', message: 'event 1', status: 'ok', ms: 12 }],
+      on: ['a'],
+      run: [],
+      title: { vi: 'Bước một', en: 'Step one' },
+      text: { vi: 'Chữ', en: 'Text' },
+      log: [{ source: 'a', message: 'hello', status: 'ok', ms: 5 }],
     },
   ],
-  toggles: [{ key: 'db-down', label: { en: 'DB down', vi: 'DB sập' }, affects: ['postgres'] }],
-  beforeAfter: [
-    {
-      label: { en: 'Speed', vi: 'Tốc độ' },
-      before: { en: '24 h', vi: '24 giờ' },
-      after: { en: '60 min', vi: '60 phút' },
-    },
-  ],
-  staticCaption: { en: 'Caption', vi: 'Chú thích' },
-  coverStep: 0,
+  beforeAfter: [],
+  staticCaption: { vi: null, en: 'Caption' },
 };
 
-describe('the draft of a flow scenario (U15)', () => {
-  it('turns a stored scenario into a form and back, with nothing lost', () => {
-    const draft = flowDraftOf(scenario)!;
-
-    expect(draft.renderer).toBe('camera-db');
-    expect(draft.steps[0]!.log[0]).toEqual({
-      source: 'gateway',
-      message: 'event 1',
-      status: 'ok',
-      ms: '12',
-    });
-    expect(flowRequest(draft)).toEqual(scenario);
+describe('flow draft (text only)', () => {
+  it('keeps the scenario as it is stored', () => {
+    expect(flowRequest(flowDraftOf(scenario)!)).toEqual(scenario);
   });
 
-  it('keeps the cover step, and gives null for one that is no longer a step', () => {
-    const draft = flowDraftOf(scenario)!;
-
-    expect(draft.coverStep).toBe('0');
-    expect(flowRequest({ ...draft, coverStep: '5' }).coverStep).toBeNull();
-    expect(flowRequest({ ...draft, coverStep: '' }).coverStep).toBeNull();
-  });
-
-  it('has no draft for nothing, or for a renderer this build does not know', () => {
+  it('refuses a scenario of another version or an unknown renderer', () => {
     expect(flowDraftOf(null)).toBeNull();
     expect(flowDraftOf({ ...scenario, renderer: 'hologram' })).toBeNull();
+    expect(flowDraftOf({ ...scenario, version: 2 })).toBeNull();
   });
 
-  it('starts a new draft with one step on the first actor of the first renderer', () => {
+  it('lists the texts in reading order', () => {
+    const fields = textEntries(scenario).map((entry) => entry.field);
+    expect(fields.slice(0, 5)).toEqual(['title', 'note', 'staticCaption', 'stepTitle', 'stepText']);
+    expect(fields).toContain('logLine');
+  });
+
+  it('changes one language of one text and stores an empty text as null', () => {
+    const next = withText(scenario, ['steps', 0, 'title'], 'Mới', 'en');
+    expect(pairAt(next, ['steps', 0, 'title'])).toEqual({ vi: 'Bước một', en: 'Mới' });
+    expect(pairAt(withText(next, ['steps', 0, 'title'], '  ', 'vi'), ['steps', 0, 'title']).vi).toBeNull();
+    expect(pairAt(scenario, ['steps', 0, 'title']).en).toBe('Step one');
+  });
+
+  it('changes a log message and leaves its source, status and delay', () => {
+    const next = withText(scenario, ['steps', 0, 'log', 0, 'message'], 'bye');
+    expect(lineAt(next, ['steps', 0, 'log', 0, 'message'])).toBe('bye');
+    expect(next.steps![0]!.log![0]).toEqual({ source: 'a', message: 'bye', status: 'ok', ms: 5 });
+  });
+
+  it('starts a new draft on a renderer of the list', () => {
     const draft = newFlowDraft();
-
-    expect(draft.renderer).toBe(RENDERER_IDS[0]);
-    expect(draft.steps).toHaveLength(1);
-    expect(draft.steps[0]!.actor).toBe(actorsOf(draft.renderer)[0]);
+    expect(draft.scenario.version).toBe(1);
+    expect(draft.scenario.steps).toHaveLength(1);
   });
 
-  it('leaves out blank actors, log lines and before/after rows, and an empty delay is null', () => {
-    const draft = flowDraftOf(scenario)!;
-    draft.actorLabels.processor = { vi: '  ', en: '' };
-    draft.steps[0]!.log.push(
-      { source: 'x', message: '', status: '', ms: '' },
-      { source: 'gateway', message: 'm', status: '', ms: 'abc' },
-    );
-    draft.beforeAfter.push({
-      id: 'x',
-      label: { vi: '', en: '' },
-      before: { vi: '', en: '' },
-      after: { vi: '', en: '' },
-    });
-
-    const request = flowRequest(draft);
-
-    expect(request.actors).toHaveLength(2);
-    expect(request.steps![0]!.log).toEqual([
-      { source: 'gateway', message: 'event 1', status: 'ok', ms: 12 },
-      { source: 'gateway', message: 'm', status: null, ms: null },
-    ]);
-    expect(request.beforeAfter).toHaveLength(1);
-  });
-
-  it('declares every actor a step, a log line or a switch names, with its key when it has no label', () => {
-    const draft = newFlowDraft('camera-db');
-    draft.steps[0]!.title = { vi: 'a', en: 'a' };
-    draft.toggles.push({ key: 'db-down', label: { vi: '', en: '' }, affects: ['postgres'] });
-
-    const request = flowRequest(draft);
-
-    expect(request.actors!.map((actor) => actor.key).sort()).toEqual(['postgres', 'recorder']);
-    expect(request.actors![0]!.label).toEqual({ vi: expect.any(String), en: expect.any(String) });
-  });
-
-  it('keeps a stored scenario of an unknown renderer: a save does not clear it', () => {
-    expect(
-      factsOf({ ...base(1), flowScenario: { ...scenario, renderer: 'hologram' } }),
-    ).toMatchObject({
-      flow: null,
-      flowKept: true,
-    });
-    expect(
-      factsRequest(factsOf({ ...base(1), flowScenario: { ...scenario, renderer: 'hologram' } })),
-    ).not.toHaveProperty('clearFlowScenario');
-    expect(factsRequest(factsOf(base(1)))).toMatchObject({ clearFlowScenario: true });
-  });
-
-  it('gives a fault switch without a label the default text of its kind', () => {
-    const draft = flowDraftOf(scenario)!;
-    draft.toggles[0]!.label = { vi: '', en: '' };
-
-    expect(flowRequest(draft).toggles![0]!.label).toEqual(DEFAULT_TOGGLE_LABELS['db-down']);
-  });
-
-  it('moves steps and switches to what another renderer knows', () => {
-    const draft = flowDraftOf(scenario)!;
-    draft.steps.push(blankStep('postgres'));
-
-    const moved = withRenderer(draft, 'conveyor');
-
-    expect(moved.renderer).toBe('conveyor');
-    expect(moved.steps.map((step) => step.actor)).toEqual(['erp', 'erp']);
-    expect(moved.toggles).toEqual([]);
-    expect(Object.keys(moved.actorLabels)).toEqual([]);
-    expect(togglesOf('conveyor')).toEqual(['server-down']);
+  it('takes a JSON only when it is a scenario', () => {
+    expect(flowFromJson(flowJson(scenario))).toEqual(scenario);
+    expect(flowFromJson('{')).toBeNull();
+    expect(flowFromJson('{"version":1,"renderer":"nope"}')).toBeNull();
   });
 });

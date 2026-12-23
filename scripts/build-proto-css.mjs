@@ -36,6 +36,8 @@ const tokens = (selector) => [...selector.matchAll(/(?<![\w-])([.#])([A-Za-z_][\
 
 function keepSelector(selector) {
   if (/\[data-route/.test(selector)) return false;
+  // The pictures of the case studies show and hide their parts by these attributes alone.
+  if (page === 'site' && /^\[data-(from|to|show)\]$/.test(selector.trim())) return true;
   const found = tokens(selector).filter((t) => !/^\d/.test(t));
   const real = found.filter((t) => t !== 'night');
   return real.length > 0 && real.some((t) => own.has(t)) && real.every((t) => allowed.has(t));
@@ -72,7 +74,7 @@ function walk(nodes, emit) {
         wrap.append(sys);
         emit(wrap);
       }
-    } else if (node.type === 'atrule' && /^(media|supports)$/.test(node.name)) {
+    } else if (node.type === 'atrule' && /^(media|supports|container)$/.test(node.name)) {
       const inner = [];
       walk(node.nodes ?? [], (n) => inner.push(n));
       if (inner.length) {

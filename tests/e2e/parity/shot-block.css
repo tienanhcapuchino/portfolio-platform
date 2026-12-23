@@ -6,3 +6,6 @@
 .site-header {
   visibility: hidden !important;
 }
+
+/* The development badge of Next.js is not part of the page. */
+nextjs-portal { display: none !important; }

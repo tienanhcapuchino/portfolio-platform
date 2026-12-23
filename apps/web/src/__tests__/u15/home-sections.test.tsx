@@ -8,7 +8,6 @@ import {
   ToolGroups,
 } from '@/components/pages/HomeSections';
 import { ToolWall, type ToolWallMessages } from '@/components/pages/ToolWall';
-import { scenarioFor } from './flow-fixtures';
 import { buildToolWall, TOOL_KINDS } from '@/components/pages/tool-wall-data';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
@@ -171,24 +170,6 @@ describe('SelectedWork (U15, AC7)', () => {
     expect(screen.getByTestId('all-projects')).toHaveTextContent('See all 3 systems');
   });
 
-  it('draws the scenario of a project as a still picture beside its case, else the cover', () => {
-    render(
-      <SelectedWork
-        locale="en"
-        projects={[
-          project('a', { featured: true, flow: scenarioFor('conveyor') }),
-          project('b', {
-            featured: true,
-            flow: { ...scenarioFor('conveyor'), renderer: 'hologram' },
-          }),
-        ]}
-      />,
-    );
-
-    expect(screen.getAllByTestId('flow-still')).toHaveLength(1);
-    expect(screen.getAllByTestId('work-case')).toHaveLength(2);
-  });
-
   it('writes in Vietnamese with the prefix of the language', () => {
     render(<SelectedWork locale="vi" projects={[project('a', { featured: true })]} />);
 
@@ -205,7 +186,6 @@ describe('SelectedWork (U15, AC7)', () => {
 });
 
 describe('ExperienceRoute (U15, AC7)', () => {
-  const now = new Date(Date.UTC(2026, 11, 22));
   const job = (kind: string, org: string, start: string, end: string | null) => ({
     kind,
     organization: L(org, org),
@@ -221,7 +201,7 @@ describe('ExperienceRoute (U15, AC7)', () => {
     render(
       <ExperienceRoute
         locale="en"
-        now={now}
+
         page={page({
           experiences: [
             job('work', 'AvePoint', '2022-08-01', '2026-03-01'),
@@ -248,7 +228,7 @@ describe('ExperienceRoute (U15, AC7)', () => {
     render(
       <ExperienceRoute
         locale="en"
-        now={now}
+
         page={page({ experiences: [job('work', 'A', '2024-01-01', null)] })}
       />,
     );
@@ -262,7 +242,7 @@ describe('ExperienceRoute (U15, AC7)', () => {
     render(
       <ExperienceRoute
         locale="en"
-        now={now}
+
         page={page({ experiences: [{ ...job('work', 'A', '2024-01-01', null), hideDates: true }] })}
       />,
     );
@@ -276,7 +256,7 @@ describe('ExperienceRoute (U15, AC7)', () => {
     const { container } = render(
       <ExperienceRoute
         locale="en"
-        now={now}
+
         page={page({ experiences: [job('education', 'Uni', '2012-09-01', '2016-06-01')] })}
       />,
     );
@@ -288,7 +268,7 @@ describe('ExperienceRoute (U15, AC7)', () => {
     render(
       <ExperienceRoute
         locale="vi"
-        now={now}
+
         page={page({ experiences: [job('work', 'A', '2024-01-01', null)] })}
       />,
     );

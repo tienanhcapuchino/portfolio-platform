@@ -136,10 +136,11 @@ function Panel({ messages, projects, pages, links, cvHref }: CommandPaletteDialo
       }}
       onKeyDown={onKeyDown}
     >
-      <div className="pal-box">
+      <div className="pal-box" data-parity="palette">
         <input
           ref={input}
           id="pal-in"
+          data-parity="palette-input"
           type="text"
           role="combobox"
           aria-expanded="true"
@@ -154,7 +155,7 @@ function Panel({ messages, projects, pages, links, cvHref }: CommandPaletteDialo
             setSelected(0);
           }}
         />
-        <ul id={listId} role="listbox">
+        <ul id={listId} role="listbox" data-parity="palette-list">
           {items.length === 0 ? (
             <li role="presentation" style={{ cursor: 'default' }}>
               {messages.empty}
@@ -173,7 +174,7 @@ function Panel({ messages, projects, pages, links, cvHref }: CommandPaletteDialo
             ))
           )}
         </ul>
-        <div className="hint">{messages.hint}</div>
+        <div className="hint" data-parity="palette-hint">{messages.hint}</div>
       </div>
     </div>
   );

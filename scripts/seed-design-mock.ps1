@@ -18,12 +18,15 @@
   Do not ask before replacing the content.
 .PARAMETER SkipImages
   Do not download or store the images.
+.PARAMETER ImagesFolder
+  Store the files of this folder (named as the seed names them) instead of downloading the three images; for a machine that must
+  not reach the site the images come from. The files may be any picture: the parity run masks the photos.
 .EXAMPLE
   $env:ASPNETCORE_ENVIRONMENT = 'Development'
   $env:ConnectionStrings__Portfolio = 'Host=localhost;Database=portfolio;Username=portfolio;Password=<password>'
   pwsh scripts/seed-design-mock.ps1
 #>
-param([switch]$Yes, [switch]$SkipImages)
+param([switch]$Yes, [switch]$SkipImages, [string]$ImagesFolder)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -47,7 +50,10 @@ if (-not $Yes) {
 
 $arguments = @('run', '-c', 'Release', '--project', 'src/Portfolio.Api', '--no-launch-profile', '--', 'seed-design-mock', $seed)
 
-if (-not $SkipImages) {
+if ($ImagesFolder) {
+    $arguments += @('--images', (Resolve-Path $ImagesFolder).Path)
+}
+elseif (-not $SkipImages) {
     $folder = Join-Path ([System.IO.Path]::GetTempPath()) 'portfolio-design-mock-images'
     New-Item -ItemType Directory -Force -Path $folder | Out-Null
     $data = Get-Content $seed -Raw -Encoding utf8 | ConvertFrom-Json

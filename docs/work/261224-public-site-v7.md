@@ -1,0 +1,36 @@
+# Public site v7 – dựng giống hệt prototype, phiên chạy đêm (cỡ L, 24/12/2026)
+
+Nhánh: `feat/u15-public-site-v2` · Unit: U15 · Trạng thái: build (phiên đêm, Claude tự kiểm chứng)
+
+Việc này tiếp `docs/work/261222-u15-public-site-v2.md` (mục "v7"). Chủ dự án giao một phiên đêm: Claude làm một mình, không hỏi, không chờ duyệt, tự chạy kiểm chứng và tự ghi kết quả. Nhật ký từng màn nằm ở `docs/work/overnight-progress.md`.
+
+## Mục tiêu
+Mọi màn công khai giống hệt `docs/public-site-redesign/v2/prototype.html`, đo bằng `scripts/design-parity.ps1` (ngưỡng ở CHANGES-v7 §1.1), cộng bảng lệnh Ctrl K / ⌘K khớp `#pal` và `#b-cmd`. Ngoài phạm vi: admin (chỉ sửa soạn kịch bản mô phỏng), deploy, VPS.
+
+## Quyết định tự chọn
+Thứ tự tin cậy theo CHANGES-v7 §0: prototype tính bằng Chrome > `tests/e2e/parity/__spec__/*.md` + `__prototype__/*.png` > design-tokens/mock > CHANGES-v7 > lịch sử.
+
+- **Một tờ CSS sinh từ prototype cho mọi trang** (`apps/web/src/app/site-v7.css`, sinh bằng `scripts/build-proto-css.mjs site`). Lý do: prototype là một tờ CSS dùng chung, các trang chia sẻ cascade; chép từng trang làm lệch thứ tự cascade. Khung (header, crumbs, tab bar, palette, footer) vẫn do `frame.css` và `palette.css` viết cho markup của app. Sinh lại phải chạy `prettier --write` để diff chỉ gồm phần đổi thật.
+- **Ngoại lệ đã duyệt từ trước**: không có ô "Theme colour" ở footer (footer ngắn hơn 1–60px, spec parity xử lý ở mọi khổ).
+- **Ảnh**: kho ảnh (RustFS) không có ở máy dev nên bản local vẽ hình theo loại (`data-kind`) khi dự án chưa có ảnh bìa. Cả hai phía đo ở trạng thái "ảnh không tải được" (spec chặn `/api/public/media/` ở phía prototype; prototype tự vẽ hình theo loại khi ảnh lỗi). Hệ quả: bố cục khi có ảnh thật chỉ được bảo đảm qua CSS dùng chung, chưa đo trực tiếp. Đêm nay không gọi site thật `tienanh2709.id.vn` (luật phiên đêm), nên không tải ba ảnh.
+- **Thứ tự dự án**: API trả danh sách theo ngày xuất bản giảm dần, nên seeder đặt ngày theo thứ tự mảng `P` của prototype (`factory`, `nvr`, `pc-quality`, `portfolio`, `smart-cabinet`, `nhg`, `curricula`). Nút Trước/Tiếp của trang dự án dùng thứ tự này như prototype.
+- **Phiên bản kịch bản mô phỏng**: giữ `FlowScenario.version = 1` (miền chưa phát hành, hình dạng mới); `contracts/flow/renderers.json` là bản 2 của danh sách renderer.
+- **Mô phỏng**: chuyển mã vẽ và nhịp của prototype gần như nguyên văn vào `packages/flow-sim/src/proto-stage.ts` (JS có `eslint-disable` và `@ts-nocheck`, ghi rõ lý do ở đầu file), vì trang được đo từng điểm ảnh theo từng bước. Kịch bản đến từ API (`scenario.ts` đọc và kiểm giới hạn). Chữ của kịch bản chỉ được ghi bằng `textContent`; markup chỉ do file này dựng, không nhận chuỗi từ API.
+- **Phần "Cách tôi làm việc" của portfolio-platform** không có trong hợp đồng; giữ hợp đồng, viết vào phần thân Markdown của dự án (`## How I work` / `## Cách tôi làm việc`, mỗi `###` là một khối, dòng đầu `~~trước~~ **giờ**`). Trang dự án đọc thân Markdown thành các phần theo tiêu đề `##` (Bài toán, Cách tôi làm việc, Quyết định chính, Phần tôi làm, Kết quả; tiêu đề khác thành phần riêng).
+- **Dấu thời gian của log mô phỏng** so sánh bỏ phần mili giây trong spec parity (phụ thuộc thời gian khởi động trang, không phụ thuộc code).
+- **Test cũ** import các file đã xóa (ProjectCard, TagFilter, FlowPlayer…) sẽ xóa hoặc viết lại khi chạy vitest.
+
+## Review (bắt buộc: migration, đổi hợp đồng)
+Xem mục review của file `261222-u15-public-site-v2.md`; lượt review của phiên đêm ghi ở `overnight-progress.md` và trong PR.
+
+## Cần bạn chạy
+Phiên đêm tự chạy mọi kiểm chứng; kết quả ghi ở PR. Sáng dậy chỉ cần đọc PR (mục "Chưa xong / cần anh xem").
+
+## Kết quả
+Điền ở cuối phiên (xem PR).
+
+## Kết quả (phiên đêm, 24/12/2026)
+- Parity chạy lại trong phiên (`design-parity.ps1 -SkipPrototype`): 7 trang dự án 177 passed / 0 failed (18 skipped: không có ảnh prototype tương ứng), home + projects + privacy + contact + cv + notfound 154 passed / 0 failed, bảng lệnh 8 passed / 0 failed.
+- e2e `web-u15-command-palette.spec.ts`: 36 passed (12 ca × 3 lượt) trên dev server cục bộ.
+- Reviewer (lượt 1) "Phải sửa": (1) XSS ở `note`, `hold.label`, tiêu đề bước cabinet-stepper trong `proto-stage.ts`: đã bọc `esc()`, test `simulation.test.tsx`; (2) admin vỡ build vì flow-sim đổi export: đã viết lại `flowDraft.ts`, `ProjectFlowEditor.tsx` (chỉ sửa chữ + JSON nâng cao), tsc admin sạch, 7 test mới; (3) không còn xem trước trong admin (CSS của site không nạp ở admin) — xem mô phỏng ở trang dự án sau khi lưu; (4) nút Demo của dự án không còn trong prototype nên không vẽ.
+- Nên sửa còn lại: cleanup timer của `Simulation`, `aria-current` của mục lục, key trùng trong `CaseSection` (ghi vào "Chưa xong").

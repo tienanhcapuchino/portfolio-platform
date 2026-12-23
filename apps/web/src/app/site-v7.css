@@ -5536,6 +5536,12 @@ html.dark .tl .mp.nb {
 .sg-line.dash {
   stroke-dasharray: 4 6;
 }
+[data-from],
+[data-to],
+[data-show] {
+  opacity: 0;
+  transition: opacity 0.4s;
+}
 .vis {
   opacity: 1;
 }
@@ -6701,6 +6707,16 @@ html.dark .tl .mp.nb {
 }
 .stg.nr {
   display: none;
+}
+@container (max-width: 43rem) {
+  .stg.wd {
+    display: none;
+  }
+  .stg.nr {
+    display: block;
+    max-width: 27rem;
+    margin-inline: auto;
+  }
 }
 .stg.wd,
 .stg.nr {
@@ -9170,6 +9186,29 @@ html .ct-g {
 .sg-badge text,
 .sg-bot text {
   font-size: 13px;
+}
+@container (max-width: 62rem) {
+  .flow:is([data-id^='factory'], [data-id^='curricula']) .stg.wd {
+    --gs: 16px;
+  }
+}
+@container (max-width: 53rem) {
+  .flow[data-id^='nvr'] .stg.wd {
+    display: none;
+  }
+  .flow[data-id^='nvr'] .stg.nr {
+    display: block;
+    margin-inline: auto;
+  }
+}
+@container (max-width: 43.9rem) {
+  .stg.g.wd {
+    display: none;
+  }
+  .stg.g.nr {
+    display: block;
+    margin-inline: auto;
+  }
 }
 @media (max-height: 50rem) {
   .flow[data-id^='factory'] .stg.wd {

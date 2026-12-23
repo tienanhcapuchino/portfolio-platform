@@ -9,7 +9,6 @@ import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader, SkipLink, navItems } from '@/components/layout/SiteHeader';
 import { BrandLink, MainNav, TabBar } from '@/components/layout/SiteNav';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
-import { TagFilter } from '@/components/pages/TagFilter';
 
 let pathname = '/';
 vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
@@ -315,23 +314,6 @@ describe('CvAction', () => {
   });
 });
 
-describe('TagFilter', () => {
-  it('links every tag and marks the selected one', () => {
-    render(<TagFilter locale="vi" tags={['a', 'b c']} selected="a" />);
-
-    expect(screen.getByTestId('tag-a')).toHaveAttribute('aria-current', 'true');
-    expect(screen.getByTestId('tag-a')).toHaveAttribute('href', '/vi/projects');
-    expect(screen.getByTestId('tag-b c')).toHaveAttribute('href', '/vi/projects?tag=b%20c');
-    expect(screen.getByTestId('tag-all')).toHaveAttribute('href', '/vi/projects');
-    expect(screen.getByTestId('tag-all')).not.toHaveAttribute('aria-current');
-  });
-
-  it('draws nothing without tags', () => {
-    expect(
-      render(<TagFilter locale="en" tags={[]} selected={null} />).container,
-    ).toBeEmptyDOMElement();
-  });
-});
 
 describe('error and notice pages', () => {
   it('shows the 404 with ways out, in the language', () => {

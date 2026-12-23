@@ -7,6 +7,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 ## [Unreleased]
 
 ### Added
+- Public site v7 (U15): every public page (home, projects, seven project pages with the flow simulation, CV, contact, privacy, 404) and the Ctrl K / Cmd K command palette are measured against the prototype by `scripts/design-parity.ps1`. Five colour themes (ADR-0044), flow simulation with fixed renderers and a JSON scenario (ADR-0045), `packages/flow-sim`.
 - Experience: a "Hide the dates on the site" option per entry (`hide_dates` column, default false, added by a backward compatible migration). The home page, the CV page and the CV PDF then leave the period out; the months are still stored and sort the list. The admin list marks such an entry. Meant for the freelance entry.
 - Open Graph and Twitter card tags on every public page: title, description, address, language and a picture (the cover of a project, else the profile avatar), so a link pasted into LinkedIn shows a preview.
 - English `README.md` with an architecture diagram, "what to look at", scope and trade-offs, and a "How this was built" section; the Vietnamese README moved to `README.vi.md`.

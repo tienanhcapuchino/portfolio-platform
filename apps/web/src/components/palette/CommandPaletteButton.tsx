@@ -13,6 +13,7 @@ export function CommandPaletteButton({ label }: { readonly label: string }) {
       aria-haspopup="dialog"
       onClick={() => paletteStore.set(true)}
       data-testid="palette-button"
+      data-parity="palette-button"
     >
       <ProtoIcon name="cmd" />
       <kbd>Ctrl K</kbd>

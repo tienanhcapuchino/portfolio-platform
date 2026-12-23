@@ -26,7 +26,8 @@ export const PROTO: Record<string, string> = {
   // điều khiển
   'theme-toggle': '#b-theme', 'lang-toggle': '#b-lang',
   'flow-stage': '.flow-stage, #loan-cab', 'flow-caption': '.flow-cap, .loan-cap', 'flow-next': '#flow-next, #loan-next', 'flow-prev': '#flow-prev', 'flow-play': '#flow-play', 'flow-hold': '#flow-hold', 'flow-log': '#log',
-  'wall-borrow': '#w-borrow', 'wall-return': '#w-return', 'wall-caption': '.hz-cap',
+  'palette-button': '#b-cmd', 'palette-backdrop': '#pal', palette: '#pal .pal-box', 'palette-input': '#pal-in', 'palette-list': '#pal-list', 'palette-hint': '#pal .hint',
+    'wall-borrow': '#w-borrow', 'wall-return': '#w-return', 'wall-caption': '.hz-cap',
 };
 export const sel = (side: Side, key: string) => (side === 'prototype' ? PROTO[key] : '@' + key);
 export const css = (side: Side, key: string) => (side === 'prototype' ? PROTO[key] : `[data-parity="${key}"]`);

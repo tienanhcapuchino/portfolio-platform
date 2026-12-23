@@ -4,7 +4,6 @@ import { BrowserRouter } from 'react-router';
 import { App } from './App';
 import { readRuntimeConfig } from './lib/config';
 import './styles.css';
-import '@portfolio/flow-sim/flow.css';
 
 const container = document.getElementById('root');
 if (!container) {

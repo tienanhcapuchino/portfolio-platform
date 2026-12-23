@@ -64,3 +64,30 @@ export function LeadPicture({
     />
   );
 }
+
+/** The picture of the banner of a case study (`.pic` of the prototype): the photo, drawn twice (blurred fill and sharp), or the drawing. */
+export function PicturePair({
+  project,
+  locale,
+  title,
+}: {
+  readonly project: {
+    readonly cover?: ProjectSummary['cover'];
+    readonly showcase?: ProjectSummary['showcase'];
+  };
+  readonly locale: Locale;
+  readonly title: string;
+}) {
+  const kind = project.showcase?.picture ?? '';
+  if (project.cover) {
+    return (
+      <div className="pic im">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="pd-fill" src={project.cover.publicPath} alt="" aria-hidden="true" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={project.cover.publicPath} alt={title} loading="lazy" data-kind={kind} />
+      </div>
+    );
+  }
+  return <div className="pic" dangerouslySetInnerHTML={{ __html: sysPicSvg(kind, locale) }} />;
+}

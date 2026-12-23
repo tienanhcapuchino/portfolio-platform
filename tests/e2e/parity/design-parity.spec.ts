@@ -69,12 +69,20 @@ async function prepare(
     } catch {}
   });
   await page.addInitScript({ path: PROBE });
+  // The photos come from the media store of the live site, which the local database lacks (its rows are seeded, its files are not),
+  // and the run does not call the live site. Both sides are answered with the same stand-in picture, so a photo box has the same
+  // size and the same pixels on both.
+  await page.route(/\/api\/public\/media\//, (route) =>
+    route.fulfill({ path: PLACEHOLDER_PHOTO, contentType: 'image/webp' }),
+  );
   const r = ROUTES[route];
   if (s === 'prototype') {
     await page.goto(PROTO_URL + r.proto);
     if (lang === 'vi') await page.locator(css(s, 'lang-toggle')).first().click();
   } else {
     await page.goto(r.local(lang));
+    // The scripts of the page (the contents bar, the simulation) start when the page is hydrated; the prototype starts them at once.
+    await page.waitForLoadState('networkidle');
   }
   if (mode === 'dark') await page.locator(css(s, 'theme-toggle')).first().click();
   // The pointer stays where the last click was and would leave that button in its hover state in the measure.
@@ -101,21 +109,13 @@ async function prepare(
 }
 
 // Thanh tab cố định chỉ che ảnh chụp tuỳ chỗ cuộn của từng bên, không phải khác biệt của trang: ẩn ở cả hai phía khi chụp.
+const PLACEHOLDER_PHOTO = path.join(__dirname, 'placeholder-photo.webp');
 const SHOT_STYLE = path.join(__dirname, 'shot.css');
 // A block that is not the header: the header, fixed at the top, is hidden too, for the same reason.
 const SHOT_STYLE_BLOCK = path.join(__dirname, 'shot-block.css');
 
-// The portrait is data, not layout: the local database has no media store, so the page shows the letters "TA" in a box of the same
-// size. Both sides mask the box.
+// The time of a line of the message log is the time of the page: it is not compared (the milliseconds depend on how long the page took).
 const masks = (page: Page, s: Side) => [
-  page.locator('.hz .w-face, .hz .w-id .ph'),
-  // Photos of the prototype (the portrait, the covers of two systems) come from the media store, which the local database lacks:
-  // the page draws the picture of the kind instead (`data-kind` only on the local drawings of the two kinds that have a photo).
-  page.locator(
-    s === 'prototype'
-      ? 'img'
-      : '.thumb svg.pj-svg[data-kind="nvr"], .thumb svg.pj-svg[data-kind="cabinet"], .pic svg.pj-svg[data-kind="nvr"], .pic svg.pj-svg[data-kind="cabinet"]',
-  ),
   page.locator(s === 'prototype' ? '#log .t' : '[data-parity="log-time"]'),
 ];
 
@@ -143,12 +143,15 @@ function colorNear(a: number[], b: number[]) {
 const THEME_PICKER_MAX = 60;
 const THEME_LABELS = ['Theme colour', 'Bộ màu'];
 
+// The clock of the message log is the time of the page: its milliseconds depend on how long the page took to start, not on the code.
+const noClock = (text: string) => text.replace(/(\d{2}:\d{2}:\d{2})\.\d{3}/g, '$1.mmm');
+
 function compare(proto: any, local: any) {
   const errs: string[] = [];
   const footerGap = (proto.keys.footer?.box.h ?? 0) - (local.keys.footer?.box.h ?? 0);
   const hasException = footerGap > 0 && footerGap <= THEME_PICKER_MAX;
-  const pt = proto.text.join(' | '),
-    lt = local.text.join(' | ');
+  const pt = noClock(proto.text.join(' | ')),
+    lt = noClock(local.text.join(' | '));
   if (pt !== lt)
     errs.push(`CHỮ KHÁC\n  prototype: ${pt.slice(0, 2000)}\n  local    : ${lt.slice(0, 2000)}`);
   if (local.page.w > local.page.vw)
@@ -189,9 +192,11 @@ function compare(proto: any, local: any) {
         if (!near(v, lv, TOL.px)) errs.push(`${k}: ${prop} prototype ${v} local ${lv}`);
       } else if (v !== lv) errs.push(`${k}: ${prop} prototype ${v} local ${lv}`);
     }
+    const clock = noClock;
     const pool = new Map<string, any[]>();
-    for (const r of l.runs) pool.set(r.t, [...(pool.get(r.t) || []), r]);
-    for (const r of p.runs) {
+    for (const r of l.runs) pool.set(clock(r.t), [...(pool.get(clock(r.t)) || []), r]);
+    for (const r0 of p.runs) {
+      const r = { ...r0, t: clock(r0.t) };
       const cand = pool.get(r.t);
       if (!cand || !cand.length) {
         if (k === 'footer' && hasException && THEME_LABELS.includes(r.t)) continue;
@@ -283,6 +288,11 @@ async function record(page: Page, id: string, keys: string[]) {
     const loc = page.locator(css(s, k)).first();
     if (!(await loc.count()) || !(await loc.isVisible())) continue;
     if (k === 'footer' && footerShorter) continue;
+    // The same scroll position on both sides, and time for the contents bar to follow it (it marks the part in view by an observer).
+    if (k !== 'header') {
+      await loc.evaluate((el: Element) => scrollTo(0, scrollY + el.getBoundingClientRect().top - 120));
+      await page.waitForTimeout(250);
+    }
     await snap(
       loc,
       `${id}--${k}.png`,
@@ -366,8 +376,8 @@ for (const slug of PROJECT_SLUGS.filter((x) => !F.route || F.route.includes(`pro
         } else {
           const want = JSON.parse(fs.readFileSync(caseFile(id), 'utf8')).steps;
           expect
-            .soft(steps.map((x) => x.join(' | ')))
-            .toEqual(want.map((x: string[]) => x.join(' | ')));
+            .soft(steps.map((x) => noClock(x.join(' | '))))
+            .toEqual(want.map((x: string[]) => noClock(x.join(' | '))));
         }
       });
 
@@ -408,3 +418,74 @@ for (const vp of F.route && !F.route.includes('home') ? [] : ['m390', 'd1440'])
       fs.writeFileSync(caseFile(id), JSON.stringify(shots));
     } else expect.soft(shots).toEqual(JSON.parse(fs.readFileSync(caseFile(id), 'utf8')));
   });
+
+// 5. Bảng lệnh Ctrl K: mở bằng phím và bằng nút, tìm, mũi tên, Esc trả focus, bấm ra ngoài. Chữ tiếng Việt của bảng lệnh do i18n (prototype chỉ có tiếng Anh),
+// nên ở EN so cả chữ và ảnh, ở VI chỉ so khung, cỡ chữ, màu và vị trí.
+const PAL_KEYS = ['palette', 'palette-input', 'palette-list', 'palette-hint'];
+for (const vp of pick(['m390', 'd1440'], F.vp))
+  for (const mode of pick(['light', 'dark'] as const as unknown as string[], F.mode) as ('light' | 'dark')[])
+    for (const lang of pick(['en', 'vi'], F.lang) as ('en' | 'vi')[])
+      test(`bảng lệnh ${vp} ${mode} ${lang}`, async ({ page }) => {
+        if (F.route && !F.route.includes('palette')) test.skip(true, 'không nằm trong -Route');
+        const s = side();
+        await prepare(page, s, 'projects', lang, mode, vp);
+        const button = page.locator(css(s, 'palette-button')).first();
+        const box = () => page.locator(css(s, 'palette')).first();
+        const shape = async (id: string) => {
+          const m = await measure(page, s, PAL_KEYS);
+          if (s === 'prototype') {
+            fs.mkdirSync(OUT, { recursive: true });
+            fs.writeFileSync(caseFile(id), JSON.stringify(m));
+            return;
+          }
+          const proto = JSON.parse(fs.readFileSync(caseFile(id), 'utf8'));
+          let errs = compare({ ...proto, text: [], keys: { ...proto.keys } }, { ...m, text: [] });
+          if (lang === 'vi') errs = errs.filter((e) => !e.includes('không thấy đoạn chữ'));
+          // The page behind the palette is the projects page: its height and footer are the business of that route (the approved
+          // footer exception), here only the palette is measured.
+          errs = errs.filter((e) => !/CHIỀU CAO TRANG|^footer:/.test(e));
+          await test.info().attach(id + '-diff.txt', { body: errs.join('\n') || 'Khớp', contentType: 'text/plain' });
+          expect.soft(errs, errs.slice(0, 40).join('\n')).toEqual([]);
+        };
+        const shot = async (name: string) => {
+          if (lang === 'vi') return;
+          await snap(box(), name, { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.005 }, s);
+        };
+        const id = `pal.${vp}.${mode}.${lang}`;
+
+        // Mở bằng phím, từ nút của header (nút giữ focus để kiểm focus trả về).
+        // On a phone the button is hidden on both sides (the shortcut is the way in), so the focus goes back to the page body.
+        const hasButton = await button.isVisible();
+        if (hasButton) await button.focus();
+        await page.keyboard.press('Control+k');
+        await expect(box()).toBeVisible();
+        await page.waitForTimeout(300);
+        await shape(`${id}.open`);
+        await shot(`${id}--open.png`);
+        await expect(page.locator(css(s, 'palette-input')).first()).toBeFocused();
+
+        // Tìm: danh sách thu lại, dòng đầu được chọn.
+        await page.keyboard.type(lang === 'en' ? 'pro' : 'pro');
+        await page.waitForTimeout(200);
+        await shape(`${id}.search`);
+        await shot(`${id}--search.png`);
+
+        // Mũi tên xuống hai lần.
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('ArrowDown');
+        await page.waitForTimeout(150);
+        await shape(`${id}.arrows`);
+        await shot(`${id}--arrows.png`);
+
+        // Esc: đóng, focus về nút.
+        await page.keyboard.press('Escape');
+        await expect(box()).toBeHidden();
+        if (hasButton) await expect(button).toBeFocused();
+
+        // Mở bằng nút, bấm ra ngoài thì đóng.
+        if (hasButton) await button.click();
+        else await page.keyboard.press('Control+k');
+        await expect(box()).toBeVisible();
+        await page.mouse.click(3, 3);
+        await expect(box()).toBeHidden();
+      });
