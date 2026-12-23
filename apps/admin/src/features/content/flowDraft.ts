@@ -125,10 +125,17 @@ export function withText(
   value: string,
   lang?: 'vi' | 'en',
 ): FlowScenario {
+  if (path.some((key) => key === '__proto__' || key === 'constructor' || key === 'prototype')) {
+    return scenario;
+  }
   const next = structuredClone(scenario) as unknown as Record<string | number, unknown>;
   let node = next;
   for (const key of path.slice(0, -1)) {
-    node = node[key] as Record<string | number, unknown>;
+    const child = node[key];
+    if (typeof child !== 'object' || child === null) {
+      return scenario;
+    }
+    node = child as Record<string | number, unknown>;
   }
   const last = path[path.length - 1]!;
   if (lang) {
@@ -143,12 +150,31 @@ export function withText(
 /** The JSON a person edits in the advanced box, and what a typed JSON gives back (null when it is not a scenario). */
 export const flowJson = (scenario: FlowScenario): string => JSON.stringify(scenario, null, 2);
 
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 export function flowFromJson(text: string): FlowScenario | null {
   try {
-    const value = JSON.parse(text) as FlowScenario;
-    return value && typeof value === 'object' && value.version === 1 && isRenderer(value.renderer)
-      ? value
-      : null;
+    const value: unknown = JSON.parse(text);
+    if (!isObject(value) || value.version !== 1 || !isRenderer(value.renderer)) {
+      return null;
+    }
+    // The form walks steps and pairs by path: a shape it cannot walk is not taken (the server checks the rest on save).
+    const steps = value.steps ?? [];
+    const rows = value.beforeAfter ?? [];
+    const pairOk = (v: unknown) => v === undefined || v === null || isObject(v);
+    if (
+      !Array.isArray(steps) ||
+      !steps.every((step) => isObject(step) && pairOk(step.title) && pairOk(step.text)) ||
+      !Array.isArray(rows) ||
+      !rows.every(isObject) ||
+      !pairOk(value.title) ||
+      !pairOk(value.note) ||
+      !pairOk(value.staticCaption)
+    ) {
+      return null;
+    }
+    return value as FlowScenario;
   } catch {
     return null;
   }
