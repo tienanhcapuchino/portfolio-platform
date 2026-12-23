@@ -146,46 +146,54 @@ export default async function ContactPage(props: LocaleParams) {
   return (
     <div className="page contact" data-testid="contact-page">
       <Crumbs locale={locale} trail={[{ label: t('nav.contact') }]} />
-      <header className="contact-head">
-        <span className="eyebrow">{t('contact.title')}</span>
-        <h1>
-          <ClosingTitle title={t('contact.heading')} />
-        </h1>
-        <p className="lead">{t('contact.intro')}</p>
-      </header>
-      <noscript>
-        <p data-testid="contact-noscript">{t('contact.noScript')}</p>
-      </noscript>
-      <div className="contact-grid">
-        <section className="contact-slip" aria-labelledby="contact-slip-title">
+      <div className="wrap ct-g" data-parity="app">
+        <header className="head" data-parity="page-head">
+          <span className="eyebrow">{t('contact.title')}</span>
+          <h1>
+            <ClosingTitle title={t('contact.heading')} />
+          </h1>
+          <p>{t('contact.intro')}</p>
+        </header>
+        <noscript>
+          <p data-testid="contact-noscript">{t('contact.noScript')}</p>
+        </noscript>
+        <div className="slip" id="slip" data-parity="slip">
           <header>
             <span id="contact-slip-title">{t('contact.slip')}</span>
             <span>
-              {t('contact.slipNumber')} {slipNumber(new Date())}
+              {t('contact.slipNumber')} <span id="slipno">{slipNumber(new Date())}</span>
             </span>
           </header>
-          <div className="contact-slip-body">
-            <ContactForm language={locale} siteKey={siteKey} texts={formTexts(locale)} />
-            <p className="muted contact-note" data-testid="contact-privacy-note">
-              {t('contact.privacy')}
-              {privacy ? (
-                <>
-                  {' '}
-                  <a href={localizedPath(locale, '/privacy')} data-testid="contact-privacy-link">
-                    {t('footer.privacy')}
-                  </a>
-                </>
-              ) : null}
-            </p>
-          </div>
-        </section>
+          <ContactForm
+            language={locale}
+            siteKey={siteKey}
+            texts={formTexts(locale)}
+            footer={
+              <p className="fine" data-testid="contact-privacy-note">
+                {t('contact.privacy')}
+                {privacy ? (
+                  <>
+                    {' '}
+                    <a href={localizedPath(locale, '/privacy')} data-testid="contact-privacy-link">
+                      {t('privacy.title')}
+                    </a>
+                  </>
+                ) : null}
+              </p>
+            }
+          />
+        </div>
         {hasOther ? (
-          <aside className="contact-other" aria-labelledby="contact-other-title">
+          <aside
+            className="ct-side"
+            data-parity="contact-side"
+            aria-labelledby="contact-other-title"
+          >
             <h2 id="contact-other-title">{t('contact.other')}</h2>
             <ul>
               {links.email ? (
-                <li className="contact-email" data-testid="contact-owner-email">
-                  <span>{t('contact.email')}</span>
+                <li data-testid="contact-owner-email">
+                  <span>Email</span>
                   <a href={links.email.href}>{links.email.text}</a>
                 </li>
               ) : null}
@@ -232,7 +240,8 @@ function ClosingTitle({ title }: { readonly title: string }) {
   const cut = Math.ceil(words.length / 2);
   return (
     <>
-      {words.slice(0, cut).join(' ')} <br />
+      {words.slice(0, cut).join(' ')}
+      <br />
       {words.slice(cut).join(' ')}
     </>
   );

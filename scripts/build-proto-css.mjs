@@ -18,11 +18,17 @@ const SHARED = new Set(['btn', 'wrap', 'vh', 'primary', 'on', 'in', 'now', 'out'
 const PAGES = {
   home: `bd d-after d-cta d-end d-head d-link d-off d-org d-rh d-roles d-sec d-split d-sys d-sys-s d-sys-sum d-sys-t d-sys-w d-when dg dg-b dg-fan dg-flow dg-h dg-j dg-k dg-l dg-n dg-now dg-pages dg-row dg-st dg-then ds hp hz hz-b hz-cap hz-g hz-h hz-line hz-me hz-p hz-pk hz-run hz-t mp pf pf-g pf-l rm rm-br rm-k rm-plot rm-s rm-today rm-tracks rm-y sg sg-g sg-slip sg-top sp tl tw-hole tw-lip tw-screw w-board w-btns w-face w-id w-more w-name w-role w-svg wk wk-sec wk-t x-skills s-work s-exp s-off s-skills s-borrow hz-line w-borrow w-cap w-return ph pages two five mine rv d w12 dk`,
 };
-const own = new Set(PAGES[page].split(/\s+/));
-const allowed = new Set([...own, ...SHARED]);
-
 const source = fs.readFileSync(path.join(root, 'docs/public-site-redesign/v2/prototype.html'), 'utf8');
 const css = source.slice(source.indexOf('<style>') + 7, source.indexOf('</style>'));
+// `site`: every class of the prototype but those of the frame (header, crumbs, tab bar, palette, footer), which `frame.css` and
+// `palette.css` write for the markup of the app. The prototype is one sheet, so the pages share its cascade.
+const FRAME = new Set('hdr crumb crumbs tabs brand nav tools ibtn skip pal pal-box hint toast foot b-cmd b-lang b-theme back home-t'.split(' '));
+if (page === 'site') {
+  const all = new Set([...css.matchAll(/(?<![\w-])[.#]([A-Za-z_][\w-]*)/g)].map((m) => m[1]).filter((t) => !/^\d/.test(t) && !FRAME.has(t)));
+  PAGES.site = [...all].join(' ');
+}
+const own = new Set(PAGES[page].split(/\s+/));
+const allowed = new Set([...own, ...SHARED]);
 const tree = postcss.parse(css);
 
 const THEMES = { concrete: 'workshop', safety: 'safety', blueprint: 'blueprint', verdigris: 'verdigris', arc: 'arc', cobalt: null, forest: null };

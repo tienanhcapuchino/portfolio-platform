@@ -159,3 +159,17 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The text of a page is Markdown in a wrapper that takes no box, so its blocks sit on the column as in the prototype; the first
+   paragraph under the head is 2rem below it (inline style in the prototype). */
+.prose > .markdown {
+  display: contents;
+}
+
+.prose .markdown > p {
+  margin-top: 0;
+}
+
+.prose > .head + .markdown > p:first-child {
+  margin-top: 2rem;
+}

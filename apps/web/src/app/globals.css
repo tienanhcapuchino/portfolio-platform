@@ -155,6 +155,8 @@ p {
 
 a {
   color: inherit;
+  /* A link without a rule of its own is underlined, as in the prototype (the reset of the framework removes it). */
+  text-decoration: underline;
 }
 
 :focus-visible {
@@ -184,7 +186,6 @@ a {
   padding: 0;
 }
 
-.page:not(.home) > :not(.crumbs),
 .site-main > :is(.error-page, .notice) {
   width: min(80rem, 100% - 2.5rem);
   margin-inline: auto;
@@ -194,52 +195,7 @@ a {
   outline: none;
 }
 
-.page:not(.home) > * + * {
-  margin-top: 2.5rem;
-}
-
-.page :is(h1, h2) {
-  font-family: var(--pf-font-display);
-  font-weight: 700;
-}
-
-.page h1 {
-  font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem);
-  line-height: 1.14;
-  letter-spacing: 0;
-  /* A long title wraps instead of widening the page (FR6.2). */
-  overflow-wrap: anywhere;
-}
-
-.page:not(.home) h2 {
-  margin-bottom: 1rem;
-  font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
-  line-height: 1.18;
-  letter-spacing: 0;
-}
-
-.page h3 {
-  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
-  line-height: 1.25;
-  font-weight: 600;
-}
-
 /* `:where` keeps the weight of this rule at one class, so a component that styles its own links (a row, a card) wins over it. */
-.page :where(p a, li a) {
-  color: var(--pf-accent);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
-}
-
-.muted {
-  color: var(--pf-muted-foreground);
-}
-
-.lead {
-  font-size: 1.25rem;
-  color: var(--pf-muted-foreground);
-}
 
 .sr-only {
   position: absolute;
@@ -311,17 +267,12 @@ a.button,
   }
 }
 
-.project-links,
-.cv-download {
+.project-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   margin-top: 1.5rem;
-}
-
-.cv-message {
-  color: var(--pf-muted-foreground);
 }
 
 /* Avatar and cover of `MediaPlaceholder`, a picture or the stand-in that takes its place. */
@@ -365,255 +316,36 @@ a.button,
 }
 
 /* 1 column on a phone, 2 on a tablet, 3 from 1024px. */
-.project-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
-}
-
-@media (min-width: 48rem) {
-  .project-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 64rem) {
-  .project-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
 
 /* No `overflow: hidden` on the card: it would cut the focus ring of the title link. The lift uses
    the separate `translate` property because `.reveal` (animation fill `both`) owns `transform`. */
-.project-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  min-width: 0;
-  padding: 1.5rem;
-  border: 1px solid var(--pf-border);
-  border-radius: var(--pf-radius-lg);
-  background: var(--pf-card);
-  color: var(--pf-card-foreground);
-  overflow-wrap: anywhere;
-  transition:
-    translate 0.2s ease,
-    box-shadow 0.2s ease,
-    border-color 0.2s ease;
-}
-
-.project-card:hover {
-  translate: 0 -2px;
-  border-color: var(--pf-primary);
-  box-shadow: var(--pf-shadow-md);
-}
-
-.project-card:focus-within {
-  border-color: var(--pf-primary);
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .project-card {
-    transition: none;
-  }
-
   /* The border colour still changes; only the lift is dropped. */
-  .project-card:hover {
-    translate: none;
-  }
-}
-
-.project-cover {
-  width: 100%;
-  height: auto;
-  border-radius: var(--pf-radius-md);
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-}
-
-.project-cover.media-placeholder {
-  display: block;
-}
-
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tags li,
-.tag-filter a {
-  padding: 0.125rem 0.625rem;
-  border: 1px solid var(--pf-border);
-  border-radius: 999px;
-  font-size: 0.875rem;
 }
 
 /* The chips of the filter are the links themselves: the list item carries no border of its own, or
    each chip would be drawn twice (a ring inside a ring). */
-.tag-filter .tags li {
-  padding: 0;
-  border: 0;
-}
 
 /* The card of a project, the compact form: a slim stand-in instead of a tall empty frame, a summary
    cut at four lines (the page of the project has all of it), the numbers as one tidy list and the tags
    pushed to the foot so cards of one row end alike. */
-.project-card .media-cover.media-placeholder {
-  aspect-ratio: 3 / 1;
-}
 
 /* A cover that failed to load keeps the height of a picture, so the card does not jump. */
-.project-card .media-cover.media-placeholder.media-cover-failed {
-  aspect-ratio: 16 / 9;
-}
-
-.project-card h3 {
-  font-size: 1.125rem;
-  line-height: 1.35;
-}
-
-.project-card > p {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  color: var(--pf-muted-foreground);
-  font-size: 0.9375rem;
-  line-height: 1.55;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-}
-
-.project-card .metrics {
-  display: block;
-  margin-top: auto;
-  border-top: 1px solid var(--pf-border);
-}
-
-.project-card .metrics > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.375rem 0;
-  border-bottom: 1px solid var(--pf-border);
-}
-
-.project-card .metrics dt {
-  color: var(--pf-muted-foreground);
-  font-size: 0.8125rem;
-}
-
-.project-card .metrics dd {
-  margin: 0;
-  font-family: var(--pf-font-mono);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  text-align: right;
-}
-
-.project-card .tags li {
-  padding: 0.0625rem 0.5rem;
-  background: var(--pf-primary-soft);
-  border-color: transparent;
-  font-size: 0.75rem;
-}
 
 /* A long tag wraps inside its chip; `min-width: 0` lets the chip shrink in the flex row. */
-.tags li {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 
 /* The filter chips: plain links. The "Clear filter" link (`a` straight under the nav) is drawn as one more
    outline chip after the list. */
-.tag-filter {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.tag-filter a {
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border-color: var(--pf-input);
-  color: var(--pf-foreground);
-  font-size: 0.875rem;
-  font-weight: 600;
-  background: transparent;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
-.tag-filter a:hover {
-  border-color: var(--pf-foreground);
-}
 
 /* The selected chip is filled with the text colour, like the other pressed buttons of the site. */
-.tag-filter a[data-active='true'] {
-  border-color: var(--pf-foreground);
-  background: var(--pf-foreground);
-  color: var(--pf-background);
-  font-weight: 600;
-}
 
 /* The narrow reading column (about 70 characters) of the long Markdown text of a project and of the
    privacy page. It is a class on the Markdown sections, so the first row of the page keeps the full width.
    Code blocks and tables scroll inside their own box (`.code-block pre`, `.table-scroll`). */
-.reading {
-  max-width: 44rem;
-}
 
 /* Head of the CV page: title, name and the download. Stacked on a phone with a full-width button; from
    640px two columns, the title and the name on the left, the download on the right, centred on them. */
-.page-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  row-gap: 0.75rem;
-}
-
-.page-header .cv-download {
-  margin-top: 0;
-}
-
-.page-header .cv-download .button {
-  width: 100%;
-}
-
-.page-header .cv-message {
-  margin-top: 0.5rem;
-}
-
-@media (min-width: 40rem) {
-  .page-header {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 1.5rem;
-    row-gap: 0;
-    align-items: center;
-  }
-
-  .page-header > .cv-download,
-  .page-header > .cv-message {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    margin-top: 0;
-  }
-
-  .page-header .cv-download .button {
-    width: auto;
-  }
-}
-
-.toc ol {
-  padding-left: 1.25rem;
-}
 
 .notice,
 .error-page {
@@ -819,9 +551,11 @@ a.button,
   overflow: hidden;
 }
 
-/* The height of the widget is kept free before it is there and when it fails (NFR5.4). */
+/* The widget is invisible until a challenge is needed. */
 .contact-turnstile {
-  min-height: 65px;
+  /* The check shows only when it needs the visitor (`interaction-only`): until then the row takes no room, not even the gap of the
+     form (the prototype has no such row). */
+  min-height: 0;
   /* The frame of the widget is inline: without this, the space under a line of text is added to it. */
   line-height: 0;
 }
@@ -967,4 +701,12 @@ a.button,
 .production a:not(.button) {
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+.contact-turnstile {
+  position: absolute;
+}
+
+.contact-toast-region {
+  position: absolute;
 }

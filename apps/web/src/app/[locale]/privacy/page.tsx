@@ -69,11 +69,14 @@ export default async function PrivacyPage(props: LocaleParams) {
   return (
     <article className="page" data-testid="privacy-page">
       <Crumbs locale={locale} trail={[{ label: t('footer.privacy') }]} />
-      <h1>{title}</h1>
-      <p className="muted">{t('privacy.updated', { date: page.updatedAt.slice(0, 10) })}</p>
-      {/* `reading`: the narrow reading column; `MarkdownContent` takes no class, so it gets a wrapper. */}
-      <div className="reading">
-        <MarkdownContent source={pick(page.body, locale)} headingOffset={1} />
+      <div data-parity="app">
+        <div className="wrap prose" data-parity="prose">
+          <header className="head">
+            <span className="eyebrow">{t('privacy.eyebrow')}</span>
+            <h1>{title}</h1>
+          </header>
+          <MarkdownContent source={pick(page.body, locale)} headingOffset={0} />
+        </div>
       </div>
     </article>
   );

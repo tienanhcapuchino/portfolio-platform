@@ -12,7 +12,8 @@
 }
 
 /* workshop (prototype code concrete) */
-:root, :root[data-theme='workshop'] {
+:root,
+:root[data-theme='workshop'] {
   color-scheme: light;
   --paper: #ecedea;
   --paper2: #e2e4e0;

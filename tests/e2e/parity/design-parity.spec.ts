@@ -93,6 +93,11 @@ async function prepare(
     scrollTo(0, 0);
   });
   await page.waitForTimeout(400);
+  // The number of the slip is drawn at random: both sides show the same one.
+  await page.evaluate(() => {
+    const slip = document.getElementById('slipno');
+    if (slip) slip.textContent = '0001';
+  });
 }
 
 // Thanh tab cố định chỉ che ảnh chụp tuỳ chỗ cuộn của từng bên, không phải khác biệt của trang: ẩn ở cả hai phía khi chụp.
@@ -104,6 +109,13 @@ const SHOT_STYLE_BLOCK = path.join(__dirname, 'shot-block.css');
 // size. Both sides mask the box.
 const masks = (page: Page, s: Side) => [
   page.locator('.hz .w-face, .hz .w-id .ph'),
+  // Photos of the prototype (the portrait, the covers of two systems) come from the media store, which the local database lacks:
+  // the page draws the picture of the kind instead (`data-kind` only on the local drawings of the two kinds that have a photo).
+  page.locator(
+    s === 'prototype'
+      ? 'img'
+      : '.thumb svg.pj-svg[data-kind="nvr"], .thumb svg.pj-svg[data-kind="cabinet"], .pic svg.pj-svg[data-kind="nvr"], .pic svg.pj-svg[data-kind="cabinet"]',
+  ),
   page.locator(s === 'prototype' ? '#log .t' : '[data-parity="log-time"]'),
 ];
 
@@ -141,7 +153,11 @@ function compare(proto: any, local: any) {
     errs.push(`CHỮ KHÁC\n  prototype: ${pt.slice(0, 2000)}\n  local    : ${lt.slice(0, 2000)}`);
   if (local.page.w > local.page.vw)
     errs.push(`TRÀN NGANG: trang rộng ${local.page.w}px trên khung ${local.page.vw}px`);
-  if (!near(proto.page.h, local.page.h + (hasException ? footerGap : 0), 8))
+  // On a page shorter than the window the height is the window's, so the footer gap does not show in it.
+  if (
+    !near(proto.page.h, local.page.h, 8) &&
+    !(hasException && near(proto.page.h, local.page.h + footerGap, 8))
+  )
     errs.push(`CHIỀU CAO TRANG: prototype ${proto.page.h}px, local ${local.page.h}px`);
   for (const [k, p] of Object.entries<any>(proto.keys)) {
     const l = local.keys[k];

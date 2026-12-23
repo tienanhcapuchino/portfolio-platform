@@ -123,6 +123,17 @@ public static class DesignMockSeeder
             });
         }
 
+        // The privacy policy reads as in the prototype; a database without that page keeps none.
+        var privacy = await db.SitePages.SingleOrDefaultAsync(page => page.Slug == "privacy", cancellationToken);
+        if (privacy is not null)
+        {
+            var privacyIssues = privacy.Edit(DesignMockPrivacy.Title, DesignMockPrivacy.Body);
+            if (privacyIssues.Count > 0)
+            {
+                throw new InvalidOperationException("The privacy page of the design mock breaks a rule of the content: " + string.Join("; ", privacyIssues.Select(issue => $"{issue.Field} {issue.Code}")));
+            }
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new DesignMockResult(set.Projects.Count, set.Experiences.Count, set.Skills.Count, images, missing);

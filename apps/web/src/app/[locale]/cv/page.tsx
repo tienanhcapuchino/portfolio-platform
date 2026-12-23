@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { RoleRows, type RoleRowData } from '@/components/pages/RoleRows';
+import { ProtoIcon } from '@/components/ui/ProtoIcon';
 import { CvAction } from '@/components/pages/CvAction';
 import { ErrorPage } from '@/components/layout/ErrorPage';
 import { getCvAvailability, getProfilePage } from '@/lib/api/content';
@@ -46,110 +48,20 @@ function periodOf(locale: Locale, item: ShownExperience): string | null {
     return null;
   }
   const t = translator(locale);
-  return `${formatMonth(item.startMonth)} – ${item.endMonth ? formatMonth(item.endMonth) : t('cv.present')}`;
+  return `${formatMonth(item.startMonth)} – ${item.endMonth ? formatMonth(item.endMonth) : t('home.exp.present')}`;
 }
 
-function RoleBody({ item }: { readonly item: ShownExperience }) {
-  return (
-    <>
-      {item.description ? <p>{item.description}</p> : null}
-      {item.achievements.length > 0 ? (
-        <ul>
-          {item.achievements.map((achievement) => (
-            <li key={achievement}>{achievement}</li>
-          ))}
-        </ul>
-      ) : null}
-    </>
-  );
-}
-
-/** The jobs as an accordion: a native `details` per role, the current one open, with a label. No script. */
-function Roles({
-  locale,
-  items,
-}: {
-  readonly locale: Locale;
-  readonly items: readonly ShownExperience[];
-}) {
+function rowsOf(locale: Locale, items: readonly ShownExperience[]): RoleRowData[] {
   const t = translator(locale);
-  return (
-    <div className="cv-roles" data-testid="cv-roles">
-      {items.map((item) => {
-        const current = item.endMonth === null;
-        const period = periodOf(locale, item);
-        const hasBody = item.description !== null || item.achievements.length > 0;
-        return (
-          <details
-            key={`${item.organization}-${item.startMonth}`}
-            className="cv-role"
-            open={current}
-            data-testid="cv-role"
-          >
-            <summary>
-              {period || current ? (
-                <span className="cv-when">
-                  {period}
-                  {current ? <b className="cv-now">{t('cv.current')}</b> : null}
-                </span>
-              ) : null}
-              <h3>
-                <span className="cv-role-name">{item.role}</span>
-                <span className="cv-org">{item.organization}</span>
-              </h3>
-              <i className="cv-pm" aria-hidden="true" />
-            </summary>
-            {hasBody ? (
-              <div className="cv-role-body">
-                <RoleBody item={item} />
-              </div>
-            ) : null}
-          </details>
-        );
-      })}
-    </div>
-  );
-}
-
-function Education({
-  locale,
-  items,
-}: {
-  readonly locale: Locale;
-  readonly items: readonly ShownExperience[];
-}) {
-  return (
-    <ol className="cv-edu">
-      {items.map((item) => {
-        const period = periodOf(locale, item);
-        return (
-          <li key={`${item.organization}-${item.startMonth}`}>
-            {period ? <span className="cv-when">{period}</span> : null}
-            <h3>
-              <span className="cv-role-name">{item.role}</span>
-              <span className="cv-org">{item.organization}</span>
-            </h3>
-            <RoleBody item={item} />
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-/** The name on two lines, as large type: the first half of the words, a break, the rest. */
-function NameLines({ name }: { readonly name: string }) {
-  const words = name.trim().split(/\s+/);
-  if (words.length < 3) {
-    return <>{name}</>;
-  }
-  const cut = Math.ceil(words.length / 2);
-  return (
-    <>
-      {words.slice(0, cut).join(' ')} <br />
-      {words.slice(cut).join(' ')}
-    </>
-  );
+  return items.map((item) => ({
+    key: `${item.organization}-${item.startMonth}`,
+    when: item.hideDates ? t('home.exp.partTime') : periodOf(locale, item),
+    current: item.endMonth === null,
+    role: item.role,
+    organization: item.organization,
+    description: item.description,
+    achievements: item.achievements,
+  }));
 }
 
 export default async function CvPage(props: LocaleParams) {
@@ -172,67 +84,106 @@ export default async function CvPage(props: LocaleParams) {
   const fullName = pick(page.data.profile?.fullName, locale);
   const role = pick(page.data.profile?.headline, locale);
 
+  const nameLines = fullName ? fullName.trim().split(/\s+/) : [];
+  const cut = Math.ceil(nameLines.length / 2);
+
   return (
     <div className="page cv" data-testid="cv-page">
       <Crumbs locale={locale} trail={[{ label: t('nav.cv') }]} />
-      {/* `page-header`: the eyebrow, the name and the role on the left, the download on the right from 640px. */}
-      <header className="page-header cv-head">
-        <div>
-          <span className="eyebrow">{t('cv.eyebrow')}</span>
-          <h1>{fullName ? <NameLines name={fullName} /> : t('cv.title')}</h1>
-          {role ? (
-            <p className="cv-role-line" data-testid="cv-role-line">
-              {role}
-            </p>
-          ) : null}
-        </div>
-        <CvAction locale={locale} availability={cv} testId="cv-page-download" />
-      </header>
-      {work.length > 0 || education.length > 0 || skills.length > 0 ? (
-        <div className="cv-sheet">
-          {work.length > 0 ? (
-            <section className="reveal" aria-labelledby="cv-experience">
-              <h2 id="cv-experience">{t('cv.experience')}</h2>
-              <Roles locale={locale} items={work} />
-            </section>
-          ) : null}
-          {education.length > 0 ? (
-            <section className="reveal" aria-labelledby="cv-education">
-              <h2 id="cv-education">{t('cv.education')}</h2>
-              <Education locale={locale} items={education} />
-            </section>
-          ) : null}
-          {skills.length > 0 ? (
-            <section className="reveal" aria-labelledby="cv-skills">
-              <h2 id="cv-skills">{t('cv.skills')}</h2>
-              <div className="cv-peg">
-                {skills.map((group) => (
-                  <div className="cv-shelf" key={group.group ?? ''}>
-                    {group.group ? <h3>{group.group}</h3> : null}
-                    <ul className="tags">
-                      {group.skills.map((skill) => (
-                        <li key={skill}>{skill}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </section>
-          ) : null}
-        </div>
-      ) : null}
-      {/* A `div`, not a `p`: the colour of links in paragraphs would hide the text of the button. */}
-      {features().contact ? (
-        <div>
-          <a
-            className="button button-primary"
-            href={localizedPath(locale, '/contact')}
-            data-testid="cv-contact"
-          >
-            {t('home.hero.contact')}
-          </a>
-        </div>
-      ) : null}
+      <div className="wrap" data-parity="app">
+        <header className="head cvbar" data-parity="cv-head">
+          <div>
+            <span className="eyebrow">{t('cv.eyebrow')}</span>
+            <h1 style={{ fontSize: 'clamp(2.4rem,1rem + 6vw,6rem)' }}>
+              {nameLines.length >= 3 ? (
+                <>
+                  {nameLines.slice(0, cut).join(' ')}
+                  <br />
+                  {nameLines.slice(cut).join(' ')}
+                </>
+              ) : (
+                (fullName ?? t('cv.title'))
+              )}
+            </h1>
+            {role ? (
+              <p
+                data-testid="cv-role-line"
+                style={{ marginTop: '1rem', fontWeight: 700, color: 'var(--text)' }}
+              >
+                {role}
+              </p>
+            ) : null}
+          </div>
+          <CvAction locale={locale} availability={cv} testId="cv-page-download" />
+        </header>
+        {work.length > 0 || education.length > 0 || skills.length > 0 ? (
+          <div className="sheetcv" data-parity="cv-sheet">
+            {work.length > 0 ? (
+              <>
+                <h2>{t('cv.experience')}</h2>
+                <RoleRows rows={rowsOf(locale, work)} currentLabel={t('cv.current')} />
+              </>
+            ) : null}
+            {education.length > 0 ? (
+              <>
+                <h2>{t('cv.education')}</h2>
+                <div className="roles">
+                  {education.map((item) => (
+                    <div className="role-row" key={`${item.organization}-${item.startMonth}`}>
+                      <div style={{ padding: '1.5rem 0' }}>
+                        <span className="when">{periodOf(locale, item)}</span>
+                        <h3 className="edu">
+                          {item.role}
+                          <span
+                            style={{
+                              display: 'block',
+                              fontSize: '.5em',
+                              fontWeight: 600,
+                              color: 'var(--muted)',
+                              marginTop: '.5rem',
+                            }}
+                          >
+                            {item.organization}
+                          </span>
+                        </h3>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : null}
+            {skills.length > 0 ? (
+              <>
+                <h2>{t('cv.skills')}</h2>
+                <div className="peg rv in">
+                  {skills.map((group) => (
+                    <div className="shelf" key={group.group ?? ''}>
+                      {group.group ? <h3>{group.group}</h3> : null}
+                      <ul className="tags">
+                        {group.skills.map((skill) => (
+                          <li key={skill}>{skill}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+        {features().contact ? (
+          <div className="cta" style={{ margin: '2.5rem 0 0' }} data-parity="cv-cta">
+            <a
+              className="btn primary"
+              href={localizedPath(locale, '/contact')}
+              data-testid="cv-contact"
+            >
+              <ProtoIcon name="mail" />
+              {t('cv.contactMe')}
+            </a>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

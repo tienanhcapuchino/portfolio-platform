@@ -11,11 +11,8 @@ import './tokens-v7.css';
 import './shared.css';
 import './frame.css';
 import './palette.css';
-import './projects.css';
-import './cv.css';
-import '@portfolio/flow-sim/flow.css';
-// The generated sheets of the prototype come last: its class names (`.d-link`, `.wk`…) are shared with the pages not rebuilt yet.
-import './home-v7.css';
+// The sheet generated from the prototype comes last: it is one cascade for every page (scripts/build-proto-css.mjs site).
+import './site-v7.css';
 
 // A script nonce exists per request, so nothing is prerendered; the data is cached per fetch.
 export const dynamic = 'force-dynamic';

@@ -45,7 +45,7 @@ if (-not $Yes) {
     if ($answer -ne 'yes') { Write-Host 'Stopped. Nothing was changed.'; exit 1 }
 }
 
-$arguments = @('run', '--project', 'src/Portfolio.Api', '--no-launch-profile', '--', 'seed-design-mock', $seed)
+$arguments = @('run', '-c', 'Release', '--project', 'src/Portfolio.Api', '--no-launch-profile', '--', 'seed-design-mock', $seed)
 
 if (-not $SkipImages) {
     $folder = Join-Path ([System.IO.Path]::GetTempPath()) 'portfolio-design-mock-images'

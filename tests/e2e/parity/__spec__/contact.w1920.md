@@ -57,7 +57,7 @@ Trang rộng 1920, cao 1080, khung nhìn 1920.
 |---|---|---|---|---|---|---|---|---|
 | Lending slip | barlow | 15 | 650 | normal | 0 | none | #1d2226 | #eceef0 |
 | No. | barlow | 15 | 650 | normal | 0 | none | #1d2226 | #eceef0 |
-| 1635 | ibm plex mono | 15 | 650 | normal | 0 | none | #1d2226 | #eceef0 |
+| 0001 | ibm plex mono | 15 | 650 | normal | 0 | none | #1d2226 | #eceef0 |
 | Your name | barlow | 15 | 600 | 21 | 0 | none | #24292e | #d9dde0 |
 | (required) | barlow | 15 | 500 | 21 | 0 | none | #575d63 | #a5abb1 |
 | Email to reply to | barlow | 15 | 600 | 21 | 0 | none | #24292e | #d9dde0 |
@@ -92,7 +92,7 @@ Trang rộng 1920, cao 1080, khung nhìn 1920.
 - Gửi tôi một tin nhắn, tôi sẽ trả lời qua email.
 - Phiếu mượn
 - No.
-- 9442
+- 0001
 - Tên của bạn
 - (bắt buộc)
 - Email để tôi trả lời
