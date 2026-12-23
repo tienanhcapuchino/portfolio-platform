@@ -34,3 +34,9 @@ Phiên đêm tự chạy mọi kiểm chứng; kết quả ghi ở PR. Sáng d�
 - e2e `web-u15-command-palette.spec.ts`: 36 passed (12 ca × 3 lượt) trên dev server cục bộ.
 - Reviewer (lượt 1) "Phải sửa": (1) XSS ở `note`, `hold.label`, tiêu đề bước cabinet-stepper trong `proto-stage.ts`: đã bọc `esc()`, test `simulation.test.tsx`; (2) admin vỡ build vì flow-sim đổi export: đã viết lại `flowDraft.ts`, `ProjectFlowEditor.tsx` (chỉ sửa chữ + JSON nâng cao), tsc admin sạch, 7 test mới; (3) không còn xem trước trong admin (CSS của site không nạp ở admin) — xem mô phỏng ở trang dự án sau khi lưu; (4) nút Demo của dự án không còn trong prototype nên không vẽ.
 - Nên sửa còn lại: cleanup timer của `Simulation`, `aria-current` của mục lục, key trùng trong `CaseSection` (ghi vào "Chưa xong").
+
+### Review hạ tầng (CLAUDE.md: Dockerfile)
+- `deploy/api.Dockerfile` và `deploy/migrator.Dockerfile` thêm một dòng `COPY contracts/flow/renderers.json …`: `Portfolio.Domain` nhúng file này (EmbeddedResource) nên thiếu nó thì `dotnet publish` trong image lỗi CS1566 (thấy ở `scripts/e2e.ps1` lượt 1). Chỉ thêm COPY một file hợp đồng không bí mật, không đổi cổng, quyền hay mạng. Tự rà bởi Claude trong phiên đêm; chưa chạy `/review` của reviewer riêng cho riêng dòng này (reviewer đã rà diff chính lượt 1).
+### Chưa xong / cần anh xem
+- Chưa chạy được `verify.ps1` trọn: bước `build` và `api contract` bị khóa file bởi API của anh (PID 29640, không tắt). Đã chạy riêng: compose-rules ok, secret-scan ok, lint, format:check, typecheck, `next build`, vitest web 577/577, admin 476/476, dotnet UnitTests 935/935.
+- Nên sửa còn lại từ reviewer: cleanup timer của `Simulation` khi unmount, `aria-current` cho mục lục, key trùng trong `CaseSection`, `privacy.updated` không còn hiển thị (theo prototype).

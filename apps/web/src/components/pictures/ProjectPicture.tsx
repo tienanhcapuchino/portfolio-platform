@@ -85,7 +85,12 @@ export function PicturePair({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="pd-fill" src={project.cover.publicPath} alt="" aria-hidden="true" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={project.cover.publicPath} alt={title} loading="lazy" data-kind={kind} />
+        <img
+          src={project.cover.publicPath}
+          alt={pick(project.cover.alt, locale) || title}
+          loading="lazy"
+          data-kind={kind}
+        />
       </div>
     );
   }

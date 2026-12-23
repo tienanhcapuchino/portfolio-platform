@@ -10,6 +10,7 @@ COPY src/Portfolio.Api/Portfolio.Api.csproj src/Portfolio.Api/packages.lock.json
 RUN dotnet restore src/Portfolio.Api/Portfolio.Api.csproj --locked-mode
 # Embedded into Portfolio.Application as the list of allowed Markdown components (shared with the web).
 COPY contracts/markdown/allowlist.json contracts/markdown/allowlist.json
+COPY contracts/flow/renderers.json contracts/flow/renderers.json
 COPY src src
 RUN dotnet publish src/Portfolio.Api/Portfolio.Api.csproj -c Release -o /out --no-restore \
     -p:UseAppHost=false -p:OpenApiGenerateDocuments=false
