@@ -103,11 +103,11 @@ describe('the other ways to reach the owner (U15)', () => {
 
     render(await ContactPage(params('en')));
 
-    const grid = screen.getByTestId('contact-page').querySelector('.contact-grid')!;
-    expect(grid.children[0]).toHaveClass('contact-slip');
-    expect(grid.children[0]).toContainElement(screen.getByTestId('contact-form'));
-    expect(grid.children[1]).toHaveClass('contact-other');
-    expect(grid.children[0]).toHaveTextContent('Lending slip');
+    const slip = screen.getByTestId('contact-form').closest('.slip')!;
+    const side = screen.getByTestId('contact-page').querySelector('.ct-side')!;
+    expect(slip).toHaveAttribute('id', 'slip');
+    expect(slip).toHaveTextContent('Lending slip');
+    expect(slip.compareDocumentPosition(side) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: 'Other ways' })).toBeInTheDocument();
   });
 
@@ -155,7 +155,7 @@ describe('the way in from the other pages (US1.1)', () => {
     render(await CvPage(params('vi')));
 
     expect(screen.getByTestId('cv-contact')).toHaveAttribute('href', '/vi/contact');
-    expect(screen.getByTestId('cv-contact')).toHaveTextContent('Liên hệ với tôi');
+    expect(screen.getByTestId('cv-contact')).toHaveTextContent('Liên hệ tôi');
   });
 
   it('has the same words in both languages', () => {

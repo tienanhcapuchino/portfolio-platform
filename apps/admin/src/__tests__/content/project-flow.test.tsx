@@ -57,159 +57,89 @@ describe('how a project is told (U15)', () => {
 describe('the flow simulation of a project (U15, AC11)', () => {
   const stored = {
     version: 1,
-    renderer: 'camera-db',
+    renderer: 'systems',
+    scene: 'nvr',
     title: loc('Event', 'Sự kiện'),
-    actors: [{ key: 'gateway', label: loc('Gateway', 'Cổng') }],
+    note: loc(null, null),
     steps: [
-      { actor: 'recorder', title: loc('Seen', 'Thấy'), text: loc('A face.', 'Một mặt.'), log: [] },
-      { actor: 'gateway', title: loc('Sent', 'Gửi'), text: loc('It goes.', 'Nó đi.'), log: [] },
+      {
+        on: ['a'],
+        run: [],
+        title: loc('Seen', 'Thấy'),
+        text: loc('A face.', 'Một mặt.'),
+        log: [{ source: 'a', message: 'seen', status: 'ok', ms: 3 }],
+      },
     ],
-    toggles: [],
     beforeAfter: [],
     staticCaption: loc('Caption', 'Chú thích'),
   };
 
-  it('has the switch off and nothing else for a project without a simulation, and asks to clear it on save', async () => {
-    const state = fakeContent({ projects: [project(1)] });
-    const user = userEvent.setup();
-    renderApp(open());
-
-    expect(await screen.findByTestId('flow-enabled')).not.toBeChecked();
-    expect(screen.queryByTestId('flow-renderer')).toBeNull();
-    put(screen.getByTestId('project-place-input'), 'X');
-    await user.click(screen.getByTestId('project-save'));
-
-    await waitFor(() => expect(state.calls).toContain(`update-project ${uuid(101)}`));
-    expect(state.bodies.at(-1)).toMatchObject({ clearFlowScenario: true });
-    expect(state.bodies.at(-1)).not.toHaveProperty('flowScenario');
-  });
-
-  it('starts a simulation with one step, a renderer to choose and a preview that waits for the texts', async () => {
+  it('starts a simulation with one step and takes it away when the switch is turned off', async () => {
     fakeContent({ projects: [project(1)] });
     const user = userEvent.setup();
     renderApp(open());
 
+    expect(screen.queryByTestId('flow-group')).toBeNull();
     await user.click(await screen.findByTestId('flow-enabled'));
-
-    expect(screen.getByTestId('flow-renderer')).toBeInTheDocument();
-    expect(screen.getAllByTestId('flow-step')).toHaveLength(1);
+    expect(screen.getAllByTestId('flow-group').length).toBeGreaterThan(1);
     expect(screen.getByTestId('flow-preview-none')).toBeInTheDocument();
-    expect(screen.getByTestId('flow-actors').querySelectorAll('input')).toHaveLength(5);
+
+    await user.click(screen.getByTestId('flow-enabled'));
+    expect(screen.queryByTestId('flow-group')).toBeNull();
   });
 
-  it('shows a stored simulation, previews it with the player of the site and saves a change as the whole scenario', async () => {
-    const state = fakeContent({ projects: [project(1, { flowScenario: stored })] });
+  it('shows the words of a stored simulation and saves a change of one text as the whole scenario', async () => {
+    const state = fakeContent({
+      projects: [{ ...project(1), flowScenario: stored } as ReturnType<typeof project>],
+    });
     const user = userEvent.setup();
     renderApp(open());
 
+    const title = await screen.findByTestId('flow-text-steps.0.title');
+    expect(title).toHaveValue('Seen');
+    put(title, 'Spotted');
+    await user.click(screen.getByTestId('project-save'));
+
+    await waitFor(() => expect(state.calls).toContain(`update-project ${uuid(101)}`));
+    const sent = state.bodies.at(-1) as { flowScenario: typeof stored };
+    expect(sent.flowScenario.steps[0]!.title).toEqual({ en: 'Spotted', vi: 'Thấy' });
+    expect(sent.flowScenario.steps[0]!.log[0]).toEqual(stored.steps[0]!.log[0]);
+    expect(sent.flowScenario.renderer).toBe('systems');
+  });
+
+  it('follows the language tab and edits a log message', async () => {
+    fakeContent({
+      projects: [{ ...project(1), flowScenario: stored } as ReturnType<typeof project>],
+    });
+    const user = userEvent.setup();
+    renderApp(open());
+
+    await user.click(await screen.findByTestId('project-tabs-vi'));
+    expect(screen.getByTestId('flow-text-steps.0.title')).toHaveValue('Thấy');
+    expect(screen.getByTestId('flow-text-steps.0.log.0.message')).toHaveValue('seen');
+  });
+
+  it('takes a scenario typed as JSON only when it is valid', async () => {
+    fakeContent({
+      projects: [{ ...project(1), flowScenario: stored } as ReturnType<typeof project>],
+    });
+    renderApp(open());
+
+    const box = await screen.findByTestId('flow-json');
+    put(box, '{ not json');
+    expect(screen.getByTestId('flow-json-error')).toBeInTheDocument();
+    put(box, JSON.stringify({ ...stored, title: loc('Other', 'Khác') }));
+    expect(screen.queryByTestId('flow-json-error')).toBeNull();
+    expect(within(screen.getByTestId('project-flow')).getByTestId('flow-text-title')).toHaveValue(
+      'Other',
+    );
+  });
+
+  it('turns the switch on for a project that has a simulation', async () => {
+    fakeContent({
+      projects: [{ ...project(1), flowScenario: stored } as ReturnType<typeof project>],
+    });
+    renderApp(open());
     expect(await screen.findByTestId('flow-enabled')).toBeChecked();
-    expect(screen.getByTestId('flow-renderer')).toHaveValue('camera-db');
-    expect(screen.getAllByTestId('flow-step')).toHaveLength(2);
-    expect(
-      within(screen.getByTestId('flow-preview')).getByTestId('flow-player'),
-    ).toBeInTheDocument();
-
-    put(screen.getAllByTestId('flow-step-title')[1]!, 'Sent on');
-    await user.click(screen.getByTestId('project-save'));
-
-    await waitFor(() => expect(state.calls).toContain(`update-project ${uuid(101)}`));
-    const body = state.bodies.at(-1) as { flowScenario: typeof stored };
-    expect(body.flowScenario.renderer).toBe('camera-db');
-    expect(body.flowScenario.steps[1]!.title).toEqual({ en: 'Sent on', vi: 'Gửi' });
-    expect(body.flowScenario.steps).toHaveLength(2);
-    expect(body).not.toHaveProperty('clearFlowScenario');
-  });
-
-  it('moves a step up and down, adds and removes steps, and stops at ten', async () => {
-    fakeContent({ projects: [project(1, { flowScenario: stored })] });
-    const user = userEvent.setup();
-    renderApp(open());
-
-    await screen.findByTestId('flow-enabled');
-    expect(screen.getAllByTestId('flow-step-up')[0]).toBeDisabled();
-    await user.click(screen.getAllByTestId('flow-step-down')[0]!);
-    expect(screen.getAllByTestId('flow-step-title')[0]).toHaveValue('Sent');
-
-    for (let i = 0; i < 8; i += 1) {
-      await user.click(screen.getByTestId('flow-step-add'));
-    }
-    expect(screen.getAllByTestId('flow-step')).toHaveLength(10);
-    expect(screen.queryByTestId('flow-step-add')).toBeNull();
-
-    await user.click(screen.getAllByTestId('flow-step-remove')[9]!);
-    expect(screen.getAllByTestId('flow-step')).toHaveLength(9);
-  });
-
-  it('keeps at most three log lines per step and lets the owner choose a level', async () => {
-    fakeContent({ projects: [project(1, { flowScenario: stored })] });
-    const user = userEvent.setup();
-    renderApp(open());
-
-    await screen.findByTestId('flow-enabled');
-    for (let i = 0; i < 3; i += 1) {
-      await user.click(screen.getAllByTestId('flow-log-add')[0]!);
-    }
-    expect(screen.getAllByTestId('flow-log-line')).toHaveLength(3);
-    expect(screen.getAllByTestId('flow-log-add')).toHaveLength(1);
-    await user.selectOptions(screen.getAllByTestId('flow-log-status')[0]!, 'warn');
-    expect(screen.getAllByTestId('flow-log-status')[0]).toHaveValue('warn');
-  });
-
-  it('offers the fault switch of the renderer, with the parts it takes down', async () => {
-    const state = fakeContent({ projects: [project(1, { flowScenario: stored })] });
-    const user = userEvent.setup();
-    renderApp(open());
-
-    await user.click(await screen.findByTestId('flow-use-toggle-db-down'));
-    expect(screen.getByTestId('flow-affects-db-down-rabbitmq')).toBeChecked();
-    await user.click(screen.getByTestId('flow-affects-db-down-postgres'));
-    await user.click(screen.getByTestId('project-save'));
-
-    await waitFor(() => expect(state.calls).toContain(`update-project ${uuid(101)}`));
-    const body = state.bodies.at(-1) as {
-      flowScenario: { toggles: { key: string; affects: string[] }[] };
-    };
-    expect(body.flowScenario.toggles[0]!.key).toBe('db-down');
-    expect(body.flowScenario.toggles[0]!.affects).toEqual(['rabbitmq', 'postgres']);
-  });
-
-  it('changes the renderer and keeps only what the new one knows', async () => {
-    fakeContent({ projects: [project(1, { flowScenario: stored })] });
-    const user = userEvent.setup();
-    renderApp(open());
-
-    await user.selectOptions(await screen.findByTestId('flow-renderer'), 'conveyor');
-
-    const actors = screen.getAllByTestId('flow-step-actor');
-    expect(actors.map((select) => (select as HTMLSelectElement).value)).toEqual(['erp', 'erp']);
-    expect(screen.getByTestId('flow-actors').querySelectorAll('input')).toHaveLength(3);
-    expect(screen.queryByTestId('flow-use-toggle-db-down')).toBeNull();
-    expect(screen.getByTestId('flow-use-toggle-server-down')).toBeInTheDocument();
-  });
-
-  it('removes the simulation when the switch is turned off', async () => {
-    const state = fakeContent({ projects: [project(1, { flowScenario: stored })] });
-    const user = userEvent.setup();
-    renderApp(open());
-
-    await user.click(await screen.findByTestId('flow-enabled'));
-    expect(screen.queryByTestId('flow-renderer')).toBeNull();
-    await user.click(screen.getByTestId('project-save'));
-
-    await waitFor(() => expect(state.calls).toContain(`update-project ${uuid(101)}`));
-    expect(state.bodies.at(-1)).toMatchObject({ clearFlowScenario: true });
-  });
-
-  it('adds before and after rows, at most six', async () => {
-    fakeContent({ projects: [project(1, { flowScenario: stored })] });
-    const user = userEvent.setup();
-    renderApp(open());
-
-    await screen.findByTestId('flow-enabled');
-    for (let i = 0; i < 6; i += 1) {
-      await user.click(screen.getByTestId('flow-ba-add'));
-    }
-    expect(screen.getAllByTestId('flow-ba-row')).toHaveLength(6);
-    expect(screen.queryByTestId('flow-ba-add')).toBeNull();
   });
 });

@@ -9,3 +9,6 @@ packages/api-client/openapi/**
 packages/api-client/src/schema.d.ts
 packages/design-tokens/css/**
 apps/web/LICENSE
+
+# Generated from the prototype by tests/e2e/parity/spec-to-md.mjs: the measured truth of the parity run, not hand-formatted.
+tests/e2e/parity/__spec__/

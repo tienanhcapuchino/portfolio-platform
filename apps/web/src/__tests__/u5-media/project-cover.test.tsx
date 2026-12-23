@@ -87,4 +87,3 @@ describe('ProjectCover on the page of a project', () => {
     expect(screen.queryByTestId('project-cover')).toBeNull();
   });
 });
-

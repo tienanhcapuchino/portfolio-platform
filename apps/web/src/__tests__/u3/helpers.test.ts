@@ -78,8 +78,12 @@ describe('i18n', () => {
   });
 
   it('fills placeholders and leaves unknown ones', () => {
-    expect(translator('en')('footer.copyright', { year: 2026, name: 'A' })).toBe('© 2026 A');
-    expect(translator('en')('footer.copyright', { year: 2026 })).toBe('© 2026 {name}');
+    expect(translator('en')('footer.copyright', { name: 'A' })).toBe(
+      '© A. Built, deployed and run by the owner.',
+    );
+    expect(translator('en')('footer.copyright', { year: 2026 })).toBe(
+      '© {name}. Built, deployed and run by the owner.',
+    );
     expect(languageName('vi', 'en')).toBe('Tiếng Việt');
   });
 });

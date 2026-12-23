@@ -60,9 +60,21 @@ export function textEntries(scenario: FlowScenario): TextEntry[] {
   const out: TextEntry[] = [];
   const pair = (path: (string | number)[], group: TextEntry['group'], field: string, n?: number) =>
     out.push({ path, kind: 'pair', group, field, n });
-  const lines = (base: (string | number)[], group: TextEntry['group'], field: string, list: unknown, n?: number) =>
+  const lines = (
+    base: (string | number)[],
+    group: TextEntry['group'],
+    field: string,
+    list: unknown,
+    n?: number,
+  ) =>
     ((list as unknown[] | undefined) ?? []).forEach((_, index) =>
-      out.push({ path: [...base, index, 'message'], kind: 'line', group, field, n: n ?? index + 1 }),
+      out.push({
+        path: [...base, index, 'message'],
+        kind: 'line',
+        group,
+        field,
+        n: n ?? index + 1,
+      }),
     );
   pair(['title'], 'scenario', 'title');
   pair(['note'], 'scenario', 'note');
@@ -92,7 +104,10 @@ export function textEntries(scenario: FlowScenario): TextEntry[] {
 }
 
 function at(root: unknown, path: (string | number)[]): unknown {
-  return path.reduce<unknown>((node, key) => (node as Record<string | number, unknown> | undefined)?.[key], root);
+  return path.reduce<unknown>(
+    (node, key) => (node as Record<string | number, unknown> | undefined)?.[key],
+    root,
+  );
 }
 
 export const pairAt = (scenario: FlowScenario, path: (string | number)[]): L => {

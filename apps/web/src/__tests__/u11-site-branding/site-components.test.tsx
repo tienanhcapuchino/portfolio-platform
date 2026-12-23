@@ -3,7 +3,11 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ApiUnavailableError } from '@/lib/api/api-fetch';
 
-const content = vi.hoisted(() => ({ getProfilePage: vi.fn() }));
+// The palette of the layout lists the projects; this test has none, and the layout keeps the page without them.
+const content = vi.hoisted(() => ({
+  getProfilePage: vi.fn(),
+  getProjects: () => Promise.reject(new Error('no projects here')),
+}));
 const branding = vi.hoisted(() => ({ getPublicBranding: vi.fn() }));
 vi.mock('@/lib/api/content', () => content);
 vi.mock('@/lib/api/branding', () => branding);
@@ -133,13 +137,17 @@ describe('the footer of the public site (BR25.2, BR25.4)', () => {
   it('shows the default copyright when none is saved', () => {
     render(<SiteFooter locale="en" siteName="Tien Anh" />);
 
-    expect(screen.getByTestId('footer-copyright')).toHaveTextContent(`© ${year} Tien Anh`);
+    expect(screen.getByTestId('footer-copyright')).toHaveTextContent(
+      '© Tien Anh. Built, deployed and run by the owner.',
+    );
   });
 
   it.each([null, '', '   '])('treats %j as the default copyright', (text) => {
     render(<SiteFooter locale="vi" siteName="A" copyrightText={text} />);
 
-    expect(screen.getByTestId('footer-copyright')).toHaveTextContent(`© ${year} A`);
+    expect(screen.getByTestId('footer-copyright')).toHaveTextContent(
+      '© A. Tự xây, tự deploy, tự vận hành.',
+    );
   });
 
   it('puts the year and the name into the saved text, in one pass', () => {

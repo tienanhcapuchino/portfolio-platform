@@ -51,7 +51,9 @@ describe('flow draft (text only)', () => {
   it('changes one language of one text and stores an empty text as null', () => {
     const next = withText(scenario, ['steps', 0, 'title'], 'Mới', 'en');
     expect(pairAt(next, ['steps', 0, 'title'])).toEqual({ vi: 'Bước một', en: 'Mới' });
-    expect(pairAt(withText(next, ['steps', 0, 'title'], '  ', 'vi'), ['steps', 0, 'title']).vi).toBeNull();
+    expect(
+      pairAt(withText(next, ['steps', 0, 'title'], '  ', 'vi'), ['steps', 0, 'title']).vi,
+    ).toBeNull();
     expect(pairAt(scenario, ['steps', 0, 'title']).en).toBe('Step one');
   });
 

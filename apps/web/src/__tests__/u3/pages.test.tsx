@@ -96,6 +96,8 @@ const summary = (slug: string, vi: string | null = 'Dự án', featured = true):
   tags: ['dotnet', 'sql'],
   metrics: [{ label: L('RPS', 'RPS'), value: '1200' }],
   featured,
+  // The cases of the home page are the projects the owner placed (`homeCaseOrder`), not the featured ones.
+  showcase: featured ? { homeCaseOrder: 1 } : undefined,
   cover: { publicPath: '/media/c.png', alt: L('cover', 'bìa') },
   availableLanguages: vi ? ['en', 'vi'] : ['en'],
 });
@@ -220,19 +222,22 @@ describe('home page', () => {
 describe('project list', () => {
   const props = (tag?: string) => ({ ...params('en'), searchParams: Promise.resolve({ tag }) });
 
-  it('lists the projects of the language and the tags to filter', async () => {
+  it('lists the projects of the language and the technologies to filter by', async () => {
     await show(ProjectsPage(props()));
 
-    expect(screen.getAllByTestId(/^project-row-/)).toHaveLength(3);
-    expect(screen.getByTestId('tag-dotnet')).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^project-link-/)).toHaveLength(3);
+    expect(screen.getByTestId('tag-.NET')).toBeInTheDocument();
+    expect(screen.getByTestId('tag-all')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('filters by tag, and says so when nothing matches', async () => {
-    await show(ProjectsPage(props('dotnet')));
-    expect(screen.getAllByTestId(/^project-row-/)).toHaveLength(3);
+  it('opens with the filter of the address, and counts what it shows', async () => {
+    content.getProjects.mockResolvedValue(
+      ok([{ ...summary('alpha'), tags: ['Docker'] }, summary('beta')]),
+    );
+    await show(ProjectsPage(props('Docker')));
 
-    await show(ProjectsPage(props('nothing')));
-    expect(screen.getByTestId('projects-none')).toBeInTheDocument();
+    expect(screen.getByTestId('tag-Docker')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('projects-count')).toHaveTextContent('1 of 2 systems shown');
   });
 
   it('says case studies are being written when there are none', async () => {
@@ -262,16 +267,10 @@ describe('project page', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Project alpha');
     const toc = within(screen.getByTestId('project-toc'));
-    expect(toc.getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Context',
-      'Scale',
-      'Architecture',
-      'Trade-offs',
-      'Measured results',
-    ]);
+    expect(toc.getAllByRole('link').map((link) => link.textContent)).toEqual(['Summary']);
     expect(screen.getByTestId('project-repo')).toHaveAttribute('href', 'https://github.com/x/y');
     expect(screen.queryByTestId('project-demo')).toBeNull();
-    expect(screen.getByRole('img')).toHaveAttribute('alt', 'cover');
+    expect(screen.getByRole('img')).toHaveAttribute('alt', 'Project alpha');
   });
 
   it('lists the headings of a case study in the table of contents and anchors them', async () => {
@@ -285,19 +284,11 @@ describe('project page', () => {
 
     const toc = within(screen.getByTestId('project-toc'));
     const links = toc.getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual([
-      'Problem',
-      'Key decisions',
-      'Scale',
-      'Architecture',
-      'Trade-offs',
-      'Measured results',
-    ]);
-    expect(links[1]).toHaveAttribute('href', '#section-key-decisions');
-    expect(screen.getByRole('heading', { name: 'Key decisions' })).toHaveAttribute(
-      'id',
-      'section-key-decisions',
-    );
+    expect(links.map((link) => link.textContent)).toEqual(['Problem', 'Key decisions']);
+    expect(links[1]).toHaveAttribute('href', '#sec-decisions');
+    expect(
+      screen.getByRole('heading', { name: 'Key decisions' }).closest('section'),
+    ).toHaveAttribute('id', 'sec-decisions');
   });
 
   it('writes the cover as the large card picture of a project', async () => {
@@ -310,13 +301,18 @@ describe('project page', () => {
     expect(metadata.twitter).toMatchObject({ card: 'summary_large_image' });
   });
 
-  it('leaves out a section that has no text in the language', async () => {
-    content.getProject.mockResolvedValue(ok(detail('alpha')));
+  it('takes the text of the language only for the parts of the case study', async () => {
+    content.getProject.mockResolvedValue(
+      ok({
+        ...detail('alpha'),
+        body: L('## Problem\n\nEnglish text', '## Bài toán\n\nChữ Việt'),
+      }),
+    );
     await show(ProjectPage(props('vi')));
 
     const toc = within(screen.getByTestId('project-toc'));
-    expect(toc.queryByText('Architecture')).toBeNull();
-    expect(toc.getByText('Bối cảnh')).toBeInTheDocument();
+    expect(toc.queryByText('Problem')).toBeNull();
+    expect(toc.getByText('Bài toán')).toBeInTheDocument();
   });
 
   it('answers a missing project with the 404', async () => {
@@ -399,12 +395,12 @@ describe('privacy page', () => {
     body: L('We keep little.', 'Ít.'),
   };
 
-  it('shows the policy with its date', async () => {
+  it('shows the policy', async () => {
     content.getPage.mockResolvedValue(ok(page));
     await show(PrivacyPage(params('en')));
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Privacy');
-    expect(screen.getByText('Last updated 2026-02-03')).toBeInTheDocument();
+    expect(screen.getByText('We keep little.')).toBeInTheDocument();
     expect((await privacyMetadata(params('vi'))).description).toBe('Ít.');
   });
 

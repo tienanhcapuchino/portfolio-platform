@@ -1,5 +1,5 @@
 import type { ProfilePage } from '@portfolio/api-client';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { ApiResult } from '@/lib/api/api-fetch';
 
 const content = vi.hoisted(() => ({
@@ -68,34 +68,31 @@ describe('CV page (FR4.1, FR5.1, FR6.1)', () => {
     await show(CvPage(params('en')));
 
     const page = screen.getByTestId('cv-page');
-    const header = page.querySelector('header.page-header');
+    const header = page.querySelector('header.cvbar');
     expect(page.firstElementChild).toBe(screen.getByTestId('crumbs'));
-    expect(page.children[1]).toBe(header);
+    expect(header).not.toBeNull();
     expect(header?.querySelector('.eyebrow')).toHaveTextContent('Curriculum vitae');
     expect(header?.querySelector('h1')).toHaveTextContent('Tien Anh');
-    expect(header?.querySelector('.cv-role-line')).toHaveTextContent('Backend engineer');
+    expect(screen.getByTestId('cv-role-line')).toHaveTextContent('Backend engineer');
     expect(header).toContainElement(screen.getByTestId('cv-page-download'));
-    expect(header?.querySelector('.reveal')).toBeNull();
     expect(page.querySelectorAll('h1')).toHaveLength(1);
   });
 
-  it('gives each section a reveal and keeps its label and its timeline or chips', async () => {
+  it('keeps the experience, the education and the skills in one sheet, each under its heading', async () => {
     await show(CvPage(params('en')));
 
-    const page = screen.getByTestId('cv-page');
-    const sections = Array.from(page.querySelectorAll('section'));
-    expect(sections.map((section) => section.getAttribute('aria-labelledby'))).toEqual([
-      'cv-experience',
-      'cv-education',
-      'cv-skills',
+    const sheet = screen.getByTestId('cv-page').querySelector('.sheetcv')!;
+    expect(Array.from(sheet.querySelectorAll(':scope > h2')).map((h) => h.textContent)).toEqual([
+      'Experience',
+      'Education',
+      'Tools',
     ]);
-    expect(sections.every((section) => section.classList.contains('reveal'))).toBe(true);
-    expect(page.querySelectorAll('.cv-roles details')).toHaveLength(1);
-    expect(page.querySelectorAll('ol.cv-edu > li')).toHaveLength(1);
-    expect(page.querySelector('section[aria-labelledby="cv-skills"] ul.tags')).not.toBeNull();
+    expect(sheet.querySelectorAll('[data-testid="cv-role"]')).toHaveLength(1);
+    expect(sheet.querySelectorAll('h3.edu')).toHaveLength(1);
+    expect(sheet.querySelector('.peg ul.tags')).not.toBeNull();
   });
 
-  it('makes the jobs an accordion with the current role open and marked, and no script', async () => {
+  it('makes the jobs buttons that open and close their text, each open at first and the current one marked', async () => {
     content.getProfilePage.mockResolvedValue(
       ok({
         ...full,
@@ -122,23 +119,32 @@ describe('CV page (FR4.1, FR5.1, FR6.1)', () => {
 
     const roles = screen.getAllByTestId('cv-role');
     expect(
-      roles.map(
-        (role) =>
-          `${role.querySelector('.cv-role-name')?.textContent} · ${role.querySelector('.cv-org')?.textContent}`,
-      ),
+      roles.map((role) => {
+        const heading = role.querySelector('h3')!;
+        return `${heading.firstChild?.textContent} · ${heading.querySelector('span')?.textContent}`;
+      }),
     ).toEqual(['Lead · Self', 'Lead · Acme', 'Dev · Old Co']);
-    expect(roles.map((role) => role.hasAttribute('open'))).toEqual([true, true, false]);
-    expect(roles[0]!.querySelector('.cv-now')).toHaveTextContent('Current');
-    expect(roles[2]!.querySelector('.cv-now')).toBeNull();
-    expect(roles[2]!.querySelector('.cv-when')).toHaveTextContent('07/2016 – 02/2020');
-    expect(roles[0]!.querySelector('.cv-when')).toHaveTextContent('10/2025 – Present');
+    expect(roles.map((role) => role.classList.contains('open'))).toEqual([true, true, true]);
+    expect(roles[0]!.querySelector('.when b')).toHaveTextContent('Current');
+    expect(roles[2]!.querySelector('.when b')).toBeNull();
+    expect(roles[2]!.querySelector('.when')).toHaveTextContent('07/2016 – 02/2020');
+    expect(roles[0]!.querySelector('.when')).toHaveTextContent('10/2025 – Present');
     expect(screen.getByTestId('cv-page').querySelector('script')).toBeNull();
+
+    const button = roles[2]!.querySelector('button')!;
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(button.getAttribute('aria-controls')).toBe(roles[2]!.querySelector('.role-body')!.id);
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(roles[2]).not.toHaveClass('open');
+    fireEvent.click(button);
+    expect(roles[2]).toHaveClass('open');
   });
 
   it('writes the current label in Vietnamese', async () => {
     await show(CvPage(params('vi')));
 
-    expect(screen.getByTestId('cv-role').querySelector('.cv-now')).toHaveTextContent('Hiện tại');
+    expect(screen.getByTestId('cv-role').querySelector('.when b')).toHaveTextContent('Hiện tại');
   });
 
   it('leaves out the period of an entry that hides its dates', async () => {
@@ -157,22 +163,22 @@ describe('CV page (FR4.1, FR5.1, FR6.1)', () => {
     expect(page).toHaveTextContent('09/2012');
   });
 
-  it('leaves out the sections that have no data', async () => {
+  it('leaves out the headings of the parts that have no data', async () => {
     content.getProfilePage.mockResolvedValue(
       ok({
         ...full,
-        profile: { ...full.profile!, summary: L(null, null) },
         experiences: full.experiences.filter((entry) => entry.kind === 'work'),
         skills: [],
       }),
     );
     await show(CvPage(params('en')));
 
-    const page = screen.getByTestId('cv-page');
-    expect(page.querySelector('#cv-summary')).toBeNull();
-    expect(page.querySelector('#cv-education')).toBeNull();
-    expect(page.querySelector('#cv-skills')).toBeNull();
-    expect(page.querySelector('#cv-experience')).not.toBeNull();
+    const sheet = screen.getByTestId('cv-page').querySelector('.sheetcv')!;
+    expect(Array.from(sheet.querySelectorAll(':scope > h2')).map((h) => h.textContent)).toEqual([
+      'Experience',
+    ]);
+    expect(sheet.querySelector('h3.edu')).toBeNull();
+    expect(sheet.querySelector('.peg')).toBeNull();
   });
 
   it('keeps only the header when there is nothing else', async () => {
@@ -180,15 +186,15 @@ describe('CV page (FR4.1, FR5.1, FR6.1)', () => {
     await show(CvPage(params('en')));
 
     const page = screen.getByTestId('cv-page');
-    expect(page.querySelectorAll('section')).toHaveLength(0);
-    expect(page.querySelector('header.page-header')).not.toBeNull();
+    expect(page.querySelector('.sheetcv')).toBeNull();
+    expect(page.querySelector('header.cvbar')).not.toBeNull();
   });
 
-  it('draws no empty name line when the profile has no name', async () => {
+  it('draws no empty role line when the profile has no headline', async () => {
     content.getProfilePage.mockResolvedValue(ok({ ...full, profile: null }));
     await show(CvPage(params('en')));
 
-    expect(screen.getByTestId('cv-page').querySelector('header p.muted')).toBeNull();
+    expect(screen.queryByTestId('cv-role-line')).toBeNull();
   });
 
   it('puts the message in the header when no PDF can be built', async () => {
@@ -196,7 +202,7 @@ describe('CV page (FR4.1, FR5.1, FR6.1)', () => {
     await show(CvPage(params('en')));
 
     const none = screen.getByTestId('cv-page-download-none');
-    expect(none.closest('header.page-header')).not.toBeNull();
+    expect(none.closest('header.cvbar')).not.toBeNull();
   });
 
   it('shows the 404 of the language when there is no profile', async () => {
@@ -216,34 +222,24 @@ describe('privacy page (FR4.2, FR5.1)', () => {
     body: L('We keep **little**.', 'Ít.'),
   };
 
-  it('puts the Markdown in the reading column and keeps the title at full width', async () => {
+  it('puts the title in the head and the Markdown in the prose column after it', async () => {
     content.getPage.mockResolvedValue(ok(page));
     await show(PrivacyPage(params('en')));
 
     const article = screen.getByTestId('privacy-page');
-    const reading = article.querySelector('div.reading');
-    expect(reading?.querySelector('.markdown')).not.toBeNull();
-    expect(reading).not.toContainElement(article.querySelector('h1'));
-    expect(Array.from(article.children).map((child) => child.tagName)).toEqual([
-      'NAV',
-      'H1',
-      'P',
-      'DIV',
-    ]);
+    const prose = article.querySelector('div.prose');
+    expect(prose?.querySelector('header.head h1')).toHaveTextContent('Privacy');
+    expect(prose?.querySelector('.markdown')).not.toBeNull();
+    expect(prose?.querySelector('.markdown')).toHaveTextContent('We keep little.');
+    expect(article.querySelectorAll('h1')).toHaveLength(1);
+    expect(article.firstElementChild).toBe(screen.getByTestId('crumbs'));
   });
 
-  it('has no reveal', async () => {
-    content.getPage.mockResolvedValue(ok(page));
-    await show(PrivacyPage(params('en')));
-
-    expect(screen.getByTestId('privacy-page').querySelector('.reveal')).toBeNull();
-  });
-
-  it('shows a notice, with no reading column, for a language it lacks', async () => {
+  it('shows a notice, with no text of the policy, for a language it lacks', async () => {
     content.getPage.mockResolvedValue(ok({ ...page, title: L('Privacy', null) }));
     await show(PrivacyPage(params('vi')));
 
     expect(screen.getByTestId('language-notice')).toBeInTheDocument();
-    expect(document.querySelector('.reading')).toBeNull();
+    expect(document.querySelector('.prose')).toBeNull();
   });
 });

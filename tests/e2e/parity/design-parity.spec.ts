@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, no-empty -- the harness reads two untyped page snapshots */
 /**
  * So bản local với prototype v7, từng route, từng khổ màn, sáng/tối, EN/VI.
  * Bước 1 (project "prototype"): đo prototype, ghi số đo + ảnh chụp vào __prototype__/.
@@ -290,7 +291,9 @@ async function record(page: Page, id: string, keys: string[]) {
     if (k === 'footer' && footerShorter) continue;
     // The same scroll position on both sides, and time for the contents bar to follow it (it marks the part in view by an observer).
     if (k !== 'header') {
-      await loc.evaluate((el: Element) => scrollTo(0, scrollY + el.getBoundingClientRect().top - 120));
+      await loc.evaluate((el: Element) =>
+        scrollTo(0, scrollY + el.getBoundingClientRect().top - 120),
+      );
       await page.waitForTimeout(250);
     }
     await snap(
@@ -423,7 +426,9 @@ for (const vp of F.route && !F.route.includes('home') ? [] : ['m390', 'd1440'])
 // nên ở EN so cả chữ và ảnh, ở VI chỉ so khung, cỡ chữ, màu và vị trí.
 const PAL_KEYS = ['palette', 'palette-input', 'palette-list', 'palette-hint'];
 for (const vp of pick(['m390', 'd1440'], F.vp))
-  for (const mode of pick(['light', 'dark'] as const as unknown as string[], F.mode) as ('light' | 'dark')[])
+  for (const mode of pick(['light', 'dark'] as const as unknown as string[], F.mode) as (
+    'light' | 'dark'
+  )[])
     for (const lang of pick(['en', 'vi'], F.lang) as ('en' | 'vi')[])
       test(`bảng lệnh ${vp} ${mode} ${lang}`, async ({ page }) => {
         if (F.route && !F.route.includes('palette')) test.skip(true, 'không nằm trong -Route');
@@ -444,12 +449,20 @@ for (const vp of pick(['m390', 'd1440'], F.vp))
           // The page behind the palette is the projects page: its height and footer are the business of that route (the approved
           // footer exception), here only the palette is measured.
           errs = errs.filter((e) => !/CHIỀU CAO TRANG|^footer:/.test(e));
-          await test.info().attach(id + '-diff.txt', { body: errs.join('\n') || 'Khớp', contentType: 'text/plain' });
+          await test.info().attach(id + '-diff.txt', {
+            body: errs.join('\n') || 'Khớp',
+            contentType: 'text/plain',
+          });
           expect.soft(errs, errs.slice(0, 40).join('\n')).toEqual([]);
         };
         const shot = async (name: string) => {
           if (lang === 'vi') return;
-          await snap(box(), name, { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.005 }, s);
+          await snap(
+            box(),
+            name,
+            { animations: 'disabled', caret: 'hide', maxDiffPixelRatio: 0.005 },
+            s,
+          );
         };
         const id = `pal.${vp}.${mode}.${lang}`;
 

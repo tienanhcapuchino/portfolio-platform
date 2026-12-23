@@ -8,4 +8,6 @@
 }
 
 /* The development badge of Next.js is not part of the page. */
-nextjs-portal { display: none !important; }
+nextjs-portal {
+  display: none !important;
+}

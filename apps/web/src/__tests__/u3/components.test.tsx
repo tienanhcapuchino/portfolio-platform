@@ -314,7 +314,6 @@ describe('CvAction', () => {
   });
 });
 
-
 describe('error and notice pages', () => {
   it('shows the 404 with ways out, in the language', () => {
     render(<ErrorPage locale="vi" kind="not-found" />);

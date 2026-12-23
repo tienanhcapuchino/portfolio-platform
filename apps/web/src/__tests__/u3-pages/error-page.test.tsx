@@ -11,16 +11,16 @@ import RootNotFound from '@/app/not-found';
 beforeEach(() => requestHeaders.values.clear());
 
 describe('ErrorPage not-found (FR3.6)', () => {
-  it('has one h1, the decorative code, and two buttons', () => {
+  it('has one h1, the big 404, and two buttons', () => {
     render(<ErrorPage locale="en" kind="not-found" />);
 
     const page = screen.getByTestId('not-found');
     expect(page.querySelectorAll('h1')).toHaveLength(1);
-    expect(page.querySelector('.error-code')).toHaveAttribute('aria-hidden', 'true');
-    expect(page.querySelector('.error-code')).toHaveTextContent('404');
-    expect(screen.getByTestId('not-found-home')).toHaveClass('button', 'button-primary');
-    expect(screen.getByTestId('not-found-projects')).toHaveClass('button', 'button-secondary');
-    expect(page.querySelector('.reveal')).toBeNull();
+    expect(page.querySelector('.n')).toHaveTextContent('404');
+    expect(page.querySelector('.n i')).toHaveTextContent('0');
+    expect(screen.getByTestId('not-found-home')).toHaveClass('btn', 'primary');
+    expect(screen.getByTestId('not-found-projects')).toHaveClass('btn');
+    expect(screen.getByTestId('not-found-projects')).not.toHaveClass('primary');
   });
 
   it('links the buttons to the home page and the list of the English site', () => {
@@ -52,14 +52,16 @@ describe('ErrorPage unavailable (FR3.6)', () => {
 });
 
 describe('root 404 (FR3.6)', () => {
-  it('is the page alone: no navigation, no footer, a main area with the content id', async () => {
+  it('is the page alone: only the way back, no footer, a main area with the content id', async () => {
     requestHeaders.values.set('x-locale', 'vi');
     const { container } = render(await RootNotFound());
 
     const main = container.querySelector('main#content');
     expect(main).not.toBeNull();
     expect(main).toContainElement(screen.getByTestId('not-found'));
-    expect(container.querySelector('nav')).toBeNull();
+    expect(
+      Array.from(container.querySelectorAll('nav')).every((nav) => nav.matches('.crumbs')),
+    ).toBe(true);
     expect(container.querySelector('footer')).toBeNull();
     expect(screen.getByTestId('not-found-home')).toHaveAttribute('href', '/vi');
   });

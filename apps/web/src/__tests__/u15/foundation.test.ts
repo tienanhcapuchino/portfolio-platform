@@ -36,7 +36,7 @@ describe('fonts (U15 AC3)', () => {
   it('swaps the font in and loads only files of the repository', () => {
     const urls = [...fontFaces.matchAll(/url\('([^']+)'\)/g)].map((match) => match[1]!);
 
-    expect(urls.length).toBe(27);
+    expect(urls.length).toBe(39);
     for (const url of urls) {
       expect(url).toMatch(/^\.\/fonts\/[a-z0-9-]+\.woff2$/);
       expect(existsSync(fileURLToPath(new URL(`../../app/${url}`, import.meta.url))), url).toBe(
@@ -44,7 +44,7 @@ describe('fonts (U15 AC3)', () => {
       );
     }
     expect(fontFaces).not.toMatch(/https?:\/\//);
-    expect((fontFaces.match(/font-display: swap;/g) ?? []).length).toBe(27);
+    expect((fontFaces.match(/font-display: swap;/g) ?? []).length).toBe(urls.length);
   });
 
   it('is loaded by the layout, which no longer uses Geist or next/font', () => {
@@ -80,16 +80,9 @@ describe('type scale (U15 AC5)', () => {
     expect(value).toBeGreaterThanOrEqual(minimum);
   });
 
-  it('never sets a line height under 1.14 on a heading of a page', () => {
-    for (const selector of ['.page h1', '.page h2', '.page h3']) {
-      const value = Number(/line-height:\s*([\d.]+)/.exec(rule(globals, selector))?.[1]);
-      expect(value, selector).toBeGreaterThanOrEqual(1.14);
-    }
-  });
-
-  it('sizes the body at 1.125rem with a 1.62 line and the lead at 1.25rem', () => {
-    expect(globals).toMatch(/font-size: 1\.125rem;\s*line-height: 1\.62;/);
-    expect(rule(globals, '.lead')).toContain('font-size: 1.25rem');
+  it('sizes the body at 1.125rem, with paragraphs and list items on a 1.62 line', () => {
+    expect(globals).toMatch(/font: 400 1\.125rem\/1\.6 var\(--f\)/);
+    expect(globals).toMatch(/p,\s*li,\s*dd,\s*\.d-lead \{\s*line-height: 1\.62;/);
   });
 });
 
@@ -111,11 +104,9 @@ describe('buttons, focus and links (U15 AC15)', () => {
     expect(outlined).toContain('color: var(--pf-background)');
   });
 
-  it('keeps a touch target of 44px and underlines links by 2px, 5px away', () => {
+  it('keeps a touch target of 44px on a button, and underlines a link without a rule', () => {
     expect(rule(globals, 'a.button,\n.button')).toContain('min-height: 3rem');
-    const link = rule(globals, '.page :where(p a, li a)');
-    expect(link).toContain('text-decoration-thickness: 2px');
-    expect(link).toContain('text-underline-offset: 5px');
+    expect(globals).toMatch(/\na \{[^}]*text-decoration: underline/);
   });
 
   it('never uses the signal colour as text: accent text uses --pf-accent', () => {

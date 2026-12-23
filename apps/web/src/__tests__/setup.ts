@@ -17,6 +17,21 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
     }) as MediaQueryList;
 }
 
+if (typeof window !== 'undefined' && typeof window.IntersectionObserver !== 'function') {
+  // jsdom has no IntersectionObserver (the table of contents of a project watches its sections); nothing ever intersects.
+  window.IntersectionObserver = class {
+    readonly root = null;
+    readonly rootMargin = '';
+    readonly thresholds: readonly number[] = [];
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords(): IntersectionObserverEntry[] {
+      return [];
+    }
+  } as unknown as typeof IntersectionObserver;
+}
+
 afterEach(() => {
   if (typeof document !== 'undefined') {
     cleanup();

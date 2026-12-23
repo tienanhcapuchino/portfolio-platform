@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { Language } from './contentApi';
 import {
@@ -65,10 +65,7 @@ export function ProjectFlowEditor({
   );
 }
 
-function groupTitle(
-  t: ReturnType<typeof useI18n>['t'],
-  entry: TextEntry,
-): string {
+function groupTitle(t: ReturnType<typeof useI18n>['t'], entry: TextEntry): string {
   switch (entry.group) {
     case 'scenario':
       return t('content.flow.group.scenario');
@@ -152,12 +149,10 @@ function FlowFields({
 
 function Advanced({ flow, onChange }: { flow: FlowDraft; onChange: (next: FlowDraft) => void }) {
   const { t } = useI18n();
-  const [text, setText] = useState(() => flowJson(flow.scenario));
-  const [bad, setBad] = useState(false);
-  // A text edit above changes the scenario: the box follows it, unless the person is in the middle of a JSON that does not parse.
-  useEffect(() => {
-    if (!bad) setText(flowJson(flow.scenario));
-  }, [flow.scenario, bad]);
+  // What the person is typing, kept until the box loses the focus; until then the box shows the scenario itself.
+  const [typed, setTyped] = useState<string | null>(null);
+  const text = typed ?? flowJson(flow.scenario);
+  const bad = typed !== null && flowFromJson(typed) === null;
   return (
     <details data-testid="flow-advanced">
       <summary className="min-h-11 cursor-pointer text-sm font-medium">
@@ -167,13 +162,13 @@ function Advanced({ flow, onChange }: { flow: FlowDraft; onChange: (next: FlowDr
       <textarea
         className="mt-2 min-h-64 w-full rounded-md border border-border bg-background p-2 font-mono text-xs"
         value={text}
+        onBlur={() => !bad && setTyped(null)}
         spellCheck={false}
         data-testid="flow-json"
         aria-invalid={bad}
         onChange={(event) => {
-          setText(event.target.value);
+          setTyped(event.target.value);
           const scenario = flowFromJson(event.target.value);
-          setBad(scenario === null);
           if (scenario) onChange({ scenario });
         }}
       />

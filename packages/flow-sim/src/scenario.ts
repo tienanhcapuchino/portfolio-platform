@@ -64,7 +64,12 @@ export function staticCaptionOf(
 const pair = (value: Pair): Tuple => [value?.en ?? '', value?.vi ?? ''];
 type Lines = NonNullable<FlowScenario['steps']>[number]['log'];
 const logOf = (lines: Lines) =>
-  (lines ?? []).map((line): LogTuple => [line.source ?? '', line.message ?? '', line.status ?? '', line.ms ?? 0]);
+  (lines ?? []).map((line): LogTuple => [
+    line.source ?? '',
+    line.message ?? '',
+    line.status ?? '',
+    line.ms ?? 0,
+  ]);
 
 /**
  * Reads a scenario for the language. It follows the same closed list and limits as the API and gives null for anything that

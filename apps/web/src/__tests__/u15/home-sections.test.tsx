@@ -143,7 +143,7 @@ describe('SelectedWork (U15, AC7)', () => {
         locale="en"
         projects={[
           project('a', {
-            featured: true,
+            showcase: { homeCaseOrder: 1 },
             caseTitle: L('Why a broker', 'Vì sao broker'),
             caseLead: L('Lead text.', 'Dẫn.'),
           }),
@@ -151,7 +151,10 @@ describe('SelectedWork (U15, AC7)', () => {
             place: L('Company', 'Công ty'),
             period: { start: '2026-03', end: null },
           }),
-          project('c', { period: { start: '2025-01', end: '2025-06' } }),
+          project('c', {
+            showcase: { status: 'done' },
+            period: { start: '2025-01', end: '2025-06' },
+          }),
         ]}
       />,
     );
@@ -171,7 +174,9 @@ describe('SelectedWork (U15, AC7)', () => {
   });
 
   it('writes in Vietnamese with the prefix of the language', () => {
-    render(<SelectedWork locale="vi" projects={[project('a', { featured: true })]} />);
+    render(
+      <SelectedWork locale="vi" projects={[project('a', { showcase: { homeCaseOrder: 1 } })]} />,
+    );
 
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Việc tiêu biểu');
     expect(screen.getByTestId('work-case-link')).toHaveAttribute('href', '/vi/projects/a');
@@ -203,6 +208,19 @@ describe('ExperienceRoute (U15, AC7)', () => {
         locale="en"
 
         page={page({
+          profile: {
+            fullName: L('A', 'A'),
+            headline: L(null, null),
+            summary: L(null, null),
+            links: [],
+            avatar: null,
+            showcase: {
+              routeMap: [
+                { label: L('Full-time', 'Toàn thời gian'), kind: 'ft', lane: 0 },
+                { label: L('Freelance', 'Freelance'), kind: 'fl', lane: 1, now: true },
+              ],
+            },
+          },
           experiences: [
             job('work', 'AvePoint', '2022-08-01', '2026-03-01'),
             job('freelance', 'Self', '2025-10-01', null),
@@ -213,11 +231,11 @@ describe('ExperienceRoute (U15, AC7)', () => {
 
     const map = screen.getByTestId('route-map');
     expect(map).toHaveAttribute('aria-hidden', 'true');
-    expect(map.querySelectorAll('.route-bar')).toHaveLength(2);
-    expect(map.querySelector('.route-today')).toHaveTextContent('Today');
-    expect(map.querySelector('.route-now')).not.toBeNull();
-    expect(screen.getByText('Full-time')).toBeInTheDocument();
-    expect(screen.getByText('Freelance')).toBeInTheDocument();
+    expect(map.querySelectorAll('.rm-s')).toHaveLength(2);
+    expect(map.querySelector('.rm-today')).toHaveTextContent('Today');
+    expect(map.querySelector('.rm-s.now')).not.toBeNull();
+    expect(within(map).getAllByText('Full-time').length).toBeGreaterThan(0);
+    expect(within(map).getAllByText('Freelance').length).toBeGreaterThan(0);
     const roles = screen.getAllByRole('heading', { level: 3 });
     expect(roles.map((role) => role.textContent)).toEqual(['Role at Self', 'Role at AvePoint']);
     expect(screen.getByText('10/2025 – Present')).toBeInTheDocument();
@@ -296,8 +314,11 @@ describe('ToolGroups (U15, AC7)', () => {
     const groups = screen.getByTestId('skills').querySelectorAll('dl > div');
     expect(groups).toHaveLength(2);
     expect(screen.getByText('Data')).toBeInTheDocument();
-    expect(screen.getByText('PostgreSQL')).toHaveAttribute('title', 'Used in: Title a');
-    expect(screen.getByText('Redis')).not.toHaveAttribute('title');
+    expect(screen.getByText('PostgreSQL').closest('p')).toHaveAttribute(
+      'title',
+      'Used in: Title a',
+    );
+    expect(screen.getByText('Redis').closest('p')).not.toHaveAttribute('title');
   });
 
   it('shows no block without skills', () => {
@@ -322,20 +343,21 @@ describe('OffDuty (U15, AC7)', () => {
     },
   });
 
-  it('shows the hobbies of the language, each with an icon that has a name', () => {
+  it('shows the hobbies of the language, each with a decorative icon', () => {
     render(<OffDuty locale="en" page={withHobbies} />);
 
     const items = screen.getAllByRole('listitem');
     expect(items).toHaveLength(2);
-    expect(within(items[0]).getByRole('img', { name: 'Bicycle' })).toBeInTheDocument();
-    expect(within(items[1]).getByRole('img', { name: 'Mountain' })).toBeInTheDocument();
+    for (const item of items) {
+      expect(item.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    }
     expect(screen.getByText('Cycling')).toBeInTheDocument();
   });
 
   it('keeps only what the language has, and shows no block when nothing is left', () => {
     const { container, rerender } = render(<OffDuty locale="vi" page={withHobbies} />);
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByRole('img', { name: 'Xe đạp' })).toBeInTheDocument();
+    expect(screen.getByText('Đạp xe')).toBeInTheDocument();
 
     rerender(<OffDuty locale="en" page={page()} />);
     expect(container).toBeEmptyDOMElement();
@@ -362,7 +384,7 @@ describe('ClosingSection (U15, AC7)', () => {
       <ClosingSection locale="en" availability={null} title={null} text={null} />,
     );
     expect(screen.queryByTestId('closing-contact')).toBeNull();
-    expect(screen.getByTestId('closing-cv')).toHaveClass('button-secondary');
+    expect(screen.getByTestId('closing-cv')).toHaveClass('d-link');
     unmount();
 
     vi.stubEnv('FEATURE_CONTACT', 'true');

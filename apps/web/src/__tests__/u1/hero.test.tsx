@@ -42,7 +42,7 @@ describe('Hero with all the data (U15, AC7)', () => {
       'I build back ends for real hardware.',
     );
     expect(screen.getByText('I build systems.')).toBeInTheDocument();
-    expect(screen.getByTestId('cv-download')).toHaveClass('button-primary');
+    expect(screen.getByTestId('cv-download')).toHaveClass('btn', 'primary');
     expect(screen.getByTestId('hero-see-work')).toHaveAttribute('href', '#s-work');
   });
 
@@ -57,14 +57,14 @@ describe('Hero with all the data (U15, AC7)', () => {
   });
 
   it('keeps the order: who, the h1, the lead, then the actions, and the board after the text', () => {
-    hero(profile());
+    const { container } = hero(profile());
 
     const order = [
       screen.getByTestId('hero-name'),
       screen.getByRole('heading', { level: 1 }),
       screen.getByText('I build systems.'),
       screen.getByTestId('cv-download'),
-      screen.getByTestId('tool-wall'),
+      container.querySelector<HTMLElement>('[data-parity="toolwall"]')!,
     ];
     order.slice(1).forEach((node, index) => {
       expect(
@@ -77,9 +77,9 @@ describe('Hero with all the data (U15, AC7)', () => {
     hero(profile());
 
     const section = screen.getByTestId('hero');
-    expect(section).toHaveAttribute('aria-labelledby', 'hero-title');
+    expect(section).toHaveAttribute('aria-labelledby', 'h-top');
     expect(section.className).not.toContain('reveal');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('id', 'hero-title');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('id', 'h-top');
   });
 });
 
@@ -98,13 +98,13 @@ describe('Hero with data missing (FR6.1)', () => {
   });
 
   it('has exactly one h1, the name of the site, and no picture when there is no profile', () => {
-    hero({ profile: null, experiences: [], skills: [] });
+    const { container } = hero({ profile: null, experiences: [], skills: [] });
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Site Name');
     expect(screen.queryByTestId('media-image')).toBeNull();
     expect(screen.getByTestId('cv-download')).toBeInTheDocument();
-    expect(screen.getByTestId('tool-wall')).toBeInTheDocument();
+    expect(container.querySelector('[data-parity="toolwall"] svg')).not.toBeNull();
   });
 
   it('uses the name of the site when the name has no translation for the language', () => {
@@ -155,14 +155,15 @@ describe('CvAction keeps its states (FR1.1)', () => {
     render(<CvAction locale="en" availability={null} />);
 
     const button = screen.getByTestId('cv-download');
-    expect(button).toHaveClass('button', 'button-primary');
+    expect(button).toHaveClass('btn', 'primary');
     expect(button).toHaveAttribute('download');
   });
 
   it('keeps the secondary variant', () => {
     render(<CvAction locale="en" availability={null} variant="secondary" />);
 
-    expect(screen.getByTestId('cv-download')).toHaveClass('button-secondary');
+    expect(screen.getByTestId('cv-download')).toHaveClass('btn');
+    expect(screen.getByTestId('cv-download')).not.toHaveClass('primary');
   });
 });
 

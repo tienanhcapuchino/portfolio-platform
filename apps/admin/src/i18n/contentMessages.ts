@@ -392,7 +392,8 @@ export const contentEn: Record<ContentKey, string> = {
   'content.flow.serverError':
     'The simulation is not valid: check the kind, the names of the parts, the number of steps and the length of the texts.',
   'content.flow.kind': 'Drawing: {renderer}',
-  'content.flow.previewNone': 'See the simulation run on the project page of the site after saving.',
+  'content.flow.previewNone':
+    'See the simulation run on the project page of the site after saving.',
   'content.flow.group.scenario': 'General',
   'content.flow.group.step': 'Step {n}',
   'content.flow.group.hold': 'Fault switch',

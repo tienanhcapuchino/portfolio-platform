@@ -28,10 +28,6 @@ for (const [proto, repo] of Object.entries(json.protoCodeToRepoCode)) {
     repo === 'workshop' ? ":root, :root[data-theme='workshop']" : `:root[data-theme='${repo}']`;
   const mediaSel = `:root[data-theme='${repo}']:not(.light)`;
   const darkSel = `:root.dark[data-theme='${repo}']`;
-  const zone = (prefix) =>
-    ZONE.split(', ')
-      .map((z) => `${prefix} ${z}`)
-      .join(',\n');
   blocks.push(`/* ${repo} (prototype code ${proto}) */
 ${sel} {
   color-scheme: light;

@@ -174,7 +174,9 @@ function Panel({ messages, projects, pages, links, cvHref }: CommandPaletteDialo
             ))
           )}
         </ul>
-        <div className="hint" data-parity="palette-hint">{messages.hint}</div>
+        <div className="hint" data-parity="palette-hint">
+          {messages.hint}
+        </div>
       </div>
     </div>
   );

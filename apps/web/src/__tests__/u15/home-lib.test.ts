@@ -62,11 +62,11 @@ describe('the hobbies (U15)', () => {
     ]);
   });
 
-  it('gives nothing for an answer without hobbies, and has the ten icons of the API', () => {
+  it('gives nothing for an answer without hobbies, and has the fourteen icons of the API', () => {
     expect(hobbiesOf(undefined, 'en')).toEqual([]);
     expect(hobbiesOf(null, 'vi')).toEqual([]);
-    expect(HOBBY_ICONS).toHaveLength(10);
-    expect(new Set(HOBBY_ICONS).size).toBe(10);
+    expect(HOBBY_ICONS).toHaveLength(14);
+    expect(new Set(HOBBY_ICONS).size).toBe(14);
   });
 
   it('reads the statement of the language, or null', () => {
@@ -81,11 +81,11 @@ describe('the cases of the selected work (U15, 4.1)', () => {
     const cases = workCasesOf(
       [
         project('a', {
-          featured: true,
+          showcase: { homeCaseOrder: 1 },
           caseTitle: L('Why we wrote a broker', 'Vì sao tự viết broker'),
           caseLead: L('Two sentences.', 'Hai câu.'),
         }),
-        project('b', { featured: true }),
+        project('b', { showcase: { homeCaseOrder: 2 } }),
         project('c'),
       ],
       'en',
@@ -100,8 +100,8 @@ describe('the cases of the selected work (U15, 4.1)', () => {
   it('takes the text of the language only, and drops a project that has no title in it', () => {
     const cases = workCasesOf(
       [
-        project('a', { featured: true, caseTitle: L('English only', null) }),
-        project('b', { featured: true, title: L('No Vietnamese', null) }),
+        project('a', { showcase: { homeCaseOrder: 1 }, caseTitle: L('English only', null) }),
+        project('b', { showcase: { homeCaseOrder: 2 }, title: L('No Vietnamese', null) }),
       ],
       'vi',
     );
@@ -110,7 +110,9 @@ describe('the cases of the selected work (U15, 4.1)', () => {
   });
 
   it('shows three cases at most, and lists every other project of the language as "also built"', () => {
-    const projects = ['a', 'b', 'c', 'd'].map((slug) => project(slug, { featured: true }));
+    const projects = ['a', 'b', 'c', 'd'].map((slug, i) =>
+      project(slug, { showcase: { homeCaseOrder: 1 + i } }),
+    );
     projects.push(project('e'), project('f', { title: L('English', null) }));
 
     expect(workCasesOf(projects, 'en').map((item) => item.slug)).toEqual(['a', 'b', 'c']);
