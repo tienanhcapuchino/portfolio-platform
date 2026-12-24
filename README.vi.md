@@ -136,7 +136,7 @@ Khi guideline ban đầu khác với tài liệu Inception hoặc Construction �
 
 ## Làm tiếp với Claude Code
 
-Mở Claude Code ở gốc repo. Việc nhỏ thì nói thẳng yêu cầu; tính năng thì gõ `/plan <việc>`, duyệt file trong `docs/work/`, rồi `/build`. Claude không chạy verify hay e2e: chủ dự án chạy `pwsh -File scripts/verify.ps1` và các spec e2e được liệt kê, rồi gửi kết quả. Sau khi merge và deploy, gõ `/ship`. Quy tắc cho AI: [CLAUDE.md](CLAUDE.md). AI không tự commit hoặc push: chỉ làm khi chủ dự án yêu cầu trong phiên, và commit đó có dòng `Co-Authored-By`. Thứ tự các Unit: [docs/roadmap.md](docs/roadmap.md).
+Mở Claude Code ở gốc repo. Việc nhỏ thì nói thẳng yêu cầu; tính năng thì gõ `/plan <việc>`, duyệt file trong `docs/work/`, rồi `/build`. Claude tự chạy `pwsh scripts/quick.ps1` và các test lẻ liên quan tới khi xanh; chủ dự án chạy bộ đầy đủ (`pwsh scripts/verify.ps1`, các spec e2e được liệt kê, Lighthouse khi đổi giao diện public), Claude tự đọc file tóm tắt kết quả. Chi tiết: [workflow.vi.md](docs/workflow.vi.md). Sau khi merge và deploy, gõ `/ship`. Quy tắc cho AI: [CLAUDE.md](CLAUDE.md). AI không tự commit hoặc push: chỉ làm khi chủ dự án yêu cầu trong phiên, và commit đó có dòng `Co-Authored-By`. Thứ tự các Unit: [docs/roadmap.md](docs/roadmap.md).
 
 ## Lưu ý bảo mật
 

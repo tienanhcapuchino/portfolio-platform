@@ -1,8 +1,8 @@
 # How this project is built: a lean AI-DLC
 
-Updated 21 December 2026. Vietnamese working version: [workflow.vi.md](workflow.vi.md).
+Updated 25 December 2026. Vietnamese working version: [workflow.vi.md](workflow.vi.md).
 
-I build this platform alone with Claude Code as the AI pair. The AI plans, writes code and tests, and records decisions; **I approve every plan, run every verification and merge every change**. The process is my own lean variant of the AI-Driven Development Life Cycle (AI-DLC) from [awslabs/aidlc-workflows](https://github.com/awslabs/aidlc-workflows).
+I build this platform alone with Claude Code as the AI pair. The AI plans, writes code and tests, and records decisions; **I approve every plan, run the full verification and merge every change**. The process is my own lean variant of the AI-Driven Development Life Cycle (AI-DLC) from [awslabs/aidlc-workflows](https://github.com/awslabs/aidlc-workflows).
 
 ## The loop
 
@@ -12,9 +12,9 @@ flowchart LR
     B -->|S: small fix| C["Plan in chat"]
     B -->|M / L| D["/plan<br/>work file in docs/work/"]
     D --> G1(["Gate 1: I approve the plan"])
-    G1 --> E["/build<br/>code, tests, changelog, roadmap;<br/>no test runs"]
+    G1 --> E["/build<br/>code, tests, changelog, roadmap;<br/>quick.ps1 and single tests until green"]
     C --> E
-    E --> V["I run verify + e2e<br/>and send the results"]
+    E --> V["I run verify + e2e;<br/>the AI reads the summary"]
     V -->|red| E
     V -->|green| G2(["Gate 2: I review the diff,<br/>commit, open the PR"])
     G2 --> S["/ship<br/>I deploy; the AI records the result"]
