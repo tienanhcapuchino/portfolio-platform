@@ -44,6 +44,9 @@ const year = new Date().getUTCFullYear();
 const siteName = `E2E Web ${stamp}`;
 const copyright = '© {year} {name} · web e2e';
 const rendered = `© ${year} ${siteName} · web e2e`;
+/** The footer when no copyright is saved (U15, prototype v7): the name and a fixed sentence, no year. */
+const defaultFooter = (name: string): string =>
+  `data-testid="footer-copyright">© ${name}. Built, deployed and run by the owner.</p>`;
 
 let context: BrowserContext;
 let admin: APIRequestContext;
@@ -162,7 +165,7 @@ test('the unconfigured site: the default look in the API and in the first HTML',
 
   const html = await untilHtml(request, /<html[^>]*\sdata-theme="workshop"/);
   expect(html).not.toContain('data-testid="brand-logo"');
-  expect(html).toMatch(/data-testid="footer-copyright"[^>]*>© \d{4} /);
+  expect(html).toContain(defaultFooter(body.siteName));
 });
 
 test('a new look shows within 10 seconds, with the theme in the first HTML and no other theme first', async ({
@@ -339,6 +342,6 @@ test('taking the look back to the defaults shows on the next request, within 10 
   expect(body.public).toEqual({ theme: 'workshop', logo: null });
   expect(body.favicon).toBeNull();
   expect(body.siteName).not.toBe(siteName);
-  expect(html).toMatch(/data-testid="footer-copyright"[^>]*>© \d{4} /);
+  expect(html).toContain(defaultFooter(body.siteName));
   expect(html).not.toContain(siteName);
 });
