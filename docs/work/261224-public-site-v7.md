@@ -37,6 +37,36 @@ Phiên đêm tự chạy mọi kiểm chứng; kết quả ghi ở PR. Sáng d�
 
 ### Review hạ tầng (CLAUDE.md: Dockerfile)
 - `deploy/api.Dockerfile` và `deploy/migrator.Dockerfile` thêm một dòng `COPY contracts/flow/renderers.json …`: `Portfolio.Domain` nhúng file này (EmbeddedResource) nên thiếu nó thì `dotnet publish` trong image lỗi CS1566 (thấy ở `scripts/e2e.ps1` lượt 1). Chỉ thêm COPY một file hợp đồng không bí mật, không đổi cổng, quyền hay mạng. Tự rà bởi Claude trong phiên đêm; chưa chạy `/review` của reviewer riêng cho riêng dòng này (reviewer đã rà diff chính lượt 1).
+### Review migration và 2 Dockerfile (24/12, agent reviewer, chỉ đọc code, không chạy test)
+
+Phạm vi: `20261222142258_AddPublicSiteV2.cs` (kèm snapshot, cấu hình EF), `deploy/api.Dockerfile`, `deploy/migrator.Dockerfile`, so với `origin/main`.
+
+**Quyết định của chủ dự án (24/12):** giữ migration **một bước**, không tách expand/contract. Deploy lần này dừng site; quay lại bằng khôi phục backup. Các bước ở [runbook](../runbooks/deploy-public-site-v2.md).
+
+**Phải sửa trong migration và Dockerfile: trống.** `Up` đúng thứ tự (bỏ CHECK, thêm cột, đổi mã, thêm CHECK), tên ràng buộc trùng migration cũ, chạy trong giao dịch; snapshot khớp cấu hình; `Down` đúng thứ tự nhưng xóa mọi nội dung mới. Hai Dockerfile cần đúng một file `contracts/flow/renderers.json` (nhúng vào `Portfolio.Domain`), không bí mật, không port.
+
+**Phải ghi trong runbook (đã ghi):**
+1. `seed-design-mock` từ chối production và file seed không có trong image: chỉ mở cho một lệnh `docker exec`, chép file qua stdin.
+2. Thiếu `--images` thì seeder ghi dòng ảnh không có file: bắt buộc truyền, kiểm log `3 images stored`.
+3. Ba ảnh của mock nằm trên chính site đang chạy: tải trước khi dừng site.
+4. Xóa `site_pages` là mất trang Privacy, seeder không tạo lại: giữ bảng này.
+5. `deploy.yml` không dừng site; `migrate` đỏ thì không có gì tự bật lại.
+6. Bước tự `restore` bật image cũ trên schema mới: trang đọc được nhưng **lưu Branding trả 500**; phải khôi phục database ngay.
+
+**Nên sửa, chưa làm, chờ chủ dự án:**
+- `.github/workflows/ci.yml`: bộ lọc đường dẫn thiếu `contracts/`, PR chỉ sửa `contracts/flow/renderers.json` sẽ bỏ qua mọi job (có từ trước).
+- `PublicSiteV2MigrationTests.cs`: ca đếm cột nullable thiếu `projects.showcase` và `profile.showcase` (15, đúng ra 17). Sửa test nên cần đồng ý.
+- Log của `seed-design-mock` nói "images are left out" trong khi vẫn ghi dòng `media`.
+
+### Kết quả theo review PR #48 (đêm 24 sang 25/12)
+
+- **Parity đo lại từ đầu, ngưỡng như kit gốc, không còn ngoại lệ footer.** Ô "Theme colour" (nút thử của prototype) được ẩn ở phía prototype trước khi đo, nên ảnh cả trang và ảnh footer được so ở mọi trang. Thêm 20 ca thanh tab điện thoại; ảnh nào không so được thì liệt kê ở cuối summary.
+- Lượt đủ bộ 386 ca: 353 đạt, 23 đỏ, 10 bỏ qua (dự án không có công tắc lỗi); 23 ca đỏ đạt hết sau khi sửa. Rồi đo lại các trang có ảnh với **3 ảnh thật**: 168 đạt, 0 đỏ.
+- Số ca của trang dự án: 7 × 24 + 8 bộ màu + 28 mô phỏng = 204, đủ. Con số 195 của phiên đêm trước không dựng lại được.
+- **Lỗi thật tìm thấy:** nút "Chạy hết" của mọi mô phỏng không chạy trên site, và trên điện thoại dải chữ che phần trên của hình (code tìm header theo tên trong prototype). Đã sửa, có test.
+- `quick.ps1` xanh; e2e đủ bộ 150 đạt, 0 đỏ; `verify.ps1` 13/13 bước xanh (chủ dự án cho Claude chạy trong đêm này).
+- Lighthouse: chưa đạt 95, để làm cuối. `test.yml` có bước này nên `deploy.yml` còn bị chặn.
+
 ### Chưa xong / cần anh xem
 - Chưa chạy được `verify.ps1` trọn: bước `build` và `api contract` bị khóa file bởi API của anh (PID 29640, không tắt). Đã chạy riêng: compose-rules ok, secret-scan ok, lint, format:check, typecheck, `next build`, vitest web 577/577, admin 476/476, dotnet UnitTests 935/935.
 - Nên sửa còn lại từ reviewer: cleanup timer của `Simulation` khi unmount, `aria-current` cho mục lục, key trùng trong `CaseSection`, `privacy.updated` không còn hiển thị (theo prototype).
