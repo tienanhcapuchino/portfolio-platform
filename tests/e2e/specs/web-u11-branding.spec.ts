@@ -144,6 +144,8 @@ test('the unconfigured site: the default look in the API and in the first HTML',
   // Only what the visitor may see: no version, no id of an image of the library.
   expect(Object.keys(body).sort()).toEqual([
     'admin',
+    'closingText',
+    'closingTitle',
     'copyrightText',
     'favicon',
     'logoDisplayMode',
