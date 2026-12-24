@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   categories,
@@ -14,9 +17,12 @@ import {
   pagesOfCell,
   RUNS,
   startThemeProxy,
+  summaryMarkdown,
   THEMES,
   urlsFromEnv,
+  weakAudits,
   withTheme,
+  writeSummary,
 } from '../../../deploy/lighthouse/run.mjs';
 
 const report = (scores) => ({
@@ -182,5 +188,68 @@ test('compresses text like the web does, and leaves images and plain requests al
   } finally {
     await proxy.close();
     await new Promise((done) => web.close(done));
+  }
+});
+
+const measured = (performance, audits = {}) => ({ ...report({ performance }), audits });
+const page = (label, reports) => ({ label, reports, result: medianReport(reports) });
+
+test('the summary gives the score of every page and what pulls the failed ones down', () => {
+  const css = {
+    id: 'unused-css-rules',
+    score: 0,
+    displayValue: 'Est savings of 160 KiB',
+    details: { items: [{ url: 'http://x/site.css', wastedBytes: 163840 }] },
+  };
+  const paint = { id: 'first-contentful-paint', score: 0.6, numericValue: 2600 };
+  const text = summaryMarkdown(
+    [
+      page('/ [workshop, light]', [measured(0.9, { css, paint, 'first-contentful-paint': paint })]),
+      page('/cv [workshop, light]', [measured(0.97, { css })]),
+    ],
+    { finished: true },
+  );
+  assert.match(text, /^# lighthouse: FAILED/);
+  assert.match(text, /1 of 2 pages below 95/);
+  assert.match(text, /\| \/ \[workshop, light\] \| \*\*90\*\* \| 100 \| 100 \| 100 \| 2600 /);
+  assert.match(text, /\| \/cv \[workshop, light\] \| 97 \|/);
+  assert.match(text, /unused-css-rules.*Est savings of 160 KiB/);
+  assert.match(text, /http:\/\/x\/site\.css \(160 KiB\)/);
+  assert.equal(text.match(/unused-css-rules/g).length, 1, 'only the failed page has details');
+});
+
+test('the summary of a run that stopped never reads as passed', () => {
+  const pages = [page('/', [measured(1)])];
+  assert.match(summaryMarkdown(pages, { finished: true }), /^# lighthouse: passed/);
+  assert.match(summaryMarkdown(pages, { finished: false }), /^# lighthouse: NOT FINISHED/);
+  assert.match(summaryMarkdown([], { finished: true }), /^# lighthouse: NOT FINISHED/);
+  const stopped = summaryMarkdown(pages, { finished: false, error: 'lighthouse exited with 1' });
+  assert.match(stopped, /lighthouse exited with 1/);
+});
+
+test('a weak audit is told once, with the runs it was weak in and the items of nested lists', () => {
+  const nested = { items: [{ type: 'table', items: [{ node: { selector: 'a.brand' } }] }] };
+  const weak = { id: 'label', score: 0, details: nested };
+  const audits = weakAudits([
+    measured(1, { weak }),
+    measured(1, { weak }),
+    measured(1, { weak: { id: 'label', score: 1 } }),
+  ]);
+  assert.deepEqual(audits, [{ id: 'label', runs: 2, score: 0, value: '', items: ['a.brand'] }]);
+});
+
+test('the summary is written to the folder, and a folder that cannot be written fails nothing', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'lighthouse-'));
+  const logs = [];
+  try {
+    writeSummary(folder, [page('/', [measured(1)])], { finished: true }, (line) => logs.push(line));
+    assert.match(readFileSync(join(folder, 'summary.md'), 'utf8'), /^# lighthouse: passed/);
+    assert.deepEqual(logs, []);
+    writeSummary(join(folder, 'missing'), [], {}, (line) => logs.push(line));
+    assert.equal(logs.length, 1);
+    writeSummary(undefined, [], {}, (line) => logs.push(line));
+    assert.equal(logs.length, 1, 'no folder asked for: nothing to say');
+  } finally {
+    rmSync(folder, { recursive: true });
   }
 });

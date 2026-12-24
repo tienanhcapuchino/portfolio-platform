@@ -65,6 +65,13 @@ Invoke-TestCase 'Lighthouse starts the image store with the api, so both have th
     Assert-True ($script -match "'up',[^\r\n]*'rustfs', 'api'") 'rustfs must start with the api'
 }
 
+Invoke-TestCase 'Lighthouse leaves a summary, and removes the one of the run before first' {
+    $script = Get-Content -LiteralPath (Join-Path $root 'scripts' 'lighthouse.ps1') -Raw
+    Assert-True ($script -match 'LIGHTHOUSE_SUMMARY_DIR=/reports') 'the container is told where to write'
+    $removed = $script.IndexOf('Remove-Item -LiteralPath $summary')
+    Assert-True ($removed -gt 0 -and $removed -lt $script.IndexOf("'up', '--detach'")) 'an old summary must go before the run'
+}
+
 Invoke-TestCase 'the new variables are classified for the Compose rules' {
     Assert-Equal 'api web' (($script:SecretVariables['REVALIDATE_SECRET'] | Sort-Object) -join ' ')
     foreach ($name in 'SITE_URL', 'UMAMI_WEBSITE_ID', 'FEATURE_BLOG') {

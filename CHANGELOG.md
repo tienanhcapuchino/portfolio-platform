@@ -51,6 +51,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - Project pages: the simulation stops its timers when the page is left, the part being read is announced in the contents list, and repeated text no longer gives a console warning.
 - Public site accessibility: "Previous" and "Next" have enough contrast, the labels of the brand and the command palette button hold their visible text, and the message log is a real list. The axe checks no longer have exceptions.
 - `scripts/lighthouse.ps1` starts the image store with the API (pictures answered 503), and its theme proxy sends text with gzip like the web does.
+- `scripts/lighthouse.ps1` writes `.verify-tmp/lighthouse/summary.md`: the scores and timings of every page, and the audits that pull a failed page down.
 - `seed-design-mock` can run a second time on the same database: it removes the rows that use an image before it replaces the image.
 - The pages of the projects are back under 150 KB of script: the simulation code loads after the page, and the project filter no longer carries the dictionaries of both languages.
 - A new project stores an empty repository or demo link as none, as saving an existing one already did.
