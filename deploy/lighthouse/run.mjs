@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
 
 export const FLOOR = 0.95;
 export const RUNS = 5;
@@ -176,10 +177,14 @@ export function withTheme(html, theme) {
   return html.replace(/(<html\b[^>]*?\sdata-theme=")[^"]*(")/i, `$1${theme}$2`);
 }
 
+// What the web compresses itself; pictures and fonts are compressed files already.
+const COMPRESSIBLE = /^(text\/|application\/(javascript|json|manifest\+json|xml)|image\/svg\+xml)/i;
+
 /**
  * A small server in front of the web container that answers the same pages with the theme put in `<html>`. The e2e
  * stack has no signed-in admin, so the theme is set here rather than saved through the admin API; the CSS of the
- * theme and the rest of the page are exactly what the web serves.
+ * theme and the rest of the page are exactly what the web serves, compressed with gzip as the web does it (the page is
+ * asked for plain only to put the theme in): without that the browser would load several times the bytes of the real site.
  */
 export function startThemeProxy(target, theme) {
   const server = createServer((request, response) => {
@@ -195,8 +200,16 @@ export function startThemeProxy(target, theme) {
           ),
         );
         const body = Buffer.from(await upstream.arrayBuffer());
+        const content = /text\/html/i.test(type)
+          ? Buffer.from(withTheme(body.toString('utf8'), theme))
+          : body;
+        const packed =
+          COMPRESSIBLE.test(type) && /\bgzip\b/.test(request.headers['accept-encoding'] ?? '');
+        if (packed) {
+          headers['content-encoding'] = 'gzip';
+        }
         response.writeHead(upstream.status, headers);
-        response.end(/text\/html/i.test(type) ? withTheme(body.toString('utf8'), theme) : body);
+        response.end(packed ? gzipSync(content) : content);
       })
       .catch(() => {
         response.writeHead(502);

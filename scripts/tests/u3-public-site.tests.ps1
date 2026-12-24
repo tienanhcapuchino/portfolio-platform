@@ -60,6 +60,11 @@ Invoke-TestCase 'Lighthouse measures seven pages of the public site' {
     Assert-True ($block -match 'projects/sample-full') 'a case study is measured'
 }
 
+Invoke-TestCase 'Lighthouse starts the image store with the api, so both have the keys of the run' {
+    $script = Get-Content -LiteralPath (Join-Path $root 'scripts' 'lighthouse.ps1') -Raw
+    Assert-True ($script -match "'up',[^\r\n]*'rustfs', 'api'") 'rustfs must start with the api'
+}
+
 Invoke-TestCase 'the new variables are classified for the Compose rules' {
     Assert-Equal 'api web' (($script:SecretVariables['REVALIDATE_SECRET'] | Sort-Object) -join ' ')
     foreach ($name in 'SITE_URL', 'UMAMI_WEBSITE_ID', 'FEATURE_BLOG') {

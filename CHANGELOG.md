@@ -49,6 +49,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - Public site: a very long word in a name, title, label or chip breaks onto the next line. It made the page scroll sideways or was cut off on a phone.
 - Public site: the small text on the lit box of the home diagrams is easier to read in the blueprint, verdigris and arc themes (contrast was under 4.5:1).
 - Project pages: the simulation stops its timers when the page is left, the part being read is announced in the contents list, and repeated text no longer gives a console warning.
+- `scripts/lighthouse.ps1` starts the image store with the API (pictures answered 503), and its theme proxy sends text with gzip like the web does.
 - `seed-design-mock` can run a second time on the same database: it removes the rows that use an image before it replaces the image.
 - The pages of the projects are back under 150 KB of script: the simulation code loads after the page, and the project filter no longer carries the dictionaries of both languages.
 - A new project stores an empty repository or demo link as none, as saving an existing one already did.

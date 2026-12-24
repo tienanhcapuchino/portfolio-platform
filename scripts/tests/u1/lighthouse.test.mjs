@@ -157,3 +157,30 @@ test('answers the web pages with the theme put in and passes other files through
     await new Promise((done) => web.close(done));
   }
 });
+
+test('compresses text like the web does, and leaves images and plain requests alone', async () => {
+  const types = { '/': 'text/html; charset=utf-8', '/a.css': 'text/css', '/p.webp': 'image/webp' };
+  const web = createServer((request, response) => {
+    response.setHeader('content-type', types[request.url]);
+    response.end('<html data-theme="workshop">'.repeat(200));
+  });
+  await new Promise((done) => web.listen(0, '127.0.0.1', done));
+  const proxy = await startThemeProxy(`http://127.0.0.1:${web.address().port}`, 'safety');
+  const encoding = async (path, accepted) => {
+    const response = await fetch(`${proxy.origin}${path}`, {
+      headers: { 'accept-encoding': accepted },
+    });
+    // fetch unpacks the answer: a broken one would throw here.
+    assert.ok((await response.text()).startsWith('<html data-theme='));
+    return response.headers.get('content-encoding');
+  };
+  try {
+    assert.equal(await encoding('/', 'gzip, deflate, br'), 'gzip');
+    assert.equal(await encoding('/a.css', 'gzip'), 'gzip');
+    assert.equal(await encoding('/p.webp', 'gzip'), null);
+    assert.equal(await encoding('/', 'identity'), null);
+  } finally {
+    await proxy.close();
+    await new Promise((done) => web.close(done));
+  }
+});
