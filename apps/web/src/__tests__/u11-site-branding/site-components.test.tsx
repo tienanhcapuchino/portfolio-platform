@@ -58,7 +58,7 @@ describe('the header of the public site (BR22.1, BR22.2, BR22.4, BR22.7)', () =>
 
     expect(screen.getByTestId('brand')).toHaveTextContent('Tien Anh');
     expect(screen.queryByTestId('brand-logo')).toBeNull();
-    expect(screen.getByTestId('brand')).toHaveAccessibleName('Tien Anh, home page');
+    expect(screen.getByTestId('brand')).toHaveAccessibleName('TA Tien Anh, home page');
   });
 
   it('shows the logo next to the name, with an empty alt so the name is not read twice', () => {

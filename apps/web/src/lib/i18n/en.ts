@@ -4,7 +4,7 @@
  */
 export const en = {
   'site.skip': 'Skip to content',
-  'palette.button': 'Command palette (Ctrl K)',
+  'palette.button': 'Command palette, Ctrl K',
   'palette.label': 'Command palette',
   'palette.placeholder': 'Go to a page or project…',
   'palette.search': 'Search commands',

@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { ProtoIcon, type ProtoIconName } from '@/components/ui/ProtoIcon';
+import { markOf } from '@/lib/branding/mark';
 import { stripLocale } from '@/lib/locale-path';
 
 /** One logo image, with the size the API gave so the page does not shift when it loads (BR22.7). */
@@ -102,15 +103,6 @@ function BrandMark({ logo, alt, onError }: BrandMarkProps) {
   );
 }
 
-/** The initials of the last two words of the name ("Tiến Anh" gives TA), for the mark of the brand when there is no logo. */
-function markOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const letters = (words.length > 1 ? words.slice(-2) : words.slice(0, 1)).map(
-    (word) => Array.from(word)[0] ?? '',
-  );
-  return letters.join('').toLocaleUpperCase() || '?';
-}
-
 /**
  * The brand of the header: the logo the owner chose, or a square mark with the first letter, and the name. A logo that fails
  * to load gives way to the mark and the name as text (BR22.4), so a broken image never shows. In "replaces name" mode the
@@ -138,6 +130,7 @@ export function BrandLink({ href, siteName, ariaLabel, logo = null }: BrandLinkP
       ) : (
         <i>{markOf(siteName)}</i>
       )}
+      {/* A space, so the mark and the name are read as two words; the flex row does not draw it. */}{' '}
       {replaced ? null : <span className="brand-name">{siteName}</span>}
     </a>
   );

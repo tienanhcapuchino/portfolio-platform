@@ -38,51 +38,11 @@ export async function expectNoSeriousAccessibilityViolations(page: Page): Promis
       continue;
     }
     for (const node of violation.nodes) {
-      const known = knownFindings.find((finding) =>
-        finding.matches(violation.id, node.html, node.target.join(' ')),
-      );
-      if (known) {
-        // Reported in the log, not hidden: the owner decides whether the prototype or the rule gives way.
-        const data = JSON.stringify(node.any[0]?.data ?? {});
-        console.warn(`[axe, known] ${violation.id} ${node.target.join(' ')}: ${known.why} ${data}`);
-        continue;
-      }
       serious.push(`${violation.id}: ${node.target.join(' ')}`);
     }
   }
   expect(serious).toEqual([]);
 }
-
-/**
- * Findings that come from the markup of the prototype v7 itself (docs/public-site-redesign/v2/prototype.html),
- * which the site copies on purpose (tests/e2e/parity). Each is matched on the rule and on the markup of the node,
- * so a new violation of the same rule elsewhere still fails the test. Fix them in the prototype and the site together.
- */
-const knownFindings: {
-  matches(rule: string, html: string, target: string): boolean;
-  why: string;
-}[] = [
-  {
-    // WCAG 2.5.3: the visible text ("TA Name", "Ctrl K") is not inside the aria-label of these two controls.
-    matches: (rule, html) =>
-      rule === 'label-content-name-mismatch' &&
-      (/^<a[^>]*class="brand\b/.test(html) || /^<button[^>]*class="palette-button"/.test(html)),
-    why: 'aria-label of the brand link / palette button does not contain their visible text (prototype v7)',
-  },
-  {
-    // `.pn small` (the "Previous" / "Next" word of the pager) is `opacity: 0.7` in the prototype.
-    matches: (rule, html, target) =>
-      rule === 'color-contrast' &&
-      /^<small>/.test(html) &&
-      /^a\[(rel|href\$)=[^\]]*\] > small$/.test(target),
-    why: '`.pn small` at opacity 0.7 is under 4.5:1 (prototype v7)',
-  },
-  {
-    // The log of the simulation is `<ol role="log">`, which takes the list role away from its `<li>` lines.
-    matches: (rule, html) => rule === 'listitem' && /^<li\b[^>]*data-step=/.test(html),
-    why: 'role="log" on the <ol> of the simulation log leaves its <li> without a list (prototype v7)',
-  },
-];
 
 export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   for (const width of widths) {

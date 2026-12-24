@@ -51,6 +51,21 @@ describe('simulation', () => {
     expect(html).toContain('&lt;img src=x');
   });
 
+  it('keeps the list of the log a list, inside the log region', () => {
+    const cabinet = { ...scenario, renderer: 'cabinet-stepper', scene: null, hold: null };
+    for (const one of [scenario, cabinet]) {
+      const { container, unmount } = render(
+        <Simulation slug="x" flow={parseFlow(one, 'en')!} locale="en" />,
+      );
+      const list = container.querySelector('#log')!;
+      expect(list.tagName).toBe('OL');
+      expect(list).not.toHaveAttribute('role');
+      expect(list.parentElement).toHaveAttribute('role', 'log');
+      expect(list.parentElement).toHaveAttribute('aria-live', 'polite');
+      unmount();
+    }
+  });
+
   it('starts in the browser once its script has loaded, and answers the button', async () => {
     const step = scenario.steps![0]!;
     const flow = parseFlow(

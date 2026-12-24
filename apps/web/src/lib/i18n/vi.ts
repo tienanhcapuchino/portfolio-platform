@@ -2,7 +2,7 @@ import type { MessageKey } from '@/lib/i18n/en';
 
 /** The texts of the interface in Vietnamese; it must have exactly the keys of the English set (PS2). */
 export const vi: Record<MessageKey, string> = {
-  'palette.button': 'Bảng lệnh (Ctrl K)',
+  'palette.button': 'Bảng lệnh, Ctrl K',
   'palette.label': 'Bảng lệnh',
   'palette.placeholder': 'Đi tới một trang hoặc dự án…',
   'palette.search': 'Tìm lệnh',

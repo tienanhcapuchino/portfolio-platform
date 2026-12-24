@@ -740,7 +740,7 @@ function flowBlock(id) {
   return `<div class="flow" id="flow" data-id="${id}"><div class="flow-stage" data-parity="flow-stage">${RENDERERS[f.renderer](f).replace('class="stg stg-', 'class="stg wd stg-')}${PHONE[f.renderer] ? PHONE[f.renderer]() : ''}</div>${f.note ? `<p class="flow-note">${esc(tr(...f.note))}</p>` : ''}
     <div class="flow-body${f.hold ? ' hs' : ''}"><div class="flow-cap" data-parity="flow-caption" aria-live="polite"><span class="flow-n" id="flow-n"></span><b id="flow-h"></b><p id="flow-p"></p><a class="d-link" id="flow-l" href="#/" hidden></a></div>
     <div class="flow-ctl"><button class="btn" type="button" id="flow-prev" data-parity="flow-prev">${t('pBack')}</button><button class="btn primary" type="button" id="flow-next" data-parity="flow-next">${t('pNext')}</button><button class="btn" type="button" id="flow-play" data-parity="flow-play">${tr('Play it all', 'Chạy hết')}</button></div>${f.hold ? `<label class="sw flow-hold"><input type="checkbox" id="flow-hold" data-parity="flow-hold" /> ${esc(tr(...f.hold.label))}</label>` : ''}
-    <div class="lk-log loan-log"><header><span>${t('xLog')}</span><small>${t('xIllus')}</small></header><ol id="log" data-parity="flow-log" role="log" aria-live="polite"></ol></div></div></div>`;
+    <div class="lk-log loan-log"><header><span>${t('xLog')}</span><small>${t('xIllus')}</small></header><div role="log" aria-live="polite"><ol id="log" data-parity="flow-log"></ol></div></div></div></div>`;
 }
 function initFlow() {
   const wrap = $('#flow');
@@ -1022,7 +1022,7 @@ function cabinetArt() {
 function loanBlock() {
   return `<div class="loan"><div class="loan-cab lc" id="loan-cab" data-parity="flow-stage" data-st="0" aria-hidden="true">${cabinetArt()}</div>
     <div class="loan-side"><ol class="loan-steps" id="loan-steps">${LOAN.map((s) => `<li>${esc(lang === 'en' ? s.en[0] : s.vi[0])}</li>`).join('')}</ol><div class="loan-cap" data-parity="flow-caption" aria-live="polite"><b id="loan-h"></b><p id="loan-p"></p></div><button class="btn primary" type="button" id="loan-next" data-parity="flow-next"></button>
-    <div class="lk-log loan-log"><header><span>${t('xLog')}</span><small>${t('xIllus')}</small></header><ol id="log" data-parity="flow-log" role="log" aria-live="polite"></ol></div></div></div>
+    <div class="lk-log loan-log"><header><span>${t('xLog')}</span><small>${t('xIllus')}</small></header><div role="log" aria-live="polite"><ol id="log" data-parity="flow-log"></ol></div></div></div></div>
     <p class="fine">${tr('A simplified drawing. The real cabinets hold about 30 tools each.', 'Hình vẽ đơn giản. Tủ thật chứa khoảng 30 món mỗi tủ.')}</p>`;
 }
 function initLoan() {

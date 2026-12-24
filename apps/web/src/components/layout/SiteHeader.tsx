@@ -1,5 +1,6 @@
 import { features, type Locale } from '@/lib/config';
 import { languageName, translator } from '@/lib/i18n';
+import { markOf } from '@/lib/branding/mark';
 import { localizedPath, otherLocale } from '@/lib/locale-path';
 import { LanguageSwitch } from '@/components/layout/LanguageSwitch';
 import {
@@ -59,6 +60,8 @@ export interface SiteHeaderProps {
 export function SiteHeader({ locale, siteName, logo = null }: SiteHeaderProps) {
   const t = translator(locale);
   const other = otherLocale(locale);
+  // Without a logo the mark is part of the visible text, so the label starts with it (WCAG 2.5.3, label in name).
+  const brandName = logo ? siteName : `${markOf(siteName)} ${siteName}`;
   const items = navItems(locale).filter((item) => item.id !== 'blog');
   return (
     <>
@@ -67,7 +70,7 @@ export function SiteHeader({ locale, siteName, logo = null }: SiteHeaderProps) {
           <BrandLink
             href={localizedPath(locale, '/')}
             siteName={siteName}
-            ariaLabel={t('header.home', { name: siteName })}
+            ariaLabel={t('header.home', { name: brandName })}
             logo={logo}
           />
           <nav className="main-nav" aria-label={t('nav.label')}>

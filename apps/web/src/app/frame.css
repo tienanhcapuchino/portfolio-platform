@@ -371,6 +371,12 @@
   opacity: 1;
 }
 
+/* ---- "Previous" and "Next" of the pager ----
+   The prototype draws them at `opacity: 0.7`, which is under 4.5:1; the muted colour alone is enough to set them apart. */
+.site-main .pn small {
+  opacity: 1;
+}
+
 /* ---- Footer: graphite to the edges of the window, joined to the section above it ---- */
 .site-footer {
   display: flex;
