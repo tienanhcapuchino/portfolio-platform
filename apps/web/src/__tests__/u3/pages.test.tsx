@@ -270,7 +270,7 @@ describe('project page', () => {
     expect(toc.getAllByRole('link').map((link) => link.textContent)).toEqual(['Summary']);
     expect(screen.getByTestId('project-repo')).toHaveAttribute('href', 'https://github.com/x/y');
     expect(screen.queryByTestId('project-demo')).toBeNull();
-    expect(screen.getByRole('img')).toHaveAttribute('alt', 'Project alpha');
+    expect(screen.getByRole('img')).toHaveAttribute('alt', 'cover');
   });
 
   it('lists the headings of a case study in the table of contents and anchors them', async () => {

@@ -260,9 +260,19 @@ describe('project detail page (FR2.2, FR6.1)', () => {
     const figure = screen.getByTestId('project-figure');
     expect(figure.querySelector('img.pd-fill')).toHaveAttribute('aria-hidden', 'true');
     expect(figure.querySelector('img.pd-fill')).toHaveAttribute('alt', '');
-    expect(figure.querySelector('img[alt="Project alpha"]')).toHaveAttribute('src', '/media/c.png');
+    expect(figure.querySelector('img[alt="cover"]')).toHaveAttribute('src', '/media/c.png');
     expect(figure.querySelector('figcaption')).toHaveTextContent('Company');
     expect(figure.querySelector('figcaption .m')).toHaveTextContent('8 months');
+  });
+
+  it('names the cover after the project when the image has no alt text', async () => {
+    content.getProject.mockResolvedValue(
+      ok(detail({ cover: { publicPath: '/media/c.png', alt: L(null, null) } })),
+    );
+    await show(ProjectPage(props()));
+
+    const figure = screen.getByTestId('project-figure');
+    expect(figure.querySelector('img[alt="Project alpha"]')).toHaveAttribute('src', '/media/c.png');
   });
 
   it('draws a picture of its own when there is no cover, and no duration without one', async () => {

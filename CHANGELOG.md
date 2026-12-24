@@ -45,6 +45,8 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - ADR-004 (escalating lockout) is marked superseded by the fixed 60 minute lockout; ADR-005 is marked amended.
 
 ### Fixed
+- `seed-design-mock` can run a second time on the same database: it removes the rows that use an image before it replaces the image.
+- The pages of the projects are back under 150 KB of script: the simulation code loads after the page, and the project filter no longer carries the dictionaries of both languages.
 - A new project stores an empty repository or demo link as none, as saving an existing one already did.
 - Saving a project reports every problem at once: a bad fact no longer hides a bad slug or title until the next save.
 - The profile avatar sent by the public api carries the person's name as its alt text (it was empty).

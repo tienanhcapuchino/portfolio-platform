@@ -71,7 +71,16 @@ export default async function ProjectsPage(props: Props) {
             <h2 className="pj-all" data-parity="all-title">
               {t('projects.all')}
             </h2>
-            <ProjectIndex locale={locale} projects={newestFirst} initialTag={selected} />
+            <ProjectIndex
+              locale={locale}
+              projects={newestFirst}
+              labels={{
+                filter: t('projects.filter.label'),
+                all: t('projects.filter.all'),
+                count: t('projects.count'),
+              }}
+              initialTag={selected}
+            />
           </>
         )}
       </div>

@@ -57,10 +57,10 @@ public sealed class BrandingRollbackTests(PostgresFixture postgres)
         await ExecuteAsync(
             db,
             """
-            ALTER TABLE profile ADD COLUMN statement_vi varchar(200), ADD COLUMN statement_en varchar(200), ADD COLUMN hobbies jsonb NOT NULL DEFAULT '[]'::jsonb;
+            ALTER TABLE profile ADD COLUMN statement_vi varchar(200), ADD COLUMN statement_en varchar(200), ADD COLUMN hobbies jsonb NOT NULL DEFAULT '[]'::jsonb, ADD COLUMN showcase jsonb;
             ALTER TABLE projects ADD COLUMN case_title_vi varchar(160), ADD COLUMN case_title_en varchar(160), ADD COLUMN case_lead_vi varchar(500),
                 ADD COLUMN case_lead_en varchar(500), ADD COLUMN place_vi varchar(80), ADD COLUMN place_en varchar(80),
-                ADD COLUMN start_month date, ADD COLUMN end_month date, ADD COLUMN flow_scenario jsonb;
+                ADD COLUMN start_month date, ADD COLUMN end_month date, ADD COLUMN flow_scenario jsonb, ADD COLUMN showcase jsonb;
             """);
 
         Assert.Equal(0L, await postgres.ScalarAsync<long>(db.Database.Name, "SELECT count(*) FROM information_schema.tables WHERE table_name = 'site_settings'"));

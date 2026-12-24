@@ -5,7 +5,6 @@ import { useState, type ReactNode } from 'react';
 import { ProjectPicture } from '@/components/pictures/ProjectPicture';
 import type { Locale } from '@/lib/config';
 import { cardMetrics, formatMonth, pick } from '@/lib/content/localized';
-import { translator } from '@/lib/i18n';
 import { localizedPath } from '@/lib/locale-path';
 
 /** The filters of the prototype: a fixed list of technologies. */
@@ -20,17 +19,26 @@ const FILTERS = [
   'Microservices',
 ];
 
+/** The words of the list, given by the page: the dictionaries of both languages stay out of the script of the browser. */
+export interface ProjectIndexLabels {
+  readonly filter: string;
+  readonly all: string;
+  /** With `{shown}` and `{total}`. */
+  readonly count: string;
+}
+
 /** "All systems": the filter and the list of rows, newest first; a button hides the rows that do not carry its tag. */
 export function ProjectIndex({
   locale,
   projects,
+  labels,
   initialTag,
 }: {
   readonly locale: Locale;
   readonly projects: readonly ProjectSummary[];
+  readonly labels: ProjectIndexLabels;
   readonly initialTag: string | null;
 }) {
-  const t = translator(locale);
   const [tag, setTag] = useState<string>(
     initialTag && FILTERS.includes(initialTag) ? initialTag : '',
   );
@@ -42,7 +50,7 @@ export function ProjectIndex({
         id="filters"
         data-parity="filters"
         role="group"
-        aria-label={t('projects.filter.label')}
+        aria-label={labels.filter}
       >
         {['', ...FILTERS].map((value) => (
           <button
@@ -53,7 +61,7 @@ export function ProjectIndex({
             data-testid={value === '' ? 'tag-all' : `tag-${value}`}
             onClick={() => setTag(value)}
           >
-            {value === '' ? t('projects.filter.all') : value}
+            {value === '' ? labels.all : value}
           </button>
         ))}
       </div>
@@ -75,7 +83,9 @@ export function ProjectIndex({
         data-testid="projects-count"
         aria-live="polite"
       >
-        {t('projects.count', { shown: shown.length, total: projects.length })}
+        {labels.count
+          .replace('{shown}', String(shown.length))
+          .replace('{total}', String(projects.length))}
       </p>
     </>
   );

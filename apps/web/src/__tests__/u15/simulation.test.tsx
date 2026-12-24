@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from 'react-dom/server';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Simulation, parseFlow } from '@portfolio/flow-sim';
 import type { FlowScenario } from '@portfolio/api-client';
@@ -48,5 +49,28 @@ describe('simulation', () => {
     const html = renderToStaticMarkup(<Simulation slug="x" flow={flow!} locale="en" />);
     expect(html).not.toContain('<img src=x');
     expect(html).toContain('&lt;img src=x');
+  });
+
+  it('starts in the browser once its script has loaded, and answers the button', async () => {
+    const step = scenario.steps![0]!;
+    const flow = parseFlow(
+      {
+        ...scenario,
+        renderer: 'cabinet-stepper',
+        scene: null,
+        hold: null,
+        steps: [step, { ...step, title: pair('Two') }],
+      },
+      'en',
+    );
+    expect(flow).not.toBeNull();
+    const { container } = render(<Simulation slug="x" flow={flow!} locale="en" />);
+    const steps = () => [...container.querySelectorAll('#loan-steps li')];
+
+    // Nothing is marked in the markup of the server: the script marks the step it is at.
+    await waitFor(() => expect(steps()[0]).toHaveClass('on'));
+    fireEvent.click(container.querySelector('#loan-next')!);
+    expect(steps()[1]).toHaveClass('on');
+    expect(steps()[0]).toHaveClass('done');
   });
 });

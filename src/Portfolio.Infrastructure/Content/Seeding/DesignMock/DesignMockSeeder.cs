@@ -43,6 +43,13 @@ public static class DesignMockSeeder
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
+        // Usages and the rows they belong to go first: an image of an earlier run cannot be replaced while they point at it.
+        await db.MediaUsages.Where(usage => usage.UsedByKind == MediaUsageKinds.Project || usage.UsedByKind == MediaUsageKinds.Profile).ExecuteDeleteAsync(cancellationToken);
+        await db.Projects.IgnoreQueryFilters().ExecuteDeleteAsync(cancellationToken);
+        await db.Experiences.ExecuteDeleteAsync(cancellationToken);
+        await db.Skills.ExecuteDeleteAsync(cancellationToken);
+        await db.Profiles.ExecuteDeleteAsync(cancellationToken);
+
         var images = 0;
         var missing = 0;
         if (store is not null && processor is not null && imageFolder is not null)
@@ -96,13 +103,6 @@ public static class DesignMockSeeder
         }
 
         var present = (await db.MediaAssets.Where(item => set.Images.Select(image => image.Id).Contains(item.Id)).Select(item => item.Id).ToListAsync(cancellationToken)).ToHashSet();
-
-        // Usages and the rows they belong to go first, then the new rows.
-        await db.MediaUsages.Where(usage => usage.UsedByKind == MediaUsageKinds.Project || usage.UsedByKind == MediaUsageKinds.Profile).ExecuteDeleteAsync(cancellationToken);
-        await db.Projects.IgnoreQueryFilters().ExecuteDeleteAsync(cancellationToken);
-        await db.Experiences.ExecuteDeleteAsync(cancellationToken);
-        await db.Skills.ExecuteDeleteAsync(cancellationToken);
-        await db.Profiles.ExecuteDeleteAsync(cancellationToken);
 
         var profileDraft = set.Profile with { AvatarMediaId = set.Profile.AvatarMediaId is { } avatar && present.Contains(avatar) ? avatar : null };
         var profile = Profile.Create(profileDraft);
