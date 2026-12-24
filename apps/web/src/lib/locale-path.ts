@@ -32,6 +32,11 @@ export function otherLocale(locale: Locale): Locale {
   return locale === 'en' ? 'vi' : 'en';
 }
 
+/** The address of the same page in the other language: what the language link and the command palette open (PS1). */
+export function pathInOtherLanguage(locale: Locale, pathname: string): string {
+  return localizedPath(otherLocale(locale), stripLocale(pathname));
+}
+
 /** Paths the proxy leaves alone: no language rewrite and no redirect (SD3). */
 const NEUTRAL_PREFIXES = [
   '/internal',

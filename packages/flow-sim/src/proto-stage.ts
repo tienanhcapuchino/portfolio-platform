@@ -901,7 +901,7 @@ function initFlow() {
     const v = svs.find((x) => x.getClientRects().length);
     if (!v) return;
     const stage = $('.flow-stage', wrap).getBoundingClientRect(),
-      head = $('.hdr').getBoundingClientRect().bottom,
+      head = $('.site-header')?.getBoundingClientRect().bottom ?? 0,
       capEl = $('.flow-cap', wrap),
       y = scrollY;
     let want = y;
@@ -910,7 +910,8 @@ function initFlow() {
     if (phone.matches) {
       const stuck = getComputedStyle(capEl).position === 'sticky',
         top = head + (stuck ? capEl.offsetHeight : 0) + 8,
-        low = innerHeight - $('#tabs').offsetHeight - $('.flow-ctl', wrap).offsetHeight - 10,
+        low =
+          innerHeight - ($('.tab-bar')?.offsetHeight ?? 0) - $('.flow-ctl', wrap).offsetHeight - 10,
         base = y + stage.top - top;
       const b = $$('.lit, [data-id].bad', v)
         .filter((e) => !e.matches('.g-a'))

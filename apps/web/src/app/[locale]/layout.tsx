@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader, SkipLink } from '@/components/layout/SiteHeader';
 import { CommandPalette } from '@/components/palette/CommandPalette';
-import { getProjects } from '@/lib/api/content';
+import { Toast } from '@/components/ui/Toast';
+import { getCvAvailability, getProjects } from '@/lib/api/content';
 import { getPublicBranding } from '@/lib/api/branding';
 import { brandLogoOf } from '@/lib/branding/model';
 import { profileOrNull, resolveLocale, siteNameOf, type LocaleParams } from '@/lib/page-data';
@@ -19,11 +20,12 @@ export default async function LocaleLayout({
   params,
 }: Readonly<{ children: ReactNode } & LocaleParams>) {
   const locale = await resolveLocale({ params });
-  const [page, branding, projects] = await Promise.all([
+  const [page, branding, projects, cv] = await Promise.all([
     profileOrNull('layout'),
     getPublicBranding(locale),
     // The palette lists the projects; when they cannot be read it has the pages only.
     getProjects('layout').catch(() => null),
+    getCvAvailability('layout').catch(() => null),
   ]);
   const siteName = siteNameOf(page, locale, branding);
   return (
@@ -33,6 +35,7 @@ export default async function LocaleLayout({
         locale={locale}
         projects={projects?.kind === 'ok' ? projects.data : []}
         links={page?.profile?.links ?? []}
+        cv={cv?.kind === 'ok' ? cv.data : null}
       />
       <SiteHeader locale={locale} siteName={siteName} logo={brandLogoOf(branding)} />
       <main id="content" tabIndex={-1} className="site-main">
@@ -44,6 +47,7 @@ export default async function LocaleLayout({
         copyrightText={branding?.copyrightText}
         links={page?.profile?.links ?? []}
       />
+      <Toast />
     </>
   );
 }

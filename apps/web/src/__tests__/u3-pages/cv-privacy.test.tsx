@@ -235,6 +235,12 @@ describe('privacy page (FR4.2, FR5.1)', () => {
     expect(article.firstElementChild).toBe(screen.getByTestId('crumbs'));
   });
 
+  it('says when the policy was last changed', async () => {
+    content.getPage.mockResolvedValue(ok(page));
+    await show(PrivacyPage(params('vi')));
+    expect(screen.getByTestId('privacy-updated')).toHaveTextContent('Cập nhật lần cuối 2026-02-03');
+  });
+
   it('shows a notice, with no text of the policy, for a language it lacks', async () => {
     content.getPage.mockResolvedValue(ok({ ...page, title: L('Privacy', null) }));
     await show(PrivacyPage(params('vi')));

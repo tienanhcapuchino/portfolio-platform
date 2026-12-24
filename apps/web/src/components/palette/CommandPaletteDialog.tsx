@@ -2,7 +2,11 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { paletteStore } from '@/components/palette/palette-store';
+import { toast } from '@/components/ui/toast-store';
 import type { Locale } from '@/lib/config';
+import { downloadCv } from '@/lib/cv-download';
+import { pathInOtherLanguage } from '@/lib/locale-path';
+import { toggleMode } from '@/lib/theme-mode';
 
 export interface PaletteMessages {
   readonly label: string;
@@ -12,6 +16,13 @@ export interface PaletteMessages {
   readonly empty: string;
   readonly openProject: string;
   readonly downloadCv: string;
+  readonly cvLoading: string;
+  readonly cvRateLimited: string;
+  readonly cvUnavailable: string;
+  readonly cvError: string;
+  readonly copyEmail: string;
+  readonly emailCopied: string;
+  readonly emailNotCopied: string;
   readonly toggleTheme: string;
   readonly switchLanguage: string;
 }
@@ -23,6 +34,8 @@ export interface PaletteProject {
 }
 
 interface Command {
+  /** The address it opens, or the name of what it does: two labels can be the same, two ids cannot. */
+  readonly id: string;
   readonly label: string;
   readonly run: () => void;
 }
@@ -33,7 +46,10 @@ export interface CommandPaletteDialogProps {
   readonly projects: readonly PaletteProject[];
   readonly pages: readonly { readonly label: string; readonly href: string }[];
   readonly links: readonly { readonly label: string; readonly href: string }[];
-  readonly cvHref: string;
+  /** The address the email command copies; null when the profile has none, and there is no command. */
+  readonly email: string | null;
+  /** The language of the PDF; null when there is no PDF, and there is no command. */
+  readonly cvLang: Locale | null;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -50,7 +66,31 @@ export default function CommandPaletteDialog(props: CommandPaletteDialogProps) {
   return open ? <Panel {...props} /> : null;
 }
 
-function Panel({ messages, projects, pages, links, cvHref }: CommandPaletteDialogProps) {
+async function saveCv(lang: Locale, messages: PaletteMessages) {
+  toast(messages.cvLoading);
+  const result = await downloadCv(lang);
+  toast(
+    {
+      done: '',
+      'rate-limited': messages.cvRateLimited,
+      unavailable: messages.cvUnavailable,
+      error: messages.cvError,
+    }[result],
+  );
+}
+
+async function copyEmail(email: string, messages: PaletteMessages) {
+  try {
+    await navigator.clipboard.writeText(email);
+    toast(messages.emailCopied);
+  } catch {
+    // The browser can refuse (no permission, or a page that is not secure): the address is shown to copy by hand.
+    toast(messages.emailNotCopied);
+  }
+}
+
+function Panel(props: CommandPaletteDialogProps) {
+  const { locale, messages, projects, pages, links, email, cvLang } = props;
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -58,29 +98,49 @@ function Panel({ messages, projects, pages, links, cvHref }: CommandPaletteDialo
 
   const commands = useMemo<Command[]>(() => {
     const go = (href: string) => () => window.location.assign(href);
-    const list: Command[] = pages.map((page) => ({ label: page.label, run: go(page.href) }));
+    const list: Command[] = pages.map((page) => ({
+      id: page.href,
+      label: page.label,
+      run: go(page.href),
+    }));
     projects.forEach((project, index) =>
       list.push({
+        id: project.href,
         label: messages.openProject
           .replace('{n}', pad(index + 1))
           .replace('{title}', project.title.slice(0, 42)),
         run: go(project.href),
       }),
     );
-    list.push({ label: messages.downloadCv, run: go(cvHref) });
+    if (cvLang) {
+      list.push({
+        id: 'cv',
+        label: messages.downloadCv,
+        run: () => void saveCv(cvLang, messages),
+      });
+    }
+    if (email) {
+      list.push({
+        id: 'email',
+        label: messages.copyEmail,
+        run: () => void copyEmail(email, messages),
+      });
+    }
     links.forEach((link) =>
-      list.push({ label: link.label, run: () => window.open(link.href, '_blank', 'noopener') }),
+      list.push({
+        id: link.href,
+        label: link.label,
+        run: () => window.open(link.href, '_blank', 'noopener'),
+      }),
     );
+    list.push({ id: 'theme', label: messages.toggleTheme, run: toggleMode });
     list.push({
-      label: messages.toggleTheme,
-      run: () => document.querySelector<HTMLButtonElement>('[data-parity="theme-toggle"]')?.click(),
-    });
-    list.push({
+      id: 'language',
       label: messages.switchLanguage,
-      run: () => document.querySelector<HTMLAnchorElement>('.lang-switch')?.click(),
+      run: () => go(pathInOtherLanguage(locale, window.location.pathname))(),
     });
     return list;
-  }, [pages, projects, links, cvHref, messages]);
+  }, [locale, pages, projects, links, email, cvLang, messages]);
 
   const items = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -163,7 +223,7 @@ function Panel({ messages, projects, pages, links, cvHref }: CommandPaletteDialo
           ) : (
             items.map((command, index) => (
               <li
-                key={command.label}
+                key={command.id}
                 role="option"
                 id={`${listId}-${index}`}
                 aria-selected={index === current}

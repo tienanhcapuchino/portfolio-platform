@@ -301,6 +301,7 @@
   position: fixed;
   inset: auto 0 0 0;
   z-index: 80;
+  display: grid;
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: var(--paper);
   border-top: 1px solid var(--rule);
@@ -425,6 +426,27 @@ body:has(.page.home) .site-footer {
 
 .site-footer a:hover {
   color: var(--acc-text);
+}
+
+/* The demo of a project beside "Run the simulation": two buttons in a row, which the prototype has not. */
+.pb-go:has(.btn + .btn) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* The date of the last update of the privacy page (not in the prototype): it stands in the space above the footer and takes none. */
+.page:has(> .page-updated) {
+  position: relative;
+}
+
+.page-updated {
+  position: absolute;
+  top: calc(100% + 1rem);
+  right: 0;
+  left: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
 @media print {

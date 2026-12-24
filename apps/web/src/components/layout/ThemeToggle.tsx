@@ -2,24 +2,12 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { ProtoIcon } from '@/components/ui/ProtoIcon';
+import { currentMode, toggleMode, type Mode } from '@/lib/theme-mode';
 
 export interface ThemeToggleProps {
   readonly label: string;
   readonly toDark: string;
   readonly toLight: string;
-}
-
-type Mode = 'light' | 'dark';
-
-function currentMode(): Mode {
-  const root = document.documentElement;
-  if (root.classList.contains('dark')) {
-    return 'dark';
-  }
-  if (root.classList.contains('light')) {
-    return 'light';
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 function subscribe(onChange: () => void): () => void {
@@ -60,18 +48,6 @@ export function ThemeToggle({ label, toDark, toLight }: ThemeToggleProps) {
     }
   }, []);
 
-  const toggle = () => {
-    const next: Mode = dark ? 'light' : 'dark';
-    const root = document.documentElement;
-    root.classList.remove('light', 'dark');
-    root.classList.add(next);
-    try {
-      localStorage.setItem('theme', next);
-    } catch {
-      // Storage can be blocked; the choice then lasts until the page is left.
-    }
-  };
-
   return (
     <button
       type="button"
@@ -79,7 +55,7 @@ export function ThemeToggle({ label, toDark, toLight }: ThemeToggleProps) {
       aria-pressed={dark}
       aria-label={label}
       title={dark ? toLight : toDark}
-      onClick={toggle}
+      onClick={toggleMode}
       data-testid="theme-toggle"
       data-parity="theme-toggle"
     >

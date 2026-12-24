@@ -7,6 +7,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 ## [Unreleased]
 
 ### Added
+- Runbook for the first deploy with U15 (`docs/runbooks/deploy-public-site-v2.md`): planned downtime, backup, design mock, way back.
 - Public site v7 (U15): every public page (home, projects, seven project pages with the flow simulation, CV, contact, privacy, 404) and the Ctrl K / Cmd K command palette are measured against the prototype by `scripts/design-parity.ps1`. Five colour themes (ADR-0044), flow simulation with fixed renderers and a JSON scenario (ADR-0045), `packages/flow-sim`.
 - Experience: a "Hide the dates on the site" option per entry (`hide_dates` column, default false, added by a backward compatible migration). The home page, the CV page and the CV PDF then leave the period out; the months are still stored and sort the list. The admin list marks such an entry. Meant for the freelance entry.
 - Open Graph and Twitter card tags on every public page: title, description, address, language and a picture (the cover of a project, else the profile avatar), so a link pasted into LinkedIn shows a preview.
@@ -45,6 +46,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - ADR-004 (escalating lockout) is marked superseded by the fixed 60 minute lockout; ADR-005 is marked amended.
 
 ### Fixed
+- "Play it all" of the flow simulations did nothing on the site, and on a phone the words of a step covered the top of the drawing: the code looked for the header by its name in the prototype.
 - Admin > Skills: adding a skill opens the page it is on. With 20 skills or more it was added on a later page and seemed lost.
 - Public site: a very long word in a name, title, label or chip breaks onto the next line. It made the page scroll sideways or was cut off on a phone.
 - Public site: the small text on the lit box of the home diagrams is easier to read in the blueprint, verdigris and arc themes (contrast was under 4.5:1).
@@ -52,6 +54,8 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - Public site accessibility: "Previous" and "Next" have enough contrast, the labels of the brand and the command palette button hold their visible text, and the message log is a real list. The axe checks no longer have exceptions.
 - `scripts/lighthouse.ps1` starts the image store with the API (pictures answered 503), and its theme proxy sends text with gzip like the web does.
 - `scripts/lighthouse.ps1` writes `.verify-tmp/lighthouse/summary.md`: the scores and timings of every page, and the audits that pull a failed page down.
+- Command palette: the email command copies the address and says so, the CV downloads in place like the button does, and the colour mode and the language no longer depend on the buttons of the header.
+- Project pages show the "Live demo" button again when the project has a demo link, and the privacy page the date of its last update.
 - `seed-design-mock` can run a second time on the same database: it removes the rows that use an image before it replaces the image.
 - The pages of the projects are back under 150 KB of script: the simulation code loads after the page, and the project filter no longer carries the dictionaries of both languages.
 - A new project stores an empty repository or demo link as none, as saving an existing one already did.

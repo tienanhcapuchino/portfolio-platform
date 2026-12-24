@@ -332,6 +332,23 @@ describe('project detail page (FR2.2, FR6.1)', () => {
     expect(page.querySelector('[data-testid="project-repo"]')).toBeNull();
   });
 
+  it('shows the demo button only for a demo link that is safe', async () => {
+    content.getProject.mockResolvedValue(ok(detail({ demoUrl: 'https://demo.example.test/x' })));
+    const { unmount } = await show(ProjectPage(props()));
+    const demo = screen.getByTestId('project-demo');
+    expect(demo).toHaveAttribute('href', 'https://demo.example.test/x');
+    expect(demo).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(demo).toHaveClass('btn', 'primary');
+    unmount();
+
+    for (const demoUrl of [null, 'javascript:alert(1)']) {
+      content.getProject.mockResolvedValue(ok(detail({ demoUrl })));
+      const page = await show(ProjectPage(props()));
+      expect(screen.queryByTestId('project-demo')).toBeNull();
+      page.unmount();
+    }
+  });
+
   it('draws the technology and the numbers when there are some', async () => {
     content.getProject.mockResolvedValue(ok(detail()));
     await show(ProjectPage(props()));

@@ -15,7 +15,8 @@ export interface CommandPaletteHostProps {
   readonly projects: readonly PaletteProject[];
   readonly pages: readonly { readonly label: string; readonly href: string }[];
   readonly links: readonly { readonly label: string; readonly href: string }[];
-  readonly cvHref: string;
+  readonly email: string | null;
+  readonly cvLang: Locale | null;
 }
 
 /** Listens for Ctrl or Cmd with K on the whole page and mounts the dialog when the palette is first opened. */

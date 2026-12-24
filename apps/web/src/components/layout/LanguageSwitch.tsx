@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import type { Locale } from '@/lib/config';
-import { localizedPath, otherLocale, stripLocale } from '@/lib/locale-path';
+import { otherLocale, pathInOtherLanguage } from '@/lib/locale-path';
 
 export interface LanguageSwitchProps {
   readonly locale: Locale;
@@ -18,11 +18,11 @@ export interface LanguageSwitchProps {
  */
 export function LanguageSwitch({ locale, otherName, label }: LanguageSwitchProps) {
   const target = otherLocale(locale);
-  const path = stripLocale(usePathname() ?? '/');
+  const pathname = usePathname() ?? '/';
   return (
     <a
       className="lang-switch"
-      href={localizedPath(target, path)}
+      href={pathInOtherLanguage(locale, pathname)}
       hrefLang={target}
       lang={target}
       aria-label={`${label}: ${target.toUpperCase()}`}

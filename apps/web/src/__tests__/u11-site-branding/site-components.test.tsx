@@ -7,6 +7,7 @@ import { ApiUnavailableError } from '@/lib/api/api-fetch';
 const content = vi.hoisted(() => ({
   getProfilePage: vi.fn(),
   getProjects: () => Promise.reject(new Error('no projects here')),
+  getCvAvailability: () => Promise.reject(new Error('no answer here')),
 }));
 const branding = vi.hoisted(() => ({ getPublicBranding: vi.fn() }));
 vi.mock('@/lib/api/content', () => content);

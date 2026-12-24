@@ -89,6 +89,29 @@ describe('simulation', () => {
     expect(steps()[0]).toHaveClass('done');
   });
 
+  it('plays all the steps on the page of the site, whose header has a name of its own', async () => {
+    // jsdom draws nothing: every element has a box, or the code that keeps the picture on screen returns at once.
+    const rects = vi
+      .spyOn(Element.prototype, 'getClientRects')
+      .mockReturnValue([new DOMRect()] as unknown as DOMRectList);
+    const flow = parseFlow(
+      { ...scenario, hold: null, steps: [...scenario.steps!, ...scenario.steps!] },
+      'en',
+    )!;
+    const { container, unmount } = render(
+      <>
+        <header className="site-header" />
+        <nav className="tab-bar" />
+        <Simulation slug="x" flow={flow} locale="en" />
+      </>,
+    );
+    await waitFor(() => expect(container.querySelector('#flow-n')).not.toBeEmptyDOMElement());
+    fireEvent.click(container.querySelector('#flow-play')!);
+    expect(container.querySelector('#flow-play')).toHaveTextContent('Pause');
+    unmount();
+    rects.mockRestore();
+  });
+
   it('stops its timers as soon as the page is left', async () => {
     const step = { ...scenario.steps![0]!, log: [{ source: 'a', message: 'm', ms: 1 }] };
     const flow = parseFlow({ ...scenario, steps: [step, step, step] }, 'en');

@@ -106,6 +106,7 @@ export default async function ProjectPage(props: Props) {
   ];
   const others = await otherProjects(slug, locale);
   const repository = project.repositoryUrl ? safeUrl(project.repositoryUrl, 'href') : '';
+  const demo = project.demoUrl ? safeUrl(project.demoUrl, 'href') : '';
   const simSection = sections.find((section) => section.node === 'sim');
 
   return (
@@ -130,9 +131,22 @@ export default async function ProjectPage(props: Props) {
                 {place ? <span className="eyebrow">{place}</span> : null}
                 <h1 className={title.length > 55 ? 'lg' : undefined}>{title}</h1>
                 {summary ? <p className="lead">{summary}</p> : null}
-                {simSection && flow ? (
+                {(simSection && flow) || demo ? (
                   <p className="pb-go">
-                    <RunSimulation id={simSection.id}>{t('project.runSim')}</RunSimulation>
+                    {simSection && flow ? (
+                      <RunSimulation id={simSection.id}>{t('project.runSim')}</RunSimulation>
+                    ) : null}
+                    {demo ? (
+                      <a
+                        className={simSection && flow ? 'btn' : 'btn primary'}
+                        href={demo}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-testid="project-demo"
+                      >
+                        {t('project.demo')} ↗
+                      </a>
+                    ) : null}
                   </p>
                 ) : null}
               </div>

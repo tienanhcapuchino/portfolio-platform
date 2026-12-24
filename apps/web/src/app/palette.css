@@ -118,6 +118,20 @@
   font: 600 0.8125rem var(--f);
 }
 
+/* The message after a command (the `toast` of the prototype). Empty, it takes no room and shows nothing. */
+.toast {
+  position: fixed;
+  bottom: 5.5rem;
+  left: 50%;
+  z-index: 150;
+  max-width: 90vw;
+  padding: 0.8rem 1.1rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 0.875rem var(--f);
+  transform: translateX(-50%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pal.open {
     animation: none;
@@ -125,7 +139,8 @@
 }
 
 @media print {
-  .pal {
+  .pal,
+  .toast {
     display: none !important;
   }
 }

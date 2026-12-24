@@ -78,6 +78,10 @@ export default async function PrivacyPage(props: LocaleParams) {
           <MarkdownContent source={pick(page.body, locale)} headingOffset={0} />
         </div>
       </div>
+      {/* Not in the prototype: a small line in the empty space under the text, so nothing else of the page moves. */}
+      <p className="wrap page-updated" data-testid="privacy-updated">
+        {t('privacy.updated', { date: page.updatedAt.slice(0, 10) })}
+      </p>
     </article>
   );
 }
