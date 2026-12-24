@@ -59,6 +59,28 @@ describe('the skills (BR7)', () => {
     expect(await screen.findAllByTestId('skill-row')).toHaveLength(1);
   });
 
+  it.each([
+    [29, 'Page 2 of 2 · 30 items', 10],
+    [20, 'Page 2 of 2 · 21 items', 1],
+  ])(
+    'goes to the page of a new skill, which is added at the end (%i skills before)',
+    async (before, status, onPage) => {
+      fakeContent({ skills: Array.from({ length: before }, (_, index) => skill(index + 1)) });
+      const user = userEvent.setup();
+      renderApp('/skills');
+      await waitFor(() => expect(rows()).toHaveLength(20));
+
+      await user.click(screen.getByTestId('skill-new'));
+      await user.type(screen.getByTestId('skill-name-input'), 'Newest');
+      await user.type(screen.getByTestId('skill-group-input'), 'Data');
+      await user.click(screen.getByTestId('skill-save'));
+
+      await waitFor(() => expect(rows()).toHaveLength(onPage));
+      expect(within(rows().at(-1)!).getByTestId('skill-name')).toHaveTextContent('Newest');
+      expect(screen.getByTestId('skills-pager-status')).toHaveTextContent(status);
+    },
+  );
+
   it('says a name over 80 characters is too long, under the language it is in', async () => {
     fakeContent({ skills: [] });
     const user = userEvent.setup();

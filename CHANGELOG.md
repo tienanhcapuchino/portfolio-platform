@@ -45,6 +45,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - ADR-004 (escalating lockout) is marked superseded by the fixed 60 minute lockout; ADR-005 is marked amended.
 
 ### Fixed
+- Admin > Skills: adding a skill opens the page it is on. With 20 skills or more it was added on a later page and seemed lost.
 - `seed-design-mock` can run a second time on the same database: it removes the rows that use an image before it replaces the image.
 - The pages of the projects are back under 150 KB of script: the simulation code loads after the page, and the project filter no longer carries the dictionaries of both languages.
 - A new project stores an empty repository or demo link as none, as saving an existing one already did.

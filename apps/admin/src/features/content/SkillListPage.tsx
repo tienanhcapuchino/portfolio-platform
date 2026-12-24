@@ -75,6 +75,19 @@ export function SkillListPage({ config }: { config: RuntimeConfig }) {
     }
   }
 
+  function saved(created: boolean) {
+    toast.show(t('content.toast.saved'));
+    close();
+    // A new skill goes to the end of the list: show the page it is on.
+    const last =
+      created && data ? Math.ceil((Number(data.total) + 1) / Number(data.pageSize)) : page;
+    if (last !== page) {
+      setSearch(last <= 1 ? {} : { page: String(last) });
+    } else {
+      loaded.reload();
+    }
+  }
+
   return (
     <section
       aria-labelledby="skills-heading"
@@ -189,11 +202,7 @@ export function SkillListPage({ config }: { config: RuntimeConfig }) {
         <SkillEditorDialog
           api={api}
           item={dialog.item}
-          onSaved={() => {
-            toast.show(t('content.toast.saved'));
-            close();
-            loaded.reload();
-          }}
+          onSaved={() => saved(dialog.item === null)}
           onGone={() => {
             toast.show(t('content.failure.gone'), { persistent: true });
             close();
