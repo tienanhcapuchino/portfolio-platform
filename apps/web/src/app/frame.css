@@ -355,6 +355,22 @@
   background: var(--signal);
 }
 
+/* ---- Long words ----
+   The text of these blocks comes from the admin. A word longer than the line (an address, a name without spaces) breaks instead of
+   making the page scroll sideways at 360 px. `anywhere`, not `break-word`: grid and flex columns must be able to get narrower too. */
+.site-main :is(h1, h2, h3, small, .hz-t p, .pf-l, .d-sys-t, .chips li, .tags li) {
+  overflow-wrap: anywhere;
+}
+
+/* ---- Small text on the lit box of the home diagrams ----
+   The prototype draws it at `opacity: 0.8`. In these three themes that is under 4.5:1 on the signal colour, so it is solid there;
+   `workshop` and `safety` pass and stay as drawn. */
+:root:is([data-theme='blueprint'], [data-theme='verdigris'], [data-theme='arc'])
+  :is(.dg-b, .dg-n).on
+  small {
+  opacity: 1;
+}
+
 /* ---- Footer: graphite to the edges of the window, joined to the section above it ---- */
 .site-footer {
   display: flex;

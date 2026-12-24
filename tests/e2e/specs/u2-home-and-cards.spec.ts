@@ -8,13 +8,8 @@ import { expectNoHorizontalOverflow } from '../support/page-checks';
 // React can render a node again and drop what a test changed, so each change is repeated until it
 // has stayed for a moment.
 
-/**
- * 80 Vietnamese characters, with marks: six words of 12 letters. The redesign v7 does not
- * break a single word of 80 letters everywhere (see the report of the e2e update): a long title of long words is what
- * an owner can really type, and it must wrap on 360 px (a single word of 80 letters sticks out of the hero, the case
- * titles, the chips and the CV).
- */
-const LONG = Array.from({ length: 6 }, () => 'Việt'.repeat(3)).join(' ');
+/** 80 Vietnamese characters, with marks and without a space, to force the line to break anywhere. */
+const LONG = 'Việt'.repeat(20);
 
 async function untilStays(page: Page, change: () => Promise<boolean>): Promise<void> {
   await expect
