@@ -19,6 +19,8 @@ export default defineConfig({
   reporter: [
     ['list'],
     ['html', { outputFolder: path.join(__dirname, '__report__'), open: 'never' }],
+    // read by scripts/lib/pw-summary.mjs (design-parity.ps1 writes __summary__/summary.md with every diff).
+    ['json', { outputFile: path.join(__dirname, '__summary__', 'results.json') }],
   ],
   use: {
     ...devices['Desktop Chrome'],
