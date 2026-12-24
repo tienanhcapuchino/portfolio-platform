@@ -23,4 +23,5 @@ deploy/.env*
 tests/e2e/parity/__prototype__/
 tests/e2e/parity/__results__/
 tests/e2e/parity/__summary__/
+tests/e2e/parity/__spec__/
 tests/e2e/parity/__report__/

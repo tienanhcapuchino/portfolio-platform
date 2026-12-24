@@ -27,12 +27,17 @@ if (!fs.existsSync(input)) {
 const report = JSON.parse(fs.readFileSync(input, 'utf8'));
 const failed = [];
 const notRun = [];
+// Pictures the parity run could not compare (annotation "not compared"): never left out in silence.
+const notCompared = [];
 const walk = (suite, trail) => {
   const here = suite.title ? [...trail, suite.title] : trail;
   for (const spec of suite.specs ?? []) {
     for (const test of spec.tests ?? []) {
       const last = test.results?.at(-1);
       const name = [...here.slice(1), spec.title].join(' › ');
+      for (const a of test.annotations ?? []) {
+        if (a.type === 'not compared') notCompared.push(a.description);
+      }
       const where = `${spec.file}:${spec.line}`;
       if (test.status === 'unexpected' || test.status === 'flaky') {
         failed.push({
@@ -61,6 +66,9 @@ md.push(
   '',
   `${s.expected ?? 0} passed, ${s.unexpected ?? 0} failed, ${s.flaky ?? 0} flaky, ${s.skipped ?? 0} skipped or not run, ${minutes} min.`,
 );
+if (notCompared.length) {
+  md.push('', `${notCompared.length} pictures not compared (listed at the end).`);
+}
 if (failed.length) {
   md.push('', 'Run only the failed tests again: add `-LastFailed` (Playwright `--last-failed`).');
 }
@@ -105,6 +113,10 @@ for (const f of failed) {
 if (notRun.length) {
   md.push('', `## Did not run (${notRun.length})`, '');
   for (const n of notRun.slice(0, 40)) md.push(`- \`${n.where}\` ${n.name}`);
+}
+if (notCompared.length) {
+  md.push('', `## Pictures not compared (${notCompared.length})`, '');
+  for (const picture of notCompared) md.push(`- ${picture}`);
 }
 fs.mkdirSync(path.dirname(output), { recursive: true });
 fs.writeFileSync(output, md.join('\n') + '\n');

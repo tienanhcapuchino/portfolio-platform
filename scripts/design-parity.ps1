@@ -28,6 +28,10 @@ if ($Vp) { $env:PARITY_VP = $Vp } else { Remove-Item Env:PARITY_VP -ErrorAction 
 if ($Mode) { $env:PARITY_MODE = $Mode } else { Remove-Item Env:PARITY_MODE -ErrorAction SilentlyContinue }
 if ($Lang) { $env:PARITY_LANG = $Lang } else { Remove-Item Env:PARITY_LANG -ErrorAction SilentlyContinue }
 $env:PARITY_LOCAL_URL = $LocalUrl
+# Ba ảnh thật của design mock, nếu seed-design-mock.ps1 đã tải về máy này; không có thì hai phía dùng chung một ảnh thế.
+$photos = Join-Path ([System.IO.Path]::GetTempPath()) 'portfolio-design-mock-images'
+if (@(Get-ChildItem $photos -Filter *.webp -ErrorAction SilentlyContinue).Count -ge 3) { $env:PARITY_PHOTOS = $photos; Write-Host 'Ảnh: 3 ảnh thật của design mock.' }
+else { Remove-Item Env:PARITY_PHOTOS -ErrorAction SilentlyContinue; Write-Host 'Ảnh: ảnh thế (chưa có 3 ảnh thật trên máy này).' }
 
 if (-not $SkipPrototype) {
   Write-Host '== Bước 1: đo prototype (ghi chuẩn vào tests/e2e/parity/__prototype__) =='
