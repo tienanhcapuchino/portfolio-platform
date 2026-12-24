@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from 'react-dom/server';
 import { fireEvent, render, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Simulation, parseFlow } from '@portfolio/flow-sim';
 import type { FlowScenario } from '@portfolio/api-client';
 
@@ -72,5 +72,26 @@ describe('simulation', () => {
     fireEvent.click(container.querySelector('#loan-next')!);
     expect(steps()[1]).toHaveClass('on');
     expect(steps()[0]).toHaveClass('done');
+  });
+
+  it('stops its timers as soon as the page is left', async () => {
+    const step = { ...scenario.steps![0]!, log: [{ source: 'a', message: 'm', ms: 1 }] };
+    const flow = parseFlow({ ...scenario, steps: [step, step, step] }, 'en');
+    expect(flow).not.toBeNull();
+    const started = vi.spyOn(globalThis, 'setInterval');
+    const cleared = vi.spyOn(globalThis, 'clearInterval');
+    const { container, unmount } = render(<Simulation slug="x" flow={flow!} locale="en" />);
+    await waitFor(() => expect(container.querySelector('#flow-n')).not.toBeEmptyDOMElement());
+    started.mockClear();
+    fireEvent.click(container.querySelector('#flow-play')!);
+    // The button now reads "Pause": the play timer runs.
+    expect(container.querySelector('#flow-play')).toHaveTextContent('Pause');
+    const timer = started.mock.results.at(-1)!.value;
+    cleared.mockClear();
+
+    unmount();
+
+    expect(cleared).toHaveBeenCalledWith(timer);
+    vi.restoreAllMocks();
   });
 });

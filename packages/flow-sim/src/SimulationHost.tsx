@@ -20,6 +20,7 @@ export function SimulationHost({ slug, flow, locale, html }: SimulationHostProps
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let left = false;
+    let stop: (() => void) | undefined;
     void import('./proto-stage').then(
       ({ configure, initFlow, initLoan }) => {
         const element = host.current;
@@ -30,17 +31,14 @@ export function SimulationHost({ slug, flow, locale, html }: SimulationHostProps
         // A second start (development mode runs effects twice) begins from clean markup.
         element.innerHTML = html;
         configure(stageOptions({ slug, flow, locale }, reduce));
-        if (flow.renderer === 'cabinet-stepper') {
-          initLoan();
-        } else {
-          initFlow();
-        }
+        stop = flow.renderer === 'cabinet-stepper' ? initLoan() : initFlow();
       },
       // The script did not load: the first picture and the first words stay, as without script.
       () => undefined,
     );
     return () => {
       left = true;
+      stop?.();
     };
   }, [html, slug, flow, locale]);
   return (

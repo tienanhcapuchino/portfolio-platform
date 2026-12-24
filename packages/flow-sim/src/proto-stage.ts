@@ -7,6 +7,7 @@
  * same. What changed: the scenario now comes from the API (see `scenario.ts`) instead of a table in the file, and the language
  * and the motion preference are set by the caller. Texts of a scenario are only ever written with `textContent`; the markup here
  * is built from this file alone.
+ * `initFlow` and `initLoan` return the function that stops everything they started; the caller runs it when the page is left.
  */
 let lang = 'en';
 let reduce = false;
@@ -980,6 +981,12 @@ function initFlow() {
     );
   };
   draw(true);
+  return () => {
+    clearInterval(timer);
+    clearInterval(qcT);
+    turn++; /* the packets still on their way stop */
+    logDrop();
+  };
 }
 
 /* the cabinet on the Smart Cabinet page: reader and screen on top, six doors with smoked glass, door 03 opens */
@@ -1048,6 +1055,7 @@ function initLoan() {
   };
   draw();
   waitLine();
+  return logDrop;
 }
 let clockMs = 0,
   logQ = Promise.resolve(),
@@ -1061,6 +1069,11 @@ function logRewind(step) {
   $$('#log li').forEach((li) => {
     if (+li.dataset.step >= step) li.remove();
   });
+}
+/* the page is left: no line that still waits is written, and its timer ends */
+function logDrop() {
+  logGen++;
+  logKeep = -1;
 }
 /* simulated clock: each batch starts at the real time, then advances only by the message latencies */
 const stamp = () => {

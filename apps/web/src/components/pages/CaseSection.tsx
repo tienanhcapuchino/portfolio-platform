@@ -14,11 +14,11 @@ function How({ markdown, locale }: { readonly markdown: string; readonly locale:
   const t = translator(locale);
   return (
     <div className="w-how">
-      {subsections(markdown).map((block) => {
+      {subsections(markdown).map((block, index) => {
         const [first = '', ...rest] = block.text.split(/\n\s*\n/);
         const figures = beforeNow(first);
         return (
-          <article key={block.title}>
+          <article key={`${index}-${block.title}`}>
             {figures ? (
               <p className="w-ba">
                 <s>
@@ -32,8 +32,8 @@ function How({ markdown, locale }: { readonly markdown: string; readonly locale:
             <h3>{block.title}</h3>
             {(figures ? rest : [first, ...rest])
               .filter((paragraph) => paragraph.trim() !== '')
-              .map((paragraph) => (
-                <p key={paragraph}>
+              .map((paragraph, line) => (
+                <p key={`${line}-${paragraph}`}>
                   <Inline text={paragraph.replace(/\s*\n\s*/g, ' ')} />
                 </p>
               ))}
@@ -58,8 +58,8 @@ export function CaseBody({
     if (lines) {
       return (
         <>
-          {lines.map((line) => (
-            <p key={line}>
+          {lines.map((line, index) => (
+            <p key={`${index}-${line}`}>
               <Inline text={line} />
             </p>
           ))}
@@ -72,8 +72,8 @@ export function CaseBody({
     if (blocks.length > 0) {
       return (
         <ul className="dc">
-          {blocks.map((block) => (
-            <li key={block.title}>
+          {blocks.map((block, index) => (
+            <li key={`${index}-${block.title}`}>
               <b>{block.title}</b>
               <span>
                 <Inline text={block.text.replace(/\s*\n\s*/g, ' ')} />
@@ -89,8 +89,8 @@ export function CaseBody({
     if (items) {
       return (
         <ul className={kind === 'results' ? 'plain res' : 'plain'}>
-          {items.map((item) => (
-            <li key={item}>
+          {items.map((item, index) => (
+            <li key={`${index}-${item}`}>
               <Inline text={item} />
             </li>
           ))}

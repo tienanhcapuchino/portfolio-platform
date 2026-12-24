@@ -65,12 +65,16 @@ export function ProjectToc({
       (records) => {
         for (const record of records) {
           if (record.isIntersecting) {
-            links.forEach((link) =>
-              link.classList.toggle(
-                'on',
-                link.dataset.sec === record.target.id.replace('sec-', ''),
-              ),
-            );
+            links.forEach((link) => {
+              const current = link.dataset.sec === record.target.id.replace('sec-', '');
+              link.classList.toggle('on', current);
+              // The same mark for a screen reader.
+              if (current) {
+                link.setAttribute('aria-current', 'location');
+              } else {
+                link.removeAttribute('aria-current');
+              }
+            });
           }
         }
       },
@@ -108,6 +112,14 @@ export function RunSimulation({
   readonly children: ReactNode;
 }) {
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const start = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(start.current);
+      clearInterval(timer.current);
+    },
+    [],
+  );
   return (
     <a
       className="btn primary"
@@ -118,7 +130,8 @@ export function RunSimulation({
           return;
         }
         event.preventDefault();
-        setTimeout(() => runSimulation(timer), reduced() ? 0 : 700);
+        clearTimeout(start.current);
+        start.current = setTimeout(() => runSimulation(timer), reduced() ? 0 : 700);
       }}
     >
       {children}
