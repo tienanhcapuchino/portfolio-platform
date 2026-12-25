@@ -1,4 +1,5 @@
 import { revalidateTag } from 'next/cache';
+import { announceChange } from '@/lib/api/content-version';
 import { logger } from '@/lib/logger';
 import { verifyRevalidation } from '@/lib/revalidation';
 
@@ -10,7 +11,8 @@ const unauthorized = () =>
 /**
  * The API tells the web that content changed (C8). Only the compose network reaches this path
  * (the proxy answers 404 to anything that came through the tunnel). Every failed check gives the
- * same 401. The tags are expired at once (`expire: 0`), so the next read fetches fresh data.
+ * same 401. The tags are expired at once (`expire: 0`) and their
+ * number goes up, so the next read fetches fresh data whatever the clocks say (`content-version.ts`).
  */
 export async function POST(request: Request): Promise<Response> {
   const started = Date.now();
@@ -32,6 +34,7 @@ export async function POST(request: Request): Promise<Response> {
   }
   for (const tag of verdict.tags) {
     revalidateTag(tag, { expire: 0 });
+    announceChange(tag);
   }
   logger().log('info', 'revalidated', {
     route: '/internal/revalidate',

@@ -1,3 +1,4 @@
+import { contentVersionHeaders } from '@/lib/api/content-version';
 import { apiBaseUrl } from '@/lib/config';
 import { logger, type Logger } from '@/lib/logger';
 
@@ -125,7 +126,10 @@ export function createApiClient(deps: ApiClientDeps = {}): ApiClient {
           break;
         }
         try {
-          const headers: Record<string, string> = { accept: 'application/json' };
+          const headers: Record<string, string> = {
+            accept: 'application/json',
+            ...contentVersionHeaders(options.tags),
+          };
           if (options.traceparent) {
             headers.traceparent = options.traceparent;
           }
