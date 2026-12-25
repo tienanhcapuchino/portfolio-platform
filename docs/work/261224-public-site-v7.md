@@ -67,6 +67,15 @@ Phạm vi: `20261222142258_AddPublicSiteV2.cs` (kèm snapshot, cấu hình EF), 
 - `quick.ps1` xanh; e2e đủ bộ 150 đạt, 0 đỏ; `verify.ps1` 13/13 bước xanh (chủ dự án cho Claude chạy trong đêm này).
 - **Lighthouse: tắt tạm trong `test.yml` (chủ dự án, 25/12)** để deploy bản demo trước. Lý do điểm dao động: container đo có `cpus: 2` nên bị Docker tạm dừng 8 đến 14 lần mỗi lượt; `/vi/contact` được 83 đến 96, với 4 CPU được 98 đến 99. Việc còn lại: quyết giới hạn CPU, đo đủ 16 trang, bật lại bước này. `/review` 25/12: không có lỗi phải sửa; cổng verify, e2e, axe, Trivy, smoke còn nguyên.
 
+### Lượt rà thứ hai so với prototype (25/12, chủ dự án duyệt đủ 8 mục)
+- **Nền tối:** `build-proto-css.mjs` đổi `:root.night` thành `html.dark` nên luật tối yếu hơn prototype. Giờ giữ nguyên `:root`; test so từng luật tối với prototype.
+- **Khác prototype có chủ ý:** viền focus dùng `--acc` thay cho `--signal`, vì `--signal` không đủ 3:1 trên nền sáng. Parity không đo màu focus.
+- **Chuyển trang không tải lại:** `SiteLink` là thẻ `a` có dấu, `SiteNavigation` (trong `template.tsx`) nghe click và gọi router. Không dùng `next/link` vì nó thêm khoảng 6 KB mỗi trang, vượt trần 150 KB. Bảng lệnh Ctrl K vẫn tải lại trang như cũ.
+- **Trang 404:** tab đúng tên và không nháy sáng ở nền tối. Next vẽ trang này bằng trình duyệt nên script đầu trang không chạy.
+- **`robots.txt`** trước đây đóng cứng `localhost` lúc build image; giờ tạo theo từng yêu cầu.
+- **Cache:** khi đồng hồ trong máy ảo lệch, người xem đầu tiên sau khi admin lưu còn thấy bản cũ. Giờ mỗi thay đổi có khóa cache mới (`content-version.ts`).
+- **Từ điển hai ngôn ngữ** không còn nằm trong script của mọi trang (trang chủ 149,5 KB xuống 143,9 KB).
+
 ### Chưa xong / cần anh xem
 - Chưa chạy được `verify.ps1` trọn: bước `build` và `api contract` bị khóa file bởi API của anh (PID 29640, không tắt). Đã chạy riêng: compose-rules ok, secret-scan ok, lint, format:check, typecheck, `next build`, vitest web 577/577, admin 476/476, dotnet UnitTests 935/935.
 - Nên sửa còn lại từ reviewer: cleanup timer của `Simulation` khi unmount, `aria-current` cho mục lục, key trùng trong `CaseSection`, `privacy.updated` không còn hiển thị (theo prototype).

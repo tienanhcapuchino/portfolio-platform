@@ -7,6 +7,7 @@ import { CaseBody } from '@/components/pages/CaseSection';
 import { ProjectToc, RunSimulation } from '@/components/pages/ProjectToc';
 import { PicturePair } from '@/components/pictures/ProjectPicture';
 import { safeUrl } from '@/components/markdown/safe-url';
+import { SiteLink } from '@/components/ui/SiteLink';
 import { getProject, getProjects } from '@/lib/api/content';
 import { caseSections } from '@/lib/content/case-body';
 import { type Locale } from '@/lib/config';
@@ -222,14 +223,20 @@ export default async function ProjectPage(props: Props) {
                   data-testid="project-pn"
                   data-parity="pager"
                 >
-                  <a href={localizedPath(locale, `/projects/${others.prev.slug}`)} rel="prev">
+                  <SiteLink
+                    href={localizedPath(locale, `/projects/${others.prev.slug}`)}
+                    rel="prev"
+                  >
                     <small>{t('project.prev')}</small>
                     {others.prev.title}
-                  </a>
-                  <a href={localizedPath(locale, `/projects/${others.next.slug}`)} rel="next">
+                  </SiteLink>
+                  <SiteLink
+                    href={localizedPath(locale, `/projects/${others.next.slug}`)}
+                    rel="next"
+                  >
                     <small>{t('project.next')}</small>
                     {others.next.title}
-                  </a>
+                  </SiteLink>
                 </nav>
               ) : null}
             </div>

@@ -3,6 +3,7 @@ import { CaseFigure, isCaseFigure } from '@/components/home/CaseFigures';
 import { HeroStage } from '@/components/home/HeroStage';
 import { CvAction } from '@/components/pages/CvAction';
 import { ProjectCover } from '@/components/pages/ProjectCover';
+import { SiteLink } from '@/components/ui/SiteLink';
 import { features, type Locale } from '@/lib/config';
 import {
   hobbiesOf,
@@ -112,11 +113,11 @@ export function ProofBand({ locale, projects }: Pick<HomeData, 'locale' | 'proje
         <ul className="pf-g">
           {items.map((item) => (
             <li key={item.slug}>
-              <a href={localizedPath(locale, `/projects/${item.slug}`)}>
+              <SiteLink href={localizedPath(locale, `/projects/${item.slug}`)}>
                 <b>{item.value}</b>
                 <span className="pf-l">{item.label}</span>
                 <small>{item.name}</small>
-              </a>
+              </SiteLink>
             </li>
           ))}
         </ul>
@@ -158,13 +159,13 @@ export function SelectedWork({ locale, projects }: Pick<HomeData, 'locale' | 'pr
               <h3>{item.title}</h3>
               <div>
                 {item.lead ? <p>{item.lead}</p> : null}
-                <a
+                <SiteLink
                   className="d-link"
                   href={localizedPath(locale, `/projects/${item.slug}`)}
                   data-testid="work-case-link"
                 >
                   {t('home.work.read')}
-                </a>
+                </SiteLink>
               </div>
             </div>
             {isCaseFigure(item.figure) ? (
@@ -188,7 +189,7 @@ export function SelectedWork({ locale, projects }: Pick<HomeData, 'locale' | 'pr
                   const live = project.showcase?.status !== 'done';
                   return (
                     <li key={project.slug}>
-                      <a href={localizedPath(locale, `/projects/${project.slug}`)}>
+                      <SiteLink href={localizedPath(locale, `/projects/${project.slug}`)}>
                         <span className="d-sys-t">{pick(project.title, locale)}</span>
                         <span className="d-sys-w">{pick(project.place, locale)}</span>
                         <span className={`d-sys-s ${live ? 'live' : 'done'}`}>
@@ -203,7 +204,7 @@ export function SelectedWork({ locale, projects }: Pick<HomeData, 'locale' | 'pr
                           {pick(project.showcase?.oneLiner, locale) ??
                             pick(project.summary, locale)}
                         </span>
-                      </a>
+                      </SiteLink>
                     </li>
                   );
                 })}
@@ -211,9 +212,13 @@ export function SelectedWork({ locale, projects }: Pick<HomeData, 'locale' | 'pr
             </>
           ) : null}
           <p className="d-after">
-            <a className="btn" href={localizedPath(locale, '/projects')} data-testid="all-projects">
+            <SiteLink
+              className="btn"
+              href={localizedPath(locale, '/projects')}
+              data-testid="all-projects"
+            >
               {t('home.work.seeAll', { count: projectsFor(projects, locale).length })}
-            </a>
+            </SiteLink>
           </p>
         </div>
       </div>
@@ -346,9 +351,9 @@ export function ExperienceRoute({ locale, page }: Pick<HomeData, 'locale' | 'pag
             ))}
           </ol>
           <p className="d-after">
-            <a className="btn" href={localizedPath(locale, '/cv')}>
+            <SiteLink className="btn" href={localizedPath(locale, '/cv')}>
               {t('home.exp.fullCv')}
-            </a>
+            </SiteLink>
           </p>
         </div>
       </div>
@@ -514,13 +519,13 @@ export function ClosingSection({
           <p>{text?.trim() ? text : t('home.closing.text')}</p>
           <div className="d-cta">
             {features().contact ? (
-              <a
+              <SiteLink
                 className="btn primary"
                 href={localizedPath(locale, '/contact')}
                 data-testid="closing-contact"
               >
                 {t('home.closing.contact')}
-              </a>
+              </SiteLink>
             ) : null}
             <CvAction
               locale={locale}

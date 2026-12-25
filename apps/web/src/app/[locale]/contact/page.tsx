@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ContactForm, type ContactTexts } from '@/components/contact/ContactForm';
+import { SiteLink } from '@/components/ui/SiteLink';
 import { getPage, getProfilePage } from '@/lib/api/content';
 import { safeUrl } from '@/components/markdown/safe-url';
 import { LOCALES, features, turnstileSiteKey, type Locale } from '@/lib/config';
@@ -174,9 +175,12 @@ export default async function ContactPage(props: LocaleParams) {
                 {privacy ? (
                   <>
                     {' '}
-                    <a href={localizedPath(locale, '/privacy')} data-testid="contact-privacy-link">
+                    <SiteLink
+                      href={localizedPath(locale, '/privacy')}
+                      data-testid="contact-privacy-link"
+                    >
                       {t('privacy.title')}
-                    </a>
+                    </SiteLink>
                   </>
                 ) : null}
               </p>

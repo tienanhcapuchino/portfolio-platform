@@ -1,3 +1,4 @@
+import { SiteLink } from '@/components/ui/SiteLink';
 import type { Locale } from '@/lib/config';
 import { languageName, translator } from '@/lib/i18n';
 import { localizedPath, otherLocale } from '@/lib/locale-path';
@@ -25,19 +26,19 @@ export function LanguageNotice({ locale, path, listPath, existsInOther }: Langua
       <ul>
         {existsInOther ? (
           <li>
-            <a
+            <SiteLink
               href={localizedPath(other, path)}
               hrefLang={other}
               data-testid="notice-other-language"
             >
               {t('notice.backTo', { language: languageName(other, locale) })}
-            </a>
+            </SiteLink>
           </li>
         ) : null}
         <li>
-          <a href={localizedPath(locale, listPath)} data-testid="notice-list">
+          <SiteLink href={localizedPath(locale, listPath)} data-testid="notice-list">
             {t('notice.toList')}
-          </a>
+          </SiteLink>
         </li>
       </ul>
     </section>

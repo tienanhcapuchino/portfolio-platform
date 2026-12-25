@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { ProtoIcon, type ProtoIconName } from '@/components/ui/ProtoIcon';
+import { SiteLink } from '@/components/ui/SiteLink';
 import { markOf } from '@/lib/branding/mark';
 import { stripLocale } from '@/lib/locale-path';
 
@@ -113,7 +114,7 @@ export function BrandLink({ href, siteName, ariaLabel, logo = null }: BrandLinkP
   const brand = logo && !logoFailed ? logo : null;
   const replaced = brand?.mode === 'replacesName';
   return (
-    <a
+    <SiteLink
       className={['brand', brand ? 'brand--logo' : '', replaced ? 'brand--replaced' : '']
         .filter(Boolean)
         .join(' ')}
@@ -132,7 +133,7 @@ export function BrandLink({ href, siteName, ariaLabel, logo = null }: BrandLinkP
       )}
       {/* A space, so the mark and the name are read as two words; the flex row does not draw it. */}{' '}
       {replaced ? null : <span className="brand-name">{siteName}</span>}
-    </a>
+    </SiteLink>
   );
 }
 
@@ -143,13 +144,13 @@ export function MainNav({ items }: NavProps) {
     <ul className="main-nav-list">
       {items.map((item) => (
         <li key={item.id}>
-          <a
+          <SiteLink
             href={item.href}
             aria-current={isCurrent(pathname, item.path) ? 'page' : undefined}
             data-testid={`nav-${item.id}`}
           >
             {item.label}
-          </a>
+          </SiteLink>
         </li>
       ))}
     </ul>
@@ -163,14 +164,14 @@ export function TabBar({ items }: NavProps) {
     <ul className="tab-list">
       {items.map((item) => (
         <li key={item.id}>
-          <a
+          <SiteLink
             href={item.href}
             aria-current={isCurrent(pathname, item.path) ? 'page' : undefined}
             data-testid={`tab-${item.id}`}
           >
             {iconOf(item.id)}
             <span>{item.label}</span>
-          </a>
+          </SiteLink>
         </li>
       ))}
     </ul>

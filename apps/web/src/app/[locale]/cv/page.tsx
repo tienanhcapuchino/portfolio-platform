@@ -3,6 +3,7 @@ import { RoleRows, type RoleRowData } from '@/components/pages/RoleRows';
 import { ProtoIcon } from '@/components/ui/ProtoIcon';
 import { CvAction } from '@/components/pages/CvAction';
 import { ErrorPage } from '@/components/layout/ErrorPage';
+import { SiteLink } from '@/components/ui/SiteLink';
 import { getCvAvailability, getProfilePage } from '@/lib/api/content';
 import {
   pick,
@@ -173,14 +174,14 @@ export default async function CvPage(props: LocaleParams) {
         ) : null}
         {features().contact ? (
           <div className="cta" style={{ margin: '2.5rem 0 0' }} data-parity="cv-cta">
-            <a
+            <SiteLink
               className="btn primary"
               href={localizedPath(locale, '/contact')}
               data-testid="cv-contact"
             >
               <ProtoIcon name="mail" />
               {t('cv.contactMe')}
-            </a>
+            </SiteLink>
           </div>
         ) : null}
       </div>

@@ -53,7 +53,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const theme = themeOf((await getPublicBranding(locale))?.public);
 
   return (
-    <html lang={locale} data-theme={theme} suppressHydrationWarning>
+    // `data-scroll-behavior`: a new page opens at its top at once, although the page scrolls smoothly within itself.
+    <html lang={locale} data-theme={theme} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>

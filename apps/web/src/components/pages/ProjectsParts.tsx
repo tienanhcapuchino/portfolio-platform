@@ -3,6 +3,7 @@
 import type { ProjectSummary } from '@portfolio/api-client';
 import { useState, type ReactNode } from 'react';
 import { ProjectPicture } from '@/components/pictures/ProjectPicture';
+import { SiteLink } from '@/components/ui/SiteLink';
 import type { Locale } from '@/lib/config';
 import { cardMetrics, formatMonth, pick } from '@/lib/content/localized';
 import { localizedPath } from '@/lib/locale-path';
@@ -108,7 +109,7 @@ function Row({
   const first = cardMetrics(project.metrics, locale)[0];
   const since = project.period ? formatMonth(project.period.start) : '';
   return (
-    <a
+    <SiteLink
       className="irow"
       data-id={project.slug}
       href={localizedPath(locale, `/projects/${project.slug}`)}
@@ -131,6 +132,6 @@ function Row({
       <span className="thumb" aria-hidden="true">
         <ProjectPicture project={project} locale={locale} />
       </span>
-    </a>
+    </SiteLink>
   );
 }

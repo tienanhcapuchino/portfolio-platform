@@ -1,5 +1,7 @@
 import { Crumbs } from '@/components/layout/Crumbs';
+import { UnavailableNotice } from '@/components/layout/UnavailableNotice';
 import { ProtoIcon } from '@/components/ui/ProtoIcon';
+import { SiteLink } from '@/components/ui/SiteLink';
 import type { Locale } from '@/lib/config';
 import { translator } from '@/lib/i18n';
 import { localizedPath } from '@/lib/locale-path';
@@ -31,22 +33,22 @@ export function ErrorPage({ locale, kind }: ErrorPageProps) {
               <h1>{t('error.notFound.title')}</h1>
               <p>{t('error.notFound.body')}</p>
               <div className="cta">
-                <a
+                <SiteLink
                   className="btn primary"
                   href={localizedPath(locale, '/')}
                   data-testid="not-found-home"
                 >
                   <ProtoIcon name="home" />
                   {t('error.notFound.home')}
-                </a>
-                <a
+                </SiteLink>
+                <SiteLink
                   className="btn"
                   href={localizedPath(locale, '/projects')}
                   data-testid="not-found-projects"
                 >
                   <ProtoIcon name="grid" />
                   {t('error.notFound.projects')}
-                </a>
+                </SiteLink>
               </div>
             </div>
           </div>
@@ -54,13 +56,5 @@ export function ErrorPage({ locale, kind }: ErrorPageProps) {
       </>
     );
   }
-  return (
-    <section className="error-page" data-testid="unavailable">
-      <p className="error-code" aria-hidden="true">
-        503
-      </p>
-      <h1>{t('error.unavailable.title')}</h1>
-      <p>{t('error.unavailable.body')}</p>
-    </section>
-  );
+  return <UnavailableNotice locale={locale} />;
 }

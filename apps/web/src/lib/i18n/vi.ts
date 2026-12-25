@@ -1,3 +1,4 @@
+import { UNAVAILABLE } from '@/lib/i18n/unavailable';
 import type { MessageKey } from '@/lib/i18n/en';
 
 /** The texts of the interface in Vietnamese; it must have exactly the keys of the English set (PS2). */
@@ -174,8 +175,8 @@ export const vi: Record<MessageKey, string> = {
     'This door is jammed, or never existed. The operator has been notified (that is me, and I am already on my way with a screwdriver).',
   'error.notFound.home': 'Về trang chủ',
   'error.notFound.projects': 'Dự án',
-  'error.unavailable.title': 'Trang tạm thời không tải được',
-  'error.unavailable.body': 'Trang tạm thời không tải được, thử lại sau.',
+  'error.unavailable.title': UNAVAILABLE.vi.title,
+  'error.unavailable.body': UNAVAILABLE.vi.body,
   'seo.home.title': '{name}',
   'seo.home.description': 'Portfolio của {name}.',
   'seo.projects.title': 'Dự án',

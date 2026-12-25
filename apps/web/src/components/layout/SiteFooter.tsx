@@ -1,4 +1,5 @@
 import type { LinkResponse } from '@portfolio/api-client';
+import { SiteLink } from '@/components/ui/SiteLink';
 import { renderCopyright } from '@/lib/branding/copyright';
 import { features, type Locale } from '@/lib/config';
 import { linkOfKind } from '@/lib/content/localized';
@@ -47,9 +48,9 @@ export function SiteFooter({
         </p>
         <ul>
           <li>
-            <a href={localizedPath(locale, '/privacy')} data-testid="footer-privacy">
+            <SiteLink href={localizedPath(locale, '/privacy')} data-testid="footer-privacy">
               {t('footer.privacy')}
-            </a>
+            </SiteLink>
           </li>
           {github ? (
             <li>

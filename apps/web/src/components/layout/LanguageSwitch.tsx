@@ -1,6 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { SiteLink } from '@/components/ui/SiteLink';
 import type { Locale } from '@/lib/config';
 import { otherLocale, pathInOtherLanguage } from '@/lib/locale-path';
 
@@ -20,9 +21,10 @@ export function LanguageSwitch({ locale, otherName, label }: LanguageSwitchProps
   const target = otherLocale(locale);
   const pathname = usePathname() ?? '/';
   return (
-    <a
+    <SiteLink
       className="lang-switch"
       href={pathInOtherLanguage(locale, pathname)}
+      scroll={false}
       hrefLang={target}
       lang={target}
       aria-label={`${label}: ${target.toUpperCase()}`}
@@ -32,6 +34,6 @@ export function LanguageSwitch({ locale, otherName, label }: LanguageSwitchProps
           code, so the visible text is always part of it (WCAG 2.5.3 Label in Name). */}
       <span className="lang-code">{target.toUpperCase()}</span>
       <span className="lang-name">{otherName}</span>
-    </a>
+    </SiteLink>
   );
 }

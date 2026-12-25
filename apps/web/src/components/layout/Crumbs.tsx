@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { ProtoIcon } from '@/components/ui/ProtoIcon';
+import { SiteLink } from '@/components/ui/SiteLink';
 import type { Locale } from '@/lib/config';
 import { translator } from '@/lib/i18n';
 import { localizedPath } from '@/lib/locale-path';
@@ -28,10 +29,14 @@ export function Crumbs({ locale, trail, testId = 'crumbs' }: CrumbsProps) {
       <div className="crumbs-row">
         <ol>
           <li>
-            <a className="crumb-home" href={localizedPath(locale, '/')} data-testid="crumb-home">
+            <SiteLink
+              className="crumb-home"
+              href={localizedPath(locale, '/')}
+              data-testid="crumb-home"
+            >
               <ProtoIcon name="back" />
               {t('nav.home')}
-            </a>
+            </SiteLink>
           </li>
           {trail.map((step, index) => (
             <Fragment key={`${index}-${step.label}`}>
@@ -46,9 +51,9 @@ export function Crumbs({ locale, trail, testId = 'crumbs' }: CrumbsProps) {
                 </li>
               ) : (
                 <li>
-                  <a href={step.href} data-testid={step.testId}>
+                  <SiteLink href={step.href} data-testid={step.testId}>
                     {step.label}
-                  </a>
+                  </SiteLink>
                 </li>
               )}
             </Fragment>

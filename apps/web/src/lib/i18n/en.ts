@@ -1,3 +1,5 @@
+import { UNAVAILABLE } from '@/lib/i18n/unavailable';
+
 /**
  * The texts of the interface in English. The Vietnamese set (`vi.ts`) is typed by the keys of
  * this one, so a key that is missing there is a compile error (PS2). Placeholders are `{name}`.
@@ -175,8 +177,8 @@ export const en = {
     'This door is jammed, or never existed. The operator has been notified (that is me, and I am already on my way with a screwdriver).',
   'error.notFound.home': 'Back to Home',
   'error.notFound.projects': 'Projects',
-  'error.unavailable.title': 'This page is temporarily unavailable',
-  'error.unavailable.body': 'The page could not be loaded. Please try again later.',
+  'error.unavailable.title': UNAVAILABLE.en.title,
+  'error.unavailable.body': UNAVAILABLE.en.body,
   'seo.home.title': '{name}',
   'seo.home.description': 'Portfolio of {name}.',
   'seo.projects.title': 'Projects',

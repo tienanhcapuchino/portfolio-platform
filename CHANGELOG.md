@@ -23,6 +23,8 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - `STATUS_PAGE_URL` (web): when set to an https address the home page links to it.
 
 ### Changed
+- Public site: about 5 KB less script on every page. The texts of both languages were part of it, for two lines of the error page.
+- Public site: links between its pages open without loading the document again, and switching the language keeps the place on the page. The focus ring takes the accent colour instead of the signal colour of the prototype, for a contrast of at least 3:1.
 - The Lighthouse step of `test.yml` is off for now, so the demo can be deployed; the script and the floor of 95 stay as they are.
 - Development process: the full 33-stage AI-DLC is replaced by a lean loop (plan, owner approval, build, owner-run verification, ship) described in `docs/workflow.md` and `docs/workflow.vi.md`, with `/plan`, `/build`, `/review` and `/ship` skills, one reviewer agent, `docs/roadmap.md` and a work file template in `docs/work/`. The AI no longer runs `scripts/verify.ps1`, the end-to-end or Lighthouse suites or any test command (`CLAUDE.md` forbids it and `.claude/settings.json` refuses the common forms); `git commit` and `git push` always ask first. Changes to authentication, migrations, secrets or infrastructure need a reviewer-agent pass. Recorded as ADR-0043 (`docs/adr/0043-lean-workflow.md`); new ADRs are written as `docs/adr/NNNN-<slug>.md`.
 - Verification in three tiers: `scripts/quick.ps1` is a fast loop the AI runs itself on the changed files (prettier, eslint, type check, related vitest tests, build, `dotnet format`, unit tests); `scripts/verify.ps1` no longer stops at the first failure and writes `.verify-tmp/verify/summary.md` (`-Only`, `-From`, `-Skip`); `scripts/e2e.ps1` and `scripts/design-parity.ps1` write a summary too and can rerun only what failed (`-LastFailed`; e2e also `-Spec` and `-Isolated`). Both workflow documents and the Vietnamese README describe the same three tiers.
@@ -47,6 +49,10 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - ADR-004 (escalating lockout) is marked superseded by the fixed 60 minute lockout; ADR-005 is marked amended.
 
 ### Fixed
+- Runbook of the first deploy of public site v2: the backup, data removal and restore commands run as the database administrator. With the role of the application the server refuses them.
+- Public site: the first visitor after a save in the admin sees the new content. When the clocks of the machine had drifted apart, the old answer was served once more.
+- Public site against the prototype, second review: dark rules keep the strength they have in the prototype (the marks of the timeline were too dark), the mark of the header has its ring in dark mode, the blurred copy behind a cover fills its frame, the wrench is off the board from the first picture, and the tab of a page that is not found says so.
+- `robots.txt` names the sitemap of the running site. It was written when the image was built and always said `localhost`.
 - "Play it all" of the flow simulations did nothing on the site, and on a phone the words of a step covered the top of the drawing: the code looked for the header by its name in the prototype.
 - Public site against the prototype: two dark rules were lost when the stylesheet was generated (the message log was too light), the tick box of a simulation has its margin back, the links of the footer are 2rem high to press, and the first step of a simulation and the line under the tool board are written by the server, so nothing appears late.
 - Admin > Skills: adding a skill opens the page it is on. With 20 skills or more it was added on a later page and seemed lost.

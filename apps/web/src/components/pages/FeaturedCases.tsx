@@ -1,5 +1,6 @@
 import type { ProjectSummary } from '@portfolio/api-client';
 import { LeadPicture } from '@/components/pictures/ProjectPicture';
+import { SiteLink } from '@/components/ui/SiteLink';
 import type { Locale } from '@/lib/config';
 import { cardMetrics, pick } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
@@ -24,7 +25,7 @@ export function FeaturedCases({
         const place = pick(project.place, locale);
         const metrics = cardMetrics(project.metrics, locale).slice(0, 2);
         return (
-          <a
+          <SiteLink
             key={project.slug}
             className="pj-card"
             href={localizedPath(locale, `/projects/${project.slug}`)}
@@ -44,7 +45,7 @@ export function FeaturedCases({
               </dl>
               <span className="d-link">{t('projects.read')}</span>
             </span>
-          </a>
+          </SiteLink>
         );
       })}
     </div>
