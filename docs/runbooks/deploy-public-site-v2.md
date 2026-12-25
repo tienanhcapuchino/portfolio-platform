@@ -2,7 +2,7 @@
 
 Áp dụng cho **một lần deploy duy nhất**: lần đầu đưa migration `20261222142258_AddPublicSiteV2` lên production. Các lần deploy sau đi theo quy trình thường ([deploy/README.md](../../deploy/README.md)).
 
-Trạng thái: **chưa chạy thử trên máy nào**. Làm mục 1 (diễn tập) trước khi đụng production. Cách vào máy chủ, tên database và role nằm ở repo private `portfolio-runbook`; ở đây dùng `<db>` và `<role>`.
+Trạng thái: **chưa chạy thử trên máy nào**. Làm mục 1 (diễn tập) trước khi đụng production. Cách vào máy chủ, tài khoản dùng cho từng lệnh và tên database nằm ở repo private `portfolio-runbook`; ở đây dùng `<db>`.
 
 ## Vì sao lần này khác
 
@@ -15,7 +15,7 @@ Trạng thái: **chưa chạy thử trên máy nào**. Làm mục 1 (diễn tậ
 
 - PostgreSQL và Docker trên máy chủ dùng chung với `odoo-school` và service khác. Chỉ đụng database `<db>`, ba container `portfolio-web-1`, `portfolio-admin-1`, `portfolio-api-1` (thêm `portfolio-rustfs-1` khi sao lưu ảnh) và volume `portfolio_mediadata`.
 - Không khởi động lại PostgreSQL, không `docker compose down`, không `prune`.
-- Mật khẩu database: để `psql`, `pg_dump`, `pg_restore` tự hỏi. Không gõ vào lệnh.
+- `psql`, `pg_dump`, `pg_restore` chạy bằng `sudo -u postgres` qua kết nối cục bộ, nên cần tài khoản quản trị có `sudo`. Không dùng role của ứng dụng: `pg_hba.conf` chỉ cho role đó vào từ container. Không gõ mật khẩu vào lệnh.
 
 ## 0. Điều kiện trước
 
@@ -60,7 +60,7 @@ docker stop portfolio-web-1 portfolio-admin-1 portfolio-api-1
 
 ```bash
 cd ~/deploy-v2 && umask 077
-pg_dump -h localhost -U <role> -d <db> -Fc -f before-v2.dump
+sudo -u postgres pg_dump -d <db> -Fc > before-v2.dump   # tệp thuộc tài khoản đang đăng nhập, quyền 600
 pg_restore --list before-v2.dump | grep -c 'TABLE DATA'
 ls -l before-v2.dump
 ```
@@ -81,7 +81,7 @@ tar -tzf media-before-v2.tgz | head -3
 Giữ lại: tài khoản admin, TOTP, mã khôi phục, nhật ký bảo mật, lịch sử migration, và **`site_pages`** (seeder chỉ sửa trang `privacy` đã có, không tạo mới; mất dòng này là mất trang).
 
 ```bash
-psql -h localhost -U <role> -d <db>
+sudo -u postgres psql -d <db>
 ```
 
 ```sql
@@ -151,8 +151,8 @@ Log phải có `3 images stored, 0 images not found`. Lệnh chạy trong một 
 ```bash
 docker stop portfolio-web-1 portfolio-admin-1 portfolio-api-1
 cd ~/deploy-v2
-pg_restore -h localhost -U <role> -d <db> --clean --if-exists --no-owner --single-transaction before-v2.dump
-psql -h localhost -U <role> -d <db> -c "SELECT count(*) FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\" LIKE '%AddPublicSiteV2'"   # phải là 0
+sudo -u postgres pg_restore -d <db> --clean --if-exists --single-transaction < before-v2.dump   # không dùng --no-owner: bảng phải vẫn thuộc role của ứng dụng
+sudo -u postgres psql -d <db> -c "SELECT count(*) FROM \"__EFMigrationsHistory\" WHERE \"MigrationId\" LIKE '%AddPublicSiteV2'"   # phải là 0
 ```
 
 Nếu đã qua 03:00 UTC kể từ lúc xóa dữ liệu, khôi phục cả file ảnh. Lệnh này xóa ảnh hiện có trong volume của portfolio:
