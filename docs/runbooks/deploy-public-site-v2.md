@@ -21,6 +21,7 @@ Trạng thái: **chưa chạy thử trên máy nào**. Làm mục 1 (diễn tậ
 
 - [ ] PR #48 đã merge vào `main`, CI xanh, ghi lại SHA sẽ deploy: `<sha-mới>`.
 - [ ] `test.yml` xanh trên SHA đó. Bước Lighthouse trong workflow này **đang tắt tạm** (25/12/2026) để deploy bản demo trước, nên workflow xanh không nói gì về điểm Lighthouse.
+- [ ] `SITE_URL` trong `.env` trên máy chủ là địa chỉ thật của site (có `https://`, không có `/` ở cuối). Thiếu biến này, compose dùng `http://localhost:3000` và mọi địa chỉ chia sẻ đều sai.
 - [ ] Ghi SHA đang chạy: `release.sh status` → `<sha-cũ>`.
 - [ ] Đủ thời gian: site dừng từ mục 3 tới hết mục 5. Tránh 03:00 UTC (10:00 giờ Việt Nam): giờ đó api dọn file ảnh không còn dòng trong database.
 
@@ -136,6 +137,7 @@ Log phải có `3 images stored, 0 images not found`. Lệnh chạy trong một 
 ## 7. Kiểm và mở lại
 
 - [ ] Đợi khoảng một phút (web giữ dữ liệu cũ tối đa 60 giây), rồi mở trang chủ, Dự án, một dự án có mô phỏng, CV, Liên hệ, Privacy, ở `/` và `/vi`.
+- [ ] Không còn địa chỉ `localhost`: `for p in / /vi /projects /sitemap.xml /robots.txt; do curl -s "https://<tên miền>$p" | grep -c localhost; done` phải ra 0 ở mọi dòng (canonical, hreflang, og, sitemap, robots).
 - [ ] Ảnh chân dung và hai ảnh bìa hiện đúng.
 - [ ] Đăng nhập admin bằng tài khoản cũ, lưu Branding một lần: không lỗi, public đổi theo.
 - [ ] `odoo-school` vẫn mở bình thường.
