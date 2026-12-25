@@ -44,6 +44,9 @@ const year = new Date().getUTCFullYear();
 const siteName = `E2E Web ${stamp}`;
 const copyright = '© {year} {name} · web e2e';
 const rendered = `© ${year} ${siteName} · web e2e`;
+/** The footer when no copyright is saved (U15, prototype v7): the name and a fixed sentence, no year. */
+const defaultFooter = (name: string): string =>
+  `data-testid="footer-copyright">© ${name}. Built, deployed and run by the owner.</p>`;
 
 let context: BrowserContext;
 let admin: APIRequestContext;
@@ -86,7 +89,7 @@ function look(overrides: Partial<BrandingBody> = {}): BrandingBody {
     ...defaultBranding,
     siteName,
     copyrightText: copyright,
-    publicTheme: 'ocean',
+    publicTheme: 'blueprint',
     sharedLogo: { light: mediaId(light), dark: mediaId(dark) },
     favicon: mediaId(favicon),
     ...overrides,
@@ -144,6 +147,8 @@ test('the unconfigured site: the default look in the API and in the first HTML',
   // Only what the visitor may see: no version, no id of an image of the library.
   expect(Object.keys(body).sort()).toEqual([
     'admin',
+    'closingText',
+    'closingTitle',
     'copyrightText',
     'favicon',
     'logoDisplayMode',
@@ -152,15 +157,15 @@ test('the unconfigured site: the default look in the API and in the first HTML',
   ]);
   expect(body.siteName.trim()).not.toBe('');
   expect(body.logoDisplayMode).toBe('besideName');
-  expect(body.public).toEqual({ theme: 'claude', logo: null });
-  expect(body.admin).toEqual({ theme: 'claude', logo: null });
+  expect(body.public).toEqual({ theme: 'workshop', logo: null });
+  expect(body.admin).toEqual({ theme: 'workshop', logo: null });
   expect(body.favicon).toBeNull();
   // A language that is not known is English, never an error.
   expect(await (await request.get(`${WEB_URL}/api/public/branding?lang=xx`)).json()).toEqual(body);
 
-  const html = await untilHtml(request, /<html[^>]*\sdata-theme="claude"/);
+  const html = await untilHtml(request, /<html[^>]*\sdata-theme="workshop"/);
   expect(html).not.toContain('data-testid="brand-logo"');
-  expect(html).toMatch(/data-testid="footer-copyright"[^>]*>© \d{4} /);
+  expect(html).toContain(defaultFooter(body.siteName));
 });
 
 test('a new look shows within 10 seconds, with the theme in the first HTML and no other theme first', async ({
@@ -169,10 +174,10 @@ test('a new look shows within 10 seconds, with the theme in the first HTML and n
   await saveBranding(admin, look());
   const saved = Date.now();
 
-  const html = await untilHtml(request, /<html[^>]*\sdata-theme="ocean"/);
+  const html = await untilHtml(request, /<html[^>]*\sdata-theme="blueprint"/);
   expect(Date.now() - saved).toBeLessThan(10_000);
   const body = await publicRead(request);
-  expect(body.public.theme).toBe('ocean');
+  expect(body.public.theme).toBe('blueprint');
   expect(body.siteName).toBe(siteName);
   expect(body.public.logo?.light.width).toBe(light.width);
   expect(body.public.logo?.light.height).toBe(light.height);
@@ -195,8 +200,8 @@ test('a new look shows within 10 seconds, with the theme in the first HTML and n
     const themes = await page.evaluate(
       () => (window as unknown as { __themes: string[] }).__themes,
     );
-    expect(themes).toEqual(['ocean']);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'ocean');
+    expect(themes).toEqual(['blueprint']);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'blueprint');
     await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute('href', faviconPath);
 
     // The logo is next to the name, with the real size of the image, and the dark version waits for the dark mode.
@@ -223,7 +228,7 @@ test('a new look shows within 10 seconds, with the theme in the first HTML and n
 
 test('a logo that replaces the name carries the name as its text', async ({ request }) => {
   await saveBranding(admin, look({ logoDisplayMode: 'replacesName' }));
-  await untilHtml(request, /class="dock-link dock-home dock-home--logo dock-home--replaced"/);
+  await untilHtml(request, /class="brand brand--logo brand--replaced"/);
 
   const page = await context.newPage();
   try {
@@ -231,7 +236,7 @@ test('a logo that replaces the name carries the name as its text', async ({ requ
     await page.goto(`${WEB_URL}/`);
     const brand = page.getByTestId('brand');
     await expect(brand.getByTestId('brand-logo')).toHaveAttribute('alt', siteName);
-    await expect(brand.locator('.dock-label')).toHaveCount(0);
+    await expect(brand.locator('.brand-name')).toHaveCount(0);
     await expect(brand).toHaveAttribute('aria-label', new RegExp(siteName));
     await expectNoSeriousAccessibilityViolations(page);
   } finally {
@@ -331,12 +336,12 @@ test('taking the look back to the defaults shows on the next request, within 10 
   request,
 }) => {
   await restoreDefaultBranding(admin);
-  const html = await untilHtml(request, /<html[^>]*\sdata-theme="claude"/);
+  const html = await untilHtml(request, /<html[^>]*\sdata-theme="workshop"/);
   expect(html).not.toContain('data-testid="brand-logo"');
   const body = await publicRead(request);
-  expect(body.public).toEqual({ theme: 'claude', logo: null });
+  expect(body.public).toEqual({ theme: 'workshop', logo: null });
   expect(body.favicon).toBeNull();
   expect(body.siteName).not.toBe(siteName);
-  expect(html).toMatch(/data-testid="footer-copyright"[^>]*>© \d{4} /);
+  expect(html).toContain(defaultFooter(body.siteName));
   expect(html).not.toContain(siteName);
 });

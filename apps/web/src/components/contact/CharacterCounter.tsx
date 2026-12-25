@@ -20,7 +20,7 @@ export function CharacterCounter({ length, max, remaining, over }: CharacterCoun
       : (left < 0 ? over : remaining).replace('{count}', String(Math.abs(left)));
   return (
     <>
-      <span className="contact-counter muted" data-testid="contact-counter">
+      <span className="fine" id="cnt" data-testid="contact-counter">
         {length}/{max}
       </span>
       <span className="sr-only" aria-live="polite" data-testid="contact-counter-announcement">

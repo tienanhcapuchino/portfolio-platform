@@ -7,7 +7,8 @@ export default defineConfig({
   fullyParallel: true,
   workers: 2,
   retries: 0,
-  reporter: [['list']],
+  // json: read by scripts/lib/pw-summary.mjs, which writes test-results/e2e/summary.md for Claude Code.
+  reporter: [['list'], ['json', { outputFile: './test-results/results.json' }]],
   use: {
     baseURL: process.env.WEB_URL ?? 'http://web:3000',
     trace: 'retain-on-failure',

@@ -269,6 +269,14 @@ public static class SampleContent
         Profile.Create(new ProfileDraft(new LocalizedText("Nguyễn Văn Mẫu", "Sample Person"))
         {
             Headline = new LocalizedText("Kỹ sư backend (hồ sơ mẫu)", "Backend engineer (sample profile)"),
+            Statement = new LocalizedText(
+                "Câu định vị mẫu: xây hệ thống chạy cùng phần cứng thật.",
+                "A sample positioning sentence: building systems that run with real hardware."),
+            Hobbies =
+            [
+                new ProfileHobby("headphones", new LocalizedText("Nghe nhạc khi code (mẫu).", "Listening to music while coding (sample)."), 0),
+                new ProfileHobby("bike", new LocalizedText("Đạp xe cuối tuần (mẫu).", "Weekend cycling (sample)."), 1),
+            ],
             Summary = new LocalizedText(
                 "Đây là hồ sơ mẫu dùng để phát triển và kiểm thử.",
                 "This is a sample profile used for development and tests."),
@@ -302,7 +310,49 @@ public static class SampleContent
             Featured = featured,
             RepositoryUrl = "https://example.com/sample/repository",
             DemoUrl = "https://example.com/sample/demo",
+            CaseTitle = new LocalizedText("Làm sao để dự án mẫu không mất sự kiện", "How the sample project loses no event"),
+            CaseLead = new LocalizedText(
+                "Một câu mẫu mô tả bài toán và cách giải. Đây không phải dự án thật.",
+                "A sample sentence about the problem and the way it was solved. This is not a real project."),
+            Place = new LocalizedText("Công ty mẫu", "Sample Co."),
+            StartMonth = new DateOnly(2025, 1, 1),
+            EndMonth = new DateOnly(2025, 12, 1),
+            FlowScenario = SampleFlow(),
         };
+
+    /// <summary>A sample script of the flow simulation (U15, ADR-0045). Every text and code in it is an example.</summary>
+    private static FlowScenario SampleFlow()
+    {
+        static LocalizedText T(string vi, string en) => new(vi, en);
+        return new FlowScenario
+        {
+            Version = FlowScenario.CurrentVersion,
+            Renderer = "envelope",
+            Title = T("Luồng sự kiện mẫu", "Sample event flow"),
+            Steps =
+            [
+                new FlowStep
+                {
+                    Position = new FlowPoint { X = 55, Y = 70 },
+                    Title = T("Nhận sự kiện", "Receive the event"),
+                    Text = T("Cổng nhận một sự kiện mẫu từ đầu ghi.", "The gateway receives a sample event from the recorder."),
+                    Log = [new FlowLogLine { Source = "gateway", Message = "event sample.received evt-0001", Status = "ok", Ms = 12 }],
+                },
+                new FlowStep
+                {
+                    Position = new FlowPoint { X = 155, Y = 36 },
+                    Title = T("Lưu sự kiện", "Store the event"),
+                    Text = T("Sự kiện mẫu được ghi vào cơ sở dữ liệu.", "The sample event is written to the database."),
+                    Log = [new FlowLogLine { Source = "postgres", Message = "insert event evt-0001", Status = "ok", Ms = 8 }],
+                },
+            ],
+            BeforeAfter =
+            [
+                new FlowBeforeAfter { Label = T("Sự kiện mất", "Events lost"), Before = T("vài mỗi tuần", "a few a week"), After = T("0", "0") },
+            ],
+            StaticCaption = T("Hình mẫu của luồng sự kiện.", "A sample picture of the event flow."),
+        };
+    }
 
     private static PostDraft FullPost(string slug, PublicationState state) =>
         new(slug, state)

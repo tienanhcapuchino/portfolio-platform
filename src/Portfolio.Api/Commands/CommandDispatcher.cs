@@ -30,6 +30,20 @@ internal static class CommandDispatcher
                     CancellationToken.None));
         }
 
+        if (SeedDesignMockCommand.IsRequested(args))
+        {
+            return RunAsync(
+                SeedDesignMockCommand.Name,
+                (configuration, logger) => SeedDesignMockCommand.RunAsync(
+                    args,
+                    Environment.GetEnvironmentVariable(SeedDesignMockCommand.EnvironmentVariable),
+                    configuration[ApiSettings.ConnectionStringKey],
+                    key => configuration[key],
+                    TimeProvider.System,
+                    logger,
+                    CancellationToken.None));
+        }
+
         if (SeedCvCommand.IsRequested(args))
         {
             return RunAsync(

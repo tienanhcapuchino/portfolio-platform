@@ -6,6 +6,7 @@ export interface TurnstileOptions {
   readonly sitekey: string;
   readonly theme: 'light' | 'dark';
   readonly language: string;
+  readonly appearance?: 'always' | 'execute' | 'interaction-only';
   readonly callback: (token: string) => void;
   readonly 'expired-callback': () => void;
   readonly 'error-callback': () => boolean;

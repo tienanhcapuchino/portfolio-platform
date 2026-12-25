@@ -17,10 +17,8 @@ const profile = (patch: Partial<Profile> = {}): ProfilePage => ({
     fullName: L('Tien Anh', 'Tiến Anh'),
     headline: L('Backend engineer', 'Kỹ sư backend'),
     summary: L('I build systems.', 'Tôi xây hệ thống.'),
-    links: [
-      { kind: 'github', label: null, url: 'https://github.com/x' },
-      { kind: 'linkedin', label: null, url: 'https://linkedin.com/in/x' },
-    ],
+    statement: L('I build back ends for real hardware.', 'Tôi xây back end cho phần cứng thật.'),
+    links: [],
     avatar: { publicPath: '/media/me.jpg', alt: L('Portrait', 'Chân dung') },
     ...patch,
   },
@@ -33,42 +31,40 @@ const hero = (page: ProfilePage, locale: 'en' | 'vi' = 'en', siteName = 'Site Na
     <Hero locale={locale} page={page} availability={{ en: true, vi: true }} siteName={siteName} />,
   );
 
-describe('Hero with all the data (FR1.1)', () => {
-  it('shows the picture, the name, the tagline, the summary and the buttons', () => {
+describe('Hero with all the data (U15, AC7)', () => {
+  it('shows the picture, the name, the role, the statement as the h1, the lead and the two actions', () => {
     hero(profile());
 
     expect(screen.getByTestId('media-image')).toHaveAttribute('src', '/media/me.jpg');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tien Anh');
+    expect(screen.getByTestId('hero-name')).toHaveTextContent('Tien Anh');
     expect(screen.getByText('Backend engineer')).toBeInTheDocument();
-    expect(screen.getByText('I build systems.')).toBeInTheDocument();
-    expect(screen.getByTestId('cv-download')).toBeInTheDocument();
-    expect(screen.getByTestId('hero-github')).toHaveAttribute('href', 'https://github.com/x');
-    expect(screen.getByTestId('hero-linkedin')).toHaveAttribute(
-      'href',
-      'https://linkedin.com/in/x',
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'I build back ends for real hardware.',
     );
+    expect(screen.getByText('I build systems.')).toBeInTheDocument();
+    expect(screen.getByTestId('cv-download')).toHaveClass('btn', 'primary');
+    expect(screen.getByTestId('hero-see-work')).toHaveAttribute('href', '#s-work');
   });
 
-  it('takes the alternative text of the picture in the language of the page', () => {
+  it('takes the text of the language, and the alternative text of the picture', () => {
     hero(profile(), 'vi');
 
     expect(screen.getByTestId('media-image')).toHaveAttribute('alt', 'Chân dung');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tiến Anh');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Tôi xây back end cho phần cứng thật.',
+    );
+    expect(screen.getByTestId('hero-see-work')).toHaveTextContent('Xem việc tiêu biểu');
   });
 
-  it('keeps the order of the DOM: name, tagline, summary, then the buttons', () => {
-    vi.stubEnv('FEATURE_CONTACT', 'true');
-    vi.stubEnv('TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
-    hero(profile());
+  it('keeps the order: who, the h1, the lead, then the actions, and the board after the text', () => {
+    const { container } = hero(profile());
 
     const order = [
+      screen.getByTestId('hero-name'),
       screen.getByRole('heading', { level: 1 }),
-      screen.getByText('Backend engineer'),
       screen.getByText('I build systems.'),
       screen.getByTestId('cv-download'),
-      screen.getByTestId('hero-contact'),
-      screen.getByTestId('hero-github'),
-      screen.getByTestId('hero-linkedin'),
+      container.querySelector<HTMLElement>('[data-parity="toolwall"]')!,
     ];
     order.slice(1).forEach((node, index) => {
       expect(
@@ -81,98 +77,66 @@ describe('Hero with all the data (FR1.1)', () => {
     hero(profile());
 
     const section = screen.getByTestId('hero');
-    expect(section).toHaveAttribute('aria-labelledby', 'hero-title');
+    expect(section).toHaveAttribute('aria-labelledby', 'h-top');
     expect(section.className).not.toContain('reveal');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('id', 'hero-title');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveAttribute('id', 'h-top');
   });
 });
 
 describe('Hero with data missing (FR6.1)', () => {
-  it('draws no circle when there is no avatar: the name starts the block', () => {
-    const { container } = hero(profile({ avatar: null }));
+  it('has the name as the h1 when there is no statement in the language', () => {
+    hero(profile({ statement: L('Only English', null) }), 'vi');
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tiến Anh');
+  });
+
+  it('draws the square with the initials of the name when there is no avatar', () => {
+    hero(profile({ avatar: null }));
 
     expect(screen.queryByTestId('media-image')).toBeNull();
-    expect(screen.queryByTestId('media-placeholder')).toBeNull();
-    expect(container.querySelector('.hero > h1:first-child')).not.toBeNull();
+    expect(screen.getByTestId('media-placeholder')).toBeInTheDocument();
   });
 
   it('has exactly one h1, the name of the site, and no picture when there is no profile', () => {
-    hero({ profile: null, experiences: [], skills: [] });
+    const { container } = hero({ profile: null, experiences: [], skills: [] });
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Site Name');
     expect(screen.queryByTestId('media-image')).toBeNull();
-    expect(screen.queryByTestId('media-placeholder')).toBeNull();
-    expect(screen.queryByTestId('hero-github')).toBeNull();
     expect(screen.getByTestId('cv-download')).toBeInTheDocument();
+    expect(container.querySelector('[data-parity="toolwall"] svg')).not.toBeNull();
   });
 
   it('uses the name of the site when the name has no translation for the language', () => {
-    hero(profile({ fullName: L('Tien Anh', null), avatar: null }), 'vi', 'Portfolio');
+    hero(
+      profile({ fullName: L('Tien Anh', null), statement: null, avatar: null }),
+      'vi',
+      'Portfolio',
+    );
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Portfolio');
-    expect(screen.getByRole('heading', { level: 1 }).textContent).not.toBe('');
-    expect(screen.queryByTestId('media-placeholder')).toBeNull();
   });
 
-  it('leaves out the tagline and the summary instead of leaving an empty line', () => {
+  it('leaves out the role and the lead instead of leaving an empty line', () => {
     const { container } = hero(profile({ headline: L(null, null), summary: L('  ', null) }));
 
-    expect(container.querySelector('.hero-headline')).toBeNull();
+    expect(container.querySelector('.hero-role')).toBeNull();
     expect(container.querySelector('.hero-summary')).toBeNull();
     expect(container.querySelectorAll('p:empty')).toHaveLength(0);
   });
 
-  it('leaves out the buttons of the links it does not have', () => {
-    hero(profile({ links: [{ kind: 'github', label: 'Code', url: 'https://github.com/x' }] }));
-
-    expect(screen.getByTestId('hero-github')).toHaveTextContent('Code');
-    expect(screen.queryByTestId('hero-linkedin')).toBeNull();
-  });
-
-  it('shows both link buttons with their own text, or the default text', () => {
-    hero(
-      profile({
-        links: [
-          { kind: 'github', label: null, url: 'https://github.com/x' },
-          { kind: 'linkedin', label: 'My profile', url: 'https://linkedin.com/in/x' },
-        ],
-      }),
-    );
-
-    expect(screen.getByTestId('hero-github')).toHaveTextContent('GitHub');
-    expect(screen.getByTestId('hero-linkedin')).toHaveTextContent('My profile');
-  });
-
-  it('shows an avatar without alternative text as a picture with an empty alt', () => {
+  it('shows an avatar without alternative text with the portrait of the name as its alt', () => {
     hero(profile({ avatar: { publicPath: '/media/me.jpg', alt: L(null, null) } }));
 
-    expect(screen.getByTestId('media-image')).toHaveAttribute('alt', '');
-  });
-});
-
-describe('Hero and the feature flag of Contact (FR1.1)', () => {
-  it('has no Contact button when the feature is off', () => {
-    vi.stubEnv('FEATURE_CONTACT', 'false');
-    hero(profile());
-
-    expect(screen.queryByTestId('hero-contact')).toBeNull();
-  });
-
-  it('has a Contact button to the page of the language when the feature is on', () => {
-    vi.stubEnv('FEATURE_CONTACT', 'true');
-    vi.stubEnv('TURNSTILE_SITE_KEY', '1x00000000000000000000AA');
-    hero(profile(), 'vi');
-
-    expect(screen.getByTestId('hero-contact')).toHaveAttribute('href', '/vi/contact');
+    expect(screen.getByTestId('media-image')).toHaveAttribute('alt', 'Portrait of Tien Anh');
   });
 });
 
 describe('Hero with a long name (FR6.2)', () => {
   const long = 'Nguyễn Thị Phương Thảo Trần Hoàng Anh Tiến Đặng Quốc Việt '.repeat(2).trim();
 
-  it('writes the whole name in the h1 and does not cut it', () => {
-    hero(profile({ fullName: L(long, long) }), 'vi');
+  it('writes the whole statement in the h1 and does not cut it', () => {
+    hero(profile({ statement: L(long, long) }), 'vi');
 
     expect(long.length).toBeGreaterThan(80);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(long);
@@ -191,18 +155,52 @@ describe('CvAction keeps its states (FR1.1)', () => {
     render(<CvAction locale="en" availability={null} />);
 
     const button = screen.getByTestId('cv-download');
-    expect(button).toHaveClass('button', 'button-primary');
+    expect(button).toHaveClass('btn', 'primary');
     expect(button).toHaveAttribute('download');
   });
 
   it('keeps the secondary variant', () => {
     render(<CvAction locale="en" availability={null} variant="secondary" />);
 
-    expect(screen.getByTestId('cv-download')).toHaveClass('button-secondary');
+    expect(screen.getByTestId('cv-download')).toHaveClass('btn');
+    expect(screen.getByTestId('cv-download')).not.toHaveClass('primary');
   });
 });
 
 describe('SiteFooter (FR3.3)', () => {
+  it('links GitHub and LinkedIn from the profile, and leaves out one the owner does not have', () => {
+    const { rerender } = render(
+      <SiteFooter
+        locale="en"
+        siteName="A"
+        links={[
+          { kind: 'github', label: null, url: 'https://github.com/x' },
+          { kind: 'linkedin', label: null, url: 'https://linkedin.com/in/x' },
+        ]}
+      />,
+    );
+    expect(screen.getByTestId('footer-github')).toHaveAttribute('href', 'https://github.com/x');
+    expect(screen.getByTestId('footer-linkedin')).toHaveAttribute(
+      'href',
+      'https://linkedin.com/in/x',
+    );
+
+    rerender(
+      <SiteFooter
+        locale="en"
+        siteName="A"
+        links={[{ kind: 'github', label: null, url: 'https://github.com/x' }]}
+      />,
+    );
+    expect(screen.queryByTestId('footer-linkedin')).toBeNull();
+  });
+
+  it('has no colour picker', () => {
+    render(<SiteFooter locale="en" siteName="A" />);
+
+    expect(screen.queryByRole('group', { name: /colou?r|bộ màu/i })).toBeNull();
+  });
+
   it('keeps the copyright, the privacy link and the test ids', () => {
     render(<SiteFooter locale="vi" siteName="Tiến Anh" />);
 

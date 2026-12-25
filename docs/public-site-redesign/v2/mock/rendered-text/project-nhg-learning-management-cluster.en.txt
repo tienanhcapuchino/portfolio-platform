@@ -1,0 +1,45 @@
+# Chữ hiển thị của prototype v7, route #/projects/nhg-learning-management-cluster, ngôn ngữ en. Một dòng là một nút chữ, theo thứ tự DOM. Không gồm chữ ẩn (.vh, aria-hidden) và chữ trong hình SVG. Dùng để tra nội dung; khi so thật thì bài parity đo trong Chrome mới là chuẩn.
+AvePoint
+Learning management system for National Healthcare Group (Singapore)
+A learning management system for the medical staff of National Healthcare Group, with third-party integrations and migration of legacy training data. Built at AvePoint Vietnam, Feb 2025 – Feb 2026.
+Run the simulation
+AvePoint
+02/2025 – 02/2026
+Team size
+20
+Users
+~40,000
+Duration
+02/2025 – 02/2026
+ASP.NET Core
+LMS
+Data migration
+Integrations
+Kubernetes
+gRPC
+Problem
+Moving the old training records, step by step
+What I did
+Problem
+An LMS for National Healthcare Group (Singapore) that manages training programs for medical staff, with enterprise integrations to third-party systems and seamless migration of legacy training data from existing platforms.
+Moving the old training records, step by step
+Step 1 / 6
+Records sit in the old system
+Years of training history that staff still need.
+Back
+Next step
+Play it all
+Message log
+illustration, example IDs
+09:54:25.997
+legacy
+source ready, batch size 1,000
+What I did
+Owned several core modules: led design, implementation and optimization for scalability and long-term maintainability.
+Designed and implemented third-party integrations: API contracts, authentication, data synchronization and error management.
+Led the migration of legacy data from the client’s existing system to the new platform, keeping data integrity and consistency with minimal operational disruption.
+Had the authority to review and merge pull requests into the main branch, keeping code quality and architectural consistency in a 20-member team.
+Previous
+Smart Cabinet: an IoT smart locker system
+Next
+Curricula for Corporate Learning (AvePoint)

@@ -1,13 +1,15 @@
 import type { Metadata } from 'next';
 import {
-  ExperienceTimeline,
-  FeaturedProjects,
+  ClosingSection,
+  ExperienceRoute,
   Hero,
-  MetricsStrip,
-  ProductionSystem,
-  SkillGroups,
+  OffDuty,
+  ProofBand,
+  SelectedWork,
+  ToolGroups,
 } from '@/components/pages/HomeSections';
 import { ErrorPage } from '@/components/layout/ErrorPage';
+import { getPublicBranding } from '@/lib/api/branding';
 import { getCvAvailability, getProfilePage, getProjects } from '@/lib/api/content';
 import { ApiUnavailableError } from '@/lib/api/api-fetch';
 import { LOCALES } from '@/lib/config';
@@ -20,7 +22,7 @@ import {
   siteNameOf,
   type LocaleParams,
 } from '@/lib/page-data';
-import { buildMetadata, firstParagraph } from '@/lib/seo';
+import { buildMetadata, firstParagraph, tabTitle } from '@/lib/seo';
 
 export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
   const locale = await resolveLocale(props);
@@ -32,7 +34,7 @@ export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
   return buildMetadata({
     locale,
     path: '/',
-    title: headline ? `${name} - ${headline}` : t('seo.home.title', { name }),
+    title: headline ? tabTitle(name, headline) : t('seo.home.title', { name }),
     description:
       firstParagraph(summary) ?? summary ?? headline ?? t('seo.home.description', { name }),
     available: LOCALES.filter((language) => pick(page?.profile?.headline, language) !== null),
@@ -42,7 +44,7 @@ export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
 
 export default async function HomePage(props: LocaleParams) {
   const locale = await resolveLocale(props);
-  const [page, projects, availability] = await Promise.all([
+  const [page, projects, availability, branding] = await Promise.all([
     getProfilePage('/'),
     getProjects('/').catch((error: unknown) => {
       if (error instanceof ApiUnavailableError) {
@@ -51,6 +53,7 @@ export default async function HomePage(props: LocaleParams) {
       throw error;
     }),
     getCvAvailability('/').catch(() => null),
+    getPublicBranding(locale),
   ]);
   if (page.kind === 'not-found') {
     return <ErrorPage locale={locale} kind="not-found" />;
@@ -58,18 +61,24 @@ export default async function HomePage(props: LocaleParams) {
   const projectList = projects?.kind === 'ok' ? projects.data : [];
   const cv = availability?.kind === 'ok' ? availability.data : null;
   return (
-    <div className="page home" data-testid="home-page">
+    <div className="page home d w12" data-parity="app" data-testid="home-page">
       <Hero
         locale={locale}
         page={page.data}
         availability={cv}
         siteName={siteNameOf(page.data, locale)}
       />
-      <MetricsStrip locale={locale} projects={projectList} />
-      <ProductionSystem locale={locale} projects={projectList} />
-      <FeaturedProjects locale={locale} projects={projectList} />
-      <ExperienceTimeline locale={locale} page={page.data} />
-      <SkillGroups locale={locale} page={page.data} />
+      <ProofBand locale={locale} projects={projectList} />
+      <SelectedWork locale={locale} projects={projectList} />
+      <ExperienceRoute locale={locale} page={page.data} />
+      <ToolGroups locale={locale} page={page.data} projects={projectList} />
+      <OffDuty locale={locale} page={page.data} />
+      <ClosingSection
+        locale={locale}
+        availability={cv}
+        title={branding?.closingTitle}
+        text={branding?.closingText}
+      />
     </div>
   );
 }

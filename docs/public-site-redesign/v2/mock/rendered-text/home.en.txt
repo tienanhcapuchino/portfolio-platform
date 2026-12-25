@@ -1,0 +1,174 @@
+# Chữ hiển thị của prototype v7, route #/, ngôn ngữ en. Một dòng là một nút chữ, theo thứ tự DOM. Không gồm chữ ẩn (.vh, aria-hidden) và chữ trong hình SVG. Dùng để tra nội dung; khi so thật thì bài parity đo trong Chrome mới là chuẩn.
+Nguyễn Hữu Tiến Anh
+Back-end engineer, .NET and C#
+I build .NET back ends that have to work with real hardware.
+The tool cabinets at Noi Bai Airport run on a back end I built alone, MQTT broker included. About 30 tools in each, and every loan is tracked against a staff card.
+Download CV (PDF)
+See selected work
+29 of 30 in place. Out on loan: a wrench.
+Take a tool and watch the loan go through. Illustration, example IDs.
+Borrow one
+Return it
+4
+tool cabinets live at Noi Bai Airport
+Smart Cabinet
+32
+cameras on one alert platform
+NVR camera platform
+5,070
+computers reporting their QC checks
+PC quality check
+40,000
+medical staff on a learning system in Singapore
+NHG learning platform
+Selected work
+Three systems, each told by the problem it solved.
+Why I wrote my own MQTT broker
+Four RFID tool cabinets at Noi Bai Airport talk to an Android app and a web server in real time. With an off-the-shelf broker, my back end would have been one more client. So I wrote one myself and put it inside.
+Read the case study
+With Mosquitto, my back end is one more client
+Android app
+Cabinets
+My back end
+Mosquitto
+What I built: the broker lives inside my back end
+Android app
+Cabinets
+My back end
+MQTT broker inside
+A report that no longer reads 500 pages from a camera recorder
+The recorder returns face history 32 records at a time, so a wide report took several minutes. Now 30 days of history are synced to PostgreSQL, and only the newest records are read live.
+Read the case study
+Before: about 500 pages from the recorder, 32 records each
+Now: one database query, plus the newest records from the recorder
+One order, five systems, one server on site
+An order comes in from the customer’s ERP or our own screen. This on-premise server checks stock, starts production and has robots bring the finished gift to the customer. 12 open API endpoints, team of three.
+Read the case study
+One order, from two sources to the customer
+Customer ERP
+sends orders in
+Our ERP screen
+orders typed in
+Our ERP server
+on site, REST API
+Camera AI
+photo
+MES
+production
+WMS
+stock
+When the order is done, MES and WMS send an AMR and a humanoid robot with the gift.
+Also built
+Portfolio platform
+This site
+In service
+since 12/2026
+This site: a .NET 10 API, a Next.js site and a React admin on one VPS, with no open ports.
+PC quality check platform
+Freelance
+In service
+since 03/2026
+5,070 computers report their QC checks through an Open API, with history and Excel export.
+Learning management system for National Healthcare Group (Singapore)
+AvePoint
+Delivered
+since 02/2025
+A learning system for about 40,000 medical staff in Singapore. I led the legacy data migration.
+Curricula for Corporate Learning (AvePoint)
+AvePoint
+Delivered
+since 09/2022
+A multi-tenant learning platform on microservices, for clients in six countries.
+See all 7 systems
+Experience
+A full-time job and freelance systems, side by side since April 2026.
+Middle Software Developer
+NTQ Solution JSC
+04/2026 – Present
+Software development across several company projects: e-commerce for European customers, internal company systems, and a real estate platform built from scratch.
+Worked on a real estate platform built from scratch: a mobile app backed by a .NET API, with Stripe, Google, Apple and Singpass integrations.
+Developed an e-commerce website for customers in Europe.
+1 more
+Built internal company systems with Odoo, Python and Java.
+Software Engineer (end-to-end delivery)
+Freelance
+Part-time, alongside full-time roles
+I own each project end to end and take on every role it needs: meeting customers, gathering requirements, planning, back-end development, DevOps and customer support.
+Smart Cabinet: built the whole back end for asset lending and RFID access control on my own, MQTT broker server included, while a teammate made the UI; version 1 live at Noi Bai International Airport in October 2025, version 2 in March 2026.
+Factory order integration server linking ERP, MES and WMS for Etek and EIU (Becamex Bình Dương), team of three.
+3 more
+NVR camera and alert platform with realtime alerts and zone reports for Etek and EIU, team of three.
+PC quality check platform with an Open API for QC agents, team of two.
+All three systems went live on customer sites and passed customer acceptance in December 2026.
+Software Developer
+AvePoint
+08/2022 – 03/2026
+Back-end development of learning management systems (LMS) and corporate learning platforms on a microservices architecture.
+Delivered back-end features for about five LMS projects, each serving over 20,000 students.
+Designed and operated a production-grade microservice platform serving 3,000+ concurrent users and 10+ tenants.
+2 more
+Implemented cloud-native storage, caching, messaging and database solutions (Azure Storage, Redis, RabbitMQ, PostgreSQL) for reliability and fault-tolerant asynchronous processing.
+Automated CI/CD pipelines (GitLab CI), reducing release time by about 60%.
+Full CV, with skills and education
+Tools
+Each one with the systems I used it in.
+Programming languages
+C#
+Factory server, NVR, PC QC, This site, Smart Cabinet, NHG LMS, Curricula
+SQL
+JavaScript
+TypeScript
+Frameworks
+ASP.NET Core
+Factory server, NVR, PC QC, This site, NHG LMS, Curricula
+React
+Factory server, NVR, PC QC, This site
+ORM
+Entity Framework Core
+Architecture
+Microservices
+Curricula
+CQRS
+Clean Architecture
+Messaging & service communication
+RabbitMQ
+NVR, Curricula
+MQTT
+Smart Cabinet
+gRPC
+NHG LMS, Curricula
+REST
+Data
+PostgreSQL
+Factory server, NVR, PC QC, This site, Curricula
+Redis
+NVR
+DevOps & cloud
+Docker
+Factory server, NVR, This site
+Kubernetes
+NHG LMS, Curricula
+GitLab CI
+Factory server, PC QC
+Azure Storage
+Azure Key Vault
+Spoken languages
+English (good working proficiency)
+Off duty
+Away somewhere with friends whenever we can
+Badminton now and then
+Action films, the louder the better
+Lofi playlists while I code
+Something new to take apart and try for real
+Borrow an engineer.
+Tell me what the system does and where it hurts. I answer by email.
+Fill in a slip
+Download CV (PDF)
+Lending slip
+No. 0001
+Item
+One back-end engineer, .NET and C#
+Lending period
+Negotiable
+Return condition
+Better documented than I found it

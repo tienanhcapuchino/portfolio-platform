@@ -23,7 +23,7 @@ const themeColors = (mode: 'light' | 'dark', palette: ThemePalette = colors) =>
  * The palettes of the extra themes, selected by `data-theme` on the root element. Every selector is
  * more specific than the base blocks, so a theme wins in light mode, under the operating system's
  * dark preference and under the class "dark"; the class "light" still pins light mode. The theme
- * `claude` has no block: its palette is the base one.
+ * `workshop` has no block: its palette is the base one.
  */
 const themeBlocks = () =>
   Object.entries(themes)
@@ -63,7 +63,7 @@ export function renderTokensCss(): string {
     ...scale('pf-shadow', shadow),
     ['pf-font-sans', typography.fontSans] as const,
     ['pf-font-mono', typography.fontMono] as const,
-    ['pf-font-serif', typography.fontSerif] as const,
+    ['pf-font-display', typography.fontDisplay] as const,
   ];
   return `${header}
 :root {
@@ -94,7 +94,7 @@ export function renderTailwindCss(): string {
     ['color-ring', 'var(--pf-focus-ring)'] as const,
     ['font-sans', 'var(--pf-font-sans)'] as const,
     ['font-mono', 'var(--pf-font-mono)'] as const,
-    ['font-serif', 'var(--pf-font-serif)'] as const,
+    ['font-display', 'var(--pf-font-display)'] as const,
     ...Object.keys(radius).map((name) => [`radius-${name}`, `var(--pf-radius-${name})`] as const),
     ...Object.keys(shadow).map((name) => [`shadow-${name}`, `var(--pf-shadow-${name})`] as const),
   ];

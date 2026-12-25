@@ -70,17 +70,23 @@ export const brandingVi = {
   'branding.theme.groupLabel': 'Theme của {site}',
   'branding.theme.option': '{site}: {theme}',
   'branding.theme.selected': 'Đang chọn',
-  'branding.theme.name.claude': 'Claude',
-  'branding.theme.name.ocean': 'Ocean',
-  'branding.theme.name.forest': 'Forest',
-  'branding.theme.name.violet': 'Violet',
-  'branding.theme.name.slate': 'Slate',
+  'branding.theme.name.workshop': 'Cam xưởng',
+  'branding.theme.name.blueprint': 'Xanh bản vẽ',
+  'branding.theme.name.verdigris': 'Ngọc gỉ đồng',
+  'branding.theme.name.arc': 'Tím hồ quang',
+  'branding.theme.name.safety': 'Vàng an toàn',
 
   'branding.text.siteName': 'Tên site',
   'branding.text.siteNameHint': 'Để trống thì dùng tên trong Hồ sơ.',
   'branding.text.copyright': 'Bản quyền',
   'branding.text.copyrightHint':
     'Dùng {year} cho năm hiện tại và {name} cho tên site. Để trống thì dùng "© {year} {name}".',
+
+  'branding.closing.title': 'Khối kết trang chủ',
+  'branding.closing.hint':
+    'Tiêu đề và đoạn chữ ở cuối trang chủ, cho từng ngôn ngữ. Để trống thì dùng chữ mặc định của site.',
+  'branding.closing.titleLabel': 'Tiêu đề kết ({lang})',
+  'branding.closing.textLabel': 'Đoạn kết ({lang})',
 
   'branding.issue.too_long': 'Tối đa {max} ký tự.',
   'branding.issue.invalid_characters': 'Chỉ nhập văn bản một dòng, không có ký tự điều khiển.',
@@ -194,14 +200,19 @@ export const brandingEn: Record<BrandingKey, string> = {
   'branding.theme.groupLabel': 'Theme of the {site}',
   'branding.theme.option': '{site}: {theme}',
   'branding.theme.selected': 'Selected',
-  'branding.theme.name.claude': 'Claude',
-  'branding.theme.name.ocean': 'Ocean',
-  'branding.theme.name.forest': 'Forest',
-  'branding.theme.name.violet': 'Violet',
-  'branding.theme.name.slate': 'Slate',
+  'branding.theme.name.workshop': 'Workshop orange',
+  'branding.theme.name.blueprint': 'Blueprint blue',
+  'branding.theme.name.verdigris': 'Verdigris teal',
+  'branding.theme.name.arc': 'Arc violet',
+  'branding.theme.name.safety': 'Safety yellow',
 
   'branding.text.siteName': 'Site name',
   'branding.text.siteNameHint': 'Leave empty to use the name in the profile.',
+  'branding.closing.title': 'Closing block of the home page',
+  'branding.closing.hint':
+    'The title and the text at the end of the home page, per language. Leave empty to use the default text of the site.',
+  'branding.closing.titleLabel': 'Closing title ({lang})',
+  'branding.closing.textLabel': 'Closing text ({lang})',
   'branding.text.copyright': 'Copyright',
   'branding.text.copyrightHint':
     'Use {year} for the current year and {name} for the site name. Leave empty to use "© {year} {name}".',

@@ -7,6 +7,8 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 ## [Unreleased]
 
 ### Added
+- Runbook for the first deploy with U15 (`docs/runbooks/deploy-public-site-v2.md`): planned downtime, backup, design mock, way back.
+- Public site v7 (U15): every public page (home, projects, seven project pages with the flow simulation, CV, contact, privacy, 404) and the Ctrl K / Cmd K command palette are measured against the prototype by `scripts/design-parity.ps1`. Five colour themes (ADR-0044), flow simulation with fixed renderers and a JSON scenario (ADR-0045), `packages/flow-sim`.
 - Experience: a "Hide the dates on the site" option per entry (`hide_dates` column, default false, added by a backward compatible migration). The home page, the CV page and the CV PDF then leave the period out; the months are still stored and sort the list. The admin list marks such an entry. Meant for the freelance entry.
 - Open Graph and Twitter card tags on every public page: title, description, address, language and a picture (the cover of a project, else the profile avatar), so a link pasted into LinkedIn shows a preview.
 - English `README.md` with an architecture diagram, "what to look at", scope and trade-offs, and a "How this was built" section; the Vietnamese README moved to `README.vi.md`.
@@ -21,7 +23,11 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - `STATUS_PAGE_URL` (web): when set to an https address the home page links to it.
 
 ### Changed
+- Public site: about 5 KB less script on every page. The texts of both languages were part of it, for two lines of the error page.
+- Public site: links between its pages open without loading the document again, and switching the language keeps the place on the page. The focus ring takes the accent colour instead of the signal colour of the prototype, for a contrast of at least 3:1.
+- The Lighthouse step of `test.yml` is off for now, so the demo can be deployed; the script and the floor of 95 stay as they are.
 - Development process: the full 33-stage AI-DLC is replaced by a lean loop (plan, owner approval, build, owner-run verification, ship) described in `docs/workflow.md` and `docs/workflow.vi.md`, with `/plan`, `/build`, `/review` and `/ship` skills, one reviewer agent, `docs/roadmap.md` and a work file template in `docs/work/`. The AI no longer runs `scripts/verify.ps1`, the end-to-end or Lighthouse suites or any test command (`CLAUDE.md` forbids it and `.claude/settings.json` refuses the common forms); `git commit` and `git push` always ask first. Changes to authentication, migrations, secrets or infrastructure need a reviewer-agent pass. Recorded as ADR-0043 (`docs/adr/0043-lean-workflow.md`); new ADRs are written as `docs/adr/NNNN-<slug>.md`.
+- Verification in three tiers: `scripts/quick.ps1` is a fast loop the AI runs itself on the changed files (prettier, eslint, type check, related vitest tests, build, `dotnet format`, unit tests); `scripts/verify.ps1` no longer stops at the first failure and writes `.verify-tmp/verify/summary.md` (`-Only`, `-From`, `-Skip`); `scripts/e2e.ps1` and `scripts/design-parity.ps1` write a summary too and can rerun only what failed (`-LastFailed`; e2e also `-Spec` and `-Isolated`). Both workflow documents and the Vietnamese README describe the same three tiers.
 - The U11 build-and-test drafts moved from `aidlc/` to `docs/u11-site-branding/construction/build-and-test/`.
 - The pages that mention the production runbook (`CLAUDE.md`, `docs/README.md`, `docs/operation/README.md`, `docs/03-quy-trinh-ai-dlc.md`, `docs/technical-environment.md`, `deploy/README.md`) name the private repository `portfolio-runbook` instead of "a separate wiki".
 - `deploy/README.md` keeps only the local run and the repository settings; the checklist for the production server and the steps that run on it moved to the private runbook of the owner.
@@ -43,6 +49,23 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - ADR-004 (escalating lockout) is marked superseded by the fixed 60 minute lockout; ADR-005 is marked amended.
 
 ### Fixed
+- Runbook of the first deploy of public site v2: the backup, data removal and restore commands run as the database administrator. With the role of the application the server refuses them.
+- Public site: the first visitor after a save in the admin sees the new content. When the clocks of the machine had drifted apart, the old answer was served once more.
+- Public site against the prototype, second review: dark rules keep the strength they have in the prototype (the marks of the timeline were too dark), the mark of the header has its ring in dark mode, the blurred copy behind a cover fills its frame, the wrench is off the board from the first picture, and the tab of a page that is not found says so.
+- `robots.txt` names the sitemap of the running site. It was written when the image was built and always said `localhost`.
+- "Play it all" of the flow simulations did nothing on the site, and on a phone the words of a step covered the top of the drawing: the code looked for the header by its name in the prototype.
+- Public site against the prototype: two dark rules were lost when the stylesheet was generated (the message log was too light), the tick box of a simulation has its margin back, the links of the footer are 2rem high to press, and the first step of a simulation and the line under the tool board are written by the server, so nothing appears late.
+- Admin > Skills: adding a skill opens the page it is on. With 20 skills or more it was added on a later page and seemed lost.
+- Public site: a very long word in a name, title, label or chip breaks onto the next line. It made the page scroll sideways or was cut off on a phone.
+- Public site: the small text on the lit box of the home diagrams is easier to read in the blueprint, verdigris and arc themes (contrast was under 4.5:1).
+- Project pages: the simulation stops its timers when the page is left, the part being read is announced in the contents list, and repeated text no longer gives a console warning.
+- Public site accessibility: "Previous" and "Next" have enough contrast, the labels of the brand and the command palette button hold their visible text, and the message log is a real list. The axe checks no longer have exceptions.
+- `scripts/lighthouse.ps1` starts the image store with the API (pictures answered 503), and its theme proxy sends text with gzip like the web does.
+- `scripts/lighthouse.ps1` writes `.verify-tmp/lighthouse/summary.md`: the scores and timings of every page, and the audits that pull a failed page down.
+- Command palette: the email command copies the address and says so, the CV downloads in place like the button does, and the colour mode and the language no longer depend on the buttons of the header.
+- Project pages show the "Live demo" button again when the project has a demo link, and the privacy page the date of its last update.
+- `seed-design-mock` can run a second time on the same database: it removes the rows that use an image before it replaces the image.
+- The pages of the projects are back under 150 KB of script: the simulation code loads after the page, and the project filter no longer carries the dictionaries of both languages.
 - A new project stores an empty repository or demo link as none, as saving an existing one already did.
 - Saving a project reports every problem at once: a bad fact no longer hides a bad slug or title until the next save.
 - The profile avatar sent by the public api carries the person's name as its alt text (it was empty).

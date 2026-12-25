@@ -42,8 +42,17 @@ public static class AdminContentMapper
                 Stored(project.ProductionSystem.Scale),
                 Stored(project.ProductionSystem.Architecture),
                 Stored(project.ProductionSystem.TradeOffs),
-                Stored(project.ProductionSystem.MeasuredResults)));
+                Stored(project.ProductionSystem.MeasuredResults)),
+            Stored(project.CaseTitle),
+            Stored(project.CaseLead),
+            Stored(project.Place),
+            PeriodOf(project.StartMonth, project.EndMonth),
+            project.FlowScenario,
+            project.Showcase);
     }
+
+    private static PeriodDto? PeriodOf(DateOnly? start, DateOnly? end) =>
+        start is null && end is null ? null : new PeriodDto(start is { } first ? Month(first) : null, end is { } last ? Month(last) : null);
 
     public static SitePageDto ToDto(SitePage page)
     {
@@ -63,7 +72,10 @@ public static class AdminContentMapper
                 .Select(link => new ProfileLinkDto(link.Kind.ToString().ToLowerInvariant(), link.Label, link.Url, link.DisplayOrder))
                 .ToList(),
             profile.AvatarMediaId,
-            profile.Version);
+            profile.Version,
+            Stored(profile.Statement),
+            profile.Hobbies.OrderBy(hobby => hobby.DisplayOrder).Select(hobby => new ProfileHobbyDto(hobby.Icon, Stored(hobby.Text), hobby.DisplayOrder)).ToList(),
+            profile.Showcase);
     }
 
     public static ExperienceDto ToDto(Experience experience)

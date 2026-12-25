@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useI18n } from '@/i18n/I18nProvider';
 import type { Language } from './contentApi';
+import { LIMITS } from './limits';
 import { FACT_LIMITS, SYSTEM_PARTS } from './projectFacts';
 import type { Facts, SystemPart } from './projectFacts';
 import { TextField } from './TextField';
@@ -198,6 +199,87 @@ export function ProductionSystemFields({
           lang={lang}
         />
       ))}
+    </fieldset>
+  );
+}
+
+/**
+ * How a project is told on the home page and in the list (U15): the problem as a title and two sentences, where it was done,
+ * and the months it ran. The texts follow the open language tab; the months do not depend on a language.
+ */
+export function CaseFields({
+  facts,
+  lang,
+  onChange,
+  disabled,
+}: {
+  facts: Facts;
+  lang: Language;
+  onChange: (next: Partial<Facts>) => void;
+  disabled: boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <fieldset
+      className="flex flex-col gap-4 rounded-md border border-border p-3"
+      disabled={disabled}
+      data-testid="project-case"
+    >
+      <legend className="px-1 text-sm font-medium">{t('content.case.title')}</legend>
+      <p className="text-xs text-muted-foreground">{t('content.case.hint')}</p>
+      <TextField
+        label={t('content.case.caseTitle')}
+        value={facts.caseTitle[lang]}
+        onChange={(value) => onChange({ caseTitle: { ...facts.caseTitle, [lang]: value } })}
+        max={LIMITS.caseTitle}
+        testId="project-case-title-input"
+        disabled={disabled}
+        lang={lang}
+      />
+      <TextField
+        label={t('content.case.caseLead')}
+        value={facts.caseLead[lang]}
+        onChange={(value) => onChange({ caseLead: { ...facts.caseLead, [lang]: value } })}
+        max={LIMITS.caseLead}
+        multiline
+        rows={3}
+        testId="project-case-lead-input"
+        disabled={disabled}
+        lang={lang}
+      />
+      <TextField
+        label={t('content.case.place')}
+        value={facts.place[lang]}
+        onChange={(value) => onChange({ place: { ...facts.place, [lang]: value } })}
+        max={LIMITS.place}
+        hint={t('content.case.placeHint')}
+        testId="project-place-input"
+        disabled={disabled}
+        lang={lang}
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="project-period-start">{t('content.case.periodStart')}</Label>
+          <Input
+            id="project-period-start"
+            type="month"
+            value={facts.periodStart}
+            data-testid="project-period-start"
+            onChange={(event) => onChange({ periodStart: event.target.value })}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <Label htmlFor="project-period-end">{t('content.case.periodEnd')}</Label>
+          <Input
+            id="project-period-end"
+            type="month"
+            value={facts.periodEnd}
+            data-testid="project-period-end"
+            onChange={(event) => onChange({ periodEnd: event.target.value })}
+          />
+          <p className="text-xs text-muted-foreground">{t('content.case.periodHint')}</p>
+        </div>
+      </div>
     </fieldset>
   );
 }

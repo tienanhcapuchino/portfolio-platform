@@ -1,4 +1,5 @@
 using Portfolio.Application.Errors;
+using Portfolio.Domain.Content;
 
 namespace Portfolio.Application.Content.Admin;
 
@@ -29,7 +30,16 @@ public sealed record ProjectDto(
     string? DemoUrl,
     IReadOnlyList<ProjectMetricDto> Metrics,
     IReadOnlyList<string> Tags,
-    ProductionSystemDto ProductionSystem);
+    ProductionSystemDto ProductionSystem,
+    Localized? CaseTitle = null,
+    Localized? CaseLead = null,
+    Localized? Place = null,
+    PeriodDto? Period = null,
+    FlowScenario? FlowScenario = null,
+    ProjectShowcase? Showcase = null);
+
+/// <summary>When a project was done: the first and the last month as <c>yyyy-MM</c>; no end means it goes on, no start means no period.</summary>
+public sealed record PeriodDto(string? Start, string? End);
 
 public sealed record ProjectListItem(
     Guid Id,
@@ -57,6 +67,9 @@ public sealed record SitePageListItem(Guid Id, string Slug, string Title, Public
 
 public sealed record ProfileLinkDto(string Kind, string? Label, string Url, int DisplayOrder);
 
+/// <summary>A hobby: an icon code of the closed list, a short sentence in both languages and its place.</summary>
+public sealed record ProfileHobbyDto(string? Icon, Localized? Text, int DisplayOrder);
+
 public sealed record ProfileDto(
     Guid Id,
     Localized FullName,
@@ -64,7 +77,10 @@ public sealed record ProfileDto(
     Localized Summary,
     IReadOnlyList<ProfileLinkDto> Links,
     Guid? AvatarMediaId,
-    int Version);
+    int Version,
+    Localized? Statement = null,
+    IReadOnlyList<ProfileHobbyDto>? Hobbies = null,
+    ProfileShowcase? Showcase = null);
 
 public sealed record ExperienceDto(
     Guid Id,
@@ -98,7 +114,14 @@ public sealed record ProjectRequest(
     string? DemoUrl = null,
     IReadOnlyList<ProjectMetricDto>? Metrics = null,
     IReadOnlyList<string>? Tags = null,
-    ProductionSystemDto? ProductionSystem = null);
+    ProductionSystemDto? ProductionSystem = null,
+    Localized? CaseTitle = null,
+    Localized? CaseLead = null,
+    Localized? Place = null,
+    PeriodDto? Period = null,
+    FlowScenario? FlowScenario = null,
+    bool? ClearFlowScenario = null,
+    ProjectShowcase? Showcase = null);
 
 public sealed record SitePageRequest(Localized? Title, Localized? Body);
 
@@ -109,7 +132,10 @@ public sealed record ProfileRequest(
     Localized? Headline,
     Localized? Summary,
     IReadOnlyList<ProfileLinkDto>? Links,
-    Guid? AvatarMediaId);
+    Guid? AvatarMediaId,
+    Localized? Statement = null,
+    IReadOnlyList<ProfileHobbyDto>? Hobbies = null,
+    ProfileShowcase? Showcase = null);
 
 public sealed record ExperienceRequest(
     string? Kind,

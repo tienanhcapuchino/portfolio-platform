@@ -40,7 +40,7 @@ describe('the sidebar (BR27.1)', () => {
       settings({
         copyrightText: '© {year} {name}',
         siteName: 'Studio Anh',
-        adminTheme: 'forest',
+        adminTheme: 'verdigris',
         adminLogo: { light: refOf(logo), dark: null },
         version: 1,
       }),
@@ -53,7 +53,9 @@ describe('the sidebar (BR27.1)', () => {
     expect(screen.getByTestId('sidebar-copyright')).toHaveTextContent(
       `© ${new Date().getUTCFullYear()} Studio Anh`,
     );
-    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'forest'));
+    await waitFor(() =>
+      expect(document.documentElement).toHaveAttribute('data-theme', 'verdigris'),
+    );
   });
 
   it('shows the name as text when there is no logo', async () => {
@@ -88,7 +90,7 @@ describe('the sidebar (BR27.1)', () => {
 
       expect(screen.queryByTestId('sidebar-brand')).not.toBeInTheDocument();
       expect(screen.queryByTestId('sidebar-copyright')).not.toBeInTheDocument();
-      expect(document.documentElement).toHaveAttribute('data-theme', 'claude');
+      expect(document.documentElement).toHaveAttribute('data-theme', 'workshop');
       view.unmount();
     }
   });
@@ -114,14 +116,15 @@ describe('the sidebar (BR27.1)', () => {
 describe('the sign-in page (BR27.1)', () => {
   it('shows the name, the copyright and the theme at once', async () => {
     server.use(signedOut);
-    fakeBranding([], settings({ siteName: 'Studio Anh', adminTheme: 'violet', version: 1 }));
+    fakeBranding([], settings({ siteName: 'Studio Anh', adminTheme: 'arc', version: 1 }));
     renderApp('/login');
 
     expect(await screen.findByTestId('login-brand-name')).toHaveTextContent('Studio Anh');
     expect(screen.getByTestId('login-copyright')).toHaveTextContent(
       `© ${new Date().getUTCFullYear()} Studio Anh`,
     );
-    expect(document.documentElement).toHaveAttribute('data-theme', 'violet');
+    // The colour set is put on the page by an effect after the name is drawn, so it is awaited like the sidebar's.
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'arc'));
   });
 
   it('is usable with the defaults while the read is slow or fails, and never waits on it', async () => {

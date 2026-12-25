@@ -1,11 +1,18 @@
 import type { Metadata } from 'next';
-import { ProjectCard } from '@/components/pages/ProjectCard';
-import { TagFilter } from '@/components/pages/TagFilter';
+import { FeaturedCases } from '@/components/pages/FeaturedCases';
+import { ProjectIndex } from '@/components/pages/ProjectsParts';
 import { getProjects } from '@/lib/api/content';
-import { distinctTags, projectsFor } from '@/lib/content/localized';
+import { projectsFor } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
-import { avatarShareImage, profileOrNull, resolveLocale, type LocaleParams } from '@/lib/page-data';
-import { buildMetadata } from '@/lib/seo';
+import {
+  avatarShareImage,
+  profileOrNull,
+  resolveLocale,
+  siteNameOf,
+  type LocaleParams,
+} from '@/lib/page-data';
+import { Crumbs } from '@/components/layout/Crumbs';
+import { buildMetadata, tabTitle } from '@/lib/seo';
 
 type Props = LocaleParams & {
   readonly searchParams: Promise<{ readonly tag?: string | string[] }>;
@@ -14,13 +21,14 @@ type Props = LocaleParams & {
 export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
   const locale = await resolveLocale(props);
   const t = translator(locale);
+  const profile = await profileOrNull('/projects');
   return buildMetadata({
     locale,
     path: '/projects',
-    title: t('seo.projects.title'),
+    title: tabTitle(t('seo.projects.title'), siteNameOf(profile, locale)),
     description: t('seo.projects.description'),
     available: ['en', 'vi'],
-    image: avatarShareImage(await profileOrNull('/projects'), locale),
+    image: avatarShareImage(profile, locale),
   });
 }
 
@@ -32,32 +40,50 @@ export default async function ProjectsPage(props: Props) {
 
   const result = await getProjects('/projects');
   const all = result.kind === 'ok' ? projectsFor(result.data, locale) : [];
-  const shown = selected ? all.filter((project) => project.tags.includes(selected)) : all;
+  // The list is told newest first, by the month the work started; a project without a period goes last.
+  const newestFirst = [...all].sort((left, right) =>
+    (right.period?.start ?? '').localeCompare(left.period?.start ?? ''),
+  );
+  // The three cases of the home page, in the order the owner set (`homeCaseOrder`).
+  const featured = all
+    .filter((project) => project.showcase?.homeCaseOrder != null)
+    .sort((a, b) => (a.showcase?.homeCaseOrder ?? 0) - (b.showcase?.homeCaseOrder ?? 0))
+    .slice(0, 3);
 
   return (
-    <div className="page" data-testid="projects-page">
-      <h1>{t('projects.title')}</h1>
-      <TagFilter locale={locale} tags={distinctTags(all)} selected={selected} />
-      {all.length === 0 ? (
-        <p className="muted" data-testid="projects-empty">
-          {t('projects.empty')}
-        </p>
-      ) : shown.length === 0 ? (
-        <p className="muted" data-testid="projects-none">
-          {t('projects.filter.none')}
-        </p>
-      ) : (
-        <div className="project-grid">
-          {shown.map((project, index) => (
-            <ProjectCard
-              key={project.slug}
-              project={project}
+    <div className="page projects" data-testid="projects-page">
+      <Crumbs locale={locale} trail={[{ label: t('projects.title') }]} />
+      <div className="wrap" data-parity="app">
+        <header className="head" data-parity="page-head">
+          {all.length > 0 ? (
+            <span className="eyebrow">{t('projects.eyebrow', { count: all.length })}</span>
+          ) : null}
+          <h1>{t('projects.title')}</h1>
+          <p>{t('projects.lead')}</p>
+        </header>
+        {all.length === 0 ? (
+          <p className="fine" data-testid="projects-empty">
+            {t('projects.empty')}
+          </p>
+        ) : (
+          <>
+            <FeaturedCases locale={locale} projects={featured} />
+            <h2 className="pj-all" data-parity="all-title">
+              {t('projects.all')}
+            </h2>
+            <ProjectIndex
               locale={locale}
-              priority={index === 0}
+              projects={newestFirst}
+              labels={{
+                filter: t('projects.filter.label'),
+                all: t('projects.filter.all'),
+                count: t('projects.count'),
+              }}
+              initialTag={selected}
             />
-          ))}
-        </div>
-      )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

@@ -47,8 +47,29 @@ public sealed partial class ProfileAdminService(
             });
         }
 
+        IReadOnlyList<ProfileHobby>? hobbies = null;
+        if (request.Hobbies is { } hobbyRequests)
+        {
+            var built = new List<ProfileHobby>();
+            foreach (var hobby in hobbyRequests)
+            {
+                if (hobby is null)
+                {
+                    issues.Add(new ContentIssue("hobbies", ContentIssue.Invalid));
+                    continue;
+                }
+
+                ContentChecks.Guard(issues, () => built.Add(new ProfileHobby(hobby.Icon ?? string.Empty, AdminContentMapper.ToText(hobby.Text), hobby.DisplayOrder)));
+            }
+
+            hobbies = built;
+        }
+
         var draft = new ProfileDraft(AdminContentMapper.ToText(request.FullName))
         {
+            Statement = request.Statement is null ? null : AdminContentMapper.ToText(request.Statement),
+            Hobbies = hobbies,
+            Showcase = request.Showcase,
             Headline = AdminContentMapper.ToText(request.Headline),
             Summary = AdminContentMapper.ToText(request.Summary),
             Links = links,

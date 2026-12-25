@@ -32,6 +32,11 @@ internal static class ContentModelConfiguration
         Localized(profile, item => item.FullName, "full_name", Profile.FullNameMaxLength);
         Localized(profile, item => item.Headline, "headline", Profile.HeadlineMaxLength);
         Localized(profile, item => item.Summary, "summary", Profile.SummaryMaxLength);
+        // New in U15 (ADR-0044): nullable columns and a default, so the image of the release before it still runs on the new schema.
+        Localized(profile, item => item.Statement, "statement", Profile.StatementMaxLength);
+        profile.Property(item => item.Hobbies).IsJsonList();
+        profile.Property(item => item.Hobbies).HasDefaultValueSql("'[]'::jsonb");
+        profile.Property(item => item.Showcase).HasColumnName("showcase").IsJsonDocument();
         profile.Property(item => item.Links).IsJsonList();
         profile.Property(item => item.AvatarMediaId);
         profile.Property(item => item.Version);
@@ -41,14 +46,14 @@ internal static class ContentModelConfiguration
     {
         experience.ToTable("experiences", table =>
         {
-            table.HasCheckConstraint("ck_experiences_kind", "kind IN ('work', 'education')");
+            table.HasCheckConstraint("ck_experiences_kind", "kind IN ('work', 'education', 'freelance')");
             NotBlank(table, "experiences", "organization", "role", "description");
         });
         experience.Property(item => item.Kind)
             .HasMaxLength(16)
             .HasConversion(
-                kind => kind == ExperienceKind.Work ? "work" : "education",
-                text => text == "work" ? ExperienceKind.Work : ExperienceKind.Education);
+                kind => kind == ExperienceKind.Work ? "work" : kind == ExperienceKind.Freelance ? "freelance" : "education",
+                text => text == "work" ? ExperienceKind.Work : text == "freelance" ? ExperienceKind.Freelance : ExperienceKind.Education);
         Localized(experience, item => item.Organization, "organization", Experience.NameMaxLength);
         Localized(experience, item => item.Role, "role", Experience.NameMaxLength);
         experience.Property(item => item.StartMonth);
@@ -92,6 +97,14 @@ internal static class ContentModelConfiguration
         project.Property(item => item.Metrics).IsJsonList();
         project.Property(item => item.Tags).IsJsonList();
         project.Property(item => item.Featured);
+        // New in U15 (ADR-0044, ADR-0045): every column is nullable or has a default.
+        Localized(project, item => item.CaseTitle, "case_title", Project.CaseTitleMaxLength);
+        Localized(project, item => item.CaseLead, "case_lead", Project.CaseLeadMaxLength);
+        Localized(project, item => item.Place, "place", Project.PlaceMaxLength);
+        project.Property(item => item.StartMonth).HasColumnName("start_month");
+        project.Property(item => item.EndMonth).HasColumnName("end_month");
+        project.Property(item => item.FlowScenario).HasColumnName("flow_scenario").IsJsonDocument();
+        project.Property(item => item.Showcase).HasColumnName("showcase").IsJsonDocument();
         project.Property(item => item.RepositoryUrl).HasMaxLength(ContentRules.UrlMaxLength);
         project.Property(item => item.DemoUrl).HasMaxLength(ContentRules.UrlMaxLength);
         project.Property(item => item.CoverMediaId);

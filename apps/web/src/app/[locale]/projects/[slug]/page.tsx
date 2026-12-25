@@ -1,27 +1,23 @@
+import { Simulation, parseFlow, staticCaptionOf } from '@portfolio/flow-sim';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { Crumbs } from '@/components/layout/Crumbs';
 import { LanguageNotice } from '@/components/layout/LanguageNotice';
-import { ProjectCover } from '@/components/pages/ProjectCover';
-import { MarkdownContent } from '@/components/markdown/MarkdownContent';
+import { CaseBody } from '@/components/pages/CaseSection';
+import { ProjectToc, RunSimulation } from '@/components/pages/ProjectToc';
+import { PicturePair } from '@/components/pictures/ProjectPicture';
 import { safeUrl } from '@/components/markdown/safe-url';
-import { getProject } from '@/lib/api/content';
+import { SiteLink } from '@/components/ui/SiteLink';
+import { getProject, getProjects } from '@/lib/api/content';
+import { caseSections } from '@/lib/content/case-body';
 import { type Locale } from '@/lib/config';
-import { headingInfo, offsetFor, topHeadings } from '@/lib/content/headings';
-import { availableLocales, labelledMetrics, pick } from '@/lib/content/localized';
-import { translator, type MessageKey } from '@/lib/i18n';
+import { availableLocales, labelledMetrics, pick, projectsFor } from '@/lib/content/localized';
+import { translator } from '@/lib/i18n';
 import { localizedPath } from '@/lib/locale-path';
-import { avatarShareImage, profileOrNull, resolveLocale } from '@/lib/page-data';
-import { buildMetadata, firstParagraph } from '@/lib/seo';
+import { avatarShareImage, profileOrNull, resolveLocale, siteNameOf } from '@/lib/page-data';
+import { buildMetadata, firstParagraph, tabTitle } from '@/lib/seo';
 
 type Props = { readonly params: Promise<{ readonly locale: string; readonly slug: string }> };
-
-const SECTIONS = [
-  { id: 'context', key: 'project.context' },
-  { id: 'scale', key: 'project.scale' },
-  { id: 'architecture', key: 'project.architecture' },
-  { id: 'tradeoffs', key: 'project.tradeoffs' },
-  { id: 'results', key: 'project.results' },
-] as const satisfies readonly { id: string; key: MessageKey }[];
 
 async function load(props: Props) {
   const locale = await resolveLocale(props);
@@ -46,10 +42,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       noindex: true,
     });
   }
+  const profile = await profileOrNull('/projects/[slug]');
   return buildMetadata({
     locale,
     path,
-    title,
+    title: tabTitle(title, siteNameOf(profile, locale)),
     description:
       pick(project.summary, locale) ?? firstParagraph(pick(project.body, locale)) ?? title,
     available: availableLocales(project),
@@ -60,7 +57,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
           alt: pick(project.cover.alt, locale) ?? title,
           wide: true,
         }
-      : avatarShareImage(await profileOrNull('/projects/[slug]'), locale),
+      : avatarShareImage(profile, locale),
   });
 }
 
@@ -82,138 +79,190 @@ export default async function ProjectPage(props: Props) {
     );
   }
 
-  const block = project.productionSystemBlock;
-  const bodies: Record<(typeof SECTIONS)[number]['id'], string | null> = {
-    context: pick(project.body, locale),
-    scale: pick(block.scale, locale),
-    architecture: pick(block.architecture, locale),
-    tradeoffs: pick(block.tradeOffs, locale),
-    results: pick(block.measuredResults, locale),
-  };
-  const present = SECTIONS.filter((section) => bodies[section.id] !== null);
+  const place = pick(project.place, locale);
+  const summary = pick(project.summary, locale);
   const metrics = labelledMetrics(project.metrics, locale);
-  const cover = project.cover;
-  // A text that opens with its own headings (Problem, Key decisions, ...) is listed by them; any other text is one "Context" entry.
-  const contextBare = headingInfo(bodies.context).startsWithHeading;
-  const contextHeadings = contextBare ? topHeadings(bodies.context) : [];
-  const toc: { readonly href: string; readonly label: string }[] = present.flatMap((section) =>
-    section.id === 'context' && contextHeadings.length > 0
-      ? contextHeadings.map((item) => ({ href: `#${item.id}`, label: item.text }))
-      : [{ href: `#${section.id}`, label: t(section.key) }],
+  const duration = metrics.find((metric) => /Duration|Thời gian/.test(metric.label));
+  const flow = parseFlow(project.flow, locale, (path) => localizedPath(locale, path));
+  const flowCaption = staticCaptionOf(project.flow, locale);
+  const loan = flow?.renderer === 'cabinet-stepper';
+  const simId = loan ? 'loan' : 'flow';
+  const simTitle = flow
+    ? ((loan ? null : pick(project.flow?.title, locale)) ??
+      (loan ? t('project.loan') : t('project.flow')))
+    : t('project.flow');
+
+  // problem, how I work, the simulation, key decisions, what I did, results, then any other part.
+  // A text without headings is the summary repeated as the body: beside a simulation it is not a part of its own.
+  const parts = caseSections(pick(project.body, locale), t('project.summary')).filter(
+    (part) => part.id !== 'summary' || !(flow || flowCaption),
   );
+  const order = ['problem', 'how'] as const;
+  const early = parts.filter((part) => (order as readonly string[]).includes(part.kind));
+  const late = parts.filter((part) => !(order as readonly string[]).includes(part.kind));
+  const sections: { id: string; title: string; node: 'sim' | (typeof parts)[number] }[] = [
+    ...early.map((part) => ({ id: part.id, title: part.title, node: part })),
+    ...(flow || flowCaption ? [{ id: simId, title: simTitle, node: 'sim' as const }] : []),
+    ...late.map((part) => ({ id: part.id, title: part.title, node: part })),
+  ];
+  const others = await otherProjects(slug, locale);
+  const repository = project.repositoryUrl ? safeUrl(project.repositoryUrl, 'href') : '';
+  const demo = project.demoUrl ? safeUrl(project.demoUrl, 'href') : '';
+  const simSection = sections.find((section) => section.node === 'sim');
 
   return (
-    <article className="page project" data-testid="project-page">
-      <a className="back-link" href={localizedPath(locale, '/projects')} data-testid="project-back">
-        {t('project.back')}
-      </a>
-      <h1>{title}</h1>
-      {pick(project.summary, locale) ? (
-        <p className="lead">{pick(project.summary, locale)}</p>
-      ) : null}
-      {project.tags.length > 0 ? (
-        <ul className="tags">
-          {project.tags.map((tag) => (
-            <li key={tag}>{tag}</li>
-          ))}
-        </ul>
-      ) : null}
-      <ProjectCover cover={cover} title={title} locale={locale} variant="detail" />
-      {metrics.length > 0 ? (
-        <section aria-labelledby="metrics-heading">
-          <h2 id="metrics-heading">{t('project.metrics')}</h2>
-          <dl className="metrics">
-            {metrics.map((metric) => (
-              <div key={metric.label}>
-                <dt>{metric.label}</dt>
-                <dd>{metric.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ) : null}
-      <ProjectLinks
+    <div className="page project" data-testid="project-page">
+      <Crumbs
         locale={locale}
-        repositoryUrl={project.repositoryUrl}
-        demoUrl={project.demoUrl}
+        testId="project-crumbs"
+        trail={[
+          {
+            label: t('project.back'),
+            href: localizedPath(locale, '/projects'),
+            testId: 'project-back',
+          },
+          { label: title },
+        ]}
       />
-      {toc.length > 1 ? (
-        <nav aria-label={t('project.tocLabel')} className="toc" data-testid="project-toc">
-          <h2 className="toc-title">{t('project.toc')}</h2>
-          <ol>
-            {toc.map((entry) => (
-              <li key={entry.href}>
-                <a href={entry.href}>{entry.label}</a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      ) : null}
-      {present.map((section) => {
-        const source = bodies[section.id];
-        const info = headingInfo(source);
-        // A text that opens with its own heading (Problem, Key decisions, ...) is not put under a "Context" heading of the
-        // page: its highest heading becomes the h2. Any other text goes under the heading of its section, one level lower.
-        const bare = section.id === 'context' && info.startsWithHeading;
-        return (
-          // `reading`: the narrow reading column of the long Markdown text (44rem).
-          <section
-            key={section.id}
-            id={section.id}
-            className="reading"
-            aria-labelledby={bare ? undefined : `${section.id}-heading`}
-            aria-label={bare ? t(section.key) : undefined}
-          >
-            {bare ? null : <h2 id={`${section.id}-heading`}>{t(section.key)}</h2>}
-            <MarkdownContent
-              source={source}
-              headingOffset={offsetFor(info, bare ? 2 : 3)}
-              anchors={bare}
+      <div data-parity="app">
+        <div className="pb dk" data-parity="banner">
+          <div className="wrap">
+            <header className="pd">
+              <div>
+                {place ? <span className="eyebrow">{place}</span> : null}
+                <h1 className={title.length > 55 ? 'lg' : undefined}>{title}</h1>
+                {summary ? <p className="lead">{summary}</p> : null}
+                {(simSection && flow) || demo ? (
+                  <p className="pb-go">
+                    {simSection && flow ? (
+                      <RunSimulation id={simSection.id}>{t('project.runSim')}</RunSimulation>
+                    ) : null}
+                    {demo ? (
+                      <a
+                        className={simSection && flow ? 'btn' : 'btn primary'}
+                        href={demo}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-testid="project-demo"
+                      >
+                        {t('project.demo')} ↗
+                      </a>
+                    ) : null}
+                  </p>
+                ) : null}
+              </div>
+              <figure className="shot pd-cover" data-testid="project-figure">
+                <PicturePair project={project} locale={locale} title={title} />
+                <figcaption>
+                  <span>{place}</span>
+                  {duration ? <span className="m">{duration.value}</span> : null}
+                </figcaption>
+              </figure>
+            </header>
+            {metrics.length > 0 ? (
+              <dl className="pb-m" data-parity="metrics">
+                {metrics.map((metric) => (
+                  <div key={metric.label}>
+                    <dt>{metric.label}</dt>
+                    <dd className={metric.value.length > 9 ? 's' : undefined}>{metric.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            {project.tags.length > 0 ? (
+              <ul className="chips" aria-label={t('project.tech')} data-parity="chips">
+                {project.tags.map((tag) => (
+                  <li key={tag}>{tag}</li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </div>
+        <div className="wrap">
+          <div className="pbody">
+            <ProjectToc
+              label={t('project.tocLabel')}
+              items={sections.map((section) => ({ id: section.id, label: section.title }))}
             />
-          </section>
-        );
-      })}
-    </article>
+            <div className="doc">
+              {sections.map((section) => (
+                <section
+                  key={section.id}
+                  id={`sec-${section.id}`}
+                  data-parity={`sec-${section.node === 'sim' ? 'flow' : section.id}`}
+                >
+                  <h2>{section.title}</h2>
+                  {section.node === 'sim' ? (
+                    flow ? (
+                      <Simulation slug={slug} flow={flow} locale={locale} />
+                    ) : (
+                      <p className="fine">{flowCaption}</p>
+                    )
+                  ) : (
+                    <CaseBody section={section.node} locale={locale} />
+                  )}
+                </section>
+              ))}
+              {repository ? (
+                <p>
+                  <a
+                    className="btn"
+                    href={repository}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="project-repo"
+                  >
+                    {repository.replace(/^https?:\/\//, '')} ↗
+                  </a>
+                </p>
+              ) : null}
+              {others ? (
+                <nav
+                  className="pn"
+                  aria-label={t('project.other')}
+                  data-testid="project-pn"
+                  data-parity="pager"
+                >
+                  <SiteLink
+                    href={localizedPath(locale, `/projects/${others.prev.slug}`)}
+                    rel="prev"
+                  >
+                    <small>{t('project.prev')}</small>
+                    {others.prev.title}
+                  </SiteLink>
+                  <SiteLink
+                    href={localizedPath(locale, `/projects/${others.next.slug}`)}
+                    rel="next"
+                  >
+                    <small>{t('project.next')}</small>
+                    {others.next.title}
+                  </SiteLink>
+                </nav>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
-function ProjectLinks({
-  locale,
-  repositoryUrl,
-  demoUrl,
-}: {
-  readonly locale: Locale;
-  readonly repositoryUrl: string | null;
-  readonly demoUrl: string | null;
-}) {
-  const t = translator(locale);
-  const repository = repositoryUrl ? safeUrl(repositoryUrl, 'href') : '';
-  const demo = demoUrl ? safeUrl(demoUrl, 'href') : '';
-  if (!repository && !demo) {
+/** The project before and the one after this one in the list of the language, round the ends; null when there is no other. */
+async function otherProjects(slug: string, locale: Locale) {
+  const result = await getProjects('/projects/[slug]');
+  if (result.kind !== 'ok') {
     return null;
   }
-  return (
-    <p className="project-links">
-      {repository ? (
-        <a
-          className="button button-secondary"
-          href={repository}
-          rel="noopener noreferrer"
-          data-testid="project-repo"
-        >
-          {t('project.repo')}
-        </a>
-      ) : null}
-      {demo ? (
-        <a
-          className="button button-secondary"
-          href={demo}
-          rel="noopener noreferrer"
-          data-testid="project-demo"
-        >
-          {t('project.demo')}
-        </a>
-      ) : null}
-    </p>
-  );
+  const list = projectsFor(result.data, locale).flatMap((item) => {
+    const name = pick(item.title, locale);
+    return name === null ? [] : [{ slug: item.slug, title: name }];
+  });
+  const index = list.findIndex((item) => item.slug === slug);
+  if (index < 0 || list.length < 2) {
+    return null;
+  }
+  return {
+    prev: list[(index + list.length - 1) % list.length]!,
+    next: list[(index + 1) % list.length]!,
+  };
 }

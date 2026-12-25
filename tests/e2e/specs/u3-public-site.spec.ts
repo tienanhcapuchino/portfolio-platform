@@ -93,12 +93,14 @@ for (const [language, path, home] of [
 }
 
 test.describe('navigation and colour mode', () => {
-  test('the dock works from the keyboard on a narrow screen', async ({ page }) => {
+  test('the tab bar works from the keyboard on a narrow screen', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto('/');
-    const link = page.getByTestId('nav-projects');
+    const link = page.getByTestId('tab-projects');
+    await expect(page.getByTestId('tab-bar')).toBeVisible();
+    await expect(page.getByTestId('nav-projects')).toBeHidden();
 
-    // The dock comes after the content and the footer in the Tab order; focusing a link of it
+    // The tab bar comes after the content and the footer in the Tab order; focusing a link of it
     // directly does not depend on how many stops the page has before it.
     await link.focus();
     await expect(link).toBeFocused();
@@ -132,7 +134,9 @@ test.describe('navigation and colour mode', () => {
     await expect(page.locator('html')).toHaveClass(/dark/);
   });
 
-  test('without scripts the dock and all its links are shown in full', async ({ browser }) => {
+  test('without scripts the header and the tab bar and all their links are shown', async ({
+    browser,
+  }) => {
     const context = await browser.newContext({
       javaScriptEnabled: false,
       viewport: { width: 375, height: 800 },
@@ -141,28 +145,48 @@ test.describe('navigation and colour mode', () => {
     await page.goto('/');
 
     await expect(page.getByTestId('site-header')).toBeVisible();
-    for (const id of ['brand', 'nav-projects', 'nav-cv', 'language-switch', 'theme-toggle']) {
+    for (const id of [
+      'brand',
+      'tab-home',
+      'tab-projects',
+      'tab-cv',
+      'language-switch',
+      'theme-toggle',
+    ]) {
       await expect(page.getByTestId(id)).toBeVisible();
     }
-    await expect(page.getByTestId('site-header')).not.toHaveAttribute('data-hidden');
+    // On a wide screen the menu of the header takes the place of the tab bar.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const id of ['nav-projects', 'nav-cv']) {
+      await expect(page.getByTestId(id)).toBeVisible();
+    }
+    await expect(page.getByTestId('tab-bar')).toBeHidden();
     await context.close();
   });
 });
 
 test.describe('project list', () => {
-  test('filters by tag with plain links', async ({ page }) => {
+  test('filters by technology with buttons and shows every project again on All', async ({
+    page,
+  }) => {
     await page.goto('/projects');
-    const cards = page.locator('[data-testid^="project-card-"]');
-    const total = await cards.count();
+    const rows = page.locator('[data-testid^="project-link-"]');
+    const total = await rows.count();
     expect(total).toBeGreaterThan(0);
+    const visibleRows = () =>
+      rows.evaluateAll((all) => all.filter((row) => row.checkVisibility()).length);
+    expect(await visibleRows()).toBe(total);
 
-    const tag = page.locator('a[data-testid^="tag-"]:not([data-testid="tag-clear"])').first();
-    await tag.click();
+    const filter = page.getByTestId('tag-Kubernetes');
+    await filter.click();
 
-    await expect(page).toHaveURL(/\?tag=/);
-    expect(await cards.count()).toBeLessThanOrEqual(total);
-    await page.getByTestId('tag-clear').click();
-    await expect(cards).toHaveCount(total);
+    await expect(filter).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('tag-all')).toHaveAttribute('aria-pressed', 'false');
+    expect(await visibleRows()).toBeLessThanOrEqual(total);
+    await expect(page.getByTestId('projects-count')).toContainText(String(total));
+    await page.getByTestId('tag-all').click();
+    await expect(page.getByTestId('tag-all')).toHaveAttribute('aria-pressed', 'true');
+    expect(await visibleRows()).toBe(total);
   });
 });
 

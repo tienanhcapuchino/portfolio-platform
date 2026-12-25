@@ -75,10 +75,10 @@ describe('before the page is interactive (NFR1.2)', () => {
 });
 
 describe('the form once it is ready', () => {
-  it('focuses the name and asks nothing of Cloudflare until a value changes (NFR5.3)', async () => {
+  it('focuses no field by itself and asks nothing of Cloudflare until a value changes (NFR5.3)', async () => {
     await open();
 
-    expect(input('name')).toHaveFocus();
+    expect(input('name')).not.toHaveFocus();
     expect(screen.getByTestId('contact-submit')).toBeEnabled();
     fireEvent.focus(input('email'));
     expect(scripts()).toHaveLength(0);
@@ -95,7 +95,7 @@ describe('the form once it is ready', () => {
     expect(trap).toHaveAttribute('name', 'website');
     expect(trap).toHaveAttribute('tabindex', '-1');
     expect(trap).toHaveAttribute('autocomplete', 'off');
-    expect(trap.closest('[aria-hidden="true"]')).toHaveClass('contact-trap');
+    expect(trap.closest('[aria-hidden="true"]')).toHaveClass('hp');
   });
 
   it('shows the errors under the fields, focuses the first and sends nothing', async () => {
@@ -126,7 +126,8 @@ describe('the form once it is ready', () => {
     type('body', 'short');
     expect(input('body')).toHaveAccessibleDescription('Write at least 10 characters.');
     type('body', 'long enough text');
-    expect(screen.queryByTestId('contact-body-error')).toBeNull();
+    expect(screen.getByTestId('contact-body-error')).toBeEmptyDOMElement();
+    expect(input('body')).not.toHaveAttribute('aria-invalid');
     type('name', 'x'.repeat(101));
     expect(input('name')).toHaveAccessibleDescription('Use at most 100 characters.');
     // Nothing is cut off a pasted text.
@@ -317,7 +318,8 @@ describe('sending (US1.2 to US1.4)', () => {
     await open('vi');
     press();
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Liên hệ');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Mượn một');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('kỹ sư.');
     expect(screen.getByTestId('contact-name-error')).toHaveTextContent('Vui lòng điền ô này.');
     expect(screen.getByTestId('contact-submit')).toHaveTextContent('Gửi');
   });

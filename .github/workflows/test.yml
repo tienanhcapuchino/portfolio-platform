@@ -7,6 +7,7 @@ name: test
 # ONCE and kept as artifacts of the run. Trivy, the end to end tests, axe, Lighthouse and the smoke
 # test all load exactly those artifacts. Only when every step passed, publish pushes those very
 # images to GHCR (tag = commit SHA) and returns their digests.
+# The Lighthouse step is off for now: see the comment at that step in the job "stack".
 #
 # run_tests=false (deploy.yml with skip_tests, hotfix only) skips the quality gate and the stack
 # tests; the build, the Trivy scan and the push stay.
@@ -256,8 +257,11 @@ jobs:
           retention-days: 14
       # Seven pages in the default look, and the home page in the other nine pairs of the five themes and the two
       # colour modes (u11-site-branding): 16 measurements of 5 runs each, so this step takes about 2.5 times as long.
-      - name: Lighthouse (every category at least 95, five themes in both modes)
-        run: pwsh -NoProfile -File scripts/lighthouse.ps1 -NoBuild
+      # OFF FOR NOW (owner, 25 December 2026): the demo is deployed first. The container that measures has two CPUs and Docker
+      # pauses it in the middle of a run, so the performance score of one page moved between 83 and 96 (98 to 99 with four).
+      # To turn it on again, take the comment signs off the two lines below; the floor of 95 has not changed.
+      # - name: Lighthouse (every category at least 95, five themes in both modes)
+      #   run: pwsh -NoProfile -File scripts/lighthouse.ps1 -NoBuild
       - name: Smoke test and p95 of the health endpoint
         run: >-
           docker compose --project-name portfolio --env-file deploy/.env

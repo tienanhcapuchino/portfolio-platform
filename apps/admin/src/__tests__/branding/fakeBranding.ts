@@ -17,8 +17,8 @@ export function settings(extra: Partial<BrandingSettings> = {}): BrandingSetting
     siteName: null,
     copyrightText: null,
     logoDisplayMode: 'besideName',
-    publicTheme: 'claude',
-    adminTheme: 'claude',
+    publicTheme: 'workshop',
+    adminTheme: 'workshop',
     sharedLogo: { light: null, dark: null },
     publicLogo: { light: null, dark: null },
     adminLogo: { light: null, dark: null },
@@ -73,6 +73,8 @@ interface SaveBody {
   publicLogo: SetBody;
   adminLogo: SetBody;
   favicon: RefBody | null;
+  closingTitle?: { vi: string | null; en: string | null } | null;
+  closingText?: { vi: string | null; en: string | null } | null;
 }
 
 /**
@@ -150,6 +152,8 @@ export function fakeBranding(items: FakeImage[], initial: BrandingSettings = set
         publicLogo: set(body.publicLogo),
         adminLogo: set(body.adminLogo),
         favicon: ref(body.favicon),
+        closingTitle: body.closingTitle ?? state.stored.closingTitle,
+        closingText: body.closingText ?? state.stored.closingText,
         version: state.stored.version + 1,
         updatedAt: '2026-12-16T09:00:00Z',
       };

@@ -17,7 +17,7 @@ public sealed class SiteSettingsTests
 
         Assert.Equal(SiteSettings.SingletonId, settings.Id);
         Assert.Equal(1, settings.Version);
-        Assert.Equal(ThemeIds.Claude, settings.PublicThemeId);
+        Assert.Equal(ThemeIds.Workshop, settings.PublicThemeId);
         Assert.Equal(LogoDisplayModes.BesideName, settings.LogoDisplayMode);
     }
 
@@ -60,8 +60,8 @@ public sealed class SiteSettingsTests
         {
             SiteName = "  Name  ",
             CopyrightText = "   ",
-            PublicThemeId = ThemeIds.Ocean,
-            AdminThemeId = ThemeIds.Slate,
+            PublicThemeId = ThemeIds.Blueprint,
+            AdminThemeId = ThemeIds.Safety,
             LogoDisplayMode = LogoDisplayModes.ReplacesName,
             SharedLogo = new LogoIds(Logo, null),
             PublicLogo = new LogoIds(Logo, Dark),
@@ -71,8 +71,8 @@ public sealed class SiteSettingsTests
 
         Assert.Equal("Name", settings.SiteName);
         Assert.Null(settings.CopyrightText);
-        Assert.Equal(ThemeIds.Ocean, settings.PublicThemeId);
-        Assert.Equal(ThemeIds.Slate, settings.AdminThemeId);
+        Assert.Equal(ThemeIds.Blueprint, settings.PublicThemeId);
+        Assert.Equal(ThemeIds.Safety, settings.AdminThemeId);
         Assert.Equal(LogoDisplayModes.ReplacesName, settings.LogoDisplayMode);
         Assert.Equal(new LogoIds(Logo, null), settings.SharedLogo);
         Assert.Equal(new LogoIds(Logo, Dark), settings.PublicLogo);
@@ -86,7 +86,7 @@ public sealed class SiteSettingsTests
         var draft = BrandingDraft.Default with
         {
             SiteName = "Name",
-            PublicThemeId = ThemeIds.Forest,
+            PublicThemeId = ThemeIds.Verdigris,
             PublicLogo = new LogoIds(Logo, Dark),
             FaviconMediaId = Favicon,
         };
@@ -95,9 +95,9 @@ public sealed class SiteSettingsTests
     }
 
     [Theory]
-    [InlineData("nope", "claude", "besideName")]
-    [InlineData("claude", "nope", "besideName")]
-    [InlineData("claude", "claude", "nope")]
+    [InlineData("nope", "workshop", "besideName")]
+    [InlineData("workshop", "nope", "besideName")]
+    [InlineData("workshop", "workshop", "nope")]
     public void A_draft_that_was_not_validated_is_refused_by_the_record(string publicTheme, string adminTheme, string mode)
     {
         var draft = BrandingDraft.Default with { PublicThemeId = publicTheme, AdminThemeId = adminTheme, LogoDisplayMode = mode };

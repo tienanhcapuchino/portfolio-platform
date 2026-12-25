@@ -1,83 +1,13 @@
 /*
- * Theme of the public site (unit u1-theme-dock-hero): neutral surfaces and one blue accent.
+ * Web-only variables of the public site (U15, ADR-0044).
  *
- * It is loaded after the design token package and overrides `--pf-*` only inside `apps/web`; the
- * package and the admin app stay as they are (FR7.2). The overrides repeat the three places the
- * token package uses, so the choice made with the toggle (`.light` / `.dark`) wins over the system.
- * The values are checked for contrast by `src/__tests__/u1/theme.test.ts`.
+ * The colours are no longer redrawn here: the five themes of the design token package (`workshop` is the base,
+ * the others are selected with `data-theme`) carry every colour, in light and in dark, and are measured for
+ * contrast by `packages/design-tokens`. This file keeps what only the web needs: the shape variables and the
+ * name `--pf-primary-soft`, an alias of the token `--pf-accent-soft` that the page rules already use.
  */
 
 :root {
-  --pf-background: #fafafa;
-  --pf-foreground: #0a0a0a;
-  --pf-card: #ffffff;
-  --pf-card-foreground: #0a0a0a;
-  --pf-muted: #f4f4f5;
-  --pf-muted-foreground: #52525b;
-  --pf-border: #e4e4e7;
-  --pf-primary: #1d4ed8;
-  --pf-primary-foreground: #ffffff;
-  --pf-accent: #1e40af;
-  --pf-accent-foreground: #ffffff;
-  --pf-focus-ring: #1d4ed8;
-  --pf-secondary: #f4f4f5;
-  --pf-secondary-foreground: #0a0a0a;
-  --pf-input: #71717a;
-  --pf-primary-soft: #eff6ff;
+  --pf-primary-soft: var(--pf-accent-soft);
   --pf-radius-pill: 9999px;
-  --dock-height: 4.5rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    --pf-background: #0a0a0a;
-    --pf-foreground: #fafafa;
-    --pf-card: #141414;
-    --pf-card-foreground: #fafafa;
-    --pf-muted: #1c1c1e;
-    --pf-muted-foreground: #a1a1aa;
-    --pf-border: #27272a;
-    --pf-primary: #60a5fa;
-    --pf-primary-foreground: #0a0a0a;
-    --pf-accent: #93c5fd;
-    --pf-accent-foreground: #0a0a0a;
-    --pf-focus-ring: #93c5fd;
-    --pf-secondary: #1c1c1e;
-    --pf-secondary-foreground: #fafafa;
-    --pf-input: #8a8a93;
-    --pf-primary-soft: #172554;
-  }
-}
-
-:root.dark {
-  --pf-background: #0a0a0a;
-  --pf-foreground: #fafafa;
-  --pf-card: #141414;
-  --pf-card-foreground: #fafafa;
-  --pf-muted: #1c1c1e;
-  --pf-muted-foreground: #a1a1aa;
-  --pf-border: #27272a;
-  --pf-primary: #60a5fa;
-  --pf-primary-foreground: #0a0a0a;
-  --pf-accent: #93c5fd;
-  --pf-accent-foreground: #0a0a0a;
-  --pf-focus-ring: #93c5fd;
-  --pf-secondary: #1c1c1e;
-  --pf-secondary-foreground: #fafafa;
-  --pf-input: #8a8a93;
-  --pf-primary-soft: #172554;
-}
-
-/*
- * The extra themes of the site owner (U11) are set with `data-theme` on the root element and redraw
- * the `--pf-*` colours from the token package. `--pf-primary-soft` exists only here, so for them it
- * is drawn from their own colours: a slight wash of the brand colour over the page, behind the
- * current link of the dock (the brand colour on it reaches 4.5 to 1). The theme `claude` has no
- * attribute value to match and keeps the values above.
- */
-:root[data-theme='ocean'],
-:root[data-theme='forest'],
-:root[data-theme='violet'],
-:root[data-theme='slate'] {
-  --pf-primary-soft: color-mix(in srgb, var(--pf-primary) 8%, var(--pf-background));
 }

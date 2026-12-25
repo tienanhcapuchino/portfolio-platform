@@ -24,11 +24,20 @@ public sealed class SiteSettings : Entity, IAuditable
     /// <summary>The raw text with the placeholders; shown after they are replaced (BR25.2).</summary>
     public string? CopyrightText { get; private set; }
 
+    /// <summary>The closing section of the home page (U15): a title and a sentence in each language. Empty means the site's built-in words.</summary>
+    public string? ClosingTitleVi { get; private set; }
+
+    public string? ClosingTitleEn { get; private set; }
+
+    public string? ClosingTextVi { get; private set; }
+
+    public string? ClosingTextEn { get; private set; }
+
     public string LogoDisplayMode { get; private set; } = LogoDisplayModes.BesideName;
 
-    public string PublicThemeId { get; private set; } = ThemeIds.Claude;
+    public string PublicThemeId { get; private set; } = ThemeIds.Workshop;
 
-    public string AdminThemeId { get; private set; } = ThemeIds.Claude;
+    public string AdminThemeId { get; private set; } = ThemeIds.Workshop;
 
     public Guid? SharedLogoMediaId { get; private set; }
 
@@ -82,7 +91,13 @@ public sealed class SiteSettings : Entity, IAuditable
         SharedLogo,
         PublicLogo,
         AdminLogo,
-        FaviconMediaId);
+        FaviconMediaId)
+    {
+        ClosingTitleVi = ClosingTitleVi,
+        ClosingTitleEn = ClosingTitleEn,
+        ClosingTextVi = ClosingTextVi,
+        ClosingTextEn = ClosingTextEn,
+    };
 
     private void Assign(BrandingDraft draft)
     {
@@ -95,6 +110,10 @@ public sealed class SiteSettings : Entity, IAuditable
 
         SiteName = clean.SiteName;
         CopyrightText = clean.CopyrightText;
+        ClosingTitleVi = clean.ClosingTitleVi;
+        ClosingTitleEn = clean.ClosingTitleEn;
+        ClosingTextVi = clean.ClosingTextVi;
+        ClosingTextEn = clean.ClosingTextEn;
         LogoDisplayMode = clean.LogoDisplayMode!;
         PublicThemeId = clean.PublicThemeId!;
         AdminThemeId = clean.AdminThemeId!;

@@ -1,7 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { ProtoIcon } from '@/components/ui/ProtoIcon';
 import type { Locale } from '@/lib/config';
+import { cvUrl, downloadCv } from '@/lib/cv-download';
+
+export { cvUrl, fileNameOf } from '@/lib/cv-download';
 
 export type DownloadState = 'idle' | 'loading' | 'rate-limited' | 'error' | 'unavailable';
 
@@ -16,26 +20,8 @@ export interface CvDownloadButtonProps {
   readonly retryLabel: string;
   /** The PDF is not there yet (the API says so): a message instead of a button (PS14). */
   readonly unavailable?: boolean;
-  readonly variant?: 'primary' | 'secondary';
+  readonly variant?: 'primary' | 'secondary' | 'link';
   readonly testId?: string;
-}
-
-/** The address of the download; `utm_campaign` is the one of the visit, when there is one (PS34). */
-export function cvUrl(lang: Locale, campaign: string | null): string {
-  const query = new URLSearchParams({ lang });
-  if (campaign) {
-    query.set('utm_campaign', campaign);
-  }
-  return `/api/public/cv.pdf?${query.toString()}`;
-}
-
-function campaignOfVisit(): string | null {
-  try {
-    const fromAddress = new URLSearchParams(window.location.search).get('utm_campaign');
-    return fromAddress || sessionStorage.getItem('utm_campaign');
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -64,35 +50,8 @@ export function CvDownloadButton(props: CvDownloadButtonProps) {
       return;
     }
     setState('loading');
-    try {
-      const response = await fetch(cvUrl(lang, campaignOfVisit()), {
-        headers: { Accept: 'application/pdf' },
-      });
-      if (response.status === 429) {
-        setState('rate-limited');
-        return;
-      }
-      if (response.status === 404) {
-        setState('unavailable');
-        return;
-      }
-      if (!response.ok) {
-        setState('error');
-        return;
-      }
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileNameOf(response.headers.get('Content-Disposition')) ?? `cv-${lang}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      setState('idle');
-    } catch {
-      setState('error');
-    }
+    const result = await downloadCv(lang);
+    setState(result === 'done' ? 'idle' : result);
   };
 
   const message =
@@ -101,13 +60,14 @@ export function CvDownloadButton(props: CvDownloadButtonProps) {
   return (
     <div className="cv-download">
       <a
-        className={`button button-${variant}`}
+        className={variant === 'link' ? 'd-link' : variant === 'secondary' ? 'btn' : 'btn primary'}
         href={cvUrl(lang, null)}
         download
         onClick={download}
         aria-busy={state === 'loading'}
         data-testid={testId}
       >
+        {state === 'idle' && variant !== 'link' ? <ProtoIcon name="down" /> : null}
         {state === 'loading' ? props.loadingLabel : message ? props.retryLabel : label}
       </a>
       {message ? (
@@ -117,10 +77,4 @@ export function CvDownloadButton(props: CvDownloadButtonProps) {
       ) : null}
     </div>
   );
-}
-
-/** The file name of a `Content-Disposition: attachment; filename="x.pdf"` header, or null. */
-export function fileNameOf(header: string | null): string | null {
-  const match = header ? /filename="([^"\\/]+)"/.exec(header) : null;
-  return match ? match[1] : null;
 }

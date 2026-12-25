@@ -9,10 +9,14 @@ COPY apps/web/package.json apps/web/
 COPY apps/admin/package.json apps/admin/
 COPY packages/design-tokens/package.json packages/design-tokens/
 COPY packages/api-client/package.json packages/api-client/
+COPY packages/flow-sim/package.json packages/flow-sim/
 COPY tests/e2e/package.json tests/e2e/
 RUN pnpm install --frozen-lockfile --filter "admin..."
 COPY packages/design-tokens packages/design-tokens
 COPY packages/api-client packages/api-client
+COPY packages/flow-sim packages/flow-sim
+# The closed list of renderers of the flow simulation, shared with the api (packages/flow-sim reads it).
+COPY contracts/flow/renderers.json contracts/flow/renderers.json
 COPY apps/admin apps/admin
 RUN pnpm --filter ./apps/admin run build
 

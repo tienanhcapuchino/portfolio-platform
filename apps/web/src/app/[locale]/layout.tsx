@@ -1,16 +1,16 @@
-import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
-import { DOCK_SCRIPT } from '@/components/layout/dock-script';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader, SkipLink } from '@/components/layout/SiteHeader';
+import { CommandPalette } from '@/components/palette/CommandPalette';
+import { Toast } from '@/components/ui/Toast';
+import { getCvAvailability, getProjects } from '@/lib/api/content';
 import { getPublicBranding } from '@/lib/api/branding';
 import { brandLogoOf } from '@/lib/branding/model';
 import { profileOrNull, resolveLocale, siteNameOf, type LocaleParams } from '@/lib/page-data';
 
 /**
- * Order in the DOM: skip link, content, footer, then the dock (it floats at the bottom of the
- * screen whatever its place in the markup), then the script of the dock, so the dock is in the
- * page when the script runs. The script carries the nonce of the request, like `BOOT_SCRIPT`.
+ * Order in the DOM: skip link, header (with the bar of tabs after it), content, footer. The header is fixed at the top and the tab
+ * bar at the bottom of a small screen, whatever their place in the markup.
  *
  * The logo, the site name and the copyright come from the look of the site (U11); when it cannot
  * be read the page is drawn with the defaults and the name of the profile (BR27.3).
@@ -20,18 +20,34 @@ export default async function LocaleLayout({
   params,
 }: Readonly<{ children: ReactNode } & LocaleParams>) {
   const locale = await resolveLocale({ params });
-  const [page, branding] = await Promise.all([profileOrNull('layout'), getPublicBranding(locale)]);
+  const [page, branding, projects, cv] = await Promise.all([
+    profileOrNull('layout'),
+    getPublicBranding(locale),
+    // The palette lists the projects; when they cannot be read it has the pages only.
+    getProjects('layout').catch(() => null),
+    getCvAvailability('layout').catch(() => null),
+  ]);
   const siteName = siteNameOf(page, locale, branding);
-  const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
     <>
       <SkipLink locale={locale} />
+      <CommandPalette
+        locale={locale}
+        projects={projects?.kind === 'ok' ? projects.data : []}
+        links={page?.profile?.links ?? []}
+        cv={cv?.kind === 'ok' ? cv.data : null}
+      />
+      <SiteHeader locale={locale} siteName={siteName} logo={brandLogoOf(branding)} />
       <main id="content" tabIndex={-1} className="site-main">
         {children}
       </main>
-      <SiteFooter locale={locale} siteName={siteName} copyrightText={branding?.copyrightText} />
-      <SiteHeader locale={locale} siteName={siteName} logo={brandLogoOf(branding)} />
-      <script nonce={nonce} dangerouslySetInnerHTML={{ __html: DOCK_SCRIPT }} />
+      <SiteFooter
+        locale={locale}
+        siteName={siteName}
+        copyrightText={branding?.copyrightText}
+        links={page?.profile?.links ?? []}
+      />
+      <Toast />
     </>
   );
 }

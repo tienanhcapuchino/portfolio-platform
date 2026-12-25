@@ -117,6 +117,7 @@ export function TurnstileField({
             sitekey: siteKey,
             theme,
             language,
+            appearance: 'interaction-only',
             callback: receive,
             'expired-callback': () => {
               events.current.onToken(null);

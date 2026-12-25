@@ -214,8 +214,8 @@ public sealed class PublicContentMapperTests
         Assert.Equal(
             new[]
             {
-                "availableLanguages", "body", "cover", "demoUrl", "featured", "metrics", "productionSystemBlock", "publishedAt",
-                "repositoryUrl", "slug", "summary", "tags", "title",
+                "availableLanguages", "body", "cover", "demoUrl", "featured", "flow", "metrics", "period", "place", "productionSystemBlock",
+                "publishedAt", "repositoryUrl", "showcase", "slug", "summary", "tags", "title",
             }.Order(),
             keys);
         Assert.Equal(JsonValueKind.Null, document.RootElement.GetProperty("cover").ValueKind);
@@ -247,6 +247,6 @@ public sealed class PublicContentMapperTests
         Assert.Equal(["cover", "excerpt", "publishedAt", "slug", "tags", "title"], KeysOf(PublicContentMapper.ToSummary(new PostListRow("p", Now, post.Title, post.Excerpt, [], null, true, true))));
         Assert.Equal(["availableLanguages", "body", "publishedAt", "slug", "title", "updatedAt"], KeysOf(PublicContentMapper.ToDetail(page)));
         Assert.Equal(["experiences", "profile", "skills"], KeysOf(profile));
-        Assert.Equal(["avatar", "fullName", "headline", "links", "summary"], KeysOf(profile.Profile!));
+        Assert.Equal(["avatar", "fullName", "headline", "hobbies", "links", "showcase", "statement", "summary"], KeysOf(profile.Profile!));
     }
 }

@@ -969,6 +969,8 @@ export interface components {
             version: number;
             /** Format: date-time */
             updatedAt: null | string;
+            closingTitle?: null | components["schemas"]["Localized"];
+            closingText?: null | components["schemas"]["Localized"];
         };
         BrandingSettingsRequest: {
             siteName: null | string;
@@ -980,6 +982,8 @@ export interface components {
             publicLogo: null | components["schemas"]["LogoSet"];
             adminLogo: null | components["schemas"]["LogoSet"];
             favicon: null | components["schemas"]["MediaRef"];
+            closingTitle?: null | components["schemas"]["Localized"];
+            closingText?: null | components["schemas"]["Localized"];
         };
         ContactRequest: {
             name: string;
@@ -997,6 +1001,10 @@ export interface components {
         CvAvailabilityResponse: {
             en: boolean;
             vi: boolean;
+        };
+        DepartureBoard: {
+            title?: string;
+            where?: string;
         };
         ExperienceDto: {
             /** Format: uuid */
@@ -1034,6 +1042,72 @@ export interface components {
             achievements: components["schemas"]["Localized"][];
             hideDates: boolean;
         };
+        FlowBeforeAfter: {
+            label?: components["schemas"]["LocalizedText"];
+            before?: components["schemas"]["LocalizedText"];
+            after?: components["schemas"]["LocalizedText"];
+        };
+        FlowHold: {
+            cls?: string;
+            /** Format: int32 */
+            before?: number;
+            count?: boolean;
+            label?: components["schemas"]["LocalizedText"];
+            title?: components["schemas"]["LocalizedText"];
+            text?: components["schemas"]["LocalizedText"];
+            off?: string[];
+            bad?: string[];
+            on?: string[];
+            run?: string[][];
+            log?: components["schemas"]["FlowLogLine"][];
+            more?: components["schemas"]["FlowLogLine"][];
+            backTitle?: components["schemas"]["LocalizedText"];
+            backText?: components["schemas"]["LocalizedText"];
+            backLog?: components["schemas"]["FlowLogLine"][];
+        };
+        FlowLink: {
+            href?: string;
+            label?: components["schemas"]["LocalizedText"];
+        };
+        FlowLogLine: {
+            source?: string;
+            message?: string;
+            status?: null | string;
+            /** Format: int32 */
+            ms?: null | number;
+        };
+        FlowPoint: {
+            /** Format: int32 */
+            x?: number;
+            /** Format: int32 */
+            y?: number;
+        };
+        FlowScenario: {
+            /** Format: int32 */
+            version?: number;
+            renderer?: string;
+            scene?: null | string;
+            title?: components["schemas"]["LocalizedText"];
+            note?: components["schemas"]["LocalizedText"];
+            steps?: components["schemas"]["FlowStep"][];
+            hold?: null | components["schemas"]["FlowHold"];
+            beforeAfter?: components["schemas"]["FlowBeforeAfter"][];
+            staticCaption?: components["schemas"]["LocalizedText"];
+        };
+        FlowStep: {
+            on?: string[];
+            run?: string[][];
+            position?: null | components["schemas"]["FlowPoint"];
+            title?: components["schemas"]["LocalizedText"];
+            text?: components["schemas"]["LocalizedText"];
+            button?: components["schemas"]["LocalizedText"];
+            log?: components["schemas"]["FlowLogLine"][];
+            link?: null | components["schemas"]["FlowLink"];
+        };
+        HobbyResponse: {
+            icon: string;
+            text: components["schemas"]["Localized"];
+        };
         /** Format: binary */
         IFormFile: string;
         ImageResponse: {
@@ -1049,6 +1123,10 @@ export interface components {
             status: string;
         };
         Localized: {
+            vi: null | string;
+            en: null | string;
+        };
+        LocalizedText: {
             vi: null | string;
             en: null | string;
         };
@@ -1153,6 +1231,14 @@ export interface components {
         OrderRequest: {
             items: null | components["schemas"]["OrderItem"][];
         };
+        PeriodDto: {
+            start: null | string;
+            end: null | string;
+        };
+        PeriodResponse: {
+            start: string;
+            end: null | string;
+        };
         PostDetail: {
             slug: string;
             /** Format: date-time */
@@ -1246,6 +1332,15 @@ export interface components {
             avatarMediaId: null | string;
             /** Format: int32 */
             version: number;
+            statement?: null | components["schemas"]["Localized"];
+            hobbies?: null | components["schemas"]["ProfileHobbyDto"][];
+            showcase?: null | components["schemas"]["ProfileShowcase"];
+        };
+        ProfileHobbyDto: {
+            icon: null | string;
+            text: null | components["schemas"]["Localized"];
+            /** Format: int32 */
+            displayOrder: number;
         };
         ProfileLinkDto: {
             kind: string;
@@ -1266,6 +1361,9 @@ export interface components {
             links: null | components["schemas"]["ProfileLinkDto"][];
             /** Format: uuid */
             avatarMediaId: null | string;
+            statement?: null | components["schemas"]["Localized"];
+            hobbies?: null | components["schemas"]["ProfileHobbyDto"][];
+            showcase?: null | components["schemas"]["ProfileShowcase"];
         };
         ProfileResponse: {
             fullName: components["schemas"]["Localized"];
@@ -1273,6 +1371,14 @@ export interface components {
             summary: components["schemas"]["Localized"];
             links: components["schemas"]["LinkResponse"][];
             avatar: null | components["schemas"]["ImageResponse"];
+            statement?: null | components["schemas"]["Localized"];
+            hobbies?: null | components["schemas"]["HobbyResponse"][];
+            showcase?: null | components["schemas"]["ProfileShowcase"];
+        };
+        ProfileShowcase: {
+            heroRoleLine?: components["schemas"]["LocalizedText"];
+            cvNameLines?: string[];
+            routeMap?: components["schemas"]["RouteBar"][];
         };
         ProjectDetail: {
             slug: string;
@@ -1289,6 +1395,10 @@ export interface components {
             repositoryUrl: null | string;
             demoUrl: null | string;
             availableLanguages: string[];
+            place?: null | components["schemas"]["Localized"];
+            period?: null | components["schemas"]["PeriodResponse"];
+            flow?: null | components["schemas"]["FlowScenario"];
+            showcase?: null | components["schemas"]["ProjectShowcase"];
         };
         ProjectDto: {
             /** Format: uuid */
@@ -1312,6 +1422,12 @@ export interface components {
             metrics: components["schemas"]["ProjectMetricDto"][];
             tags: string[];
             productionSystem: components["schemas"]["ProductionSystemDto"];
+            caseTitle?: null | components["schemas"]["Localized"];
+            caseLead?: null | components["schemas"]["Localized"];
+            place?: null | components["schemas"]["Localized"];
+            period?: null | components["schemas"]["PeriodDto"];
+            flowScenario?: null | components["schemas"]["FlowScenario"];
+            showcase?: null | components["schemas"]["ProjectShowcase"];
         };
         ProjectListItem: {
             /** Format: uuid */
@@ -1352,6 +1468,26 @@ export interface components {
             metrics?: null | components["schemas"]["ProjectMetricDto"][];
             tags?: null | string[];
             productionSystem?: null | components["schemas"]["ProductionSystemDto"];
+            caseTitle?: null | components["schemas"]["Localized"];
+            caseLead?: null | components["schemas"]["Localized"];
+            place?: null | components["schemas"]["Localized"];
+            period?: null | components["schemas"]["PeriodDto"];
+            flowScenario?: null | components["schemas"]["FlowScenario"];
+            clearFlowScenario?: null | boolean;
+            showcase?: null | components["schemas"]["ProjectShowcase"];
+        };
+        ProjectShowcase: {
+            shortName?: string;
+            status?: string;
+            picture?: null | string;
+            /** Format: int32 */
+            featuredOrder?: null | number;
+            /** Format: int32 */
+            homeCaseOrder?: null | number;
+            oneLiner?: components["schemas"]["LocalizedText"];
+            caseFigure?: null | string;
+            proof?: null | components["schemas"]["ProofBand"];
+            board?: null | components["schemas"]["DepartureBoard"];
         };
         ProjectSummary: {
             slug: string;
@@ -1364,6 +1500,19 @@ export interface components {
             featured: boolean;
             cover: null | components["schemas"]["ImageResponse"];
             availableLanguages: string[];
+            caseTitle?: null | components["schemas"]["Localized"];
+            caseLead?: null | components["schemas"]["Localized"];
+            place?: null | components["schemas"]["Localized"];
+            period?: null | components["schemas"]["PeriodResponse"];
+            flow?: null | components["schemas"]["FlowScenario"];
+            showcase?: null | components["schemas"]["ProjectShowcase"];
+        };
+        ProofBand: {
+            /** Format: int32 */
+            order?: number;
+            value?: string;
+            label?: components["schemas"]["LocalizedText"];
+            name?: components["schemas"]["LocalizedText"];
         };
         PublicBranding: {
             siteName: string;
@@ -1372,6 +1521,8 @@ export interface components {
             favicon: null | components["schemas"]["PublicImage"];
             public: components["schemas"]["PublicSiteBranding"];
             admin: components["schemas"]["PublicSiteBranding"];
+            closingTitle?: null | string;
+            closingText?: null | string;
         };
         PublicImage: {
             path: string;
@@ -1415,6 +1566,23 @@ export interface components {
         ReadinessResponse: {
             status: string;
             checks: components["schemas"]["ReadinessCheckResponse"][];
+        };
+        RouteBar: {
+            /** Format: int32 */
+            lane?: number;
+            /** Format: int32 */
+            fromYear?: number;
+            /** Format: int32 */
+            fromMonth?: number;
+            /** Format: int32 */
+            toYear?: number;
+            /** Format: int32 */
+            toMonth?: number;
+            label?: components["schemas"]["LocalizedText"];
+            kind?: string;
+            now?: boolean;
+            short?: boolean;
+            end?: boolean;
         };
         SessionResponse: {
             email: string;

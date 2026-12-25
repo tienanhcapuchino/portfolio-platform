@@ -14,6 +14,11 @@ export type ProfileResponse = components['schemas']['ProfileResponse'];
 export type ExperienceResponse = components['schemas']['ExperienceResponse'];
 export type SkillResponse = components['schemas']['SkillResponse'];
 export type LinkResponse = components['schemas']['LinkResponse'];
+export type HobbyResponse = components['schemas']['HobbyResponse'];
+export type PeriodResponse = components['schemas']['PeriodResponse'];
+
+// The flow simulation script of a project (U15, ADR-0045).
+export type FlowScenario = components['schemas']['FlowScenario'];
 export type ProjectSummary = components['schemas']['ProjectSummary'];
 export type ProjectDetail = components['schemas']['ProjectDetail'];
 export type MetricResponse = components['schemas']['MetricResponse'];

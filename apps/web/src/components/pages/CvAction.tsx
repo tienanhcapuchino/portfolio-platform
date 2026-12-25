@@ -8,8 +8,15 @@ export interface CvActionProps {
   readonly locale: Locale;
   /** Null when the API did not say: the button is shown and the download answers for itself. */
   readonly availability: CvAvailability | null;
-  readonly variant?: 'primary' | 'secondary';
+  readonly variant?: 'primary' | 'secondary' | 'link';
   readonly testId?: string;
+}
+
+/** The language of the PDF to offer: the one of the page, else the other one, else none (PS14). */
+export function cvLanguage(locale: Locale, availability: CvAvailability | null): Locale | null {
+  const other = otherLocale(locale);
+  const has = (language: Locale) => availability === null || availability[language];
+  return has(locale) ? locale : has(other) ? other : null;
 }
 
 /**
@@ -19,7 +26,7 @@ export interface CvActionProps {
 export function CvAction({ locale, availability, variant, testId }: CvActionProps) {
   const t = translator(locale);
   const other = otherLocale(locale);
-  const has = (language: Locale) => availability === null || availability[language];
+  const offered = cvLanguage(locale, availability);
   const shared = {
     loadingLabel: t('cv.loading'),
     rateLimitedText: t('cv.rateLimited'),
@@ -29,7 +36,7 @@ export function CvAction({ locale, availability, variant, testId }: CvActionProp
     testId,
   };
 
-  if (has(locale)) {
+  if (offered === locale) {
     return (
       <CvDownloadButton
         {...shared}
@@ -39,7 +46,7 @@ export function CvAction({ locale, availability, variant, testId }: CvActionProp
       />
     );
   }
-  if (has(other)) {
+  if (offered === other) {
     return (
       <CvDownloadButton
         {...shared}

@@ -39,19 +39,23 @@ const uiOn = (foreground: ColorName, ...backgrounds: ColorName[]): ColorPair[] =
 
 /**
  * Every colour combination the applications may use. `border` is a purely decorative separator
- * and carries no information, so it has no pair; controls use `input`.
+ * and carries no information, so it has no pair; controls use `input`. `primary` is a fill that is
+ * never text on a light surface and always carries `primaryForeground`, so it is not measured
+ * against the page (a yellow or orange fill cannot reach 3 to 1 there; the label does the work).
  */
 export const colorPairs: readonly ColorPair[] = [
   ...textOn('foreground', 'background', 'card', 'muted'),
-  ...textOn('cardForeground', 'card'),
+  ...textOn('cardForeground', 'card', 'background'),
   ...textOn('mutedForeground', 'background', 'card', 'muted'),
   ...textOn('primaryForeground', 'primary'),
+  ...textOn('primaryHoverForeground', 'primaryHover'),
   ...textOn('secondaryForeground', 'secondary'),
-  ...textOn('accent', 'background', 'card', 'muted'),
+  ...textOn('accent', 'background', 'card', 'muted', 'accentSoft'),
+  ...textOn('foreground', 'accentSoft'),
   ...textOn('accentForeground', 'accent'),
+  ...textOn('onBoard', 'board'),
   ...textOn('success', 'background', 'card', 'muted'),
   ...textOn('danger', 'background', 'card', 'muted'),
   ...uiOn('input', 'background', 'card'),
   ...uiOn('focusRing', 'background', 'card', 'muted'),
-  ...uiOn('primary', 'background'),
 ];

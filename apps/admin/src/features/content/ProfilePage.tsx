@@ -12,6 +12,8 @@ import { draftKeyOf } from './draftKeys';
 import { issueText, issuesFor, languagesWithIssues } from './issueText';
 import { LanguageTabs, tabLabelId, tabPanelId } from './LanguageTabs';
 import { LANGUAGES, LIMITS, linkKindOf, localizedBody, localizedOf } from './limits';
+import { HobbiesEditor, newHobbyKey } from './HobbiesEditor';
+import type { HobbyRow } from './HobbiesEditor';
 import { imageBaseOf, MediaPickerDialog } from './MediaPickerDialog';
 import { linksValid, newLinkKey, ProfileLinksEditor } from './ProfileLinksEditor';
 import type { LinkRow } from './ProfileLinksEditor';
@@ -27,6 +29,8 @@ interface Form {
   fullName: L;
   headline: L;
   summary: L;
+  statement: L;
+  hobbies: HobbyRow[];
   links: LinkRow[];
   avatarMediaId: string | null;
 }
@@ -36,6 +40,14 @@ function formOf(profile: ProfileDto): Form {
     fullName: localizedOf(profile.fullName),
     headline: localizedOf(profile.headline),
     summary: localizedOf(profile.summary),
+    statement: localizedOf(profile.statement),
+    hobbies: [...(profile.hobbies ?? [])]
+      .sort((a, b) => Number(a.displayOrder) - Number(b.displayOrder))
+      .map((hobby) => ({
+        key: newHobbyKey(),
+        icon: hobby.icon ?? '',
+        text: localizedOf(hobby.text),
+      })),
     links: [...profile.links]
       .sort((a, b) => Number(a.displayOrder) - Number(b.displayOrder))
       .map((link) => ({
@@ -48,7 +60,7 @@ function formOf(profile: ProfileDto): Form {
   };
 }
 
-const TEXTS = ['fullName', 'headline', 'summary'] as const;
+const TEXTS = ['fullName', 'headline', 'summary', 'statement'] as const;
 
 function fieldsOf(form: Form): Record<string, string> {
   const fields: Record<string, string> = {};
@@ -75,6 +87,7 @@ const comparable = (form: Form) =>
   JSON.stringify({
     ...form,
     links: form.links.map(({ kind, label, url }) => ({ kind, label, url })),
+    hobbies: form.hobbies.map(({ icon, text }) => ({ icon, text })),
   });
 
 const isProfile = (value: unknown): value is ProfileDto =>
@@ -213,6 +226,14 @@ function ProfileEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
       fullName: localizedBody(form.fullName),
       headline: localizedBody(form.headline),
       summary: localizedBody(form.summary),
+      statement: localizedBody(form.statement),
+      hobbies: form.hobbies
+        .filter((row) => row.text.vi.trim() !== '' || row.text.en.trim() !== '')
+        .map((row, index) => ({
+          icon: row.icon,
+          text: localizedBody(row.text),
+          displayOrder: index,
+        })),
       links: form.links.map((row, index) => ({
         kind: row.kind,
         label: row.label.trim() === '' ? null : row.label,
@@ -328,6 +349,18 @@ function ProfileEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
             lang={lang}
           />
           <TextField
+            label={t('content.field.statement')}
+            value={form.statement[lang]}
+            onChange={(value) => change({ statement: { ...form.statement, [lang]: value } })}
+            max={LIMITS.profileStatement}
+            multiline
+            rows={3}
+            hint={t('content.field.statementHint')}
+            errors={errorsOf('statement')}
+            testId="profile-statement-input"
+            lang={lang}
+          />
+          <TextField
             label={t('content.field.summary')}
             value={form.summary[lang]}
             onChange={(value) => change({ summary: { ...form.summary, [lang]: value } })}
@@ -339,6 +372,17 @@ function ProfileEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
             lang={lang}
           />
         </div>
+
+        <HobbiesEditor
+          rows={form.hobbies}
+          lang={lang}
+          onChange={(hobbies) => change({ hobbies })}
+        />
+        {issues.some((issue) => issue.field.startsWith('hobbies')) && (
+          <p role="alert" className="text-sm text-danger" data-testid="profile-hobbies-error">
+            {t('content.hobbies.serverError')}
+          </p>
+        )}
 
         <div className="flex flex-col gap-2" data-testid="profile-avatar">
           <span className="text-sm font-medium">{t('content.field.avatar')}</span>

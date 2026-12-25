@@ -297,9 +297,10 @@ export function ExperienceDialog({
               onChange={(event) => setForm({ ...form, kind: event.target.value })}
             >
               <option value="Work">{t('content.experience.work')}</option>
+              <option value="Freelance">{t('content.experience.freelance')}</option>
               <option value="Education">{t('content.experience.education')}</option>
               {/* A kind this build does not know is listed as it is, so the screen shows what is saved. */}
-              {form.kind !== 'Work' && form.kind !== 'Education' && (
+              {!['Work', 'Freelance', 'Education'].includes(form.kind) && (
                 <option value={form.kind}>{form.kind}</option>
               )}
             </select>

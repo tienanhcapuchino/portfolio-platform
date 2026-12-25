@@ -29,7 +29,7 @@ Dự án đi theo quy trình AI-DLC bản gọn do chủ dự án thiết kế (
 
 **Còn nợ:**
 
-- Lighthouse trang `/projects` đang sát ngưỡng 95 (đo được 93–94 trên runner CI, trung vị 5 lượt) và làm đỏ `test.yml` ở một số lần chạy; chưa điều tra nguyên nhân.
+- Lighthouse trang `/projects` đang sát ngưỡng 95 (đo được 93–94 trên runner CI, trung vị 5 lượt) và từng làm đỏ `test.yml` ở một số lần chạy. Bước đo đang tắt tạm trong `test.yml` từ 25/12/2026; trên máy dev, điểm dao động vì container đo bị giới hạn 2 CPU, chưa kiểm trên runner CI.
 - Ảnh admin dùng `nginx-unprivileged:mainline-alpine` (ghim digest) vì `stable-alpine` chưa có bản sửa nginx 1.30.7; `.trivyignore` không còn mục nào.
 
 ## Lộ trình
@@ -136,7 +136,7 @@ Khi guideline ban đầu khác với tài liệu Inception hoặc Construction �
 
 ## Làm tiếp với Claude Code
 
-Mở Claude Code ở gốc repo. Việc nhỏ thì nói thẳng yêu cầu; tính năng thì gõ `/plan <việc>`, duyệt file trong `docs/work/`, rồi `/build`. Claude không chạy verify hay e2e: chủ dự án chạy `pwsh -File scripts/verify.ps1` và các spec e2e được liệt kê, rồi gửi kết quả. Sau khi merge và deploy, gõ `/ship`. Quy tắc cho AI: [CLAUDE.md](CLAUDE.md). AI không tự commit hoặc push: chỉ làm khi chủ dự án yêu cầu trong phiên, và commit đó có dòng `Co-Authored-By`. Thứ tự các Unit: [docs/roadmap.md](docs/roadmap.md).
+Mở Claude Code ở gốc repo. Việc nhỏ thì nói thẳng yêu cầu; tính năng thì gõ `/plan <việc>`, duyệt file trong `docs/work/`, rồi `/build`. Claude tự chạy `pwsh scripts/quick.ps1` và các test lẻ liên quan tới khi xanh; chủ dự án chạy bộ đầy đủ (`pwsh scripts/verify.ps1`, các spec e2e được liệt kê, Lighthouse khi đổi giao diện public), Claude tự đọc file tóm tắt kết quả. Chi tiết: [workflow.vi.md](docs/workflow.vi.md). Sau khi merge và deploy, gõ `/ship`. Quy tắc cho AI: [CLAUDE.md](CLAUDE.md). AI không tự commit hoặc push: chỉ làm khi chủ dự án yêu cầu trong phiên, và commit đó có dòng `Co-Authored-By`. Thứ tự các Unit: [docs/roadmap.md](docs/roadmap.md).
 
 ## Lưu ý bảo mật
 

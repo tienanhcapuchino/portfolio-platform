@@ -4,8 +4,15 @@ import { MarkdownContent } from '@/components/markdown/MarkdownContent';
 import { getPage } from '@/lib/api/content';
 import { availableLocales, pick } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
-import { avatarShareImage, profileOrNull, resolveLocale, type LocaleParams } from '@/lib/page-data';
-import { buildMetadata, firstParagraph } from '@/lib/seo';
+import {
+  avatarShareImage,
+  profileOrNull,
+  resolveLocale,
+  siteNameOf,
+  type LocaleParams,
+} from '@/lib/page-data';
+import { Crumbs } from '@/components/layout/Crumbs';
+import { buildMetadata, firstParagraph, tabTitle } from '@/lib/seo';
 
 const SLUG = 'privacy';
 
@@ -29,14 +36,15 @@ export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
     });
   }
   const title = pick(page.title, locale);
+  const profile = await profileOrNull('/privacy');
   return buildMetadata({
     locale,
     path: '/privacy',
-    title: title ?? t('privacy.title'),
+    title: tabTitle(title ?? t('privacy.title'), siteNameOf(profile, locale)),
     description: firstParagraph(pick(page.body, locale)) ?? t('seo.privacy.description'),
     available: availableLocales(page),
     noindex: title === null,
-    image: avatarShareImage(await profileOrNull('/privacy'), locale),
+    image: avatarShareImage(profile, locale),
   });
 }
 
@@ -60,12 +68,20 @@ export default async function PrivacyPage(props: LocaleParams) {
   }
   return (
     <article className="page" data-testid="privacy-page">
-      <h1>{title}</h1>
-      <p className="muted">{t('privacy.updated', { date: page.updatedAt.slice(0, 10) })}</p>
-      {/* `reading`: the narrow reading column; `MarkdownContent` takes no class, so it gets a wrapper. */}
-      <div className="reading">
-        <MarkdownContent source={pick(page.body, locale)} headingOffset={1} />
+      <Crumbs locale={locale} trail={[{ label: t('footer.privacy') }]} />
+      <div data-parity="app">
+        <div className="wrap prose" data-parity="prose">
+          <header className="head">
+            <span className="eyebrow">{t('privacy.eyebrow')}</span>
+            <h1>{title}</h1>
+          </header>
+          <MarkdownContent source={pick(page.body, locale)} headingOffset={0} />
+        </div>
       </div>
+      {/* Not in the prototype: a small line in the empty space under the text, so nothing else of the page moves. */}
+      <p className="wrap page-updated" data-testid="privacy-updated">
+        {t('privacy.updated', { date: page.updatedAt.slice(0, 10) })}
+      </p>
     </article>
   );
 }

@@ -2,18 +2,20 @@
 // any category scores below the floor. The page is requested once to warm the server up, then
 // measured five times; each category is judged on its median, so one noisy run decides nothing.
 import { spawn } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
 
 export const FLOOR = 0.95;
 export const RUNS = 5;
 export const categories = ['performance', 'accessibility', 'best-practices', 'seo'];
 
 // The five themes of the site and the two colour modes (U11, NFR21.2): every pair must reach the floor.
-export const THEMES = ['claude', 'ocean', 'forest', 'violet', 'slate'];
+export const THEMES = ['workshop', 'safety', 'blueprint', 'verdigris', 'arc'];
 export const MODES = ['light', 'dark'];
-export const DEFAULT_CELL = { theme: 'claude', mode: 'light' };
+export const DEFAULT_CELL = { theme: 'workshop', mode: 'light' };
 
 const WARM_UP_TIMEOUT_MS = 30_000;
 
@@ -176,10 +178,14 @@ export function withTheme(html, theme) {
   return html.replace(/(<html\b[^>]*?\sdata-theme=")[^"]*(")/i, `$1${theme}$2`);
 }
 
+// What the web compresses itself; pictures and fonts are compressed files already.
+const COMPRESSIBLE = /^(text\/|application\/(javascript|json|manifest\+json|xml)|image\/svg\+xml)/i;
+
 /**
  * A small server in front of the web container that answers the same pages with the theme put in `<html>`. The e2e
  * stack has no signed-in admin, so the theme is set here rather than saved through the admin API; the CSS of the
- * theme and the rest of the page are exactly what the web serves.
+ * theme and the rest of the page are exactly what the web serves, compressed with gzip as the web does it (the page is
+ * asked for plain only to put the theme in): without that the browser would load several times the bytes of the real site.
  */
 export function startThemeProxy(target, theme) {
   const server = createServer((request, response) => {
@@ -195,8 +201,16 @@ export function startThemeProxy(target, theme) {
           ),
         );
         const body = Buffer.from(await upstream.arrayBuffer());
+        const content = /text\/html/i.test(type)
+          ? Buffer.from(withTheme(body.toString('utf8'), theme))
+          : body;
+        const packed =
+          COMPRESSIBLE.test(type) && /\bgzip\b/.test(request.headers['accept-encoding'] ?? '');
+        if (packed) {
+          headers['content-encoding'] = 'gzip';
+        }
         response.writeHead(upstream.status, headers);
-        response.end(/text\/html/i.test(type) ? withTheme(body.toString('utf8'), theme) : body);
+        response.end(packed ? gzipSync(content) : content);
       })
       .catch(() => {
         response.writeHead(502);
@@ -214,8 +228,137 @@ export function startThemeProxy(target, theme) {
   });
 }
 
+/** The timings behind the performance score, shown for every page. */
+const METRICS = {
+  'FCP ms': 'first-contentful-paint',
+  'LCP ms': 'largest-contentful-paint',
+  'TBT ms': 'total-blocking-time',
+  'SI ms': 'speed-index',
+  CLS: 'cumulative-layout-shift',
+};
+
+const ITEMS_SHOWN = 5;
+
+/** The things an audit points at: files, elements or messages. Insights keep them in lists inside the list. */
+function auditItems(audit) {
+  const flat = (audit.details?.items ?? []).flatMap((item) => item?.items ?? [item]);
+  return flat
+    .map((item) => {
+      const name = item?.url ?? item?.node?.selector ?? item?.description ?? item?.source?.url;
+      const size = item?.wastedBytes ?? item?.totalBytes;
+      if (typeof name !== 'string') {
+        return '';
+      }
+      return typeof size === 'number' ? `${name} (${Math.round(size / 1024)} KiB)` : name;
+    })
+    .filter(Boolean);
+}
+
+/** The audits below 0.9 over all the runs of a page, each one once, the ones weak in most runs first. */
+export function weakAudits(reports) {
+  const found = new Map();
+  for (const report of reports) {
+    for (const audit of Object.values(report.audits ?? {})) {
+      if (typeof audit.score === 'number' && audit.score < 0.9) {
+        found.set(audit.id, [...(found.get(audit.id) ?? []), audit]);
+      }
+    }
+  }
+  return [...found]
+    .map(([id, audits]) => ({
+      id,
+      runs: audits.length,
+      score: median(audits.map((audit) => audit.score)),
+      value: audits[0].displayValue ?? '',
+      items: [...new Set(audits.flatMap(auditItems))].slice(0, ITEMS_SHOWN),
+    }))
+    .sort((a, b) => b.runs - a.runs || a.score - b.score);
+}
+
+function metricOf(reports, id) {
+  const values = reports
+    .map((report) => report.audits?.[id]?.numericValue)
+    .filter((value) => typeof value === 'number');
+  if (values.length === 0) {
+    return '-';
+  }
+  return id === METRICS.CLS ? median(values).toFixed(3) : String(Math.round(median(values)));
+}
+
+/** The summary of the pages measured so far: the scores of all, and what pulls the failed ones down. */
+export function summaryMarkdown(pages, { finished = false, error = '' } = {}) {
+  const failed = pages.filter((page) => findShortfalls(page.result).length > 0);
+  const complete = finished && pages.length > 0;
+  const state = !complete ? 'NOT FINISHED' : failed.length > 0 ? 'FAILED' : 'passed';
+  const scoreOf = (page, name) => {
+    const { score } = page.result.categories[name];
+    const text = typeof score === 'number' ? String(Math.round(score * 100)) : 'no score';
+    return typeof score === 'number' && score >= FLOOR ? text : `**${text}**`;
+  };
+  const row = (cells) => `| ${cells.join(' | ')} |`;
+  const head = ['Page', ...categories, ...Object.keys(METRICS)];
+  const lines = [
+    `# lighthouse: ${state}`,
+    '',
+    `${failed.length} of ${pages.length} pages below ${FLOOR * 100}, medians of ${RUNS} runs, ${new Date().toISOString()}.`,
+    ...(error ? ['', `Stopped by: ${error}`] : []),
+    '',
+    row(head),
+    row(head.map(() => '---')),
+    ...pages.map((page) =>
+      row([
+        page.label,
+        ...categories.map((name) => scoreOf(page, name)),
+        ...Object.values(METRICS).map((id) => metricOf(page.reports, id)),
+      ]),
+    ),
+  ];
+  for (const page of failed) {
+    lines.push('', `## ${page.label}`, '', `Below: ${findShortfalls(page.result).join(', ')}`, '');
+    for (const audit of weakAudits(page.reports)) {
+      const seen = `score ${audit.score}, ${audit.runs} of ${page.reports.length} runs`;
+      lines.push(`- ${audit.id} (${seen}) ${audit.value}`.trimEnd());
+      lines.push(...audit.items.map((item) => `  - ${item}`));
+    }
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+/** Writes summary.md into the folder. The scores decide the run, so a folder that cannot be written only warns. */
+export function writeSummary(folder, pages, state, log = console.log) {
+  if (!folder) {
+    return;
+  }
+  try {
+    writeFileSync(join(folder, 'summary.md'), summaryMarkdown(pages, state));
+  } catch (error) {
+    log(`the summary could not be written: ${error.message}`);
+  }
+}
+
 async function main() {
-  const failures = [];
+  const folder = process.env.LIGHTHOUSE_SUMMARY_DIR;
+  const pages = [];
+  try {
+    await measureAll(pages, () => writeSummary(folder, pages, { finished: false }));
+  } catch (error) {
+    writeSummary(folder, pages, { finished: false, error: error.message });
+    throw error;
+  }
+  writeSummary(folder, pages, { finished: true });
+  const failures = pages.flatMap((page) => {
+    const shortfalls = findShortfalls(page.result);
+    return shortfalls.length > 0
+      ? [`${page.label} median below ${FLOOR * 100}: ${shortfalls.join(', ')}`]
+      : [];
+  });
+  if (failures.length > 0) {
+    throw new Error(failures.join('; '));
+  }
+}
+
+/** Measures every page of the matrix into `pages`; `onPage` runs after each one. */
+async function measureAll(pages, onPage) {
   const urls = urlsFromEnv(process.env);
   for (const cell of matrixFromEnv(process.env)) {
     const proxy = await startThemeProxy(new URL(urls[0]).origin, cell.theme);
@@ -232,18 +375,15 @@ async function main() {
             return runLighthouse(url, output, cell.mode);
           },
         });
-        const shortfalls = findShortfalls(result);
-        if (shortfalls.length > 0) {
+        if (findShortfalls(result).length > 0) {
           printWeakAudits(reports);
-          failures.push(`${label} median below ${FLOOR * 100}: ${shortfalls.join(', ')}`);
         }
+        pages.push({ label, reports, result });
+        onPage();
       }
     } finally {
       await proxy.close();
     }
-  }
-  if (failures.length > 0) {
-    throw new Error(failures.join('; '));
   }
 }
 

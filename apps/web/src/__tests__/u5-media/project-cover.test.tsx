@@ -1,6 +1,5 @@
 import type { ProjectSummary } from '@portfolio/api-client';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { ProjectCard } from '@/components/pages/ProjectCard';
 import { ProjectCover } from '@/components/pages/ProjectCover';
 
 const cover = (vi: string, en: string): NonNullable<ProjectSummary['cover']> => ({
@@ -86,32 +85,5 @@ describe('ProjectCover on the page of a project', () => {
 
     expect(screen.getByTestId('project-cover-fallback')).toHaveClass('project-cover');
     expect(screen.queryByTestId('project-cover')).toBeNull();
-  });
-});
-
-describe('ProjectCard uses the cover', () => {
-  const project: ProjectSummary = {
-    slug: 'alpha',
-    publishedAt: '2026-01-01T00:00:00Z',
-    title: { vi: 'Dự án Alpha', en: 'Alpha' },
-    summary: { vi: 'Tóm tắt', en: 'Summary' },
-    tags: [],
-    metrics: [],
-    featured: false,
-    cover: cover('', ''),
-    availableLanguages: ['en', 'vi'],
-  };
-
-  it('falls back to the project name for the alternative text', () => {
-    render(<ProjectCard project={project} locale="vi" />);
-
-    expect(screen.getByTestId('media-image')).toHaveAttribute('alt', 'Dự án Alpha');
-  });
-
-  it('keeps the card without a picture when the project has no cover', () => {
-    render(<ProjectCard project={{ ...project, cover: null }} locale="en" />);
-
-    expect(screen.queryByTestId('media-image')).toBeNull();
-    expect(screen.getByTestId('media-placeholder')).toBeInTheDocument();
   });
 });

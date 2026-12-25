@@ -118,7 +118,15 @@ public static partial class BrandingRules
     public static BrandingDraft Normalize(BrandingDraft draft)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        return draft with { SiteName = Clean(draft.SiteName), CopyrightText = Clean(draft.CopyrightText) };
+        return draft with
+        {
+            SiteName = Clean(draft.SiteName),
+            CopyrightText = Clean(draft.CopyrightText),
+            ClosingTitleVi = Clean(draft.ClosingTitleVi),
+            ClosingTitleEn = Clean(draft.ClosingTitleEn),
+            ClosingTextVi = Clean(draft.ClosingTextVi),
+            ClosingTextEn = Clean(draft.ClosingTextEn),
+        };
     }
 
     /// <summary>
@@ -180,6 +188,10 @@ public static partial class BrandingRules
 
         CheckText(issues, BrandingFields.SiteName, Clean(draft.SiteName), BrandingLimits.SiteNameMaxLength, checkPlaceholders: false);
         CheckText(issues, BrandingFields.CopyrightText, Clean(draft.CopyrightText), BrandingLimits.CopyrightTextMaxLength, checkPlaceholders: true);
+        CheckText(issues, BrandingFields.ClosingTitleVi, Clean(draft.ClosingTitleVi), BrandingLimits.ClosingTitleMaxLength, checkPlaceholders: false);
+        CheckText(issues, BrandingFields.ClosingTitleEn, Clean(draft.ClosingTitleEn), BrandingLimits.ClosingTitleMaxLength, checkPlaceholders: false);
+        CheckText(issues, BrandingFields.ClosingTextVi, Clean(draft.ClosingTextVi), BrandingLimits.ClosingTextMaxLength, checkPlaceholders: false);
+        CheckText(issues, BrandingFields.ClosingTextEn, Clean(draft.ClosingTextEn), BrandingLimits.ClosingTextMaxLength, checkPlaceholders: false);
         return issues;
     }
 
@@ -209,7 +221,12 @@ public static partial class BrandingRules
             groups.Add(BrandingGroups.Theme);
         }
 
-        if (before.SiteName != after.SiteName || before.CopyrightText != after.CopyrightText)
+        if (before.SiteName != after.SiteName
+            || before.CopyrightText != after.CopyrightText
+            || before.ClosingTitleVi != after.ClosingTitleVi
+            || before.ClosingTitleEn != after.ClosingTitleEn
+            || before.ClosingTextVi != after.ClosingTextVi
+            || before.ClosingTextEn != after.ClosingTextEn)
         {
             groups.Add(BrandingGroups.Text);
         }

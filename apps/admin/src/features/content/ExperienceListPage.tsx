@@ -213,7 +213,9 @@ export function ExperienceListPage({ config }: { config: RuntimeConfig }) {
                     {pick(entry.role)} ·{' '}
                     {experienceKindOf(entry.kind) === 'Education'
                       ? t('content.experience.education')
-                      : t('content.experience.work')}
+                      : experienceKindOf(entry.kind) === 'Freelance'
+                        ? t('content.experience.freelance')
+                        : t('content.experience.work')}
                   </p>
                   <p className="text-sm text-muted-foreground" data-testid="experience-period">
                     {formatMonth(entry.startMonth)} –{' '}

@@ -1,12 +1,19 @@
-import type { Locale } from '@/lib/config';
-import { features } from '@/lib/config';
+import { features, type Locale } from '@/lib/config';
 import { languageName, translator } from '@/lib/i18n';
+import { markOf } from '@/lib/branding/mark';
 import { localizedPath, otherLocale } from '@/lib/locale-path';
-import { DockNav, type BrandLogo, type NavItem } from '@/components/layout/DockNav';
 import { LanguageSwitch } from '@/components/layout/LanguageSwitch';
+import {
+  BrandLink,
+  MainNav,
+  TabBar,
+  type BrandLogo,
+  type NavItem,
+} from '@/components/layout/SiteNav';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
+import { CommandPaletteButton } from '@/components/palette/CommandPaletteButton';
 
-export type { NavItem } from '@/components/layout/DockNav';
+export type { NavItem } from '@/components/layout/SiteNav';
 
 export function SkipLink({ locale }: { readonly locale: Locale }) {
   const t = translator(locale);
@@ -43,41 +50,55 @@ export interface SiteHeaderProps {
 }
 
 /**
- * The floating dock, fixed at the bottom of the screen: the links, the language link and the
- * colour mode button. It is the last element of the page in the DOM. `DOCK_SCRIPT` hides it
- * while the visitor scrolls down by setting `data-hidden` and `inert` on this element, which is
- * why the element has `suppressHydrationWarning` and why neither attribute appears here: without
- * scripts the dock is always shown.
+ * The frame of the top and the bottom of every page (U15): a header fixed at the top, with the brand, the menu, the language link
+ * and the colour mode button, and, on a screen narrower than 48rem, a bar of tabs at the bottom in place of the menu. Both are
+ * plain links, so they work without scripts, and only one of them is shown at a time (the stylesheet hides the other with
+ * `display: none`, so it is neither read out nor reached with Tab).
  *
- * Blog is left out of the dock until the route exists, even when `FEATURE_BLOG` is on; `navItems`
- * itself still lists it.
+ * Blog is left out until the route exists, even when `FEATURE_BLOG` is on; `navItems` itself still lists it.
  */
 export function SiteHeader({ locale, siteName, logo = null }: SiteHeaderProps) {
   const t = translator(locale);
   const other = otherLocale(locale);
+  // Without a logo the mark is part of the visible text, so the label starts with it (WCAG 2.5.3, label in name).
+  const brandName = logo ? siteName : `${markOf(siteName)} ${siteName}`;
   const items = navItems(locale).filter((item) => item.id !== 'blog');
   return (
-    <header className="site-dock" data-testid="site-header" suppressHydrationWarning>
-      <nav className="dock-inner" aria-label={t('nav.label')}>
-        <DockNav
-          items={items}
-          siteName={siteName}
-          homeAriaLabel={`${siteName} - ${t('site.homeLink')}`}
-          logo={logo}
-        />
-        <div className="dock-tools">
-          <LanguageSwitch
-            locale={locale}
-            otherName={languageName(other, other)}
-            label={t('lang.switchTo', { language: languageName(other, locale) })}
+    <>
+      <header className="site-header" data-testid="site-header" data-parity="header">
+        <div className="wrap site-header-row">
+          <BrandLink
+            href={localizedPath(locale, '/')}
+            siteName={siteName}
+            ariaLabel={t('header.home', { name: brandName })}
+            logo={logo}
           />
-          <ThemeToggle
-            label={t('theme.toggle')}
-            toDark={t('theme.toDark')}
-            toLight={t('theme.toLight')}
-          />
+          <nav className="main-nav" aria-label={t('nav.label')}>
+            <MainNav items={items} />
+          </nav>
+          <div className="header-tools">
+            <CommandPaletteButton label={t('palette.button')} />
+            <LanguageSwitch
+              locale={locale}
+              otherName={languageName(other, other)}
+              label={t('lang.switchTo', { language: languageName(other, locale) })}
+            />
+            <ThemeToggle
+              label={t('theme.toggle')}
+              toDark={t('theme.toDark')}
+              toLight={t('theme.toLight')}
+            />
+          </div>
         </div>
+      </header>
+      <nav
+        className="tab-bar"
+        aria-label={t('nav.tabs')}
+        data-testid="tab-bar"
+        data-parity="mobile-tabs"
+      >
+        <TabBar items={items} />
       </nav>
-    </header>
+    </>
   );
 }

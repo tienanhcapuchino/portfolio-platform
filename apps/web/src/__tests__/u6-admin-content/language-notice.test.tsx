@@ -89,6 +89,7 @@ describe('a project that has only one language (FR1.2, BR2.4)', () => {
 
   it('shows the page as usual in the language it has, with only that language as an alternate', async () => {
     content.getProject.mockResolvedValue(ok(englishOnly()));
+    content.getProjects.mockResolvedValue(ok([]));
 
     await show(ProjectPage(params('en')));
     const metadata = await projectMetadata(params('en'));

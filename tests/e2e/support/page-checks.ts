@@ -32,9 +32,15 @@ export async function expectNoSeriousAccessibilityViolations(page: Page): Promis
   // for reduced motion turns them off, so every block is fully visible when axe reads the page.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const result = await new AxeBuilder({ page }).analyze();
-  const serious = result.violations
-    .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
-    .map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target).join(' ')}`);
+  const serious: string[] = [];
+  for (const violation of result.violations) {
+    if (violation.impact !== 'serious' && violation.impact !== 'critical') {
+      continue;
+    }
+    for (const node of violation.nodes) {
+      serious.push(`${violation.id}: ${node.target.join(' ')}`);
+    }
+  }
   expect(serious).toEqual([]);
 }
 
@@ -44,6 +50,23 @@ export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
-    expect(overflow, `horizontal overflow at ${width} px`).toBeLessThanOrEqual(0);
+    // On a failure, name the elements that stick out, so the message points at the cause.
+    const offenders =
+      overflow > 0
+        ? await page.evaluate(() =>
+            Array.from(document.body.querySelectorAll('*'))
+              .filter(
+                (element) =>
+                  element.getBoundingClientRect().right >
+                  document.documentElement.clientWidth + 0.5,
+              )
+              .slice(0, 8)
+              .map((element) => `${element.tagName.toLowerCase()}.${String(element.className)}`),
+          )
+        : [];
+    expect(
+      overflow,
+      `horizontal overflow at ${width} px: ${offenders.join(', ')}`,
+    ).toBeLessThanOrEqual(0);
   }
 }

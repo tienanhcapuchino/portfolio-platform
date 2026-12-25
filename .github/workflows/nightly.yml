@@ -1,7 +1,7 @@
 name: nightly
 
 # The full test run of test.yml (quality gate with coverage, images, Trivy, end to end tests, axe,
-# Lighthouse, smoke test) on the tip of main every night, so a slow regression, a flaky check or a new
+# Lighthouse (off for now), smoke test) on the tip of main every night, so a slow regression, a flaky check or a new
 # vulnerability shows up without waiting for the next deploy. Nothing is published.
 #
 # 20:00 UTC is 03:00 in Viet Nam. A scheduled run uses the default branch; a run started by hand

@@ -1,5 +1,6 @@
 import type { PublicBranding } from '@portfolio/api-client';
 import { SAFE_REVALIDATE_SECONDS } from '@/lib/api/api-fetch';
+import { contentVersionHeaders } from '@/lib/api/content-version';
 import { apiBaseUrl, type Locale } from '@/lib/config';
 import { parsePublicBranding } from '@/lib/branding/model';
 import { logger, type Logger } from '@/lib/logger';
@@ -68,7 +69,7 @@ export async function getPublicBranding(
   let reason = 'error';
   try {
     const response = await fetchImpl(`${baseUrl()}/api/public/branding?lang=${locale}`, {
-      headers: { accept: 'application/json' },
+      headers: { accept: 'application/json', ...contentVersionHeaders(BRANDING_TAGS) },
       signal: AbortSignal.timeout(BRANDING_TIMEOUT_MS),
       next: { tags: [...BRANDING_TAGS], revalidate: SAFE_REVALIDATE_SECONDS },
     });

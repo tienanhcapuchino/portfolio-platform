@@ -12,7 +12,7 @@ export function HoneypotField({
   readonly onChange: (value: string) => void;
 }) {
   return (
-    <div className="contact-trap" aria-hidden="true">
+    <div className="hp" aria-hidden="true">
       <label htmlFor="contact-website">Website</label>
       <input
         id="contact-website"

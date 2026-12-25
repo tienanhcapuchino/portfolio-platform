@@ -19,8 +19,8 @@ const answer = {
   copyrightText: '© {year} {name}',
   logoDisplayMode: 'besideName',
   favicon: { path: '/api/public/media/f.webp', width: 256, height: 256, alt: null },
-  public: { theme: 'ocean', logo: { light: image('/api/public/media/l.webp'), dark: null } },
-  admin: { theme: 'claude', logo: null },
+  public: { theme: 'blueprint', logo: { light: image('/api/public/media/l.webp'), dark: null } },
+  admin: { theme: 'workshop', logo: null },
 };
 
 const json = (body: unknown, init: ResponseInit = {}) =>
@@ -32,7 +32,7 @@ const json = (body: unknown, init: ResponseInit = {}) =>
 
 const withFavicon = (change: object) => ({ ...answer, favicon: { ...answer.favicon, ...change } });
 
-const withAdminLogo = (logo: unknown) => ({ ...answer, admin: { theme: 'claude', logo } });
+const withAdminLogo = (logo: unknown) => ({ ...answer, admin: { theme: 'workshop', logo } });
 
 interface Line {
   readonly level: string;
@@ -181,14 +181,14 @@ describe('the answer as the web accepts it', () => {
     const parsed = parsePublicBranding({
       siteName: 'A',
       logoDisplayMode: 'replacesName',
-      public: { theme: 'slate' },
-      admin: { theme: 'claude', logo: null },
+      public: { theme: 'safety' },
+      admin: { theme: 'workshop', logo: null },
     });
 
     expect(parsed).toMatchObject({
       copyrightText: null,
       favicon: null,
-      public: { theme: 'slate', logo: null },
+      public: { theme: 'safety', logo: null },
     });
   });
 
@@ -204,7 +204,7 @@ describe('the answer as the web accepts it', () => {
     ['an image of no width', withFavicon({ width: 0 })],
     ['an image of a fractional height', withFavicon({ height: 1.5 })],
     ['an alt that is not text', withFavicon({ alt: 3 })],
-    ['a public site that is not an object', { ...answer, public: 'ocean' }],
+    ['a public site that is not an object', { ...answer, public: 'blueprint' }],
     ['a theme that is not text', { ...answer, admin: { theme: 3, logo: null } }],
     ['a logo that is not an object', withAdminLogo('x')],
     ['a logo without the light image', withAdminLogo({ dark: null })],
@@ -213,12 +213,12 @@ describe('the answer as the web accepts it', () => {
   });
 
   it('knows no theme but its own five: any other value is the default theme, never CSS', () => {
-    expect(themeOf({ theme: 'ocean' })).toBe('ocean');
-    expect(themeOf({ theme: 'slate' })).toBe('slate');
-    expect(themeOf({ theme: 'x" onload="alert(1)' })).toBe('claude');
-    expect(themeOf({ theme: '' })).toBe('claude');
-    expect(themeOf(null)).toBe('claude');
-    expect(themeOf(undefined)).toBe('claude');
+    expect(themeOf({ theme: 'blueprint' })).toBe('blueprint');
+    expect(themeOf({ theme: 'safety' })).toBe('safety');
+    expect(themeOf({ theme: 'x" onload="alert(1)' })).toBe('workshop');
+    expect(themeOf({ theme: '' })).toBe('workshop');
+    expect(themeOf(null)).toBe('workshop');
+    expect(themeOf(undefined)).toBe('workshop');
   });
 
   it('has defaults equal to the look before U11', () => {
@@ -227,8 +227,8 @@ describe('the answer as the web accepts it', () => {
       copyrightText: null,
       logoDisplayMode: 'besideName',
       favicon: null,
-      public: { theme: 'claude', logo: null },
-      admin: { theme: 'claude', logo: null },
+      public: { theme: 'workshop', logo: null },
+      admin: { theme: 'workshop', logo: null },
     });
   });
 });

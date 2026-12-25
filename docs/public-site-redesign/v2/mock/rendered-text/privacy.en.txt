@@ -1,0 +1,15 @@
+# Chữ hiển thị của prototype v7, route #/privacy, ngôn ngữ en. Một dòng là một nút chữ, theo thứ tự DOM. Không gồm chữ ẩn (.vh, aria-hidden) và chữ trong hình SVG. Dùng để tra nội dung; khi so thật thì bài parity đo trong Chrome mới là chuẩn.
+Legal
+Privacy policy
+This page explains what data this site collects about you and how it is used.
+Data I collect
+When you send a message through the contact form
+, I store your name, email address, the text of your message and the time I received it. I use them only to read and answer you. I do not sell or share them.
+When you browse the site
+, I set no tracking cookies and use no third-party analytics. If you choose the night theme, that choice is kept only in your own browser.
+Cloudflare
+The site runs behind Cloudflare. The contact form uses Cloudflare Turnstile to tell people from bots.
+How long I keep it
+Contact messages are deleted automatically 6 months after they are received.
+Your rights
+You can ask me to delete your message earlier by sending a message through the contact form, saying which email address you used.

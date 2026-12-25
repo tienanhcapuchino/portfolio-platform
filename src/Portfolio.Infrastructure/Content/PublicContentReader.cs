@@ -54,7 +54,14 @@ public sealed class PublicContentReader(PortfolioDbContext db, ReadRetryPolicy r
                     item.Title.Vi != null && item.Body.Vi != null && (item.Publication.ViVisible == LanguageVisibility.Published || (item.Status == PublicationStatus.Scheduled && item.ScheduledAt <= now)),
                     item.Title.En != null && item.Body.En != null && (item.Publication.EnVisible == LanguageVisibility.Published || (item.Status == PublicationStatus.Scheduled && item.ScheduledAt <= now)),
                     db.MediaAssets.Where(media => media.Id == item.CoverMediaId).Select(media => media.AltVi).FirstOrDefault(),
-                    db.MediaAssets.Where(media => media.Id == item.CoverMediaId).Select(media => media.AltEn).FirstOrDefault()))
+                    db.MediaAssets.Where(media => media.Id == item.CoverMediaId).Select(media => media.AltEn).FirstOrDefault(),
+                    new LocalizedText(item.CaseTitle.Vi, item.CaseTitle.En),
+                    new LocalizedText(item.CaseLead.Vi, item.CaseLead.En),
+                    new LocalizedText(item.Place.Vi, item.Place.En),
+                    item.StartMonth,
+                    item.EndMonth,
+                    item.Featured ? item.FlowScenario : null,
+                    item.Showcase))
                 .ToListAsync(token),
             cancellationToken);
 

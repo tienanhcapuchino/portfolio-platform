@@ -104,30 +104,34 @@ test('wide screen: upload, public file, cover on the site, blocked delete, then 
   await expect(blocked).toHaveCount(0);
   await expect(card(page).getByTestId('media-card-menu')).toBeFocused();
 
-  // The cover shows on the public site, in the card and on the page of the project.
+  // The cover shows on the public site, in the row of the list (its thumb) and on the page of the project (the figure
+  // of the banner, drawn twice by the design v7: a blurred fill and the sharp picture).
   const site = await page.context().newPage();
-  const projectCard = site
-    .locator('[data-testid^="project-card-"]')
+  const projectRow = site
+    .locator('a[data-testid^="project-link-"]')
     .filter({ hasText: projectName });
+  const thumbImage = projectRow.first().locator('.thumb img');
   await expect
     .poll(
       async () => {
         await site.goto(`${WEB_URL}/vi/projects`);
-        return projectCard.first().getByTestId('media-image').count();
+        return thumbImage.count();
       },
       { timeout: 60_000, intervals: [1000, 2000, 5000] },
     )
     .toBe(1);
-  await expect(projectCard.first().getByTestId('media-image')).toHaveAttribute('src', publicPath);
+  await expect(thumbImage).toHaveAttribute('src', publicPath);
   await expectNoSeriousAccessibilityViolations(site);
-  await projectCard.first().locator('a[data-testid^="project-link-"]').click();
-  await expect(site.getByTestId('project-cover')).toHaveAttribute('src', publicPath);
+  await projectRow.first().click();
+  const figure = site.getByTestId('project-figure');
+  await expect(figure.locator('img[src="' + publicPath + '"]:not([aria-hidden])')).toBeVisible();
   await expectNoSeriousAccessibilityViolations(site);
 
-  // A cover that fails to load leaves a neutral block of the same height instead of a gap.
+  // A cover that fails to load leaves the figure in its place, with its size, instead of a gap.
   await site.route('**/api/public/media/**', (route) => route.abort());
   await site.reload();
-  await expect(site.getByTestId('project-cover-fallback')).toBeVisible();
+  await expect(figure).toBeVisible();
+  expect((await figure.boundingBox())!.height).toBeGreaterThan(40);
   await site.close();
 
   // Remove the cover, then the delete works and the public file is gone.

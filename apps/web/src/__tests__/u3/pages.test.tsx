@@ -24,7 +24,6 @@ const requestHeaders = vi.hoisted(() => ({ values: new Map<string, string>() }))
 vi.mock('next/headers', () => ({
   headers: async () => ({ get: (name: string) => requestHeaders.values.get(name) ?? null }),
 }));
-vi.mock('geist/font/sans', () => ({ GeistSans: { variable: 'sans' } }));
 vi.mock('next/script', () => ({
   default: (props: Record<string, string>) => (
     // eslint-disable-next-line @next/next/no-sync-scripts
@@ -97,6 +96,8 @@ const summary = (slug: string, vi: string | null = 'Dự án', featured = true):
   tags: ['dotnet', 'sql'],
   metrics: [{ label: L('RPS', 'RPS'), value: '1200' }],
   featured,
+  // The cases of the home page are the projects the owner placed (`homeCaseOrder`), not the featured ones.
+  showcase: featured ? { homeCaseOrder: 1 } : undefined,
   cover: { publicPath: '/media/c.png', alt: L('cover', 'bìa') },
   availableLanguages: vi ? ['en', 'vi'] : ['en'],
 });
@@ -142,19 +143,20 @@ describe('home page', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tien Anh');
     expect(screen.getByTestId('cv-download')).toHaveAttribute('href', '/api/public/cv.pdf?lang=en');
-    expect(screen.getByTestId('hero-github')).toHaveAttribute('href', 'https://github.com/x');
-    expect(screen.getByTestId('hero-linkedin')).toHaveTextContent('In');
-    expect(screen.getByTestId('metrics-strip')).toHaveTextContent('1200');
-    expect(screen.getByTestId('production-case-study')).toHaveAttribute(
+    expect(screen.getByTestId('hero-see-work')).toHaveAttribute('href', '#s-work');
+    const cases = screen.getAllByTestId('work-case');
+    expect(cases).toHaveLength(2);
+    expect(screen.getAllByTestId('work-case-link')[0]).toHaveAttribute(
       'href',
       '/projects/portfolio-platform',
     );
-    expect(screen.getByTestId('project-card-portfolio-platform')).toBeInTheDocument();
-    expect(screen.queryByTestId('project-card-alpha')).toBeNull();
-    expect(screen.getByTestId('experience')).toHaveTextContent('Lead · Acme');
-    expect(screen.getByTestId('experience')).toHaveTextContent('03/2020 - Present');
+    expect(screen.getByTestId('also-built')).toHaveTextContent('Project alpha');
+    expect(screen.getByTestId('experience')).toHaveTextContent('Lead');
+    expect(screen.getByTestId('experience')).toHaveTextContent('Acme');
+    expect(screen.getByTestId('experience')).toHaveTextContent('03/2020 – Present');
     expect(screen.getByTestId('skills')).toHaveTextContent('C#');
-    expect(screen.queryByTestId('hero-contact')).toBeNull();
+    expect(screen.getByTestId('closing')).toBeInTheDocument();
+    expect(screen.queryByTestId('closing-contact')).toBeNull();
   });
 
   it('shows the Vietnamese text, links with the prefix, and no card of a project without Vietnamese', async () => {
@@ -163,12 +165,12 @@ describe('home page', () => {
     await show(HomePage(params('vi')));
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tiến Anh');
-    expect(screen.getByTestId('hero-contact')).toHaveAttribute('href', '/vi/contact');
-    expect(screen.getByTestId('project-link-portfolio-platform')).toHaveAttribute(
+    expect(screen.getByTestId('closing-contact')).toHaveAttribute('href', '/vi/contact');
+    expect(screen.getAllByTestId('work-case-link')[0]).toHaveAttribute(
       'href',
       '/vi/projects/portfolio-platform',
     );
-    expect(screen.queryByTestId('project-card-vi-missing')).toBeNull();
+    expect(screen.queryByText(/vi-missing/)).toBeNull();
   });
 
   it('still shows the page when the project list or the CV check fails', async () => {
@@ -177,7 +179,7 @@ describe('home page', () => {
     await show(HomePage(params('en')));
 
     expect(screen.getByTestId('hero')).toBeInTheDocument();
-    expect(screen.queryByTestId('featured-projects')).toBeNull();
+    expect(screen.queryByTestId('selected-work')).toBeNull();
     expect(screen.getByTestId('cv-download')).toBeInTheDocument();
   });
 
@@ -200,7 +202,7 @@ describe('home page', () => {
   it('writes the metadata, with alternates when both languages exist', async () => {
     const metadata = await homeMetadata(params('vi'));
 
-    expect(metadata.title).toEqual({ absolute: 'Tiến Anh - Kỹ sư backend' });
+    expect(metadata.title).toEqual({ absolute: 'Tiến Anh · Kỹ sư backend' });
     expect(metadata.alternates?.languages).toBeDefined();
     expect(metadata.description).toBe('Tôi xây hệ thống.');
   });
@@ -220,19 +222,22 @@ describe('home page', () => {
 describe('project list', () => {
   const props = (tag?: string) => ({ ...params('en'), searchParams: Promise.resolve({ tag }) });
 
-  it('lists the projects of the language and the tags to filter', async () => {
+  it('lists the projects of the language and the technologies to filter by', async () => {
     await show(ProjectsPage(props()));
 
-    expect(screen.getAllByRole('article')).toHaveLength(3);
-    expect(screen.getByTestId('tag-dotnet')).toBeInTheDocument();
+    expect(screen.getAllByTestId(/^project-link-/)).toHaveLength(3);
+    expect(screen.getByTestId('tag-.NET')).toBeInTheDocument();
+    expect(screen.getByTestId('tag-all')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('filters by tag, and says so when nothing matches', async () => {
-    await show(ProjectsPage(props('dotnet')));
-    expect(screen.getAllByRole('article')).toHaveLength(3);
+  it('opens with the filter of the address, and counts what it shows', async () => {
+    content.getProjects.mockResolvedValue(
+      ok([{ ...summary('alpha'), tags: ['Docker'] }, summary('beta')]),
+    );
+    await show(ProjectsPage(props('Docker')));
 
-    await show(ProjectsPage(props('nothing')));
-    expect(screen.getByTestId('projects-none')).toBeInTheDocument();
+    expect(screen.getByTestId('tag-Docker')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('projects-count')).toHaveTextContent('1 of 2 systems shown');
   });
 
   it('says case studies are being written when there are none', async () => {
@@ -262,13 +267,7 @@ describe('project page', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Project alpha');
     const toc = within(screen.getByTestId('project-toc'));
-    expect(toc.getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Context',
-      'Scale',
-      'Architecture',
-      'Trade-offs',
-      'Measured results',
-    ]);
+    expect(toc.getAllByRole('link').map((link) => link.textContent)).toEqual(['Summary']);
     expect(screen.getByTestId('project-repo')).toHaveAttribute('href', 'https://github.com/x/y');
     expect(screen.queryByTestId('project-demo')).toBeNull();
     expect(screen.getByRole('img')).toHaveAttribute('alt', 'cover');
@@ -285,19 +284,11 @@ describe('project page', () => {
 
     const toc = within(screen.getByTestId('project-toc'));
     const links = toc.getAllByRole('link');
-    expect(links.map((link) => link.textContent)).toEqual([
-      'Problem',
-      'Key decisions',
-      'Scale',
-      'Architecture',
-      'Trade-offs',
-      'Measured results',
-    ]);
-    expect(links[1]).toHaveAttribute('href', '#section-key-decisions');
-    expect(screen.getByRole('heading', { name: 'Key decisions' })).toHaveAttribute(
-      'id',
-      'section-key-decisions',
-    );
+    expect(links.map((link) => link.textContent)).toEqual(['Problem', 'Key decisions']);
+    expect(links[1]).toHaveAttribute('href', '#sec-decisions');
+    expect(
+      screen.getByRole('heading', { name: 'Key decisions' }).closest('section'),
+    ).toHaveAttribute('id', 'sec-decisions');
   });
 
   it('writes the cover as the large card picture of a project', async () => {
@@ -310,13 +301,18 @@ describe('project page', () => {
     expect(metadata.twitter).toMatchObject({ card: 'summary_large_image' });
   });
 
-  it('leaves out a section that has no text in the language', async () => {
-    content.getProject.mockResolvedValue(ok(detail('alpha')));
+  it('takes the text of the language only for the parts of the case study', async () => {
+    content.getProject.mockResolvedValue(
+      ok({
+        ...detail('alpha'),
+        body: L('## Problem\n\nEnglish text', '## Bài toán\n\nChữ Việt'),
+      }),
+    );
     await show(ProjectPage(props('vi')));
 
     const toc = within(screen.getByTestId('project-toc'));
-    expect(toc.queryByText('Architecture')).toBeNull();
-    expect(toc.getByText('Bối cảnh')).toBeInTheDocument();
+    expect(toc.queryByText('Problem')).toBeNull();
+    expect(toc.getByText('Bài toán')).toBeInTheDocument();
   });
 
   it('answers a missing project with the 404', async () => {
@@ -340,14 +336,14 @@ describe('project page', () => {
     content.getProject.mockResolvedValue(ok(detail('alpha')));
     const metadata = await projectMetadata(props());
 
-    expect(metadata.title).toEqual({ absolute: 'Project alpha' });
+    expect(metadata.title).toEqual({ absolute: 'Project alpha · Tien Anh' });
     expect(metadata.description).toBe('Summary');
     expect(metadata.alternates?.languages?.['x-default']).toBe(
       'http://localhost:3000/projects/alpha',
     );
   });
 
-  it('draws a page without table of contents when it has one section', async () => {
+  it('draws the table of contents with one entry when the page has one section', async () => {
     const one = detail('alpha');
     content.getProject.mockResolvedValue(
       ok({
@@ -365,7 +361,7 @@ describe('project page', () => {
     );
     await show(ProjectPage(props()));
 
-    expect(screen.queryByTestId('project-toc')).toBeNull();
+    expect(within(screen.getByTestId('project-toc')).getAllByRole('link')).toHaveLength(1);
   });
 });
 
@@ -375,7 +371,8 @@ describe('cv page', () => {
 
     expect(screen.getByTestId('cv-page-download')).toBeInTheDocument();
     expect(screen.getByText('Education')).toBeInTheDocument();
-    expect(screen.getByText('BSc · Uni')).toBeInTheDocument();
+    expect(screen.getByText('BSc')).toBeInTheDocument();
+    expect(screen.getByText('Uni')).toBeInTheDocument();
   });
 
   it('shows the 404 when there is no profile, and survives a failed availability check', async () => {
@@ -398,12 +395,12 @@ describe('privacy page', () => {
     body: L('We keep little.', 'Ít.'),
   };
 
-  it('shows the policy with its date', async () => {
+  it('shows the policy', async () => {
     content.getPage.mockResolvedValue(ok(page));
     await show(PrivacyPage(params('en')));
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Privacy');
-    expect(screen.getByText('Last updated 2026-02-03')).toBeInTheDocument();
+    expect(screen.getByText('We keep little.')).toBeInTheDocument();
     expect((await privacyMetadata(params('vi'))).description).toBe('Ít.');
   });
 
@@ -471,7 +468,6 @@ describe('root layout', () => {
 
     expect(markup).toContain('<html lang="vi"');
     expect(markup).toContain('nonce="abc123"');
-    expect(markup).toContain('class="sans"');
     expect(markup).not.toContain('umami');
   });
 

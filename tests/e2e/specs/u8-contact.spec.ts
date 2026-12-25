@@ -33,8 +33,12 @@ async function fill(page: Page): Promise<void> {
   await page.getByTestId('contact-body').fill(message.body);
 }
 
+// The page of the prototype v7 does not move the focus by itself: the visitor puts it on the first field. The
+// page is let to settle first, so the form is live when the focus lands (the same moment the old autofocus had).
 async function open(page: Page, path = '/contact'): Promise<void> {
   await page.goto(path);
+  await page.waitForLoadState('networkidle');
+  await page.getByTestId('contact-name').focus();
   await expect(page.getByTestId('contact-name')).toBeFocused();
 }
 
@@ -49,7 +53,6 @@ test('sends a message with the keyboard, with no cookie, storage or shift of its
     if (new URL(request.url()).hostname === CLOUDFLARE) toCloudflare.push(request.url());
   });
   await open(page);
-  await page.waitForLoadState('networkidle');
   expect(toCloudflare, 'nothing asks Cloudflare before a field changes').toEqual([]);
   expect(await page.context().cookies()).toEqual([]);
   const stored = await storageKeys(page);
@@ -162,18 +165,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-test('is reached from the dock, the home page, the CV and the sitemap', async ({
+test('is reached from the menu, the home page, the CV and the sitemap', async ({
   page,
   request,
 }) => {
   await page.goto('/');
   await expect(page.getByTestId('nav-contact')).toHaveAttribute('href', '/contact');
-  await page.getByTestId('hero-contact').click();
+  await page.getByTestId('closing-contact').click();
   await expect(page).toHaveURL(/\/contact$/);
   await expect(page.getByTestId('contact-page')).toBeVisible();
 
   await page.goto('/vi/cv');
-  await expect(page.getByTestId('cv-contact')).toHaveText('Liên hệ với tôi');
+  await expect(page.getByTestId('cv-contact')).toHaveText('Liên hệ tôi');
   await page.getByTestId('cv-contact').click();
   await expect(page).toHaveURL(/\/vi\/contact$/);
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);

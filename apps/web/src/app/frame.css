@@ -1,0 +1,478 @@
+/*
+ * The frame of every public page (U15, prototype v7): the header fixed at the top, the strip of the breadcrumb, the bar of tabs at the
+ * bottom of a small screen and the footer. Values are the final computed ones of the prototype (the winning rule of each property of
+ * its stacked rounds), checked with `scripts/design-parity.ps1`. Colours are the prototype variables of `tokens-v7.css`; the header,
+ * the strip and the footer sit in the dark graphite zone, which redraws the variables inside itself in both modes.
+ * There is no colour picker on the public site: the theme is chosen in the admin.
+ */
+
+.wrap {
+  width: min(80rem, 100% - 2.5rem);
+  margin-inline: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* ---- Header ---- */
+.site-header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 80;
+  height: 4rem;
+  background: var(--wall);
+  border-bottom: 1px solid var(--rule);
+  color: var(--text);
+}
+
+.site-header-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 100%;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand i {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--signal);
+  color: var(--on-signal);
+  box-shadow: none;
+  font: 700 0.9375rem var(--f);
+  font-style: normal;
+}
+
+:root.dark .brand i {
+  box-shadow: inset 0 0 0 1px #3a4047;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .brand i {
+    box-shadow: inset 0 0 0 1px #3a4047;
+  }
+}
+
+.brand-name {
+  display: none;
+  color: var(--ink);
+  font: 700 0.9375rem var(--f);
+}
+
+@media (min-width: 64rem) {
+  .brand-name {
+    display: inline;
+  }
+}
+
+/* The logo of the owner (U11). The image carries its real width and height, so the ratio is known before it loads and the
+   header does not move (BR22.7); only the height is set here. The dark image, when there is one, replaces the light one in
+   dark mode: the visitor's choice (`.dark`) or the system's when no choice was made (BR22.2). */
+.brand-logo {
+  display: block;
+  flex: none;
+  width: auto;
+  height: 1.75rem;
+  max-width: 9rem;
+  object-fit: contain;
+}
+
+.brand--replaced .brand-logo {
+  height: 2.25rem;
+  max-width: 12rem;
+}
+
+.brand-logo-dark {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .brand-logo--paired {
+    display: none;
+  }
+
+  :root:not(.light) .brand-logo-dark {
+    display: block;
+  }
+}
+
+:root.dark .brand-logo--paired {
+  display: none;
+}
+
+:root.dark .brand-logo-dark {
+  display: block;
+}
+
+/* The menu is in the header from 48rem; below that the bar of tabs takes its place. */
+.main-nav {
+  display: none;
+  align-self: stretch;
+  margin-left: auto;
+}
+
+.main-nav-list {
+  display: flex;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.main-nav-list li {
+  display: flex;
+}
+
+.main-nav-list a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  color: var(--ink);
+  font: 600 0.9375rem var(--f);
+  text-decoration: none;
+}
+
+/* The current page and the hover draw a bar of 3px under the label, growing from the left. */
+.main-nav-list a::after {
+  content: '';
+  position: absolute;
+  right: 1.1rem;
+  bottom: 0;
+  left: 1.1rem;
+  height: 3px;
+  background: var(--signal);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s var(--out);
+}
+
+.main-nav-list a:hover::after,
+.main-nav-list a[aria-current='page']::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-nav-list a::after {
+    transition: none;
+  }
+}
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.lang-switch,
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  box-sizing: border-box;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 0.8125rem var(--f);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.lang-switch:hover,
+.theme-toggle:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.theme-toggle svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.lang-name {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .main-nav {
+    display: block;
+  }
+
+  .header-tools {
+    margin-left: 1rem;
+  }
+}
+
+/* ---- Strip of the breadcrumb: under the header, in the same graphite ---- */
+.crumbs {
+  background: var(--wall);
+  color: var(--text);
+}
+
+.crumbs-row {
+  width: min(80rem, 100% - 2.5rem);
+  margin-inline: auto;
+}
+
+.crumbs ol {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 600 0.875rem var(--f);
+}
+
+.crumbs li {
+  display: contents;
+}
+
+.crumbs a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.crumbs a.crumb-home {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 1.5px solid var(--frame);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.crumbs a.crumb-home svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.crumbs a.crumb-home:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.crumbs a:not(.crumb-home) {
+  flex: none;
+  padding: 0.7rem 0;
+}
+
+.crumbs li.crumb-sep {
+  display: block;
+  flex: none;
+}
+
+.crumbs li.crumb-here {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 34ch;
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Bar of tabs: a small screen only ---- */
+.tab-bar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 80;
+  display: grid;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
+}
+
+@media (min-width: 48rem) {
+  .tab-bar {
+    display: none;
+  }
+}
+
+.tab-list {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tab-list a {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.2rem;
+  min-height: 3.6rem;
+  color: var(--text);
+  font: 600 0.8125rem var(--f);
+  text-decoration: none;
+}
+
+.tab-icon {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+/* The page the visitor is on: no filled cell, the accent text and a 3px bar of the signal colour above the icon. */
+.tab-list a[aria-current='page'] {
+  background: transparent;
+  color: var(--acc-text);
+  font-weight: 700;
+}
+
+.tab-list a[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 2rem;
+  height: 3px;
+  margin-left: -1rem;
+  background: var(--signal);
+}
+
+/* ---- Long words ----
+   The text of these blocks comes from the admin. A word longer than the line (an address, a name without spaces) breaks instead of
+   making the page scroll sideways at 360 px. `anywhere`, not `break-word`: grid and flex columns must be able to get narrower too. */
+.site-main :is(h1, h2, h3, small, .hz-t p, .pf-l, .d-sys-t, .chips li, .tags li) {
+  overflow-wrap: anywhere;
+}
+
+/* ---- Small text on the lit box of the home diagrams ----
+   The prototype draws it at `opacity: 0.8`. In these three themes that is under 4.5:1 on the signal colour, so it is solid there;
+   `workshop` and `safety` pass and stay as drawn. */
+:root:is([data-theme='blueprint'], [data-theme='verdigris'], [data-theme='arc'])
+  :is(.dg-b, .dg-n).on
+  small {
+  opacity: 1;
+}
+
+/* ---- "Previous" and "Next" of the pager ----
+   The prototype draws them at `opacity: 0.7`, which is under 4.5:1; the muted colour alone is enough to set them apart. */
+.site-main .pn small {
+  opacity: 1;
+}
+
+/* ---- Footer: graphite to the edges of the window, joined to the section above it ---- */
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem 2rem;
+  margin-top: clamp(3rem, 6vw, 4.5rem);
+  padding-block: 2rem 2.5rem;
+  background: var(--wall);
+  border-top: 1px solid var(--rule);
+  box-shadow: 0 0 0 100vmax var(--wall);
+  clip-path: inset(0 -100vmax -100vmax);
+  color: var(--text);
+  font: 600 0.875rem var(--f);
+}
+
+/* The home page has no gap above the footer: its last section is graphite too. */
+body:has(.page.home) .site-footer {
+  margin-top: 0;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+/* The `font` shorthand above sets the line to `normal`, as in the prototype; the rule for paragraphs and list items must not change it. */
+.site-footer p,
+.site-footer li {
+  line-height: inherit;
+}
+
+.site-footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The links of the footer keep the underline of a link, as in the prototype (the reset of the framework removes it). They are
+   2rem high to press, as there; the margin gives the extra height back, so the line of text and the footer stay where they are. */
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  margin-block: calc((1lh - 2rem) / 2);
+  color: inherit;
+  text-decoration: underline;
+}
+
+.site-footer a:hover {
+  color: var(--acc-text);
+}
+
+/* The demo of a project beside "Run the simulation": two buttons in a row, which the prototype has not. */
+.pb-go:has(.btn + .btn) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* The date of the last update of the privacy page (not in the prototype): it stands in the space above the footer and takes none. */
+.page:has(> .page-updated) {
+  position: relative;
+}
+
+.page-updated {
+  position: absolute;
+  top: calc(100% + 1rem);
+  right: 0;
+  left: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+@media print {
+  .site-header,
+  .crumbs,
+  .tab-bar,
+  .site-footer {
+    display: none !important;
+  }
+
+  .site-main {
+    padding-top: 0;
+  }
+}

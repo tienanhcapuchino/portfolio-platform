@@ -6097,6 +6097,26 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "closingTitle": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "closingText": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
           }
         }
       },
@@ -6183,6 +6203,26 @@
                 "$ref": "#/components/schemas/MediaRef"
               }
             ]
+          },
+          "closingTitle": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "closingText": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
           }
         }
       },
@@ -6245,6 +6285,17 @@
           },
           "vi": {
             "type": "boolean"
+          }
+        }
+      },
+      "DepartureBoard": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "where": {
+            "type": "string"
           }
         }
       },
@@ -6430,6 +6481,262 @@
           }
         }
       },
+      "FlowBeforeAfter": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "before": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "after": {
+            "$ref": "#/components/schemas/LocalizedText"
+          }
+        }
+      },
+      "FlowHold": {
+        "type": "object",
+        "properties": {
+          "cls": {
+            "type": "string"
+          },
+          "before": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "count": {
+            "type": "boolean"
+          },
+          "label": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "title": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "text": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "off": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bad": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "on": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "run": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "log": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowLogLine"
+            }
+          },
+          "more": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowLogLine"
+            }
+          },
+          "backTitle": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "backText": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "backLog": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowLogLine"
+            }
+          }
+        }
+      },
+      "FlowLink": {
+        "type": "object",
+        "properties": {
+          "href": {
+            "type": "string"
+          },
+          "label": {
+            "$ref": "#/components/schemas/LocalizedText"
+          }
+        }
+      },
+      "FlowLogLine": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "status": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ms": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "FlowPoint": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "y": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "FlowScenario": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "renderer": {
+            "type": "string"
+          },
+          "scene": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "note": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowStep"
+            }
+          },
+          "hold": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FlowHold"
+              }
+            ]
+          },
+          "beforeAfter": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowBeforeAfter"
+            }
+          },
+          "staticCaption": {
+            "$ref": "#/components/schemas/LocalizedText"
+          }
+        }
+      },
+      "FlowStep": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "run": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "position": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FlowPoint"
+              }
+            ]
+          },
+          "title": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "text": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "button": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "log": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowLogLine"
+            }
+          },
+          "link": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FlowLink"
+              }
+            ]
+          }
+        }
+      },
+      "HobbyResponse": {
+        "required": [
+          "icon",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "icon": {
+            "type": "string"
+          },
+          "text": {
+            "$ref": "#/components/schemas/Localized"
+          }
+        }
+      },
       "IFormFile": {
         "type": "string",
         "format": "binary"
@@ -6483,6 +6790,27 @@
         }
       },
       "Localized": {
+        "required": [
+          "vi",
+          "en"
+        ],
+        "type": "object",
+        "properties": {
+          "vi": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "en": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "LocalizedText": {
         "required": [
           "vi",
           "en"
@@ -6859,6 +7187,45 @@
             "items": {
               "$ref": "#/components/schemas/OrderItem"
             }
+          }
+        }
+      },
+      "PeriodDto": {
+        "required": [
+          "start",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "end": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PeriodResponse": {
+        "required": [
+          "start",
+          "end"
+        ],
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7297,6 +7664,65 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          },
+          "statement": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "hobbies": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ProfileHobbyDto"
+            }
+          },
+          "showcase": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProfileShowcase"
+              }
+            ]
+          }
+        }
+      },
+      "ProfileHobbyDto": {
+        "required": [
+          "icon",
+          "text",
+          "displayOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "icon": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "displayOrder": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -7414,6 +7840,35 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "statement": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "hobbies": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ProfileHobbyDto"
+            }
+          },
+          "showcase": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProfileShowcase"
+              }
+            ]
           }
         }
       },
@@ -7451,6 +7906,55 @@
                 "$ref": "#/components/schemas/ImageResponse"
               }
             ]
+          },
+          "statement": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "hobbies": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/HobbyResponse"
+            }
+          },
+          "showcase": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProfileShowcase"
+              }
+            ]
+          }
+        }
+      },
+      "ProfileShowcase": {
+        "type": "object",
+        "properties": {
+          "heroRoleLine": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "cvNameLines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "routeMap": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouteBar"
+            }
           }
         }
       },
@@ -7533,6 +8037,46 @@
             "items": {
               "type": "string"
             }
+          },
+          "place": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "period": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PeriodResponse"
+              }
+            ]
+          },
+          "flow": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FlowScenario"
+              }
+            ]
+          },
+          "showcase": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProjectShowcase"
+              }
+            ]
           }
         }
       },
@@ -7627,6 +8171,66 @@
           },
           "productionSystem": {
             "$ref": "#/components/schemas/ProductionSystemDto"
+          },
+          "caseTitle": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "caseLead": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "place": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "period": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PeriodDto"
+              }
+            ]
+          },
+          "flowScenario": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FlowScenario"
+              }
+            ]
+          },
+          "showcase": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProjectShowcase"
+              }
+            ]
           }
         }
       },
@@ -7831,6 +8435,132 @@
                 "$ref": "#/components/schemas/ProductionSystemDto"
               }
             ]
+          },
+          "caseTitle": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "caseLead": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "place": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "period": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PeriodDto"
+              }
+            ]
+          },
+          "flowScenario": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FlowScenario"
+              }
+            ]
+          },
+          "clearFlowScenario": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "showcase": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProjectShowcase"
+              }
+            ]
+          }
+        }
+      },
+      "ProjectShowcase": {
+        "type": "object",
+        "properties": {
+          "shortName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "picture": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "featuredOrder": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "homeCaseOrder": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "oneLiner": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "caseFigure": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "proof": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProofBand"
+              }
+            ]
+          },
+          "board": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DepartureBoard"
+              }
+            ]
           }
         }
       },
@@ -7891,6 +8621,84 @@
             "items": {
               "type": "string"
             }
+          },
+          "caseTitle": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "caseLead": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "place": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Localized"
+              }
+            ]
+          },
+          "period": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PeriodResponse"
+              }
+            ]
+          },
+          "flow": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FlowScenario"
+              }
+            ]
+          },
+          "showcase": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProjectShowcase"
+              }
+            ]
+          }
+        }
+      },
+      "ProofBand": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
           }
         }
       },
@@ -7932,6 +8740,18 @@
           },
           "admin": {
             "$ref": "#/components/schemas/PublicSiteBranding"
+          },
+          "closingTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "closingText": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -8135,6 +8955,46 @@
             "items": {
               "$ref": "#/components/schemas/ReadinessCheckResponse"
             }
+          }
+        }
+      },
+      "RouteBar": {
+        "type": "object",
+        "properties": {
+          "lane": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fromYear": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fromMonth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "toYear": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "toMonth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "label": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "now": {
+            "type": "boolean"
+          },
+          "short": {
+            "type": "boolean"
+          },
+          "end": {
+            "type": "boolean"
           }
         }
       },

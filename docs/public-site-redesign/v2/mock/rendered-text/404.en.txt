@@ -1,0 +1,8 @@
+# Chữ hiển thị của prototype v7, route #/khong-co, ngôn ngữ en. Một dòng là một nút chữ, theo thứ tự DOM. Không gồm chữ ẩn (.vh, aria-hidden) và chữ trong hình SVG. Dùng để tra nội dung; khi so thật thì bài parity đo trong Chrome mới là chuẩn.
+4
+0
+4
+Compartment not found.
+This door is jammed, or never existed. The operator has been notified (that is me, and I am already on my way with a screwdriver).
+Back to Home
+Projects

@@ -1,8 +1,8 @@
 # How this project is built: a lean AI-DLC
 
-Updated 21 December 2026. Vietnamese working version: [workflow.vi.md](workflow.vi.md).
+Updated 25 December 2026. Vietnamese working version: [workflow.vi.md](workflow.vi.md).
 
-I build this platform alone with Claude Code as the AI pair. The AI plans, writes code and tests, and records decisions; **I approve every plan, run every verification and merge every change**. The process is my own lean variant of the AI-Driven Development Life Cycle (AI-DLC) from [awslabs/aidlc-workflows](https://github.com/awslabs/aidlc-workflows).
+I build this platform alone with Claude Code as the AI pair. The AI plans, writes code and tests, and records decisions; **I approve every plan, run the full verification and merge every change**. The process is my own lean variant of the AI-Driven Development Life Cycle (AI-DLC) from [awslabs/aidlc-workflows](https://github.com/awslabs/aidlc-workflows).
 
 ## The loop
 
@@ -12,9 +12,9 @@ flowchart LR
     B -->|S: small fix| C["Plan in chat"]
     B -->|M / L| D["/plan<br/>work file in docs/work/"]
     D --> G1(["Gate 1: I approve the plan"])
-    G1 --> E["/build<br/>code, tests, changelog, roadmap;<br/>no test runs"]
+    G1 --> E["/build<br/>code, tests, changelog, roadmap;<br/>quick.ps1 and single tests until green"]
     C --> E
-    E --> V["I run verify + e2e<br/>and send the results"]
+    E --> V["I run verify + e2e;<br/>the AI reads the summary"]
     V -->|red| E
     V -->|green| G2(["Gate 2: I review the diff,<br/>commit, open the PR"])
     G2 --> S["/ship<br/>I deploy; the AI records the result"]
@@ -30,7 +30,7 @@ flowchart LR
 
 - **Decisions.** Stack, security model and architecture are mine; each one is an [ADR](adr/README.md). The AI proposes, I choose.
 - **Plans.** No code is written for M or L work until I approve its work file: current state with file and line references, acceptance criteria, tasks, open questions.
-- **Verification.** I run `scripts/verify.ps1` (build, format, lint, type-check, secret scan, unit, integration and UI tests) and the end-to-end, accessibility and Lighthouse suites. The AI must not run them: `CLAUDE.md` forbids it and `.claude/settings.json` refuses the common forms of those commands (prefix rules cannot cover every form, so the written rule is the one that counts). It lists which commands and specs a change needs and fixes failures from the logs I send.
+- **Verification.** Three tiers, so that my full run happens once per hand-over and passes. The AI runs the fast tier itself before it hands anything over: `scripts/quick.ps1` checks only the files the branch changed (prettier, eslint, type-check, the vitest tests that import them, build, `dotnet format`, unit tests) in a few minutes, and when it fixes a failure it reruns that one test first. I run the full gate: `scripts/verify.ps1` (build, format, lint, type-check, secret scan, unit, integration and UI tests), the end-to-end and accessibility suite and Lighthouse; the AI must not run those (`CLAUDE.md`, and `.claude/settings.json` refuses the common forms). Each run writes a short summary of every failure, which the AI reads itself, fixes in one pass, and answers with the shortest rerun (`-Only` the failed steps, `-LastFailed`).
 - **Reviews.** Any change to authentication, database migrations, secrets or infrastructure gets a review pass by a separate reviewer agent before it reaches me, with the findings recorded in the work file.
 - **Commits and releases.** The AI does not commit or push on its own: it does so only when I tell it to, every `git commit` and `git push` asks for my confirmation, and such a commit carries a `Co-Authored-By` trailer. I open the pull request and approve the production deploy in GitHub Actions.
 

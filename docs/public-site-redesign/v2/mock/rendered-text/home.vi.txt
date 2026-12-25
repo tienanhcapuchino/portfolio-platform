@@ -1,0 +1,174 @@
+# Chữ hiển thị của prototype v7, route #/, ngôn ngữ vi. Một dòng là một nút chữ, theo thứ tự DOM. Không gồm chữ ẩn (.vh, aria-hidden) và chữ trong hình SVG. Dùng để tra nội dung; khi so thật thì bài parity đo trong Chrome mới là chuẩn.
+Nguyễn Hữu Tiến Anh
+Kỹ sư back-end, .NET và C#
+Tôi xây back end .NET phải chạy cùng phần cứng thật.
+Tủ dụng cụ ở sân bay Nội Bài chạy trên back end do một mình tôi xây, gồm cả MQTT broker. Mỗi tủ khoảng 30 món, và lượt mượn nào cũng ghi theo thẻ nhân viên.
+Tải CV (PDF)
+Xem việc tiêu biểu
+29/30 món đúng chỗ. Đang cho mượn: một cờ lê.
+Lấy một món để xem lượt mượn chạy qua hệ thống. Minh họa, mã là ví dụ.
+Mượn một món
+Trả lại
+4
+tủ dụng cụ đang chạy ở sân bay Nội Bài
+Smart Cabinet
+32
+camera trên một nền tảng cảnh báo
+Nền tảng camera NVR
+5.070
+máy tính gửi kết quả kiểm tra QC
+Kiểm tra chất lượng PC
+40.000
+nhân viên y tế trên hệ thống học tập ở Singapore
+Hệ thống học tập NHG
+Việc tiêu biểu
+Ba hệ thống, mỗi cái kể theo bài toán nó giải.
+Vì sao tôi tự viết MQTT broker
+Bốn tủ dụng cụ RFID ở sân bay Nội Bài nói chuyện với app Android và web server theo thời gian thực. Dùng broker có sẵn thì back end của tôi chỉ là thêm một client. Nên tôi tự viết một broker và đặt nó vào trong back end.
+Đọc case study
+Dùng Mosquitto, back end chỉ là thêm một client
+Android app
+Tủ
+Back end của tôi
+Mosquitto
+Cái tôi làm: broker nằm trong back end
+Android app
+Tủ
+Back end của tôi
+có MQTT broker bên trong
+Báo cáo không còn phải đọc 500 trang từ đầu ghi camera
+Đầu ghi chỉ trả lịch sử khuôn mặt 32 bản ghi mỗi lần, nên một báo cáo dài mất vài phút. Giờ 30 ngày lịch sử được đồng bộ vào PostgreSQL, chỉ phần mới nhất mới đọc trực tiếp.
+Đọc case study
+Trước: khoảng 500 trang từ đầu ghi, mỗi trang 32 bản ghi
+Giờ: một truy vấn database, cộng phần mới nhất từ đầu ghi
+Một đơn hàng, năm hệ thống, một server tại chỗ
+Đơn đến từ ERP của khách hoặc từ màn hình của chúng tôi. Server tại chỗ này kiểm tồn kho, cho chạy sản xuất, rồi điều robot mang quà tới tay khách. 12 endpoint Open API, nhóm ba người.
+Đọc case study
+Một đơn, từ hai nguồn đến tay khách
+ERP của khách
+gửi đơn sang
+Giao diện ERP
+nhập đơn tại đây
+Server ERP của chúng tôi
+tại chỗ, REST API
+Camera AI
+ảnh khách
+MES
+sản xuất
+WMS
+tồn kho
+Đơn xong, MES và WMS điều xe AMR và robot humanoid mang quà tới khách.
+Còn nữa
+Portfolio platform
+This site
+Đang chạy
+từ 12/2026
+Chính trang này: API .NET 10, site Next.js và trang admin React trên một VPS, không mở cổng nào.
+PC quality check platform
+Freelance
+Đang chạy
+từ 03/2026
+5.070 máy tính gửi kết quả kiểm tra QC qua Open API, có lịch sử và xuất Excel.
+Learning management system for National Healthcare Group (Singapore)
+AvePoint
+Đã giao
+từ 02/2025
+Hệ thống học tập cho khoảng 40.000 nhân viên y tế ở Singapore. Tôi dẫn phần chuyển dữ liệu cũ.
+Curricula for Corporate Learning (AvePoint)
+AvePoint
+Đã giao
+từ 09/2022
+Nền tảng học tập nhiều tenant trên microservices, cho khách ở sáu nước.
+Xem cả 7 hệ thống
+Kinh nghiệm
+Việc full-time và các hệ thống freelance, chạy song song từ tháng 4/2026.
+Middle Software Developer
+NTQ Solution JSC
+04/2026 – Present
+Software development across several company projects: e-commerce for European customers, internal company systems, and a real estate platform built from scratch.
+Worked on a real estate platform built from scratch: a mobile app backed by a .NET API, with Stripe, Google, Apple and Singpass integrations.
+Developed an e-commerce website for customers in Europe.
+1 ý nữa
+Built internal company systems with Odoo, Python and Java.
+Software Engineer (end-to-end delivery)
+Freelance
+Part-time, alongside full-time roles
+I own each project end to end and take on every role it needs: meeting customers, gathering requirements, planning, back-end development, DevOps and customer support.
+Smart Cabinet: built the whole back end for asset lending and RFID access control on my own, MQTT broker server included, while a teammate made the UI; version 1 live at Noi Bai International Airport in October 2025, version 2 in March 2026.
+Factory order integration server linking ERP, MES and WMS for Etek and EIU (Becamex Bình Dương), team of three.
+3 ý nữa
+NVR camera and alert platform with realtime alerts and zone reports for Etek and EIU, team of three.
+PC quality check platform with an Open API for QC agents, team of two.
+All three systems went live on customer sites and passed customer acceptance in December 2026.
+Software Developer
+AvePoint
+08/2022 – 03/2026
+Back-end development of learning management systems (LMS) and corporate learning platforms on a microservices architecture.
+Delivered back-end features for about five LMS projects, each serving over 20,000 students.
+Designed and operated a production-grade microservice platform serving 3,000+ concurrent users and 10+ tenants.
+2 ý nữa
+Implemented cloud-native storage, caching, messaging and database solutions (Azure Storage, Redis, RabbitMQ, PostgreSQL) for reliability and fault-tolerant asynchronous processing.
+Automated CI/CD pipelines (GitLab CI), reducing release time by about 60%.
+CV đầy đủ, có kỹ năng và học vấn
+Công cụ
+Mỗi công cụ kèm các hệ thống tôi đã dùng nó.
+Programming languages
+C#
+Factory server, NVR, PC QC, This site, Smart Cabinet, NHG LMS, Curricula
+SQL
+JavaScript
+TypeScript
+Frameworks
+ASP.NET Core
+Factory server, NVR, PC QC, This site, NHG LMS, Curricula
+React
+Factory server, NVR, PC QC, This site
+ORM
+Entity Framework Core
+Architecture
+Microservices
+Curricula
+CQRS
+Clean Architecture
+Messaging & service communication
+RabbitMQ
+NVR, Curricula
+MQTT
+Smart Cabinet
+gRPC
+NHG LMS, Curricula
+REST
+Data
+PostgreSQL
+Factory server, NVR, PC QC, This site, Curricula
+Redis
+NVR
+DevOps & cloud
+Docker
+Factory server, NVR, This site
+Kubernetes
+NHG LMS, Curricula
+GitLab CI
+Factory server, PC QC
+Azure Storage
+Azure Key Vault
+Spoken languages
+English (good working proficiency)
+Ngoài giờ
+Rảnh là cùng bạn bè xách ba lô đi
+Thỉnh thoảng đánh cầu lông
+Phim hành động, càng cháy nổ càng thích
+Nhạc lofi lúc ngồi code
+Thấy cái gì mới là muốn mổ ra làm thử
+Mượn một kỹ sư.
+Kể tôi nghe hệ thống làm gì và đang đau ở đâu. Tôi trả lời qua email.
+Điền phiếu mượn
+Tải CV (PDF)
+Phiếu mượn
+No. 0001
+Món mượn
+Một kỹ sư back-end, .NET và C#
+Thời hạn
+Thỏa thuận
+Khi trả
+Tài liệu đầy đủ hơn lúc nhận

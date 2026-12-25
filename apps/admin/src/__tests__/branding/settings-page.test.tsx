@@ -61,7 +61,7 @@ describe('opening the screen (BR26.1, BR26.4)', () => {
       expect(screen.getByTestId(`branding-reset-${group}`)).toBeInTheDocument();
     }
     expect(status()).toHaveAttribute('data-state', 'clean');
-    expect(screen.getByTestId('branding-theme-public-claude')).toBeChecked();
+    expect(screen.getByTestId('branding-theme-public-workshop')).toBeChecked();
     expect(screen.getByTestId('branding-mode-besideName')).toBeChecked();
   });
 
@@ -88,8 +88,8 @@ describe('opening the screen (BR26.1, BR26.4)', () => {
         siteName: 'Studio Anh',
         copyrightText: '© {year} {name}. All rights reserved.',
         logoDisplayMode: 'replacesName',
-        publicTheme: 'ocean',
-        adminTheme: 'slate',
+        publicTheme: 'blueprint',
+        adminTheme: 'safety',
         publicLogo: { light: refOf(first), dark: null },
         favicon: refOf(square),
         version: 3,
@@ -101,8 +101,8 @@ describe('opening the screen (BR26.1, BR26.4)', () => {
       '© {year} {name}. All rights reserved.',
     );
     expect(screen.getByTestId('branding-mode-replacesName')).toBeChecked();
-    expect(screen.getByTestId('branding-theme-public-ocean')).toBeChecked();
-    expect(screen.getByTestId('branding-theme-admin-slate')).toBeChecked();
+    expect(screen.getByTestId('branding-theme-public-blueprint')).toBeChecked();
+    expect(screen.getByTestId('branding-theme-admin-safety')).toBeChecked();
     expect(screen.getByTestId('branding-own-public')).toBeChecked();
     expect(screen.getByTestId('branding-own-admin')).not.toBeChecked();
     expect(screen.getByTestId('branding-field-publicLogo-light-thumb')).toHaveAttribute(
@@ -110,7 +110,7 @@ describe('opening the screen (BR26.1, BR26.4)', () => {
       expect.stringContaining(first.publicPath),
     );
     expect(screen.getByTestId('branding-field-favicon-thumb')).toBeInTheDocument();
-    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'slate'));
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'safety'));
   });
 });
 
@@ -132,13 +132,13 @@ describe('editing and the preview (BR26.3)', () => {
   it('draws the chosen themes in the two drawings and the light or dark mode of the preview only', async () => {
     const { user } = await openPage();
 
-    await user.click(screen.getByTestId('branding-theme-admin-violet'));
+    await user.click(screen.getByTestId('branding-theme-admin-arc'));
     await user.click(screen.getByTestId('branding-preview-dark'));
 
     const background = (testId: string) =>
       screen.getByTestId(testId).style.getPropertyValue('--pf-background');
-    expect(background('branding-preview-admin')).toBe('#171222');
-    expect(background('branding-preview-public')).toBe('#181715');
+    expect(background('branding-preview-admin')).toBe('#18161f');
+    expect(background('branding-preview-public')).toBe('#1b1e21');
     expect(document.documentElement).not.toHaveClass('dark');
   });
 
@@ -181,12 +181,14 @@ describe('saving (BR21.1, BR21.3, BR26.5)', () => {
       siteName: null,
       copyrightText: null,
       logoDisplayMode: 'besideName',
-      publicTheme: 'claude',
-      adminTheme: 'claude',
+      publicTheme: 'workshop',
+      adminTheme: 'workshop',
       sharedLogo: { light: { mediaId: first.id }, dark: null },
       publicLogo: { light: null, dark: null },
       adminLogo: { light: null, dark: null },
       favicon: null,
+      closingTitle: { vi: null, en: null },
+      closingText: { vi: null, en: null },
     });
   });
 
@@ -264,7 +266,12 @@ describe('saving (BR21.1, BR21.3, BR26.5)', () => {
 describe('the groups (BR26.2)', () => {
   it('restores one group after a confirmation and applies nothing until Save', async () => {
     const { state, user } = await openPage(
-      settings({ publicTheme: 'ocean', adminTheme: 'forest', siteName: 'Studio Anh', version: 2 }),
+      settings({
+        publicTheme: 'blueprint',
+        adminTheme: 'verdigris',
+        siteName: 'Studio Anh',
+        version: 2,
+      }),
     );
 
     await user.click(screen.getByTestId('branding-reset-theme'));
@@ -274,8 +281,8 @@ describe('the groups (BR26.2)', () => {
     expect(screen.getByTestId('branding-reset-dialog-cancel')).toHaveFocus();
     await user.click(screen.getByTestId('branding-reset-dialog-confirm'));
 
-    expect(screen.getByTestId('branding-theme-public-claude')).toBeChecked();
-    expect(screen.getByTestId('branding-theme-admin-claude')).toBeChecked();
+    expect(screen.getByTestId('branding-theme-public-workshop')).toBeChecked();
+    expect(screen.getByTestId('branding-theme-admin-workshop')).toBeChecked();
     expect(screen.getByTestId('branding-site-name')).toHaveValue('Studio Anh');
     expect(state.calls).toEqual(['get']);
     expect(status()).toHaveAttribute('data-state', 'dirty');
@@ -283,20 +290,20 @@ describe('the groups (BR26.2)', () => {
     await user.click(screen.getByTestId('branding-save'));
     await waitFor(() => expect(state.bodies).toHaveLength(1));
     expect(state.bodies[0]).toMatchObject({
-      publicTheme: 'claude',
-      adminTheme: 'claude',
+      publicTheme: 'workshop',
+      adminTheme: 'workshop',
       siteName: 'Studio Anh',
     });
   });
 
   it('keeps everything when the restore is cancelled', async () => {
-    const { user } = await openPage(settings({ publicTheme: 'ocean', version: 1 }));
+    const { user } = await openPage(settings({ publicTheme: 'blueprint', version: 1 }));
 
     await user.click(screen.getByTestId('branding-reset-theme'));
     await user.click(await screen.findByTestId('branding-reset-dialog-cancel'));
 
     expect(screen.queryByTestId('branding-reset-dialog')).not.toBeInTheDocument();
-    expect(screen.getByTestId('branding-theme-public-ocean')).toBeChecked();
+    expect(screen.getByTestId('branding-theme-public-blueprint')).toBeChecked();
     expect(status()).toHaveAttribute('data-state', 'clean');
   });
 
@@ -335,15 +342,17 @@ describe('the groups (BR26.2)', () => {
   it('chooses a theme for each site on its own, as a group of radio buttons with a word for the choice', async () => {
     const { state, user } = await openPage();
 
-    await user.click(screen.getByRole('radio', { name: 'Public site: Ocean' }));
+    await user.click(screen.getByRole('radio', { name: 'Public site: Blueprint blue' }));
 
-    expect(screen.getByTestId('branding-theme-public-ocean')).toBeChecked();
-    expect(screen.getByTestId('branding-theme-public-ocean-state')).toHaveTextContent('Selected');
-    expect(screen.getByTestId('branding-theme-admin-claude')).toBeChecked();
+    expect(screen.getByTestId('branding-theme-public-blueprint')).toBeChecked();
+    expect(screen.getByTestId('branding-theme-public-blueprint-state')).toHaveTextContent(
+      'Selected',
+    );
+    expect(screen.getByTestId('branding-theme-admin-workshop')).toBeChecked();
     expect(screen.getByRole('group', { name: 'Theme of the Public site' })).toBeInTheDocument();
     await user.click(screen.getByTestId('branding-save'));
     await waitFor(() => expect(state.bodies).toHaveLength(1));
-    expect(state.bodies[0]).toMatchObject({ publicTheme: 'ocean', adminTheme: 'claude' });
+    expect(state.bodies[0]).toMatchObject({ publicTheme: 'blueprint', adminTheme: 'workshop' });
   });
 });
 

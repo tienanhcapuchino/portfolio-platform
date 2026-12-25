@@ -10,6 +10,8 @@ import { defaultThemeId, isThemeId, type ThemeId } from '@portfolio/design-token
 export const SITE_NAME_MAX = 120;
 export const COPYRIGHT_MAX = 500;
 export const FAVICON_MIN_EDGE = 256;
+export const CLOSING_TITLE_MAX = 120;
+export const CLOSING_TEXT_MAX = 300;
 
 /** The copyright text when none is saved (BR21.5). */
 export const DEFAULT_COPYRIGHT_TEMPLATE = '© {year} {name}';
@@ -39,6 +41,9 @@ export interface BrandingForm {
   publicLogo: LogoForm;
   adminLogo: LogoForm;
   favicon: MediaRef | null;
+  /** The closing block of the home page, in each language (U15); empty means the default text. */
+  closingTitle: { vi: string; en: string };
+  closingText: { vi: string; en: string };
 }
 
 const emptyLogo = (): LogoForm => ({ light: null, dark: null });
@@ -58,6 +63,8 @@ export function formOf(settings: BrandingSettings): BrandingForm {
     publicLogo: logoOf(settings.publicLogo),
     adminLogo: logoOf(settings.adminLogo),
     favicon: settings.favicon ?? null,
+    closingTitle: { vi: settings.closingTitle?.vi ?? '', en: settings.closingTitle?.en ?? '' },
+    closingText: { vi: settings.closingText?.vi ?? '', en: settings.closingText?.en ?? '' },
   };
 }
 
@@ -82,6 +89,9 @@ export function requestOf(form: BrandingForm): BrandingSettingsRequest {
     publicLogo: setOf(form.publicLogo),
     adminLogo: setOf(form.adminLogo),
     favicon: idOnly(form.favicon),
+    // Both languages are always sent, so what the form shows is what is stored; two empty texts clear the closing block.
+    closingTitle: { vi: clean(form.closingTitle.vi), en: clean(form.closingTitle.en) },
+    closingText: { vi: clean(form.closingText.vi), en: clean(form.closingText.en) },
   };
 }
 
@@ -106,7 +116,13 @@ export function resetGroup(form: BrandingForm, group: GroupId): BrandingForm {
     case 'theme':
       return { ...form, publicTheme: defaultThemeId, adminTheme: defaultThemeId };
     case 'text':
-      return { ...form, siteName: '', copyrightText: '' };
+      return {
+        ...form,
+        siteName: '',
+        copyrightText: '',
+        closingTitle: { vi: '', en: '' },
+        closingText: { vi: '', en: '' },
+      };
   }
 }
 
@@ -236,6 +252,10 @@ export const FIELD_ORDER: readonly string[] = [
   'adminTheme',
   'siteName',
   'copyrightText',
+  'closingTitle.vi',
+  'closingTitle.en',
+  'closingText.vi',
+  'closingText.en',
 ];
 
 /** The group a field belongs to, to mark the group that needs a fix. */
@@ -249,7 +269,12 @@ export function groupOfField(field: string): GroupId | null {
   if (field === 'publicTheme' || field === 'adminTheme') {
     return 'theme';
   }
-  return field === 'siteName' || field === 'copyrightText' ? 'text' : null;
+  return field === 'siteName' ||
+    field === 'copyrightText' ||
+    field.startsWith('closingTitle') ||
+    field.startsWith('closingText')
+    ? 'text'
+    : null;
 }
 
 /** The id of the element that takes the focus for a field, so an error can send the focus there. */

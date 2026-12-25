@@ -1,18 +1,19 @@
 namespace Portfolio.Domain.Branding;
 
 /// <summary>
-/// The five themes of the site (contract C13, BR24.1): <c>claude</c> is the look before U11, the others are colour sets of the
-/// design tokens. The list is closed: no other code is accepted and none is ever turned into CSS (BR24.4).
+/// The five themes of the site (contract C13, BR24.1, ADR-0044): <c>workshop</c> is the base look, the others are colour sets of the
+/// design tokens. The list is closed: no other code is accepted and none is ever turned into CSS (BR24.4). Until U15 the codes were
+/// claude, ocean, forest, violet and slate; the migration maps them to workshop, blueprint, verdigris, arc and safety.
 /// </summary>
 public static class ThemeIds
 {
-    public const string Claude = "claude";
-    public const string Ocean = "ocean";
-    public const string Forest = "forest";
-    public const string Violet = "violet";
-    public const string Slate = "slate";
+    public const string Workshop = "workshop";
+    public const string Safety = "safety";
+    public const string Blueprint = "blueprint";
+    public const string Verdigris = "verdigris";
+    public const string Arc = "arc";
 
-    public static IReadOnlyList<string> All { get; } = [Claude, Ocean, Forest, Violet, Slate];
+    public static IReadOnlyList<string> All { get; } = [Workshop, Safety, Blueprint, Verdigris, Arc];
 
     public static bool IsKnown(string? themeId) => themeId is not null && All.Contains(themeId);
 }
@@ -33,6 +34,8 @@ public static class BrandingLimits
 {
     public const int SiteNameMaxLength = 120;
     public const int CopyrightTextMaxLength = 500;
+    public const int ClosingTitleMaxLength = 120;
+    public const int ClosingTextMaxLength = 300;
 
     /// <summary>The shortest side of a favicon, in pixels; a favicon is also square.</summary>
     public const int FaviconMinEdge = 256;
@@ -55,6 +58,10 @@ public static class BrandingFields
     public const string LogoDisplayMode = "logoDisplayMode";
     public const string SiteName = "siteName";
     public const string CopyrightText = "copyrightText";
+    public const string ClosingTitleVi = "closingTitle.vi";
+    public const string ClosingTitleEn = "closingTitle.en";
+    public const string ClosingTextVi = "closingText.vi";
+    public const string ClosingTextEn = "closingText.en";
     public const string SharedLogo = "sharedLogo";
     public const string PublicLogo = "publicLogo";
     public const string AdminLogo = "adminLogo";

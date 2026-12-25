@@ -1,0 +1,15 @@
+# Chữ hiển thị của prototype v7, route #/privacy, ngôn ngữ vi. Một dòng là một nút chữ, theo thứ tự DOM. Không gồm chữ ẩn (.vh, aria-hidden) và chữ trong hình SVG. Dùng để tra nội dung; khi so thật thì bài parity đo trong Chrome mới là chuẩn.
+Pháp lý
+Chính sách quyền riêng tư
+Trang này nói rõ trang web thu thập dữ liệu gì về bạn và dùng vào việc gì.
+Dữ liệu tôi thu thập
+Khi bạn gửi tin nhắn qua form liên hệ
+, tôi lưu tên, email, nội dung tin nhắn và thời điểm nhận. Tôi chỉ dùng chúng để đọc và trả lời bạn, không bán và không chia sẻ cho ai.
+Khi bạn xem trang
+, tôi không đặt cookie theo dõi và không dùng công cụ phân tích của bên thứ ba. Nếu bạn chọn giao diện tối, lựa chọn đó chỉ lưu trong trình duyệt của bạn.
+Cloudflare
+Trang chạy sau Cloudflare. Form liên hệ dùng Cloudflare Turnstile để phân biệt người với bot.
+Lưu bao lâu
+Tin nhắn liên hệ tự xóa 6 tháng sau khi nhận.
+Quyền của bạn
+Bạn có thể nhờ tôi xóa tin nhắn sớm hơn bằng cách gửi một tin qua form liên hệ, ghi rõ email bạn đã dùng.

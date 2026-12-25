@@ -1,4 +1,6 @@
 import type { ProjectDto, ProjectRequest } from './contentApi';
+import { flowDraftOf, flowRequest } from './flowDraft';
+import type { FlowDraft } from './flowDraft';
 import { emptyLocalized, localizedBody, localizedOf } from './limits';
 
 type L = { vi: string; en: string };
@@ -27,6 +29,17 @@ export interface Facts {
   tags: string;
   metrics: MetricRow[];
   system: Record<SystemPart, L>;
+  /** The story of the case in the list and on the home page, and where it was done (U15). */
+  caseTitle: L;
+  caseLead: L;
+  place: L;
+  /** A month as `2026-03`, or empty. */
+  periodStart: string;
+  periodEnd: string;
+  /** The flow simulation, or null for a project without one. */
+  flow: FlowDraft | null;
+  /** A stored scenario this build cannot draft (a renderer it does not know): a save leaves it as it is. */
+  flowKept: boolean;
 }
 
 export const emptyFacts = (): Facts => ({
@@ -41,6 +54,13 @@ export const emptyFacts = (): Facts => ({
     tradeOffs: emptyLocalized(),
     measuredResults: emptyLocalized(),
   },
+  caseTitle: emptyLocalized(),
+  caseLead: emptyLocalized(),
+  place: emptyLocalized(),
+  periodStart: '',
+  periodEnd: '',
+  flow: null,
+  flowKept: false,
 });
 
 export function factsOf(project: ProjectDto | null): Facts {
@@ -62,6 +82,13 @@ export function factsOf(project: ProjectDto | null): Facts {
       tradeOffs: localizedOf(project.productionSystem.tradeOffs),
       measuredResults: localizedOf(project.productionSystem.measuredResults),
     },
+    caseTitle: localizedOf(project.caseTitle),
+    caseLead: localizedOf(project.caseLead),
+    place: localizedOf(project.place),
+    periodStart: (project.period?.start ?? '').slice(0, 7),
+    periodEnd: (project.period?.end ?? '').slice(0, 7),
+    flow: flowDraftOf(project.flowScenario),
+    flowKept: Boolean(project.flowScenario) && flowDraftOf(project.flowScenario) === null,
   };
 }
 
@@ -95,5 +122,18 @@ export function factsRequest(facts: Facts): Partial<ProjectRequest> {
       tradeOffs: localizedBody(facts.system.tradeOffs),
       measuredResults: localizedBody(facts.system.measuredResults),
     },
+    caseTitle: localizedBody(facts.caseTitle),
+    caseLead: localizedBody(facts.caseLead),
+    place: localizedBody(facts.place),
+    // Two empty months clear the period.
+    period: {
+      start: facts.periodStart.trim() === '' ? null : facts.periodStart.trim(),
+      end: facts.periodEnd.trim() === '' ? null : facts.periodEnd.trim(),
+    },
+    ...(facts.flow
+      ? { flowScenario: flowRequest(facts.flow) }
+      : facts.flowKept
+        ? {}
+        : { clearFlowScenario: true }),
   };
 }

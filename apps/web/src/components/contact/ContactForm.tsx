@@ -2,7 +2,6 @@
 
 import {
   useCallback,
-  useEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -11,6 +10,7 @@ import {
 } from 'react';
 import { CharacterCounter } from '@/components/contact/CharacterCounter';
 import { ContactToast, type Toast } from '@/components/contact/ContactToast';
+import { ProtoIcon } from '@/components/ui/ProtoIcon';
 import { HoneypotField } from '@/components/contact/HoneypotField';
 import { TurnstileField, type TurnstileHandle } from '@/components/contact/TurnstileField';
 import { sendContact } from '@/lib/contact/send';
@@ -54,13 +54,15 @@ export interface ContactFormProps {
   readonly language: string;
   readonly siteKey: string;
   readonly texts: ContactTexts;
+  /** What follows the button inside the form: the note on the use of the details. */
+  readonly footer?: React.ReactNode;
 }
 
 const EMPTY: ContactValues = { name: '', email: '', body: '' };
 
 const never = () => () => undefined;
 
-export function ContactForm({ language, siteKey, texts }: ContactFormProps) {
+export function ContactForm({ language, siteKey, texts, footer }: ContactFormProps) {
   // False on the server and during hydration: the button stays off, so the browser can never send
   // the form by itself and put its content in the address (NFR1.2).
   const ready = useSyncExternalStore(
@@ -81,13 +83,6 @@ export function ContactForm({ language, siteKey, texts }: ContactFormProps) {
   const nameField = useRef<HTMLInputElement>(null);
   const emailField = useRef<HTMLInputElement>(null);
   const bodyField = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    if (ready) {
-      // Focus alone loads nothing.
-      nameField.current?.focus();
-    }
-  }, [ready]);
 
   const change =
     (field: ContactField) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -202,25 +197,26 @@ export function ContactForm({ language, siteKey, texts }: ContactFormProps) {
     readOnly: !ready || sending,
     'aria-required': true,
     'aria-invalid': errors[field] ? true : undefined,
-    'aria-describedby': errors[field] ? `contact-${field}-error` : undefined,
+    'aria-describedby': `contact-${field}-error`,
     'data-testid': `contact-${field}`,
   });
 
   const row = (field: ContactField) => ({
     label: (
       <label htmlFor={`contact-${field}`}>
-        {texts.labels[field]} <span className="muted">{texts.required}</span>
+        {texts.labels[field]} <span className="req">{texts.required}</span>
       </label>
     ),
-    error: errors[field] ? (
-      <p
-        className="contact-error"
+    error: (
+      <div
+        className="err"
         id={`contact-${field}-error`}
+        aria-live="polite"
         data-testid={`contact-${field}-error`}
       >
-        {errorText(field)}
-      </p>
-    ) : null,
+        {errors[field] ? errorText(field) : null}
+      </div>
+    ),
   });
 
   const name = row('name');
@@ -228,33 +224,27 @@ export function ContactForm({ language, siteKey, texts }: ContactFormProps) {
   const body = row('body');
 
   return (
-    <form
-      className="contact-form"
-      method="post"
-      noValidate
-      onSubmit={onSubmit}
-      data-testid="contact-form"
-    >
-      <div className="contact-field">
+    <form method="post" noValidate onSubmit={onSubmit} data-testid="contact-form">
+      <div className="field">
         {name.label}
         <input {...shared('name')} ref={nameField} type="text" autoComplete="name" />
         {name.error}
       </div>
-      <div className="contact-field">
+      <div className="field">
         {email.label}
         <input {...shared('email')} ref={emailField} type="email" autoComplete="email" />
         {email.error}
       </div>
-      <div className="contact-field">
+      <div className="field">
         {body.label}
-        <textarea {...shared('body')} ref={bodyField} rows={8} />
+        <textarea {...shared('body')} ref={bodyField} />
+        {body.error}
         <CharacterCounter
           length={lengthOf(values.body)}
           max={LIMITS.body.max}
           remaining={texts.counterRemaining}
           over={texts.counterOver}
         />
-        {body.error}
       </div>
       <HoneypotField value={website} onChange={setWebsite} />
       <TurnstileField
@@ -266,16 +256,20 @@ export function ContactForm({ language, siteKey, texts }: ContactFormProps) {
         onToken={onToken}
         onBroken={onBroken}
       />
-      <button
-        ref={submit}
-        type="submit"
-        className="button button-primary contact-submit"
-        disabled={!ready}
-        aria-disabled={sending || undefined}
-        data-testid="contact-submit"
-      >
-        {sending ? texts.sending : texts.send}
-      </button>
+      <div>
+        <button
+          ref={submit}
+          type="submit"
+          className="btn primary"
+          disabled={!ready}
+          aria-disabled={sending || undefined}
+          data-testid="contact-submit"
+        >
+          <ProtoIcon name="mail" />
+          {sending ? texts.sending : texts.send}
+        </button>
+      </div>
+      {footer}
       <ContactToast
         toast={toast}
         closeLabel={texts.close}

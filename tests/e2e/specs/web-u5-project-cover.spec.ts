@@ -9,20 +9,24 @@ import {
 // the stand-in, no gap on the page of the project, an unknown image is a 404 and the page keeps its Content Security
 // Policy (`img-src 'self' data:`).
 
-test('a project without a cover shows the stand-in in its card and nothing on its page', async ({
+test('a project without a cover shows the drawn stand-in in its row and no photo on its page', async ({
   page,
 }) => {
   await page.goto('/projects');
-  const card = page.locator('[data-testid^="project-card-"]').first();
-  await expect(card).toBeVisible();
-  await expect(card.getByTestId('media-placeholder')).toHaveAttribute('aria-hidden', 'true');
-  await expect(card.getByTestId('media-image')).toHaveCount(0);
+  const row = page.locator('[data-testid^="project-link-"]').first();
+  await expect(row).toBeVisible();
+  // The thumb is decoration (hidden from screen readers) and holds the drawing of the kind of system, not an <img>.
+  const thumb = row.locator('.thumb');
+  await expect(thumb).toHaveAttribute('aria-hidden', 'true');
+  await expect(thumb.locator('svg')).toHaveCount(1);
+  await expect(thumb.locator('img')).toHaveCount(0);
   await expectNoSeriousAccessibilityViolations(page);
 
-  await card.locator('a[data-testid^="project-link-"]').click();
+  await row.click();
   await expect(page.getByTestId('project-page')).toBeVisible();
   await expect(page.getByTestId('project-cover')).toHaveCount(0);
   await expect(page.getByTestId('project-cover-fallback')).toHaveCount(0);
+  await expect(page.getByTestId('project-figure').locator('img')).toHaveCount(0);
   await expectNoSeriousAccessibilityViolations(page);
   await expectNoHorizontalOverflow(page);
 });

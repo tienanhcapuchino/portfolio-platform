@@ -1,24 +1,13 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useLayoutEffect, useSyncExternalStore } from 'react';
+import { ProtoIcon } from '@/components/ui/ProtoIcon';
+import { currentMode, toggleMode, type Mode } from '@/lib/theme-mode';
 
 export interface ThemeToggleProps {
   readonly label: string;
   readonly toDark: string;
   readonly toLight: string;
-}
-
-type Mode = 'light' | 'dark';
-
-function currentMode(): Mode {
-  const root = document.documentElement;
-  if (root.classList.contains('dark')) {
-    return 'dark';
-  }
-  if (root.classList.contains('light')) {
-    return 'light';
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 function subscribe(onChange: () => void): () => void {
@@ -42,17 +31,23 @@ export function ThemeToggle({ label, toDark, toLight }: ThemeToggleProps) {
   const mode = useSyncExternalStore<Mode>(subscribe, currentMode, () => 'light');
   const dark = mode === 'dark';
 
-  const toggle = () => {
-    const next: Mode = dark ? 'light' : 'dark';
+  // The script of the head puts the saved mode on the page before it is painted. When that did not happen (a page that
+  // was rendered again by the client, as every 404 is, or a script that was blocked), the saved mode is put back here,
+  // before the browser paints: after the paint a dark page would first show light.
+  useLayoutEffect(() => {
     const root = document.documentElement;
-    root.classList.remove('light', 'dark');
-    root.classList.add(next);
-    try {
-      localStorage.setItem('theme', next);
-    } catch {
-      // Storage can be blocked; the choice then lasts until the page is left.
+    if (root.classList.contains('light') || root.classList.contains('dark')) {
+      return;
     }
-  };
+    try {
+      const saved = localStorage.getItem('theme');
+      if (saved === 'light' || saved === 'dark') {
+        root.classList.add(saved);
+      }
+    } catch {
+      // Storage can be blocked: the page then follows the system.
+    }
+  }, []);
 
   return (
     <button
@@ -61,31 +56,11 @@ export function ThemeToggle({ label, toDark, toLight }: ThemeToggleProps) {
       aria-pressed={dark}
       aria-label={label}
       title={dark ? toLight : toDark}
-      onClick={toggle}
+      onClick={toggleMode}
       data-testid="theme-toggle"
+      data-parity="theme-toggle"
     >
-      <svg
-        className="dock-icon"
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        focusable="false"
-      >
-        {dark ? (
-          <>
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-          </>
-        ) : (
-          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
-        )}
-      </svg>
+      <ProtoIcon name="moon" />
     </button>
   );
 }

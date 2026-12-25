@@ -27,9 +27,9 @@ const madeUp = {
   copyrightText: '© {year} {name} · sign in',
   logoDisplayMode: 'besideName',
   favicon: null,
-  public: { theme: 'claude', logo: null },
+  public: { theme: 'workshop', logo: null },
   admin: {
-    theme: 'ocean',
+    theme: 'blueprint',
     logo: { light: { path: LOGO_PATH, width: 200, height: 60, alt: null }, dark: null },
   },
 };
@@ -87,7 +87,7 @@ test('the page shows the logo, the theme and the copyright of the site, works wi
   await expect(logo).toHaveAttribute('width', '200');
   await expect(logo).toHaveAttribute('height', '60');
   await expect(page.getByTestId('login-copyright')).toHaveText(`© ${year} ${siteName} · sign in`);
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'ocean');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'blueprint');
   await expectNoSeriousAccessibilityViolations(page);
 
   // Only the keyboard: the email, Tab to the password, Enter once the bot check has let the button go.
@@ -123,14 +123,14 @@ for (const answer of ['abort', 'error', 'html', 'slow'] as const) {
     await sleep(answer === 'slow' ? 2500 : 500);
     await expect(page.getByTestId('login-brand')).toHaveCount(0);
     await expect(page.getByTestId('login-copyright')).toHaveCount(0);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'claude');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'workshop');
     await expectNoSeriousAccessibilityViolations(page);
 
     // The first and the last of them also sign in all the way.
     if (answer === 'abort' || answer === 'slow') {
       await signInWithPassword(page);
       await finishSignIn(page);
-      await expect(page.locator('html')).toHaveAttribute('data-theme', 'claude');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'workshop');
       await expect(page.getByTestId('sidebar-brand-logo')).toHaveCount(0);
     } else {
       // The button is only held by the bot check of the page, never by the look.

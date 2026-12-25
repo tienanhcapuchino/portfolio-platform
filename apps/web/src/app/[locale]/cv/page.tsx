@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
+import { RoleRows, type RoleRowData } from '@/components/pages/RoleRows';
+import { ProtoIcon } from '@/components/ui/ProtoIcon';
 import { CvAction } from '@/components/pages/CvAction';
 import { ErrorPage } from '@/components/layout/ErrorPage';
+import { SiteLink } from '@/components/ui/SiteLink';
 import { getCvAvailability, getProfilePage } from '@/lib/api/content';
 import {
   pick,
@@ -12,55 +15,54 @@ import {
 import { translator } from '@/lib/i18n';
 import { features, type Locale } from '@/lib/config';
 import { localizedPath } from '@/lib/locale-path';
-import { avatarShareImage, profileOrNull, resolveLocale, type LocaleParams } from '@/lib/page-data';
-import { buildMetadata } from '@/lib/seo';
+import {
+  avatarShareImage,
+  profileOrNull,
+  resolveLocale,
+  siteNameOf,
+  type LocaleParams,
+} from '@/lib/page-data';
+import { Crumbs } from '@/components/layout/Crumbs';
+import { buildMetadata, tabTitle } from '@/lib/seo';
 
 export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
   const locale = await resolveLocale(props);
   const t = translator(locale);
+  const profile = await profileOrNull('/cv');
   return buildMetadata({
     locale,
     path: '/cv',
-    title: t('seo.cv.title'),
+    title: tabTitle(t('seo.cv.title'), siteNameOf(profile, locale)),
     description: t('seo.cv.description'),
     available: ['en', 'vi'],
-    image: avatarShareImage(await profileOrNull('/cv'), locale),
+    image: avatarShareImage(profile, locale),
   });
 }
 
-function Entries({
-  locale,
-  items,
-}: {
-  readonly locale: Locale;
-  readonly items: readonly ShownExperience[];
-}) {
+/** Work and freelance, the newest first (the API gives them by kind). */
+function byStartDesc(items: readonly ShownExperience[]): ShownExperience[] {
+  return [...items].sort((left, right) => right.startMonth.localeCompare(left.startMonth));
+}
+
+function periodOf(locale: Locale, item: ShownExperience): string | null {
+  if (item.hideDates) {
+    return null;
+  }
   const t = translator(locale);
-  return (
-    <ol className="timeline">
-      {items.map((item) => (
-        <li key={`${item.organization}-${item.startMonth}`}>
-          <h3>
-            {item.role} · {item.organization}
-          </h3>
-          {item.hideDates ? null : (
-            <p className="muted">
-              {formatMonth(item.startMonth)} -{' '}
-              {item.endMonth ? formatMonth(item.endMonth) : t('cv.present')}
-            </p>
-          )}
-          {item.description ? <p>{item.description}</p> : null}
-          {item.achievements.length > 0 ? (
-            <ul>
-              {item.achievements.map((achievement) => (
-                <li key={achievement}>{achievement}</li>
-              ))}
-            </ul>
-          ) : null}
-        </li>
-      ))}
-    </ol>
-  );
+  return `${formatMonth(item.startMonth)} – ${item.endMonth ? formatMonth(item.endMonth) : t('home.exp.present')}`;
+}
+
+function rowsOf(locale: Locale, items: readonly ShownExperience[]): RoleRowData[] {
+  const t = translator(locale);
+  return items.map((item) => ({
+    key: `${item.organization}-${item.startMonth}`,
+    when: item.hideDates ? t('home.exp.partTime') : periodOf(locale, item),
+    current: item.endMonth === null,
+    role: item.role,
+    organization: item.organization,
+    description: item.description,
+    achievements: item.achievements,
+  }));
 }
 
 export default async function CvPage(props: LocaleParams) {
@@ -73,66 +75,116 @@ export default async function CvPage(props: LocaleParams) {
   if (page.kind === 'not-found') {
     return <ErrorPage locale={locale} kind="not-found" />;
   }
-  const work = experiencesOf(page.data.experiences, 'work', locale);
+  const work = byStartDesc([
+    ...experiencesOf(page.data.experiences, 'work', locale),
+    ...experiencesOf(page.data.experiences, 'freelance', locale),
+  ]);
   const education = experiencesOf(page.data.experiences, 'education', locale);
   const skills = skillGroupsOf(page.data.skills, locale);
-  const summary = pick(page.data.profile?.summary, locale);
   const cv = availability?.kind === 'ok' ? availability.data : null;
   const fullName = pick(page.data.profile?.fullName, locale);
+  const role = pick(page.data.profile?.headline, locale);
+
+  const nameLines = fullName ? fullName.trim().split(/\s+/) : [];
+  const cut = Math.ceil(nameLines.length / 2);
 
   return (
-    <div className="page" data-testid="cv-page">
-      {/* `page-header`: title and name on the left, the download on the right from 640px. */}
-      <header className="page-header">
-        <h1>{t('cv.title')}</h1>
-        {fullName ? <p className="muted">{fullName}</p> : null}
-        <CvAction locale={locale} availability={cv} testId="cv-page-download" />
-      </header>
-      {/* A `div`, not a `p`: the colour of links in paragraphs would hide the text of the button. */}
-      {features().contact ? (
-        <div>
-          <a
-            className="button button-primary"
-            href={localizedPath(locale, '/contact')}
-            data-testid="cv-contact"
-          >
-            {t('home.hero.contact')}
-          </a>
-        </div>
-      ) : null}
-      {summary ? (
-        <section className="reveal" aria-labelledby="cv-summary">
-          <h2 id="cv-summary">{t('cv.summary')}</h2>
-          <p>{summary}</p>
-        </section>
-      ) : null}
-      {work.length > 0 ? (
-        <section className="reveal" aria-labelledby="cv-experience">
-          <h2 id="cv-experience">{t('cv.experience')}</h2>
-          <Entries locale={locale} items={work} />
-        </section>
-      ) : null}
-      {education.length > 0 ? (
-        <section className="reveal" aria-labelledby="cv-education">
-          <h2 id="cv-education">{t('cv.education')}</h2>
-          <Entries locale={locale} items={education} />
-        </section>
-      ) : null}
-      {skills.length > 0 ? (
-        <section className="reveal" aria-labelledby="cv-skills">
-          <h2 id="cv-skills">{t('cv.skills')}</h2>
-          {skills.map((group) => (
-            <div key={group.group ?? ''}>
-              {group.group ? <h3>{group.group}</h3> : null}
-              <ul className="tags">
-                {group.skills.map((skill) => (
-                  <li key={skill}>{skill}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </section>
-      ) : null}
+    <div className="page cv" data-testid="cv-page">
+      <Crumbs locale={locale} trail={[{ label: t('nav.cv') }]} />
+      <div className="wrap" data-parity="app">
+        <header className="head cvbar" data-parity="cv-head">
+          <div>
+            <span className="eyebrow">{t('cv.eyebrow')}</span>
+            <h1 style={{ fontSize: 'clamp(2.4rem,1rem + 6vw,6rem)' }}>
+              {nameLines.length >= 3 ? (
+                <>
+                  {nameLines.slice(0, cut).join(' ')}
+                  <br />
+                  {nameLines.slice(cut).join(' ')}
+                </>
+              ) : (
+                (fullName ?? t('cv.title'))
+              )}
+            </h1>
+            {role ? (
+              <p
+                data-testid="cv-role-line"
+                style={{ marginTop: '1rem', fontWeight: 700, color: 'var(--text)' }}
+              >
+                {role}
+              </p>
+            ) : null}
+          </div>
+          <CvAction locale={locale} availability={cv} testId="cv-page-download" />
+        </header>
+        {work.length > 0 || education.length > 0 || skills.length > 0 ? (
+          <div className="sheetcv" data-parity="cv-sheet">
+            {work.length > 0 ? (
+              <>
+                <h2>{t('cv.experience')}</h2>
+                <RoleRows rows={rowsOf(locale, work)} currentLabel={t('cv.current')} />
+              </>
+            ) : null}
+            {education.length > 0 ? (
+              <>
+                <h2>{t('cv.education')}</h2>
+                <div className="roles">
+                  {education.map((item) => (
+                    <div className="role-row" key={`${item.organization}-${item.startMonth}`}>
+                      <div style={{ padding: '1.5rem 0' }}>
+                        <span className="when">{periodOf(locale, item)}</span>
+                        <h3 className="edu">
+                          {item.role}
+                          <span
+                            style={{
+                              display: 'block',
+                              fontSize: '.5em',
+                              fontWeight: 600,
+                              color: 'var(--muted)',
+                              marginTop: '.5rem',
+                            }}
+                          >
+                            {item.organization}
+                          </span>
+                        </h3>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : null}
+            {skills.length > 0 ? (
+              <>
+                <h2>{t('cv.skills')}</h2>
+                <div className="peg rv in">
+                  {skills.map((group) => (
+                    <div className="shelf" key={group.group ?? ''}>
+                      {group.group ? <h3>{group.group}</h3> : null}
+                      <ul className="tags">
+                        {group.skills.map((skill) => (
+                          <li key={skill}>{skill}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </div>
+        ) : null}
+        {features().contact ? (
+          <div className="cta" style={{ margin: '2.5rem 0 0' }} data-parity="cv-cta">
+            <SiteLink
+              className="btn primary"
+              href={localizedPath(locale, '/contact')}
+              data-testid="cv-contact"
+            >
+              <ProtoIcon name="mail" />
+              {t('cv.contactMe')}
+            </SiteLink>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

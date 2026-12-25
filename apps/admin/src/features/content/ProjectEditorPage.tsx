@@ -34,7 +34,8 @@ import {
 } from './limits';
 import { MarkdownEditor } from './MarkdownEditor';
 import { imageBaseOf, MediaPickerDialog } from './MediaPickerDialog';
-import { ProductionSystemFields, ProjectFactsFields } from './ProjectFactsFields';
+import { CaseFields, ProductionSystemFields, ProjectFactsFields } from './ProjectFactsFields';
+import { ProjectFlowEditor } from './ProjectFlowEditor';
 import { emptyFacts, factsOf, factsRequest } from './projectFacts';
 import type { Facts } from './projectFacts';
 import { PublishDialog } from './PublishDialog';
@@ -100,8 +101,12 @@ function formFrom(fields: Record<string, string>, base: Form): Form {
   };
 }
 
+/** The ids of the steps and rows of the flow draft are only keys for the screen: two reads of one scenario differ in them. */
+const withoutIds = (_key: string, value: unknown) => (_key === 'id' ? undefined : value);
+
 const sameText = (a: Form, b: Form) =>
-  JSON.stringify({ ...a, coverMediaId: null }) === JSON.stringify({ ...b, coverMediaId: null });
+  JSON.stringify({ ...a, coverMediaId: null }, withoutIds) ===
+  JSON.stringify({ ...b, coverMediaId: null }, withoutIds);
 
 const isProject = (value: unknown): value is ProjectDto =>
   typeof value === 'object' &&
@@ -665,6 +670,14 @@ function ProjectEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
             lang={lang}
             onChange={changeFacts}
             disabled={inTrash}
+          />
+          <CaseFields facts={form.facts} lang={lang} onChange={changeFacts} disabled={inTrash} />
+          <ProjectFlowEditor
+            flow={form.facts.flow}
+            lang={lang}
+            onChange={(flow) => changeFacts({ flow })}
+            disabled={inTrash}
+            invalid={issues.some((issue) => issue.field.startsWith('flowScenario'))}
           />
         </div>
 

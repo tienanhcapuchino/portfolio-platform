@@ -146,7 +146,7 @@ export interface ShownExperience {
 /** Entries of one kind in the language; one that misses organization or role in it is left out (PS14). */
 export function experiencesOf(
   experiences: readonly ExperienceResponse[],
-  kind: 'work' | 'education',
+  kind: 'work' | 'education' | 'freelance',
   locale: Locale,
 ): ShownExperience[] {
   const shown: ShownExperience[] = [];
@@ -206,6 +206,25 @@ export function linkOfKind(links: readonly LinkResponse[], kind: string): LinkRe
 export function formatMonth(value: string | null): string {
   const match = value ? /^(\d{4})-(\d{2})/.exec(value) : null;
   return match ? `${match[2]}/${match[1]}` : (value ?? '');
+}
+
+/**
+ * The tags the filter offers: the ones that more than one project carries, the most used first (at most `limit`), so the row of
+ * chips stays short. With no shared tag, all of them. A tag that is selected is always kept, so the filter can show it.
+ */
+export function commonTags(
+  projects: readonly ProjectSummary[],
+  selected: string | null = null,
+  limit = 8,
+): string[] {
+  const all = distinctTags(projects);
+  const count = (tag: string) => projects.filter((project) => project.tags.includes(tag)).length;
+  const shared = all
+    .filter((tag) => count(tag) > 1)
+    .sort((left, right) => count(right) - count(left))
+    .slice(0, limit);
+  const chosen = shared.length > 0 ? shared : all.slice(0, limit);
+  return selected && !chosen.includes(selected) ? [...chosen, selected] : chosen;
 }
 
 /** The distinct tags of the projects, in the order they first appear (PS-TagFilter). */

@@ -36,13 +36,22 @@ public sealed record BrandingDraft(
     LogoIds AdminLogo,
     Guid? FaviconMediaId)
 {
+    /// <summary>The closing section of the public home page (U15): a title and a sentence, each in both languages. Plain text; empty is none.</summary>
+    public string? ClosingTitleVi { get; init; }
+
+    public string? ClosingTitleEn { get; init; }
+
+    public string? ClosingTextVi { get; init; }
+
+    public string? ClosingTextEn { get; init; }
+
     /// <summary>What the site shows when nothing is saved: the look before U11 (BR21.5).</summary>
     public static BrandingDraft Default { get; } = new(
         null,
         null,
         LogoDisplayModes.BesideName,
-        ThemeIds.Claude,
-        ThemeIds.Claude,
+        ThemeIds.Workshop,
+        ThemeIds.Workshop,
         LogoIds.None,
         LogoIds.None,
         LogoIds.None,

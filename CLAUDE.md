@@ -20,11 +20,28 @@ Gate bắt buộc:
 - Việc đụng xác thực hoặc phân quyền, migration cơ sở dữ liệu, secret, hoặc hạ tầng (Dockerfile, Compose, `.github/workflows/`, Cloudflare) phải chạy `/review` trước khi giao; ghi kết quả review vào file việc.
 - Quyết định kiến trúc mới: viết `docs/adr/NNNN-<slug>.md` theo số tiếp theo trong `docs/adr/README.md` và thêm một dòng vào log đó, trong cùng PR.
 
-## Kiểm chứng do chủ dự án chạy
-- Claude KHÔNG chạy, dưới bất kỳ dạng nào: `scripts/verify.ps1`, `scripts/e2e.ps1`, `scripts/lighthouse.ps1`, Playwright, vitest, `dotnet test`, `pnpm test`, `pnpm run test:coverage`, hay workflow GitHub Actions (`gh workflow run`). Các lệnh này rất lâu và là việc của chủ dự án. `.claude/settings.json` chặn các dạng thường gặp, nhưng luật này áp dụng cả với dạng không bị chặn.
-- Claude viết hoặc sửa test đi kèm code, rồi ghi vào mục "Cần bạn chạy" của file việc (hoặc cuối câu trả lời với việc S): lệnh verify và đúng các spec e2e liên quan.
-- Chủ dự án chạy và gửi kết quả. Có lỗi thì Claude sửa theo log, không đoán; log không đủ thì hỏi thêm phần log cần.
-- Không nói "đã xanh", "đã qua test" khi chưa có kết quả chủ dự án gửi.
+## Kiểm chứng: ba tầng
+Mục tiêu: chủ dự án chỉ chạy bộ đầy đủ một lần cho mỗi lượt giao, và lần đó xanh. Mọi lỗi tìm được bằng lệnh nhanh thì Claude tự tìm.
+
+**Tầng 1, Claude tự chạy, bắt buộc trước khi giao (thường dưới 3 phút):** `pwsh scripts/quick.ps1`. Lệnh chỉ kiểm file đổi so với `main`: prettier, eslint, typecheck của package đổi và package dùng nó, vitest `related`, `dotnet build`, `dotnet format` trên file `.cs` đổi, unit test .NET. Đọc kết quả ở `.verify-tmp/quick/summary.md`. Chỉ được giao (báo xong, ghi "Cần bạn chạy") khi quick xanh, và dán bảng tóm tắt của nó vào câu trả lời.
+- Trong vòng sửa một lỗi: `pwsh scripts/quick.ps1 -Uncommitted` (chỉ phần chưa commit, vài giây).
+- Đụng DB, migration hay API: thêm `-Integration '<bộ lọc>'`, ví dụ `-Integration 'FullyQualifiedName~Branding'` (cần Docker). Không chạy integration test không có bộ lọc.
+
+**Tầng 2, Claude tự chạy khi sửa đúng một lỗi đã biết:** chạy lại đúng cái đỏ, không chạy cả bộ.
+- vitest một file: `pnpm --dir apps/web exec vitest run <file>` (tương tự `apps/admin`, `packages/*`).
+- .NET: `dotnet test tests/Portfolio.UnitTests --filter <tên>`; integration như trên, luôn có `--filter`.
+- Parity: `pwsh scripts/design-parity.ps1 -SkipPrototype -Route <màn>` hoặc `-LastFailed`; đọc `tests/e2e/parity/__summary__/summary.md`.
+- Quy trình sửa lỗi: thấy test đỏ ở máy mình trước, sửa code, thấy nó xanh, rồi chạy tầng 1. Không giao một bản sửa mà chưa tự thấy xanh.
+
+**Tầng 3, chủ dự án chạy, một lần mỗi lượt giao:** `pwsh scripts/verify.ps1`, `pwsh scripts/e2e.ps1` (hoặc đúng spec liên quan: `-Spec <file> -Isolated` chạy riêng spec đó không kéo cả chuỗi phụ thuộc; `-LastFailed`; `-NoBuild` khi chỉ đổi spec), `pwsh scripts/lighthouse.ps1` nếu đổi giao diện public. Claude không chạy các lệnh này, dưới bất kỳ dạng nào, và không chạy `pnpm run test:coverage`, Playwright e2e, hay `gh workflow run`.
+- Verify không dừng ở lỗi đầu: một lần chạy cho thấy mọi bước đỏ. Kết quả ở `.verify-tmp/verify/summary.md` (kèm log đầy đủ từng bước đỏ), e2e ở `test-results/e2e/summary.md`. Khi chủ dự án báo đỏ, Claude **tự đọc các file này**, không xin dán log.
+- Sửa **mọi** lỗi trong summary trong một lượt (mỗi lỗi qua tầng 2), chạy lại tầng 1, rồi mới đưa lệnh chạy lại ngắn nhất: `verify.ps1 -Only '<các bước đỏ>'` (dòng cuối của summary đã ghi sẵn), `e2e.ps1 -Spec <file đỏ> -Isolated` (spec admin chạy lại riêng: 1 spec setup rồi đúng spec đó, thay vì cả chuỗi khoảng 133 test), `e2e.ps1 -LastFailed` khi đỏ nhiều file.
+- Sau khi chủ dự án push, Claude đọc CI bằng `gh pr checks` và `gh run view <id> --log-failed`, không chờ chủ dự án dán.
+
+Luôn đúng:
+- Không nói "đã xanh", "đã qua test" cho tầng 3 khi chưa có summary hay kết quả chủ dự án gửi. Với tầng 1 và 2, chỉ nói xanh khi vừa chạy và dán số liệu.
+- Không sửa test, nới ngưỡng, thêm ngoại lệ hay `skip` để cho qua. Test sai thì nói vì sao, chờ chủ dự án đồng ý rồi mới sửa test.
+- Sau khi sửa code mà test cũ nói về nó, chạy lại test đó (tầng 2) trước khi commit.
 
 ## Quy tắc
 - Máy dev Windows: lệnh ví dụ dùng PowerShell 7; script dùng chung viết `.ps1` (pwsh); `.sh` và Dockerfile luôn LF.

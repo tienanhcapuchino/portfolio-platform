@@ -1,4 +1,3 @@
-import { GeistSans } from 'geist/font/sans';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Script from 'next/script';
@@ -6,7 +5,14 @@ import type { ReactNode } from 'react';
 import { getPublicBranding } from '@/lib/api/branding';
 import { themeOf } from '@/lib/branding/model';
 import { defaultSiteName, isLocale, umami, type Locale } from '@/lib/config';
+import './fonts.css';
 import './globals.css';
+import './tokens-v7.css';
+import './shared.css';
+import './frame.css';
+import './palette.css';
+// The sheet generated from the prototype comes last: it is one cascade for every page (scripts/build-proto-css.mjs site).
+import './site-v7.css';
 
 // A script nonce exists per request, so nothing is prerendered; the data is cached per fetch.
 export const dynamic = 'force-dynamic';
@@ -47,7 +53,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const theme = themeOf((await getPublicBranding(locale))?.public);
 
   return (
-    <html lang={locale} data-theme={theme} className={GeistSans.variable} suppressHydrationWarning>
+    // `data-scroll-behavior`: a new page opens at its top at once, although the page scrolls smoothly within itself.
+    <html lang={locale} data-theme={theme} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>

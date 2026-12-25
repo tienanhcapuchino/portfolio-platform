@@ -15,8 +15,8 @@
   "dependencies": {
     "@portfolio/api-client": "workspace:*",
     "@portfolio/design-tokens": "workspace:*",
+    "@portfolio/flow-sim": "workspace:*",
     "clsx": "2.1.1",
-    "geist": "1.9.2",
     "lucide-react": "1.84.0",
     "next": "16.4.6",
     "react": "19.3.1",

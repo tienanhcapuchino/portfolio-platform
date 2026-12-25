@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { ErrorPage } from '@/components/layout/ErrorPage';
+import { UnavailableNotice } from '@/components/layout/UnavailableNotice';
 import { localeOfPath } from '@/lib/locale-path';
 
 /**
@@ -14,7 +14,7 @@ export default function LocaleError() {
   return (
     <>
       <meta name="robots" content="noindex" />
-      <ErrorPage locale={locale} kind="unavailable" />
+      <UnavailableNotice locale={locale} />
     </>
   );
 }
