@@ -4563,11 +4563,19 @@ html[data-theme='workshop'] .lk {
 html[data-theme] .lk-log {
   background: var(--ink);
 }
-html[data-theme='workshop'].night .lk {
+html[data-theme='workshop'].dark .lk {
   background: linear-gradient(180deg, #e8641c, #c9530f);
   box-shadow:
     inset 0 0 0 1px #8f3a08,
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-theme='workshop']:not(.light) .lk {
+    background: linear-gradient(180deg, #e8641c, #c9530f);
+    box-shadow:
+      inset 0 0 0 1px #8f3a08,
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
 }
 html.dark .lk-log {
   background: #131517;
@@ -7108,8 +7116,13 @@ html.dark .db-x text {
 html[data-theme] .lk-log {
   background: #14181b;
 }
-html[data-theme].night .lk-log {
+html[data-theme].dark .lk-log {
   background: #101314;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-theme]:not(.light) .lk-log {
+    background: #101314;
+  }
 }
 .lk-log header {
   color: #e6eaed;

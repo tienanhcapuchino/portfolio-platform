@@ -735,11 +735,48 @@ const PHONE = {
       <g data-from="4" class="sg-badge"><rect x="130" y="76" width="100" height="24" rx="6"/><text x="180" y="92" text-anchor="middle">1,000 = 1,000</text></g><g data-from="5" class="sg-ppl">${[0, 1, 2, 3].map((i) => sic('user', 150 + i * 20, 130, 0.8)).join('')}</g>
       <g class="sg-tok blk" data-mv="58,60 92,252 180,252 302,150 268,252 302,60"><rect x="-17" y="-10" width="34" height="20" rx="4"/></g></svg>`,
 };
+/* The picture as `draw` in `initFlow` leaves it at the first step, written into the markup: the page shows it before the script
+   runs and nothing moves when it does. The tags are the ones of this file, so a tag never holds a '>' inside a value. */
+function firstPicture(html, f) {
+  const add = (tag, cls) =>
+    / class="/.test(tag)
+      ? tag.replace(/ class="/, ` class="${cls} `)
+      : tag.replace(/^<\w+/, `$& class="${cls}"`);
+  const move = (tag, [x, y]) =>
+    tag.replace(/^<\w+/, `$& style="transform:translate(${x}px, ${y}px)"`);
+  const value = (tag, name) => tag.match(new RegExp(` data-${name}="([^"]*)"`))?.[1];
+  let picture = 0,
+    token = false;
+  return html.replace(/<[a-z][^>]*>/g, (tag) => {
+    if (/ class="stg /.test(tag)) {
+      picture++;
+      return tag.replace(/ class="stg [^"]*/, '$& st-0');
+    }
+    const on = value(tag, 'on'),
+      from = value(tag, 'from'),
+      to = value(tag, 'to'),
+      show = value(tag, 'show'),
+      mv = value(tag, 'mv');
+    let out = tag;
+    if (on !== undefined && on.split(' ').map(Number).includes(0)) out = add(out, 'lit');
+    if ((from !== undefined || to !== undefined) && +(from ?? -1) <= 0 && +(to ?? 99) >= 0)
+      out = add(out, 'vis');
+    if (show !== undefined && +show === 0) out = add(out, 'vis');
+    if (mv !== undefined) out = move(out, mv.split(' ')[0].split(','));
+    else if (picture === 1 && !token && f.steps[0].p && / class="sg-tok/.test(tag)) {
+      token = true;
+      out = move(out, f.steps[0].p);
+    }
+    return out;
+  });
+}
 function flowBlock(id) {
-  const f = FLOWS[id];
-  return `<div class="flow" id="flow" data-id="${id}"><div class="flow-stage" data-parity="flow-stage">${RENDERERS[f.renderer](f).replace('class="stg stg-', 'class="stg wd stg-')}${PHONE[f.renderer] ? PHONE[f.renderer]() : ''}</div>${f.note ? `<p class="flow-note">${esc(tr(...f.note))}</p>` : ''}
-    <div class="flow-body${f.hold ? ' hs' : ''}"><div class="flow-cap" data-parity="flow-caption" aria-live="polite"><span class="flow-n" id="flow-n"></span><b id="flow-h"></b><p id="flow-p"></p><a class="d-link" id="flow-l" href="#/" hidden></a></div>
-    <div class="flow-ctl"><button class="btn" type="button" id="flow-prev" data-parity="flow-prev">${t('pBack')}</button><button class="btn primary" type="button" id="flow-next" data-parity="flow-next">${t('pNext')}</button><button class="btn" type="button" id="flow-play" data-parity="flow-play">${tr('Play it all', 'Chạy hết')}</button></div>${f.hold ? `<label class="sw flow-hold"><input type="checkbox" id="flow-hold" data-parity="flow-hold" /> ${esc(tr(...f.hold.label))}</label>` : ''}
+  const f = FLOWS[id],
+    s = f.steps[0],
+    words = lang === 'en' ? s.en : s.vi;
+  return `<div class="flow" id="flow" data-id="${id}"><div class="flow-stage" data-parity="flow-stage">${firstPicture(RENDERERS[f.renderer](f).replace('class="stg stg-', 'class="stg wd stg-') + (PHONE[f.renderer] ? PHONE[f.renderer]() : ''), f)}</div>${f.note ? `<p class="flow-note">${esc(tr(...f.note))}</p>` : ''}
+    <div class="flow-body${f.hold ? ' hs' : ''}"><div class="flow-cap" data-parity="flow-caption" aria-live="polite"><span class="flow-n" id="flow-n">${t('pStep')} 1 / ${f.steps.length}</span><b id="flow-h">${esc(words[0])}</b><p id="flow-p">${esc(words[1])}</p>${s.link ? `<a class="d-link" id="flow-l" href="${esc(s.link[0])}">${esc(tr(s.link[1], s.link[2]))}</a>` : '<a class="d-link" id="flow-l" href="#/" hidden></a>'}</div>
+    <div class="flow-ctl"><button class="btn" type="button" id="flow-prev" data-parity="flow-prev" disabled>${t('pBack')}</button><button class="btn primary" type="button" id="flow-next" data-parity="flow-next">${f.steps.length === 1 ? tr('Run it again', 'Chạy lại') : t('pNext')}</button><button class="btn" type="button" id="flow-play" data-parity="flow-play">${tr('Play it all', 'Chạy hết')}</button></div>${f.hold ? `<label class="sw flow-hold"><input type="checkbox" id="flow-hold" data-parity="flow-hold" /> ${esc(tr(...f.hold.label))}</label>` : ''}
     <div class="lk-log loan-log"><header><span>${t('xLog')}</span><small>${t('xIllus')}</small></header><div role="log" aria-live="polite"><ol id="log" data-parity="flow-log"></ol></div></div></div></div>`;
 }
 function initFlow() {
@@ -1021,8 +1058,10 @@ function cabinetArt() {
     <g class="lc-card"><g transform="rotate(-9 172 56)"><rect x="154" y="42" width="38" height="26" rx="3"/><path d="M160 50h9M160 60h22"/></g></g></svg>`;
 }
 function loanBlock() {
+  const s = LOAN[0],
+    words = lang === 'en' ? s.en : s.vi;
   return `<div class="loan"><div class="loan-cab lc" id="loan-cab" data-parity="flow-stage" data-st="0" aria-hidden="true">${cabinetArt()}</div>
-    <div class="loan-side"><ol class="loan-steps" id="loan-steps">${LOAN.map((s) => `<li>${esc(lang === 'en' ? s.en[0] : s.vi[0])}</li>`).join('')}</ol><div class="loan-cap" data-parity="flow-caption" aria-live="polite"><b id="loan-h"></b><p id="loan-p"></p></div><button class="btn primary" type="button" id="loan-next" data-parity="flow-next"></button>
+    <div class="loan-side"><ol class="loan-steps" id="loan-steps">${LOAN.map((s, i) => `<li${i === 0 ? ' class="on"' : ''}>${esc(lang === 'en' ? s.en[0] : s.vi[0])}</li>`).join('')}</ol><div class="loan-cap" data-parity="flow-caption" aria-live="polite"><b id="loan-h">${esc(words[0])}</b><p id="loan-p">${esc(words[1])}</p></div><button class="btn primary" type="button" id="loan-next" data-parity="flow-next">${esc(lang === 'en' ? s.btn[0] : s.btn[1])}</button>
     <div class="lk-log loan-log"><header><span>${t('xLog')}</span><small>${t('xIllus')}</small></header><div role="log" aria-live="polite"><ol id="log" data-parity="flow-log"></ol></div></div></div></div>
     <p class="fine">${tr('A simplified drawing. The real cabinets hold about 30 tools each.', 'Hình vẽ đơn giản. Tủ thật chứa khoảng 30 món mỗi tủ.')}</p>`;
 }

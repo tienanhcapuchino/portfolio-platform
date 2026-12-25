@@ -418,8 +418,13 @@ body:has(.page.home) .site-footer {
   list-style: none;
 }
 
-/* The links of the footer keep the underline of a link, as in the prototype (the reset of the framework removes it). */
+/* The links of the footer keep the underline of a link, as in the prototype (the reset of the framework removes it). They are
+   2rem high to press, as there; the margin gives the extra height back, so the line of text and the footer stay where they are. */
 .site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  margin-block: calc((1lh - 2rem) / 2);
   color: inherit;
   text-decoration: underline;
 }

@@ -37,6 +37,30 @@ function runValues(locale: Locale, kind: 'out' | 'in', i: number): readonly stri
       ];
 }
 
+/** The tool that is out when the page opens, and how many hang on the board. */
+const FIRST_OUT = 2;
+const TOOLS = 30;
+
+/** The line under the board: how many tools are in place and what is out. */
+function wallCaption(locale: Locale, total: number, count: number, kind: WallKind): string {
+  if (count === 0) {
+    return text(
+      locale,
+      `${total} of ${total} in place. Nothing out on loan.`,
+      `Đủ ${total}/${total} món. Không món nào đang được mượn.`,
+    );
+  }
+  const what =
+    count === 1
+      ? text(locale, WALL_NAMES[kind][0], WALL_NAMES[kind][1])
+      : text(locale, `${count} tools`, `${count} món`);
+  return text(
+    locale,
+    `${total - count} of ${total} in place. Out on loan: ${what}.`,
+    `${total - count}/${total} món đúng chỗ. Đang cho mượn: ${what}.`,
+  );
+}
+
 export interface HeroStageProps {
   readonly locale: Locale;
   /** The left column (`hz-t`): who, the statement, the lead and the actions. It comes from the server. */
@@ -67,7 +91,7 @@ export function HeroStage({ locale, intro }: HeroStageProps) {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const tools = [...svg.querySelectorAll<SVGGElement>('.tl')];
     const items = [...box.querySelectorAll<HTMLElement>('li')];
-    const out = new Set<number>([2]);
+    const out = new Set<number>([FIRST_OUT]);
     let timers: number[] = [];
 
     const set = (at: number) => {
@@ -100,24 +124,9 @@ export function HeroStage({ locale, intro }: HeroStageProps) {
     const draw = () => {
       tools.forEach((g) => g.classList.toggle('out', out.has(Number(g.dataset.i))));
       const count = out.size;
-      const inPlace = tools.length - count;
       const last = [...out].pop();
       const kind = (last === undefined ? 'wr' : (tools[last]?.dataset.k ?? 'wr')) as WallKind;
-      const what =
-        count === 1
-          ? text(locale, WALL_NAMES[kind][0], WALL_NAMES[kind][1])
-          : text(locale, `${count} tools`, `${count} món`);
-      caption.textContent = count
-        ? text(
-            locale,
-            `${inPlace} of ${tools.length} in place. Out on loan: ${what}.`,
-            `${inPlace}/${tools.length} món đúng chỗ. Đang cho mượn: ${what}.`,
-          )
-        : text(
-            locale,
-            `${tools.length} of ${tools.length} in place. Nothing out on loan.`,
-            `Đủ ${tools.length}/${tools.length} món. Không món nào đang được mượn.`,
-          );
+      caption.textContent = wallCaption(locale, tools.length, count, kind);
       giveBack.hidden = count === 0;
       giveBack.textContent =
         count > 1 ? text(locale, 'Return all', 'Trả hết') : text(locale, 'Return it', 'Trả lại');
@@ -159,9 +168,9 @@ export function HeroStage({ locale, intro }: HeroStageProps) {
     };
     draw();
     if (reduce) {
-      run('out', 2);
+      run('out', FIRST_OUT);
     } else {
-      timers.push(window.setTimeout(() => run('out', 2), 900));
+      timers.push(window.setTimeout(() => run('out', FIRST_OUT), 900));
     }
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
@@ -172,7 +181,7 @@ export function HeroStage({ locale, intro }: HeroStageProps) {
   }, [locale]);
 
   const names = runNames(locale);
-  const first = runValues(locale, 'out', 2);
+  const first = runValues(locale, 'out', FIRST_OUT);
   return (
     <section
       ref={root}
@@ -192,7 +201,9 @@ export function HeroStage({ locale, intro }: HeroStageProps) {
       <div className="wrap hz-run" data-parity="hero-run">
         <div className="hz-cap" data-parity="wall-caption">
           <p>
-            <b id="w-cap" aria-live="polite" />
+            <b id="w-cap" aria-live="polite">
+              {wallCaption(locale, TOOLS, 1, 'wr')}
+            </b>
             <small>
               {text(
                 locale,

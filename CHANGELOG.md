@@ -47,6 +47,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ### Fixed
 - "Play it all" of the flow simulations did nothing on the site, and on a phone the words of a step covered the top of the drawing: the code looked for the header by its name in the prototype.
+- Public site against the prototype: two dark rules were lost when the stylesheet was generated (the message log was too light), the tick box of a simulation has its margin back, the links of the footer are 2rem high to press, and the first step of a simulation and the line under the tool board are written by the server, so nothing appears late.
 - Admin > Skills: adding a skill opens the page it is on. With 20 skills or more it was added on a later page and seemed lost.
 - Public site: a very long word in a name, title, label or chip breaks onto the next line. It made the page scroll sideways or was cut off on a phone.
 - Public site: the small text on the lit box of the home diagrams is easier to read in the blueprint, verdigris and arc themes (contrast was under 4.5:1).

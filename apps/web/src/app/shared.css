@@ -160,6 +160,11 @@
   white-space: nowrap;
 }
 
+/* The tick box of a simulation keeps the margin browsers give it, as in the prototype (the reset of the framework removes it). */
+.sw input[type='checkbox'] {
+  margin: 3px 3px 3px 4px;
+}
+
 /* The text of a page is Markdown in a wrapper that takes no box, so its blocks sit on the column as in the prototype; the first
    paragraph under the head is 2rem below it (inline style in the prototype). */
 .prose > .markdown {
