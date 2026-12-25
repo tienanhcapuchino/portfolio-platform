@@ -38,7 +38,8 @@ const C = (cx: number, cy: number, r: number, p: Role): Part => ({
 });
 const G = (pts: string, p: Role): Part => ({ t: 'polygon', a: `points="${pts}"`, p });
 
-export function toolWallSvg(locale: Locale): string {
+/** The board as markup. `out` is the tool that is off the board in the first picture, so the script changes nothing when it starts. */
+export function toolWallSvg(locale: Locale, out: number): string {
   const label =
     locale === 'en'
       ? 'A shadow board of 30 tools. Each tool has its own outline, so a missing one shows at once.'
@@ -129,7 +130,7 @@ export function toolWallSvg(locale: Locale): string {
   const body = tools
     .map(
       (tl) =>
-        `<g class="tl" data-i="${tl.i}" data-k="${tl.k}"><g class="sh">${tl.parts.map((p) => shp(p, 'sp')).join('')}</g><g class="bd"><g class="ds" transform="translate(3.5 5.5)">${tl.parts
+        `<g class="tl${tl.i === out ? ' out' : ''}" data-i="${tl.i}" data-k="${tl.k}"><g class="sh">${tl.parts.map((p) => shp(p, 'sp')).join('')}</g><g class="bd"><g class="ds" transform="translate(3.5 5.5)">${tl.parts
           .filter((p) => p.p !== 'n')
           .map((p) => `<${p.t} ${p.a}/>`)
           .join('')}</g>${tl.parts.map((p) => shp(p, p.p === 'h' ? 'hp' : 'mp')).join('')}</g></g>`,

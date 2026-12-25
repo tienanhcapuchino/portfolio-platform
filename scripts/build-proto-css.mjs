@@ -93,19 +93,20 @@ function keepSelector(selector) {
 }
 
 function translate(selector) {
-  // html.night X -> html.dark X, also after a theme (html[data-p='x'].night) ; html[data-p='x'] -> :root[data-theme='y'] ; html[data-p] -> :root[data-theme]
-  // `html` stays `html` so the specificity of every rule is the one of the prototype.
+  // html.night X -> html.dark X, also after a theme (html[data-p='x'].night) ; html[data-p='x'] -> html[data-theme='y']
+  // `html` stays `html` and `:root` stays `:root`, so the specificity of every rule is the one of the prototype: `:root.night` is
+  // stronger than `html[data-p]`, `html.night` is not. Written as `html.dark`, a `:root.night` rule lost to a later light rule.
   let s = selector
     .replace(/html\[data-p='(\w+)'\]/g, (_, p) =>
       THEMES[p] ? `html[data-theme='${THEMES[p]}']` : 'html[data-theme="__skip__"]',
     )
     .replace(/html\[data-p\]/g, 'html[data-theme]')
-    .replace(/(?:html|:root)((?:\[data-theme[^\]]*\])?)\.night/g, 'html$1.dark');
+    .replace(/(html|:root)((?:\[data-theme[^\]]*\])?)\.night/g, '$1$2.dark');
   return s;
 }
 
 // The root in dark mode, with or without a theme before it.
-const DARK = /html((?:\[data-theme[^\]]*\])?)\.dark/;
+const DARK = /(html|:root)((?:\[data-theme[^\]]*\])?)\.dark/;
 
 const out = [];
 const used = new Set();
@@ -119,13 +120,18 @@ function walk(nodes, emit) {
       if (!sels.length) continue;
       const clone = node.clone({ selectors: sels });
       clone.raws.before = '\n';
+      // Approved difference (owner, 25 December 2026): the focus ring takes the accent colour, because the signal colour of
+      // the prototype has less than 3:1 on a light page.
+      clone.walkDecls('outline', (d) => {
+        d.value = d.value.replace('3px solid var(--signal)', '3px solid var(--acc)');
+      });
       clone.walkDecls(/^animation/, (d) => d.value.split(/[\s,]+/).forEach((w) => used.add(w)));
       emit(clone);
       const dark = sels.filter((x) => DARK.test(x));
       if (dark.length) {
         // The same rule when the visitor made no choice and the system is dark.
         const sys = node.clone({
-          selectors: dark.map((x) => x.replace(DARK, 'html$1:not(.light)')),
+          selectors: dark.map((x) => x.replace(DARK, '$1$2:not(.light)')),
         });
         sys.raws.before = '\n';
         const wrap = postcss.atRule({ name: 'media', params: '(prefers-color-scheme: dark)' });

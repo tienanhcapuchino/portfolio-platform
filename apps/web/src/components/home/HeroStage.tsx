@@ -195,7 +195,7 @@ export function HeroStage({ locale, intro }: HeroStageProps) {
         <div
           className="hz-b"
           data-parity="toolwall"
-          dangerouslySetInnerHTML={{ __html: toolWallSvg(locale) }}
+          dangerouslySetInnerHTML={{ __html: toolWallSvg(locale, FIRST_OUT) }}
         />
       </div>
       <div className="wrap hz-run" data-parity="hero-run">

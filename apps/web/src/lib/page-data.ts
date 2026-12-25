@@ -1,10 +1,12 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import type { ProfilePage, PublicBranding } from '@portfolio/api-client';
 import { ApiUnavailableError } from '@/lib/api/api-fetch';
 import { getProfilePage } from '@/lib/api/content';
 import { defaultSiteName, isLocale, type Locale } from '@/lib/config';
 import { pick } from '@/lib/content/localized';
-import type { ShareImage } from '@/lib/seo';
+import { translator } from '@/lib/i18n';
+import { tabTitle, type ShareImage } from '@/lib/seo';
 
 export interface LocaleParams {
   readonly params: Promise<{ readonly locale: string }>;
@@ -52,4 +54,11 @@ export function siteNameOf(
   branding: PublicBranding | null = null,
 ): string {
   return branding?.siteName ?? pick(page?.profile?.fullName, locale) ?? defaultSiteName();
+}
+
+/** The tab of the page that is not found ("Not found · Name"), for the language tree and for the paths outside it. */
+export async function notFoundMetadata(locale: Locale): Promise<Metadata> {
+  const profile = await profileOrNull('not-found');
+  const label = translator(locale)('error.notFound.crumb');
+  return { title: { absolute: tabTitle(label, siteNameOf(profile, locale)) } };
 }

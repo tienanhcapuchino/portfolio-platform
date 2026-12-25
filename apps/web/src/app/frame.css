@@ -58,6 +58,16 @@
   font-style: normal;
 }
 
+:root.dark .brand i {
+  box-shadow: inset 0 0 0 1px #3a4047;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .brand i {
+    box-shadow: inset 0 0 0 1px #3a4047;
+  }
+}
+
 .brand-name {
   display: none;
   color: var(--ink);

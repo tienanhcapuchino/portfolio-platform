@@ -35,8 +35,9 @@
   color: var(--paper);
 }
 
+/* The accent colour, not the signal of the prototype: the signal has less than 3:1 on a light page (approved difference). */
 .btn:focus-visible {
-  outline: 3px solid var(--signal);
+  outline: 3px solid var(--acc);
   outline-offset: 3px;
 }
 
@@ -177,4 +178,9 @@
 
 .prose > .head + .markdown > p:first-child {
   margin-top: 2rem;
+}
+
+/* The blurred copy behind a cover is wider than its frame (124%); the reset of the images would cut it to 100%. */
+.pd-cover .pic .pd-fill {
+  max-width: none;
 }
