@@ -80,10 +80,13 @@ public static class CvAvailability
                 continue;
             }
 
+            var summary = Pick(item.Summary, language);
             result.Add(new CvProject(
                 title,
-                Pick(item.Summary, language),
-                CvMarkdown.Bullets(body),
+                summary,
+                CvMarkdown.Bullets(body)
+                    .Where(line => !string.Equals(line, summary?.Trim(), StringComparison.OrdinalIgnoreCase))
+                    .ToList(),
                 item.Tags.Select(tag => tag.Name).ToList(),
                 item.DemoUrl));
         }

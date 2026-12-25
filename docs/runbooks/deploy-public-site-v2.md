@@ -1,5 +1,7 @@
 # Deploy public site v2 (U15): dừng site, một chiều, quay lại bằng backup
 
+> **Từ 25/12/2026 nội dung prod sửa trong admin; không chạy seed design mock lên prod nữa.**
+
 Áp dụng cho **một lần deploy duy nhất**: lần đầu đưa migration `20261222142258_AddPublicSiteV2` lên production. Các lần deploy sau đi theo quy trình thường ([deploy/README.md](../../deploy/README.md)).
 
 Trạng thái: **chưa chạy thử trên máy nào**. Làm mục 1 (diễn tập) trước khi đụng production. Cách vào máy chủ, tài khoản dùng cho từng lệnh và tên database nằm ở repo private `portfolio-runbook`; ở đây dùng `<db>`.
@@ -111,12 +113,12 @@ Không có dòng `privacy`: ở mục 6 chạy `docker exec portfolio-api-1 dotn
 1. Duyệt Environment `production`. Workflow chạy `pull`, `preflight`, `migrate`, `up`, `smoke`, `promote`; `up` tự bật lại ba container.
 2. Kiểm theo kết quả:
 
-| Kết quả | Trạng thái | Làm gì |
-| --- | --- | --- |
-| Xanh | Bản mới chạy, chưa có nội dung | Sang mục 6 |
-| Đỏ ở `pull`, `preflight` | Schema cũ, site đang dừng, dữ liệu đã xóa | Sửa nguyên nhân, chạy lại; hoặc "Quay lại" |
-| Đỏ ở `migrate` | Migration nằm trong giao dịch nên schema còn cũ; site **không tự bật lại** | "Quay lại" |
-| Đỏ từ `up` trở đi | Workflow tự bật bản cũ trên **schema mới**. Log nói bản cũ đã chạy, nhưng lưu Branding sẽ lỗi | "Quay lại" ngay, không để bản cũ chạy như vậy |
+| Kết quả                  | Trạng thái                                                                                    | Làm gì                                        |
+| ------------------------ | --------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Xanh                     | Bản mới chạy, chưa có nội dung                                                                | Sang mục 6                                    |
+| Đỏ ở `pull`, `preflight` | Schema cũ, site đang dừng, dữ liệu đã xóa                                                     | Sửa nguyên nhân, chạy lại; hoặc "Quay lại"    |
+| Đỏ ở `migrate`           | Migration nằm trong giao dịch nên schema còn cũ; site **không tự bật lại**                    | "Quay lại"                                    |
+| Đỏ từ `up` trở đi        | Workflow tự bật bản cũ trên **schema mới**. Log nói bản cũ đã chạy, nhưng lưu Branding sẽ lỗi | "Quay lại" ngay, không để bản cũ chạy như vậy |
 
 ## 6. Nạp design mock
 
@@ -164,7 +166,25 @@ docker start portfolio-rustfs-1
 ```
 
 Rồi bật bản cũ:
+
 - Bản mới đã `promote`: chạy `rollback.yml` với `<sha-cũ>`.
 - Chưa `promote` (deploy đỏ): `docker start portfolio-api-1 portfolio-web-1 portfolio-admin-1`. Ba container này đang là bản cũ khi `migrate` đỏ, hoặc khi bước tự `restore` đã chạy xong. Kiểm bằng `docker ps --format '{{.Names}} {{.Image}}'`: tag phải là `<sha-cũ>`; nếu không, chạy `rollback.yml`.
 
 Kiểm: trang chủ mở được, đăng nhập admin và lưu Branding không lỗi.
+
+## Migration `ShortNameByLanguage` (25/12/2026): quay lại bản cũ
+
+Đây là một lần deploy thường, nhưng migration này **không tương thích ngược**: `showcase.shortName` đổi từ một chuỗi thành `{vi, en}`. Image API cũ đọc dữ liệu mới sẽ trả 500 ở mọi trang dự án, và `rollback.yml` không đụng database.
+
+- **Deploy đỏ sau bước `migrate`:** `deploy.yml` tự `restore` image cũ trên dữ liệu mới, nên trang dự án trả 500. Chạy ngay khối SQL dưới đây, hoặc deploy lại bản mới.
+- **Quay lại image cũ** (kể cả bằng `rollback.yml`): chạy khối SQL dưới đây **trước**, rồi mới bật image cũ. Nó làm đúng việc của `Down` và xóa dòng lịch sử, để lần deploy sau chạy `Up` lại. Đừng chạy riêng câu `UPDATE`.
+- Trong vài phút giữa lúc migrate và lúc bật image mới, API cũ có thể trả lỗi ở trang dự án.
+
+```sql
+BEGIN;
+UPDATE projects
+SET showcase = jsonb_set(showcase, '{shortName}', to_jsonb(COALESCE(showcase#>>'{shortName,en}', showcase#>>'{shortName,vi}', '')))
+WHERE jsonb_typeof(showcase->'shortName') = 'object';
+DELETE FROM __ef_migrations_history WHERE migration_id = '20261225134529_ShortNameByLanguage';
+COMMIT;
+```

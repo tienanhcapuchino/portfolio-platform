@@ -135,7 +135,7 @@ test('says so when the verification cannot be loaded, and loads it on the next t
   await open(page);
   await fill(page);
   await expect(page.getByTestId('contact-toast-message')).toHaveText(
-    'The verification could not be loaded. Press Send to try again.',
+    'The verification could not be loaded. Press “Send the slip” to try again.',
   );
 
   await page.unroute(`https://${CLOUDFLARE}/**`);

@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { ProjectPicture } from '@/components/pictures/ProjectPicture';
 import { SiteLink } from '@/components/ui/SiteLink';
 import type { Locale } from '@/lib/config';
-import { cardMetrics, formatMonth, pick } from '@/lib/content/localized';
+import { cardMetrics, formatPeriod, pick } from '@/lib/content/localized';
 import { localizedPath } from '@/lib/locale-path';
 
 /** The filters of the prototype: a fixed list of technologies. */
@@ -22,30 +22,45 @@ const FILTERS = [
 
 /** The words of the list, given by the page: the dictionaries of both languages stay out of the script of the browser. */
 export interface ProjectIndexLabels {
+  readonly allTitle: string;
+  /** The title over the list while the featured systems are told above it. */
+  readonly otherTitle: string;
   readonly filter: string;
   readonly all: string;
   /** With `{shown}` and `{total}`. */
   readonly count: string;
 }
 
-/** "All systems": the filter and the list of rows, newest first; a button hides the rows that do not carry its tag. */
+/**
+ * The filter and the list of rows, newest first. With no technology chosen the list holds the systems that are not already told
+ * above it (`featured`); a chosen technology searches all of them and says how many it shows.
+ */
 export function ProjectIndex({
   locale,
   projects,
+  featured,
   labels,
   initialTag,
 }: {
   readonly locale: Locale;
   readonly projects: readonly ProjectSummary[];
+  readonly featured: readonly string[];
   readonly labels: ProjectIndexLabels;
   readonly initialTag: string | null;
 }) {
   const [tag, setTag] = useState<string>(
     initialTag && FILTERS.includes(initialTag) ? initialTag : '',
   );
-  const shown = projects.filter((project) => tag === '' || project.tags.includes(tag));
+  const listed = (project: ProjectSummary) =>
+    tag === '' ? !featured.includes(project.slug) : project.tags.includes(tag);
+  const shown = projects.filter(listed);
   return (
     <>
+      {shown.length > 0 || tag !== '' ? (
+        <h2 className="pj-all" data-parity="all-title">
+          {tag === '' && featured.length > 0 ? labels.otherTitle : labels.allTitle}
+        </h2>
+      ) : null}
       <div
         className="filters"
         id="filters"
@@ -68,12 +83,7 @@ export function ProjectIndex({
       </div>
       <div className="index" id="plist" data-parity="list" data-testid="project-list">
         {projects.map((project) => (
-          <Row
-            key={project.slug}
-            locale={locale}
-            project={project}
-            hidden={!(tag === '' || project.tags.includes(tag))}
-          />
+          <Row key={project.slug} locale={locale} project={project} hidden={!listed(project)} />
         ))}
       </div>
       <p
@@ -84,9 +94,11 @@ export function ProjectIndex({
         data-testid="projects-count"
         aria-live="polite"
       >
-        {labels.count
-          .replace('{shown}', String(shown.length))
-          .replace('{total}', String(projects.length))}
+        {tag === ''
+          ? null
+          : labels.count
+              .replace('{shown}', String(shown.length))
+              .replace('{total}', String(projects.length))}
       </p>
     </>
   );
@@ -107,7 +119,7 @@ function Row({
   }
   const place = pick(project.place, locale);
   const first = cardMetrics(project.metrics, locale)[0];
-  const since = project.period ? formatMonth(project.period.start) : '';
+  const period = project.period ? formatPeriod(project.period) : '';
   return (
     <SiteLink
       className="irow"
@@ -117,7 +129,7 @@ function Row({
       data-testid={`project-link-${project.slug}`}
     >
       <span className="n" aria-hidden="true">
-        {since}
+        {period}
       </span>
       <h3>{title}</h3>
       <span className="meta m">

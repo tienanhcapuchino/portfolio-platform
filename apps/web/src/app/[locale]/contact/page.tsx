@@ -9,13 +9,12 @@ import { linkOfKind } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
 import { localizedPath } from '@/lib/locale-path';
 import {
-  avatarShareImage,
+  cardShareImage,
   profileOrNull,
   resolveLocale,
   siteNameOf,
   type LocaleParams,
 } from '@/lib/page-data';
-import { Crumbs } from '@/components/layout/Crumbs';
 import { buildMetadata, tabTitle } from '@/lib/seo';
 
 /** The site key while the contact page exists; otherwise the address does not exist (US1.1). */
@@ -38,7 +37,7 @@ export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
     title: tabTitle(t('contact.title'), siteNameOf(profile, locale)),
     description: t('seo.contact.description'),
     available: LOCALES,
-    image: avatarShareImage(profile, locale),
+    image: cardShareImage(profile, locale),
   });
 }
 
@@ -146,7 +145,6 @@ export default async function ContactPage(props: LocaleParams) {
   const hasOther = links.email !== null || links.github !== null || links.linkedin !== null;
   return (
     <div className="page contact" data-testid="contact-page">
-      <Crumbs locale={locale} trail={[{ label: t('nav.contact') }]} />
       <div className="wrap ct-g" data-parity="app">
         <header className="head" data-parity="page-head">
           <span className="eyebrow">{t('contact.title')}</span>

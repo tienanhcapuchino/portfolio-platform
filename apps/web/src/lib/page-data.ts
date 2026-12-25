@@ -38,9 +38,8 @@ export async function profileOrNull(route: string): Promise<ProfilePage | null> 
 }
 
 /** The square picture of the profile for a shared link, or null without an avatar. */
-export function avatarShareImage(page: ProfilePage | null, locale: Locale): ShareImage | null {
-  const avatar = page?.profile?.avatar;
-  return avatar ? { publicPath: avatar.publicPath, alt: pick(avatar.alt, locale) } : null;
+export function cardShareImage(page: ProfilePage | null, locale: Locale): ShareImage {
+  return { publicPath: `/og/${locale}`, alt: siteNameOf(page, locale), wide: true };
 }
 
 /**

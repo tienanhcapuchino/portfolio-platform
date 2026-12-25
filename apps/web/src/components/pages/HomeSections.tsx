@@ -16,12 +16,16 @@ import {
 import {
   experiencesOf,
   formatMonth,
+  formatPeriod,
   pick,
   projectsFor,
   skillGroupsOf,
 } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
 import { localizedPath } from '@/lib/locale-path';
+
+/** The text the owner wrote for the portrait; the bare name is not one, a screen reader would only say the name twice. */
+const portraitAlt = (written: string | null, name: string) => (written === name ? null : written);
 
 export interface HomeData {
   readonly locale: Locale;
@@ -63,7 +67,10 @@ export function Hero({
           <img
             className="w-face"
             src={avatar.publicPath}
-            alt={pick(avatar.alt, locale) ?? t('home.hero.portrait', { name })}
+            alt={portraitAlt(pick(avatar.alt, locale), name) ?? t('home.hero.portrait', { name })}
+            // With its size given, the box is kept while the picture loads; without it the words of `alt` set the height.
+            width={128}
+            height={128}
             data-testid="media-image"
           />
         ) : (
@@ -76,6 +83,7 @@ export function Hero({
             {name}
           </p>
           {role ? <p className="w-role">{role}</p> : null}
+          <p className="w-open">{t('home.open')}</p>
         </div>
       </div>
       <h1 className="hz-h" id="h-top" data-parity="hero-title">
@@ -196,7 +204,9 @@ export function SelectedWork({ locale, projects }: Pick<HomeData, 'locale' | 'pr
                           {live ? t('home.work.live') : t('home.work.done')}
                           {project.period ? (
                             <small>
-                              {t('home.work.since', { date: formatMonth(project.period.start) })}
+                              {live
+                                ? t('home.work.since', { date: formatMonth(project.period.start) })
+                                : formatPeriod(project.period)}
                             </small>
                           ) : null}
                         </span>
@@ -388,7 +398,10 @@ function usedIn(skill: string, projects: readonly ProjectSummary[], locale: Loca
   return [...projectsFor(projects, locale)]
     .sort((a, b) => systemRank(a.slug) - systemRank(b.slug))
     .filter((project) => project.tags.some((tag) => names.includes(tag.trim().toLowerCase())))
-    .map((project) => project.showcase?.shortName || pick(project.title, locale) || project.slug);
+    .map(
+      (project) =>
+        pick(project.showcase?.shortName, locale) ?? pick(project.title, locale) ?? project.slug,
+    );
 }
 
 /** The skill groups: the label above, each tool with the systems it was used in. */
@@ -538,7 +551,7 @@ export function ClosingSection({
         <dl className="sg-slip">
           <div className="sg-top">
             <dt>{t('home.slip.title')}</dt>
-            <dd>No. 0001</dd>
+            <dd>{t('home.slip.number', { number: '0001' })}</dd>
           </div>
           <div>
             <dt>{t('home.slip.item')}</dt>

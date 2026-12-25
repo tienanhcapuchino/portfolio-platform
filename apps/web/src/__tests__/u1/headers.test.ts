@@ -19,8 +19,8 @@ describe('security headers', () => {
     const headers = proxy(request()).headers;
 
     expect(headers.get('Content-Security-Policy')).toBe(
-      `default-src 'self'; script-src 'self' 'nonce-${nonceOf(headers.get('Content-Security-Policy')!)}'; ` +
-        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; " +
+      `default-src 'self'; script-src 'self' 'nonce-${nonceOf(headers.get('Content-Security-Policy')!)}' https://static.cloudflareinsights.com; ` +
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; " +
         "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; " +
         'report-uri /internal/csp-report',
     );
@@ -52,6 +52,15 @@ describe('security headers', () => {
 
     expect(policy).not.toContain('unsafe-eval');
     expect(policy).not.toContain('ws:');
+  });
+
+  it('lets the Cloudflare Web Analytics beacon load and report in production only', () => {
+    const production = contentSecurityPolicy({ nonce: 'n', development: false });
+    const development = contentSecurityPolicy({ nonce: 'n', development: true });
+
+    expect(production).toMatch(/script-src [^;]*https:\/\/static\.cloudflareinsights\.com/);
+    expect(production).toMatch(/connect-src [^;]*https:\/\/cloudflareinsights\.com/);
+    expect(development).not.toContain('cloudflareinsights');
   });
 
   it('allows eval and the same host websocket for the development server', () => {

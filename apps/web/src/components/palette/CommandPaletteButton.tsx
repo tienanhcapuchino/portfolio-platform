@@ -3,7 +3,7 @@
 import { ProtoIcon } from '@/components/ui/ProtoIcon';
 import { paletteStore } from '@/components/palette/palette-store';
 
-/** The button of the header that opens the palette; the shortcut is written on it (it is hidden on a small screen). */
+/** The button of the header that opens the palette; the shortcut is written on it (the writing is hidden on a small screen). */
 export function CommandPaletteButton({ label }: { readonly label: string }) {
   return (
     <button

@@ -22,7 +22,8 @@ public sealed record ProjectShowcase
     /// <summary>The pre-drawn pictures of the project list, used when the project has no cover image.</summary>
     public static readonly IReadOnlyList<string> Pictures = ["portfolio", "factory", "nvr", "qc", "cabinet", "nhg", "curricula"];
 
-    public string ShortName { get; init; } = string.Empty;
+    /// <summary>The name the timeline and the lists write, per language; without one the site writes the title.</summary>
+    public LocalizedText ShortName { get; init; } = LocalizedText.Empty;
 
     /// <summary>One of <see cref="Statuses"/>; the site writes "In service" or "Delivered" from it.</summary>
     public string Status { get; init; } = "live";
@@ -49,7 +50,7 @@ public sealed record ProjectShowcase
 
     public ProjectShowcase Normalized() => this with
     {
-        ShortName = ShortName ?? string.Empty,
+        ShortName = ShortName ?? LocalizedText.Empty,
         OneLiner = OneLiner ?? LocalizedText.Empty,
         Proof = Proof is null ? null : Proof with { Value = Proof.Value ?? string.Empty, Label = Proof.Label ?? LocalizedText.Empty, Name = Proof.Name ?? LocalizedText.Empty },
         Board = Board is null ? null : Board with { Title = Board.Title ?? string.Empty, Where = Board.Where ?? string.Empty },
@@ -62,6 +63,7 @@ public sealed record ProjectShowcase
         var clean = Normalized();
         return clean with
         {
+            ShortName = Pick(clean.ShortName),
             OneLiner = Pick(clean.OneLiner),
             Proof = clean.Proof is null ? null : clean.Proof with { Label = Pick(clean.Proof.Label), Name = Pick(clean.Proof.Name) },
         };
@@ -75,7 +77,8 @@ public sealed record ProjectShowcase
             return issues;
         }
 
-        Plain(issues, $"{field}.shortName", showcase.ShortName, ShortNameMaxLength);
+        ContentChecks.Length(issues, $"{field}.shortName", showcase.ShortName, ShortNameMaxLength);
+        NoControlCharacters(issues, $"{field}.shortName", showcase.ShortName);
         ContentChecks.Length(issues, $"{field}.oneLiner", showcase.OneLiner, OneLinerMaxLength);
         if (!Statuses.Contains(showcase.Status ?? string.Empty))
         {
@@ -121,6 +124,19 @@ public sealed record ProjectShowcase
         }
 
         return issues;
+    }
+
+    private static void NoControlCharacters(List<ContentIssue> issues, string field, LocalizedText? text)
+    {
+        if (text?.Vi?.Any(char.IsControl) == true)
+        {
+            issues.Add(new ContentIssue(field, ContentIssue.Invalid, ContentLanguage.Vi));
+        }
+
+        if (text?.En?.Any(char.IsControl) == true)
+        {
+            issues.Add(new ContentIssue(field, ContentIssue.Invalid, ContentLanguage.En));
+        }
     }
 
     internal static void Plain(List<ContentIssue> issues, string field, string? value, int max)

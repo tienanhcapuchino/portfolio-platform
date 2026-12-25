@@ -1,0 +1,51 @@
+# Sửa sau khi deploy site v2 (25/12/2026)
+
+- Cỡ: M (lô 1–6, 8) và L nhẹ cho lô 7 (migration), kế hoạch riêng: [261225-showcase-admin.md](261225-showcase-admin.md).
+- Nhánh: `fix/u15-content-polish`. Một commit sau khi đủ 8 lô và ba lệnh tầng 3 xanh. Không push.
+
+## Các lô
+
+| Lô  | Nội dung                                                             | Trạng thái         |
+| --- | -------------------------------------------------------------------- | ------------------ |
+| 1   | Khoảng trống quanh Turnstile trong form liên hệ                      | xong               |
+| 2   | Trạng thái dự án "Hoàn thành" và khoảng thời gian                    | xong               |
+| 3   | Chữ EN/VI, dòng nhận việc, ngày trang Privacy, CV PDF, README        | xong               |
+| 4   | Ctrl K, điều hướng, danh sách dự án, bố cục, 404, favicon            | xong               |
+| 5   | CV: chỉ lấy gạch đầu dòng, bỏ highlight trùng tóm tắt                | xong               |
+| 6   | CSP cho Cloudflare Web Analytics                                     | xong               |
+| 7   | Showcase trong admin                                                 | xong (duyệt 25/12) |
+| 8   | Ảnh chia sẻ 1200×630, JSON-LD, lỗi nhỏ K18, cảnh báo không seed prod | xong               |
+
+## Quyết định tự chọn (chủ dự án xem lại)
+
+- Turnstile ẩn: bù khoảng cách form bằng margin âm.
+- Cột thời gian của danh sách "Cũng đã làm" rộng 5rem.
+- Toast xác minh hỏng cũng gọi đúng tên nút "Send the slip" / "Gửi phiếu".
+- Trang dự án bỏ breadcrumb "Home", thay bằng nút về danh sách; trang Projects, CV, Contact bỏ breadcrumb.
+- 404 ở gốc có header, footer, palette và skip link.
+- `/media` giữ là đường dẫn trung lập.
+- CV chỉ lấy highlight từ danh sách, không lấy đoạn văn.
+- K16 (dấu chấm ở H1 bản VI) không tái hiện được trên prod; không đổi code.
+- K13: ảnh chia sẻ vẽ lúc chạy bằng `next/og` (`/og/en`, `/og/vi`), không kèm chân dung (renderer không đọc WebP); font Geist copy từ API sang `apps/web/assets/og`. Trang dự án có ảnh bìa vẫn dùng ảnh bìa.
+- K30: hình vẽ Smart Cabinet và NVR không còn khung hay lớp mờ, hình vẽ đã `aria-hidden`; không đổi code.
+- K18: nút mở palette hiện trên điện thoại (ẩn chữ "Ctrl K"), khác prototype.
+- K18: thứ tự dự án chung = ba case trang chủ, rồi mới nhất trước.
+- K18: alt chân dung dùng "Portrait of …" khi alt nhập trong admin chỉ là tên.
+- OpenAPI thật nằm ở `packages/api-client/openapi`, không phải `contracts/`.
+- Xem trước trên máy dev đọc API public của prod (chỉ GET).
+
+## Review
+
+Lô 6 (CSP, `favicon.ico`, 404 gốc), agent `reviewer`, 25/12/2026: không có mục phải sửa. Mục nên sửa đã làm: skip link và `tabIndex` ở 404 gốc, test cho route favicon, ghi chú trong hai tài liệu hạ tầng, file này. CSP admin không đổi.
+
+## Kiểm chứng
+
+Chạy đêm 25/12/2026, theo yêu cầu chủ dự án (Claude tự chạy tầng 3).
+
+| Lệnh             | Kết quả                                                                                                                                                                                   |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify.ps1`     | Lượt đầu 1 bước đỏ (`ui tests`: 1/482 test `shell` chập chờn, chạy riêng 5/5); chạy lại `ui tests`, `coverage floor`: xanh. Các bước khác xanh ở lượt đầu.                                |
+| `e2e.ps1`        | Lượt đầu 2 đỏ (test nói theo danh sách cũ, K31); lượt hai 154 xanh, 1 đỏ (CLS 0,118 do alt chân dung dài hơn), 2 không chạy; sau khi sửa, `web-u11-branding.spec.ts -Isolated`: 6/6 xanh. |
+| `lighthouse.ps1` | Chưa chạy: chủ dự án hoãn, đo và sửa sau.                                                                                                                                                 |
+
+Sửa test e2e: `u3-public-site`, `u3-pages-and-states` đếm dòng danh sách = tổng trừ số thẻ nổi bật (K31); `web-u15-client-navigation` dùng `nav-home` (K32); `u8-contact` theo chữ toast mới (K19).

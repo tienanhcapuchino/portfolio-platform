@@ -89,6 +89,10 @@ async function copyEmail(email: string, messages: PaletteMessages) {
   }
 }
 
+/** The words without their marks, so "lien he" finds "Liên hệ". */
+const folded = (value: string) =>
+  value.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+
 function Panel(props: CommandPaletteDialogProps) {
   const { locale, messages, projects, pages, links, email, cvLang } = props;
   const [query, setQuery] = useState('');
@@ -108,7 +112,7 @@ function Panel(props: CommandPaletteDialogProps) {
         id: project.href,
         label: messages.openProject
           .replace('{n}', pad(index + 1))
-          .replace('{title}', project.title.slice(0, 42)),
+          .replace('{title}', project.title),
         run: go(project.href),
       }),
     );
@@ -143,8 +147,8 @@ function Panel(props: CommandPaletteDialogProps) {
   }, [locale, pages, projects, links, email, cvLang, messages]);
 
   const items = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return commands.filter((command) => command.label.toLowerCase().includes(needle));
+    const needle = folded(query.trim());
+    return commands.filter((command) => folded(command.label).includes(needle));
   }, [commands, query]);
   const current = Math.min(selected, Math.max(items.length - 1, 0));
 

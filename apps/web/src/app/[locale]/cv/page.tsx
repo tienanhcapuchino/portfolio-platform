@@ -16,13 +16,12 @@ import { translator } from '@/lib/i18n';
 import { features, type Locale } from '@/lib/config';
 import { localizedPath } from '@/lib/locale-path';
 import {
-  avatarShareImage,
+  cardShareImage,
   profileOrNull,
   resolveLocale,
   siteNameOf,
   type LocaleParams,
 } from '@/lib/page-data';
-import { Crumbs } from '@/components/layout/Crumbs';
 import { buildMetadata, tabTitle } from '@/lib/seo';
 
 export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
@@ -35,7 +34,7 @@ export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
     title: tabTitle(t('seo.cv.title'), siteNameOf(profile, locale)),
     description: t('seo.cv.description'),
     available: ['en', 'vi'],
-    image: avatarShareImage(profile, locale),
+    image: cardShareImage(profile, locale),
   });
 }
 
@@ -90,7 +89,6 @@ export default async function CvPage(props: LocaleParams) {
 
   return (
     <div className="page cv" data-testid="cv-page">
-      <Crumbs locale={locale} trail={[{ label: t('nav.cv') }]} />
       <div className="wrap" data-parity="app">
         <header className="head cvbar" data-parity="cv-head">
           <div>
@@ -114,6 +112,9 @@ export default async function CvPage(props: LocaleParams) {
                 {role}
               </p>
             ) : null}
+            <p className="w-open" data-testid="cv-open-line">
+              {t('home.open')}
+            </p>
           </div>
           <CvAction locale={locale} availability={cv} testId="cv-page-download" />
         </header>

@@ -553,9 +553,10 @@ a.button,
 
 /* The widget is invisible until a challenge is needed. */
 .contact-turnstile {
-  /* The check shows only when it needs the visitor (`interaction-only`): until then the row takes no room, not even the gap of the
-     form (the prototype has no such row). */
+  /* The check shows only when it needs the visitor (`interaction-only`). The row stays in the flow, so a shown check never
+     lies over another field; the margins take back the form's gap, so a hidden one takes no room (the prototype has no such row). */
   min-height: 0;
+  margin-block: -0.7rem;
   /* The frame of the widget is inline: without this, the space under a line of text is added to it. */
   line-height: 0;
 }
@@ -703,10 +704,140 @@ a.button,
   text-underline-offset: 0.2em;
 }
 
-.contact-turnstile {
+.contact-toast-region {
   position: absolute;
 }
 
-.contact-toast-region {
+/* The first column of a project row holds a period ("02/2025 – 02/2026", on two lines): wider than the single month of the
+   prototype. Two classes, so that the generated sheet of the pages, loaded after this one, does not win. */
+.index .irow {
+  grid-template-columns: 5rem minmax(0, 1fr);
+}
+@media (min-width: 52rem) {
+  .index .irow {
+    grid-template-columns: 5rem minmax(0, 1fr) 14rem 11rem;
+  }
+}
+
+/* Under the role, on the home and CV pages: what the owner is open to. Not in the prototype. */
+.w-open {
+  margin-top: 0.15rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* The size attributes of the portrait keep its box while it loads; its width stays the one of the prototype. */
+.w-face {
+  height: auto;
+}
+
+/* A long name of a project in the palette is cut by the browser, not by the code. */
+.pal li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The head of a job on the CV page: what was the button that folded it. */
+.role-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem 1.5rem;
+  padding: 1.5rem 0;
+}
+
+/* The achievements on the home page carry the square mark of the CV page. */
+html .d-roles ul {
+  padding-left: 0;
+  list-style: none;
+}
+html .d-roles ul li {
+  position: relative;
+  padding-left: 1.5rem;
+}
+html .d-roles ul li::before {
+  content: '';
   position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--signal);
+  border: 1px solid var(--frame);
+}
+
+/* The fields of the contact slip are white in the light mode: the paper grey read as a field that is switched off. */
+html.light .slip :is(input, textarea) {
+  background: #fff;
+}
+@media not all and (prefers-color-scheme: dark) {
+  html:not(.dark) .slip :is(input, textarea) {
+    background: #fff;
+  }
+}
+
+/* The rule between two rows of the list is straight: a rounded row bent its two ends. */
+.index a.irow {
+  border-radius: 0;
+}
+
+/* The bracket of the diagram: each box draws its own part, so the line starts and ends at the middle of a box whatever its
+   height; the column between keeps the short line to the other side. */
+.dg-row .dg-j {
+  border: 0;
+}
+.dg-row .dg-l li {
+  position: relative;
+}
+.dg-row .dg-l li::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  width: 1.4rem;
+  top: -0.175rem;
+  bottom: -0.175rem;
+  border-right: 1.5px solid var(--frame);
+}
+.dg-row .dg-l li:first-child::after {
+  top: 50%;
+  border-top: 1.5px solid var(--frame);
+  border-top-right-radius: 6px;
+}
+.dg-row .dg-l li:last-child::after {
+  bottom: 50%;
+  border-bottom: 1.5px solid var(--frame);
+  border-bottom-right-radius: 6px;
+}
+.dg-row .dg-l li:not(:first-child, :last-child)::before {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: 1.4rem;
+  border-top: 1.5px solid var(--frame);
+}
+
+/* The two buttons under the tool board go on two lines on the narrowest phones. */
+html .w-btns {
+  flex-wrap: wrap;
+}
+
+/* The words of the five stops of the hero wrap instead of being cut with an ellipsis. */
+@media (min-width: 48rem) {
+  html .hz-line li span {
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+/* The cabinets of a featured case fit the height of their frame: between 680 and 880 px their width made them taller than it
+   and the top was cut. */
+html .pj-pic.pj-cab .lc {
+  height: 100%;
+  min-width: 0;
+}
+html .pj-pic.pj-cab .lc svg {
+  width: 100%;
+  height: 100%;
 }

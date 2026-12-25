@@ -2,10 +2,10 @@ import type { Metadata } from 'next';
 import { LanguageNotice } from '@/components/layout/LanguageNotice';
 import { MarkdownContent } from '@/components/markdown/MarkdownContent';
 import { getPage } from '@/lib/api/content';
-import { availableLocales, pick } from '@/lib/content/localized';
+import { availableLocales, formatDay, pick } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
 import {
-  avatarShareImage,
+  cardShareImage,
   profileOrNull,
   resolveLocale,
   siteNameOf,
@@ -44,7 +44,7 @@ export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
     description: firstParagraph(pick(page.body, locale)) ?? t('seo.privacy.description'),
     available: availableLocales(page),
     noindex: title === null,
-    image: avatarShareImage(profile, locale),
+    image: cardShareImage(profile, locale),
   });
 }
 
@@ -80,7 +80,7 @@ export default async function PrivacyPage(props: LocaleParams) {
       </div>
       {/* Not in the prototype: a small line in the empty space under the text, so nothing else of the page moves. */}
       <p className="wrap page-updated" data-testid="privacy-updated">
-        {t('privacy.updated', { date: page.updatedAt.slice(0, 10) })}
+        {t('privacy.updated', { date: formatDay(page.updatedAt, locale) })}
       </p>
     </article>
   );

@@ -27,7 +27,7 @@ const I = {
     pNext: 'Bước tiếp',
     pStep: 'Bước',
     queued: 'đang chờ',
-    xLog: 'Log message',
+    xLog: 'Nhật ký sự kiện',
     xIllus: 'minh họa, mã là ví dụ',
   },
 };
@@ -318,7 +318,14 @@ const SCENES = {
           q(p[0], p[1] - p[3] / 2 + (p[3] < 78 ? 19 : 22)),
         ),
       PR = (p) =>
-        gBox(h, 'p', p, 'server', 'Processor', tr('once only', 'đúng một lần')).replace(
+        gBox(
+          h,
+          'p',
+          p,
+          'server',
+          'Processor',
+          tr('duplicates dropped', 'bỏ sự kiện trùng'),
+        ).replace(
           /<text class="su"([^>]*)>(.*?)<\/text>/,
           (m, a, s) =>
             `<text class="su yes"${a}>${s}</text><text class="su no"${a}>${tr('cannot save', 'không lưu được')}</text>`,
@@ -652,11 +659,11 @@ const RENDERERS = {
       `${Array.from({ length: 60 }, (_, i) => `<rect class="sg-pc" data-pc="${i}" x="${18 + (i % 10) * 26}" y="${30 + Math.floor(i / 10) * 26}" width="20" height="15" rx="3"/>`).join('')}
       <text class="sg-t sm" x="18" y="200">${tr('Each square stands for about', 'Mỗi ô là khoảng')}</text><text class="sg-t sm" x="18" y="216">${tr('85 of the 5,070 computers', '85 trong 5.070 máy')}</text>
       <rect class="sg-card" x="300" y="22" width="322" height="200" rx="6"/>
-      <g data-show="0">${['Disk health', 'Memory', 'Battery', 'Drivers'].map((x, i) => `<rect class="sg-chk" x="324" y="${56 + i * 34}" width="16" height="16" rx="4"/><text class="sg-tb" x="352" y="${69 + i * 34}">${x}</text>`).join('')}<text class="sg-t" x="324" y="44">${tr('Checklist: office laptop, v3', 'Checklist: laptop văn phòng, v3')}</text></g>
+      <g data-show="0">${[tr('Disk health', 'Ổ đĩa'), tr('Memory', 'Bộ nhớ'), tr('Battery', 'Pin'), tr('Drivers', 'Driver')].map((x, i) => `<rect class="sg-chk" x="324" y="${56 + i * 34}" width="16" height="16" rx="4"/><text class="sg-tb" x="352" y="${69 + i * 34}">${x}</text>`).join('')}<text class="sg-t" x="324" y="44">${tr('Checklist: office laptop, v3', 'Checklist: laptop văn phòng, v3')}</text></g>
       <g data-show="1"><text class="sg-big qc-n" x="461" y="118" text-anchor="middle">0</text><text class="sg-t" x="461" y="146" text-anchor="middle">${tr('computers checked', 'máy đã kiểm')}</text></g>
       <g data-show="2"><text class="sg-big" x="461" y="118" text-anchor="middle">201</text><text class="sg-t" x="461" y="146" text-anchor="middle">POST /results, PC-0412</text></g>
       <g data-show="3"><text class="sg-t" x="324" y="44">${tr('PC-0412, last 7 runs', 'PC-0412, 7 lần gần nhất')}</text>${[60, 64, 58, 70, 66, 72, 40].map((h, i) => `<rect class="sg-bar${i === 6 ? ' bad' : ''}" x="${340 + i * 38}" y="${196 - h * 1.8}" width="22" height="${h * 1.8}" rx="3"/>`).join('')}</g>
-      <g data-show="4"><rect class="sg-xl" x="410" y="58" width="102" height="118" rx="8"/><path class="sg-xlg" d="M410 96h102M410 124h102M410 152h102M444 58v118M478 58v118"/><text class="sg-t" x="461" y="200" text-anchor="middle">qc-report.xlsx, 5,070 ${tr('rows', 'dòng')}</text></g>
+      <g data-show="4"><rect class="sg-xl" x="410" y="58" width="102" height="118" rx="8"/><path class="sg-xlg" d="M410 96h102M410 124h102M410 152h102M444 58v118M478 58v118"/><text class="sg-t" x="461" y="200" text-anchor="middle">qc-report.xlsx, ${tr('5,070 rows', '5.070 dòng')}</text></g>
       <g class="sg-tok ring"><rect x="-14" y="-11" width="28" height="22" rx="5"/></g>`,
       tr(
         'A grid of computers turns green as the agents report their checks.',
@@ -770,6 +777,14 @@ function firstPicture(html, f) {
     return out;
   });
 }
+/* the first lines of the log as the server writes them, without a time: the script empties the list and writes them again */
+const idleLines = (lines = []) =>
+  lines
+    .map(
+      ([who, msg, cls = '']) =>
+        `<li class="${cls}"><span class="t"></span><span class="who">${esc(who)}</span><span class="msg">${esc(msg)}</span></li>`,
+    )
+    .join('');
 function flowBlock(id) {
   const f = FLOWS[id],
     s = f.steps[0],
@@ -777,7 +792,7 @@ function flowBlock(id) {
   return `<div class="flow" id="flow" data-id="${id}"><div class="flow-stage" data-parity="flow-stage">${firstPicture(RENDERERS[f.renderer](f).replace('class="stg stg-', 'class="stg wd stg-') + (PHONE[f.renderer] ? PHONE[f.renderer]() : ''), f)}</div>${f.note ? `<p class="flow-note">${esc(tr(...f.note))}</p>` : ''}
     <div class="flow-body${f.hold ? ' hs' : ''}"><div class="flow-cap" data-parity="flow-caption" aria-live="polite"><span class="flow-n" id="flow-n">${t('pStep')} 1 / ${f.steps.length}</span><b id="flow-h">${esc(words[0])}</b><p id="flow-p">${esc(words[1])}</p>${s.link ? `<a class="d-link" id="flow-l" href="${esc(s.link[0])}">${esc(tr(s.link[1], s.link[2]))}</a>` : '<a class="d-link" id="flow-l" href="#/" hidden></a>'}</div>
     <div class="flow-ctl"><button class="btn" type="button" id="flow-prev" data-parity="flow-prev" disabled>${t('pBack')}</button><button class="btn primary" type="button" id="flow-next" data-parity="flow-next">${f.steps.length === 1 ? tr('Run it again', 'Chạy lại') : t('pNext')}</button><button class="btn" type="button" id="flow-play" data-parity="flow-play">${tr('Play it all', 'Chạy hết')}</button></div>${f.hold ? `<label class="sw flow-hold"><input type="checkbox" id="flow-hold" data-parity="flow-hold" /> ${esc(tr(...f.hold.label))}</label>` : ''}
-    <div class="lk-log loan-log"><header><span>${t('xLog')}</span><small>${t('xIllus')}</small></header><div role="log" aria-live="polite"><ol id="log" data-parity="flow-log"></ol></div></div></div></div>`;
+    <div class="lk-log loan-log"><header><span>${t('xLog')}</span><small>${t('xIllus')}</small></header><div role="log" aria-live="polite"><ol id="log" data-parity="flow-log">${idleLines(s.log)}</ol></div></div></div></div>`;
 }
 function initFlow() {
   const wrap = $('#flow');
@@ -817,14 +832,14 @@ function initFlow() {
     const bad = (i) => (i === 23 || i === 41 ? 'bad' : 'ok');
     if (st > 1 || reduce) {
       pcs.forEach((r, i) => mark(i, bad(i)));
-      return num('5,070');
+      return num(tr('5,070', '5.070'));
     }
     let k = 0;
     qcT = setInterval(() => {
       if (k >= pcs.length) return clearInterval(qcT);
       mark(k, bad(k));
       k++;
-      num(Math.round((5070 * k) / pcs.length).toLocaleString('en-US'));
+      num(Math.round((5070 * k) / pcs.length).toLocaleString(tr('en-US', 'vi-VN')));
     }, 22);
   };
   const draw = (log) => {
@@ -1018,6 +1033,7 @@ function initFlow() {
       reduce ? 700 : f.scene ? 3200 : 1700,
     );
   };
+  $('#log').innerHTML = '';
   draw(true);
   return () => {
     clearInterval(timer);
@@ -1057,12 +1073,13 @@ function cabinetArt() {
     <rect class="lc-rd" x="139" y="22" width="48" height="36" rx="3"/><path class="lc-wave" d="M156 35q5 5 0 10M162 31q9 9 0 18M168 27q13 13 0 26"/>${[0, 1, 2, 3, 4, 5].map(door).join('')}
     <g class="lc-card"><g transform="rotate(-9 172 56)"><rect x="154" y="42" width="38" height="26" rx="3"/><path d="M160 50h9M160 60h22"/></g></g></svg>`;
 }
+const WAITING = ['cabinet-01', 'waiting for card…', 'wait', 0];
 function loanBlock() {
   const s = LOAN[0],
     words = lang === 'en' ? s.en : s.vi;
   return `<div class="loan"><div class="loan-cab lc" id="loan-cab" data-parity="flow-stage" data-st="0" aria-hidden="true">${cabinetArt()}</div>
     <div class="loan-side"><ol class="loan-steps" id="loan-steps">${LOAN.map((s, i) => `<li${i === 0 ? ' class="on"' : ''}>${esc(lang === 'en' ? s.en[0] : s.vi[0])}</li>`).join('')}</ol><div class="loan-cap" data-parity="flow-caption" aria-live="polite"><b id="loan-h">${esc(words[0])}</b><p id="loan-p">${esc(words[1])}</p></div><button class="btn primary" type="button" id="loan-next" data-parity="flow-next">${esc(lang === 'en' ? s.btn[0] : s.btn[1])}</button>
-    <div class="lk-log loan-log"><header><span>${t('xLog')}</span><small>${t('xIllus')}</small></header><div role="log" aria-live="polite"><ol id="log" data-parity="flow-log"></ol></div></div></div></div>
+    <div class="lk-log loan-log"><header><span>${t('xLog')}</span><small>${t('xIllus')}</small></header><div role="log" aria-live="polite"><ol id="log" data-parity="flow-log">${idleLines([WAITING])}</ol></div></div></div></div>
     <p class="fine">${tr('A simplified drawing. The real cabinets hold about 30 tools each.', 'Hình vẽ đơn giản. Tủ thật chứa khoảng 30 món mỗi tủ.')}</p>`;
 }
 function initLoan() {
@@ -1071,8 +1088,7 @@ function initLoan() {
   let st = 0;
   clockMs = Date.now();
   logQ = Promise.resolve();
-  const waitLine = () =>
-    play([['cabinet-01', tr('waiting for card…', 'đang chờ thẻ…'), 'wait', 0]], 0);
+  const waitLine = () => play([WAITING], 0);
   const draw = () => {
     const s = LOAN[st];
     logMax = st;
@@ -1094,6 +1110,7 @@ function initLoan() {
     } else play(LOAN[st].log, st);
   };
   draw();
+  $('#log').innerHTML = '';
   waitLine();
   return logDrop;
 }

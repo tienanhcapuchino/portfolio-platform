@@ -41,7 +41,7 @@ export function CaseFigure({
           </p>
           <div className="dg-row">
             <ul className="dg-l">
-              <li>Android app</li>
+              <li>{tr(locale, 'Android app', 'App Android')}</li>
               <li>{tr(locale, 'Cabinets', 'Tủ')}</li>
               <li>{tr(locale, 'My back end', 'Back end của tôi')}</li>
             </ul>
@@ -59,7 +59,7 @@ export function CaseFigure({
           </p>
           <div className="dg-row">
             <ul className="dg-l">
-              <li>Android app</li>
+              <li>{tr(locale, 'Android app', 'App Android')}</li>
               <li>{tr(locale, 'Cabinets', 'Tủ')}</li>
             </ul>
             <span className="dg-j" aria-hidden="true" />

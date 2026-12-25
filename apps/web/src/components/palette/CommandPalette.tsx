@@ -3,6 +3,7 @@ import { CommandPaletteHost } from '@/components/palette/CommandPaletteHost';
 import { cvLanguage } from '@/components/pages/CvAction';
 import { features, type Locale } from '@/lib/config';
 import { linkOfKind, pick, projectsFor } from '@/lib/content/localized';
+import { orderProjects } from '@/lib/content/project-order';
 import { languageName, translator } from '@/lib/i18n';
 import { localizedPath } from '@/lib/locale-path';
 
@@ -32,7 +33,7 @@ export function CommandPalette({ locale, projects, links, cv }: CommandPalettePr
     ...(flags.contact ? [page(t('nav.contact'), '/contact')] : []),
     page(t('footer.privacy'), '/privacy'),
   ];
-  const shown = projectsFor(projects, locale).flatMap((project) => {
+  const shown = orderProjects(projectsFor(projects, locale)).ordered.flatMap((project) => {
     const title = pick(project.title, locale);
     return title === null
       ? []

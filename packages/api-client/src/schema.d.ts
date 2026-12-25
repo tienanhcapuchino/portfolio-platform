@@ -1477,7 +1477,7 @@ export interface components {
             showcase?: null | components["schemas"]["ProjectShowcase"];
         };
         ProjectShowcase: {
-            shortName?: string;
+            shortName?: components["schemas"]["LocalizedText"];
             status?: string;
             picture?: null | string;
             /** Format: int32 */

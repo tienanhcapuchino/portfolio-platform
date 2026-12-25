@@ -43,6 +43,7 @@ const NEUTRAL_PREFIXES = [
   '/api',
   '/_next',
   '/media',
+  '/og',
   '/sitemap.xml',
   '/rss.xml',
   '/robots.txt',

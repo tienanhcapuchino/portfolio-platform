@@ -1,5 +1,7 @@
 # Vận hành production (tổng quan)
 
+> **Từ 25/12/2026 nội dung prod sửa trong admin; không chạy seed design mock lên prod nữa.**
+
 Tài liệu này mô tả cách hệ thống được triển khai và vận hành ở mức kiến trúc. Nó không chứa tên máy chủ nội bộ, đường dẫn trên server, dải mạng, bảng route chi tiết hay danh sách lỗ hổng đang mở. Các chi tiết đó (runbook VPS và Cloudflare, hướng dẫn cài đặt, trạng thái triển khai, nhật ký deploy, danh mục môi trường) nằm trong repo **private** `portfolio-runbook` của chủ dự án, không nằm trong repo public này.
 
 ## Kiến trúc triển khai
@@ -22,16 +24,16 @@ flowchart LR
 
 ## Quy trình phát hành
 
-| Việc | Cách làm |
-| --- | --- |
-| Kiểm thử trên PR | `ci.yml`: build, format, lint, type check, test đơn vị, tích hợp và UI; `ci-gate` là check bắt buộc |
-| Kiểm thử đầy đủ | Workflow `test.yml` (chạy tay, hằng đêm hoặc do `deploy.yml` gọi): E2E, axe, Lighthouse, Trivy, smoke |
-| Deploy | Workflow `deploy.yml` chạy tay, qua GitHub Environment `production` có người duyệt; build một lần, gắn tag bằng commit SHA |
-| Migration | Bundle EF Core chạy trước khi bật bản mới; tương thích ngược. Ngoại lệ duy nhất: `AddPublicSiteV2` (U15), deploy có dừng site và quay lại bằng backup, xem [runbook](../runbooks/deploy-public-site-v2.md) |
-| Kiểm sau deploy | Smoke test `/health/ready` và trang chủ; lỗi thì tự khôi phục |
-| Rollback | Workflow `rollback.yml` với SHA cũ còn lưu trên server |
-| Test hằng đêm | Workflow `nightly.yml` gọi `test.yml` trên đầu `main` lúc 03:00 giờ Việt Nam, không publish |
-| Dọn image | Workflow `prune-packages.yml` (chạy tay) |
+| Việc             | Cách làm                                                                                                                                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kiểm thử trên PR | `ci.yml`: build, format, lint, type check, test đơn vị, tích hợp và UI; `ci-gate` là check bắt buộc                                                                                                                                                    |
+| Kiểm thử đầy đủ  | Workflow `test.yml` (chạy tay, hằng đêm hoặc do `deploy.yml` gọi): E2E, axe, Lighthouse, Trivy, smoke                                                                                                                                                  |
+| Deploy           | Workflow `deploy.yml` chạy tay, qua GitHub Environment `production` có người duyệt; build một lần, gắn tag bằng commit SHA                                                                                                                             |
+| Migration        | Bundle EF Core chạy trước khi bật bản mới; tương thích ngược. Ngoại lệ: `AddPublicSiteV2` (U15, deploy có dừng site, quay lại bằng backup) và `ShortNameByLanguage` (chạy SQL trước khi quay lại), xem [runbook](../runbooks/deploy-public-site-v2.md) |
+| Kiểm sau deploy  | Smoke test `/health/ready` và trang chủ; lỗi thì tự khôi phục                                                                                                                                                                                          |
+| Rollback         | Workflow `rollback.yml` với SHA cũ còn lưu trên server                                                                                                                                                                                                 |
+| Test hằng đêm    | Workflow `nightly.yml` gọi `test.yml` trên đầu `main` lúc 03:00 giờ Việt Nam, không publish                                                                                                                                                            |
+| Dọn image        | Workflow `prune-packages.yml` (chạy tay)                                                                                                                                                                                                               |
 
 ## Bảo mật vận hành
 

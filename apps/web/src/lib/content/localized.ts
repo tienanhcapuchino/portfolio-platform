@@ -208,6 +208,22 @@ export function formatMonth(value: string | null): string {
   return match ? `${match[2]}/${match[1]}` : (value ?? '');
 }
 
+/** A day as a reader writes it, from an ISO time: "25 December 2026", "25 tháng 12, 2026". */
+export function formatDay(value: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(value));
+}
+
+/** "02/2025 – 02/2026", or the first month alone for a period without an end. */
+export function formatPeriod(period: { start: string; end?: string | null }): string {
+  const start = formatMonth(period.start);
+  return period.end ? `${start} – ${formatMonth(period.end)}` : start;
+}
+
 /**
  * The tags the filter offers: the ones that more than one project carries, the most used first (at most `limit`), so the row of
  * chips stays short. With no shared tag, all of them. A tag that is selected is always kept, so the filter can show it.

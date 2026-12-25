@@ -19,7 +19,7 @@ import {
 const content = vi.hoisted(() => ({ getPage: vi.fn() }));
 vi.mock('@/lib/api/content', () => content);
 
-const BROKEN = 'The verification could not be loaded. Press Send to try again.';
+const BROKEN = 'The verification could not be loaded. Press “Send the slip” to try again.';
 const NOT_YET = 'The verification is not finished yet';
 
 let turnstile = fakeTurnstile();

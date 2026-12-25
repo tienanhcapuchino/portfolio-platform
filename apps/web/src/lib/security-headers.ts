@@ -15,6 +15,10 @@ export const CSP_REPORT_URI = '/internal/csp-report';
 
 export const TURNSTILE_ORIGIN = 'https://challenges.cloudflare.com';
 
+/** Cloudflare Web Analytics (named in the privacy policy): the edge adds the beacon, which reports to a second origin. */
+export const ANALYTICS_SCRIPT_ORIGIN = 'https://static.cloudflareinsights.com';
+export const ANALYTICS_REPORT_ORIGIN = 'https://cloudflareinsights.com';
+
 export function contentSecurityPolicy({
   nonce,
   development,
@@ -32,6 +36,10 @@ export function contentSecurityPolicy({
   if (umamiOrigin) {
     script.push(umamiOrigin);
     connect.push(umamiOrigin);
+  }
+  if (!development) {
+    script.push(ANALYTICS_SCRIPT_ORIGIN);
+    connect.push(ANALYTICS_REPORT_ORIGIN);
   }
   if (development) {
     // The development server needs eval and a websocket; a production build never gets either.

@@ -34,7 +34,7 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
             page.Content().Column(column =>
             {
                 column.Spacing(9);
-                Header(column, data);
+                Header(column, data, labels);
                 Section(column, labels.Summary, body => body.Text(data.Summary));
                 Experiences(column, labels.Experience, data.Work, labels);
                 Experiences(column, labels.Education, data.Education, labels);
@@ -52,13 +52,15 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
         return document.GeneratePdf();
     }
 
-    private static void Header(ColumnDescriptor column, CvData data)
+    private static void Header(ColumnDescriptor column, CvData data, Labels labels)
     {
         column.Item().Text(data.FullName).FontSize(22).Bold();
         if (data.Headline is not null)
         {
             column.Item().Text(data.Headline).FontSize(12).FontColor(Colors.Grey.Darken2);
         }
+
+        column.Item().Text(labels.Availability).FontColor(Colors.Grey.Darken2);
 
         if (data.Links.Count > 0)
         {
@@ -218,10 +220,11 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
         string Education,
         string Projects,
         string Skills,
-        string Present)
+        string Present,
+        string Availability)
     {
         public static Labels For(CvLanguage language) => language == CvLanguage.Vi
-            ? new Labels("Sơ yếu lý lịch", "Tóm tắt", "Kinh nghiệm", "Học vấn", "Dự án", "Kỹ năng", "Hiện tại")
-            : new Labels("Curriculum vitae", "Summary", "Experience", "Education", "Projects", "Skills", "Present");
+            ? new Labels("CV", "Tóm tắt", "Kinh nghiệm", "Học vấn", "Dự án", "Kỹ năng", "Hiện tại", "Nhận việc toàn thời gian và dự án riêng")
+            : new Labels("Curriculum vitae", "Summary", "Experience", "Education", "Projects", "Skills", "Present", "Open to full-time roles and freelance projects");
     }
 }

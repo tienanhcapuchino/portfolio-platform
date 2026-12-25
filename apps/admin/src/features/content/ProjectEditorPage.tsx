@@ -36,6 +36,7 @@ import { MarkdownEditor } from './MarkdownEditor';
 import { imageBaseOf, MediaPickerDialog } from './MediaPickerDialog';
 import { CaseFields, ProductionSystemFields, ProjectFactsFields } from './ProjectFactsFields';
 import { ProjectFlowEditor } from './ProjectFlowEditor';
+import { ProjectShowcaseFields } from './ProjectShowcaseFields';
 import { emptyFacts, factsOf, factsRequest } from './projectFacts';
 import type { Facts } from './projectFacts';
 import { PublishDialog } from './PublishDialog';
@@ -672,6 +673,14 @@ function ProjectEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
             disabled={inTrash}
           />
           <CaseFields facts={form.facts} lang={lang} onChange={changeFacts} disabled={inTrash} />
+          <ProjectShowcaseFields
+            showcase={form.facts.showcase}
+            lang={lang}
+            onChange={(showcase) => changeFacts({ showcase })}
+            disabled={inTrash}
+            errorsOf={errorsOf}
+            invalid={issues.some((issue) => issue.field.startsWith('showcase'))}
+          />
           <ProjectFlowEditor
             flow={form.facts.flow}
             lang={lang}

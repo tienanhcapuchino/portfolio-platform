@@ -178,7 +178,7 @@ describe('SelectedWork (U15, AC7)', () => {
       <SelectedWork locale="vi" projects={[project('a', { showcase: { homeCaseOrder: 1 } })]} />,
     );
 
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Việc tiêu biểu');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Dự án tiêu biểu');
     expect(screen.getByTestId('work-case-link')).toHaveAttribute('href', '/vi/projects/a');
     expect(screen.getByTestId('all-projects')).toHaveTextContent('Xem cả 1 hệ thống');
   });
@@ -319,6 +319,30 @@ describe('ToolGroups (U15, AC7)', () => {
       'Used in: Title a',
     );
     expect(screen.getByText('Redis').closest('p')).not.toHaveAttribute('title');
+  });
+
+  it('names a project by its short name in the language of the page, else by its title', () => {
+    render(
+      <ToolGroups
+        locale="vi"
+        page={page({ skills })}
+        projects={[
+          project('a', {
+            tags: ['PostgreSQL'],
+            showcase: { shortName: { vi: 'Server nhà máy', en: 'Factory server' } },
+          }),
+          project('b', {
+            tags: ['PostgreSQL'],
+            showcase: { shortName: { en: 'This site', vi: null } },
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('PostgreSQL').closest('p')).toHaveAttribute(
+      'title',
+      expect.stringMatching(/Server nhà máy, Tiêu đề b/),
+    );
   });
 
   it('shows no block without skills', () => {

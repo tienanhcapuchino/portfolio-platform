@@ -30,7 +30,7 @@ test('the menu, a project, the breadcrumb and the mark change the page and keep 
   await expect(page).toHaveURL(/\/projects\/sample-full$/);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 
-  await page.getByTestId('crumb-home').click();
+  await page.getByTestId('nav-home').click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId('hero')).toBeVisible();
 

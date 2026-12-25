@@ -7,6 +7,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 ## [Unreleased]
 
 ### Added
+
 - Runbook for the first deploy with U15 (`docs/runbooks/deploy-public-site-v2.md`): planned downtime, backup, design mock, way back.
 - Public site v7 (U15): every public page (home, projects, seven project pages with the flow simulation, CV, contact, privacy, 404) and the Ctrl K / Cmd K command palette are measured against the prototype by `scripts/design-parity.ps1`. Five colour themes (ADR-0044), flow simulation with fixed renderers and a JSON scenario (ADR-0045), `packages/flow-sim`.
 - Experience: a "Hide the dates on the site" option per entry (`hide_dates` column, default false, added by a backward compatible migration). The home page, the CV page and the CV PDF then leave the period out; the months are still stored and sort the list. The admin list marks such an entry. Meant for the freelance entry.
@@ -23,6 +24,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - `STATUS_PAGE_URL` (web): when set to an https address the home page links to it.
 
 ### Changed
+
 - Public site: about 5 KB less script on every page. The texts of both languages were part of it, for two lines of the error page.
 - Public site: links between its pages open without loading the document again, and switching the language keeps the place on the page. The focus ring takes the accent colour instead of the signal colour of the prototype, for a contrast of at least 3:1.
 - The Lighthouse step of `test.yml` is off for now, so the demo can be deployed; the script and the floor of 95 stay as they are.
@@ -49,6 +51,15 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - ADR-004 (escalating lockout) is marked superseded by the fixed 60 minute lockout; ADR-005 is marked amended.
 
 ### Fixed
+
+- Admin: the project editor has a "Home page and list" part for the showcase of a project (short name, one line, status, drawing, places, departure board, band figure). `showcase.shortName` is now a text per language; the migration `ShortNameByLanguage` copies the old name into both. **Not backward compatible**: run its `Down` before putting older images back.
+- A shared link shows a wide 1200×630 card (name, headline, address) instead of the portrait; the home page carries `Person` structured data; the palette button is there on phones, the theme button shows a sun in the dark; the simulation log has its first line without script; the palette and the links to the project before and after follow the order of the list page; a screen reader no longer reads the date and "Current" as one word, nor only the name for the portrait; the deploy documents warn not to seed production again.
+- Contact form: the Turnstile check no longer lies over the name field; it sits between the message and the send button.
+- Home and projects pages: a finished system reads "Completed" / "Hoàn thành" with its whole period instead of "Delivered since"; a project row with an end month shows both months.
+- Wording: Vietnamese texts of the 404 page, filters, experience and lending slip; texts written into components, the simulation and the CV PDF follow the language; the privacy date is written in words; a line under the role says what the owner is open to; the READMEs name the role "back-end engineer".
+- Command palette, Projects, CV and project pages: whole project names and search without Vietnamese marks; the featured systems are not listed twice; no "Home" strip on Projects, CV and Contact, and a project page leads back to the list; jobs on the CV page stay open; square bullets, white fields, straight rules, the diagram bracket, the narrow and middle widths, `/favicon.ico` and the header and footer of the 404 of a file address.
+- CV PDF: a project whose text has no list is no longer printed twice, and a point that repeats the summary is left out.
+- Public site: the policy of the pages lets the Cloudflare Web Analytics beacon load and report (production only).
 - Runbook of the first deploy of public site v2: the backup, data removal and restore commands run as the database administrator. With the role of the application the server refuses them.
 - Public site: the first visitor after a save in the admin sees the new content. When the clocks of the machine had drifted apart, the old answer was served once more.
 - Public site against the prototype, second review: dark rules keep the strength they have in the prototype (the marks of the timeline were too dark), the mark of the header has its ring in dark mode, the blurred copy behind a cover fills its frame, the wrench is off the board from the first picture, and the tab of a page that is not found says so.
@@ -72,6 +83,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - Removed a malformed `@keyframes` rule and the unused scroll-reveal animation from `globals.css`; the browser ignored the rule, so nothing visible changes. A CSS test now rejects malformed at-rules and keyframes that nothing uses.
 
 ### Removed
+
 - The AI-DLC framework (`aidlc/`, `aidlc.settings.json`, the engine, hooks, sensors, agents and stage skills under `.claude/`). Its records are kept at the git tag `aidlc-archive-2026-12`.
 - The invented "30-day uptime: updating" line of the home page; it appears only as a link to a real status page.
 - The VPS and Cloudflare runbook, the production install guide, the deployment status page and the Operation stage records from the public repository.
@@ -80,39 +92,47 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 ## 2026-12-19 – Site branding (U11)
 
 ### Added
+
 - Branding settings in the admin: logo, favicon, five themes, site name and a bilingual copyright line, read by the public site and the admin through `GET /api/public/branding`.
 - Table `site_settings` (additive migration; the previous image still runs against it).
 
 ### Fixed
+
 - Lighthouse runs asynchronously so the theme proxy can answer while it measures.
 - Integration tests close idle connections so PostgreSQL does not run out of slots.
 
 ## 2026-12-14 and 2026-12-15 – Admin content (U6)
 
 ### Added
+
 - Admin screens for profile, experience, skills, projects, policy pages and trash, with per-language publishing; the privacy policy page is seeded as a draft by `seed-cv`.
 - The places that use an image are named on the media card and link to them.
 
 ### Fixed
+
 - Project and policy lists showed `Draft` for published items because the admin compared upper case enums with the lower case values the api sends.
 
 ## 2026-12-13 – Media (U5)
 
 ### Added
+
 - Image upload and library, project cover images, and RustFS as the media store.
 
 ### Fixed
+
 - `prune` keeps only the images of the current release; the release script pulls and starts RustFS.
 
 ## 2026-12-11 – Admin shell and contact form (U4, U8)
 
 ### Added
+
 - Admin shell: sidebar, security status, Vietnamese and English, light and dark, and Cloudflare Turnstile on the first login step.
 - Contact form: public page, `POST /api/public/contact` with Turnstile, a rate limit and a honeypot, an inbox in the admin, and automatic deletion after six months.
 
 ## 2026-12-09 and 2026-12-10 – Admin login (U1–U3 of the admin intent)
 
 ### Added
+
 - Password login with server-side sessions, TOTP two factor with recovery codes, a lockout after five failures and a rate limit on login.
 - Commands `gen-admin-key`, `seed-admin` and `reset-admin-2fa` for the server.
 - `seed-cv` to load the CV content, and projects in the CV PDF.
@@ -121,6 +141,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 ## 2026-12-08 – First production release
 
 ### Added
+
 - Public site in two languages, CV PDF generated from the same data as the CV page, content API, and the redesigned theme, dock and hero.
 - Manual `deploy.yml`, `rollback.yml` and `test.yml` workflows; images built once, scanned with Trivy and published by digest; smoke test after deploy.
 - Site live at `tienanh2709.id.vn` behind a Cloudflare Tunnel, replacing the old site.
@@ -128,5 +149,6 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 ## 2026-12-04 to 2026-12-07 – Foundation (U1–U3)
 
 ### Added
+
 - Walking skeleton: monorepo, Docker Compose without published ports, `scripts/verify.ps1` quality gate, `ci.yml`.
 - Content model and public read API, public pages, and `CODEOWNERS`.
