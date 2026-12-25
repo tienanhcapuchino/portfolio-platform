@@ -29,7 +29,7 @@ Dự án đi theo quy trình AI-DLC bản gọn do chủ dự án thiết kế (
 
 **Còn nợ:**
 
-- Lighthouse trang `/projects` đang sát ngưỡng 95 (đo được 93–94 trên runner CI, trung vị 5 lượt) và làm đỏ `test.yml` ở một số lần chạy; chưa điều tra nguyên nhân.
+- Lighthouse trang `/projects` đang sát ngưỡng 95 (đo được 93–94 trên runner CI, trung vị 5 lượt) và từng làm đỏ `test.yml` ở một số lần chạy. Bước đo đang tắt tạm trong `test.yml` từ 25/12/2026; trên máy dev, điểm dao động vì container đo bị giới hạn 2 CPU, chưa kiểm trên runner CI.
 - Ảnh admin dùng `nginx-unprivileged:mainline-alpine` (ghim digest) vì `stable-alpine` chưa có bản sửa nginx 1.30.7; `.trivyignore` không còn mục nào.
 
 ## Lộ trình

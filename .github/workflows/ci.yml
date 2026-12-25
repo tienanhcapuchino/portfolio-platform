@@ -2,7 +2,7 @@ name: ci
 
 # Pull requests into main. Builds, format, lint, type checks and the unit, integration and UI tests run
 # here, with no secrets in reach: a red test blocks the merge. The slow stack tests (end to end, axe,
-# Lighthouse, smoke) run in test.yml before a deploy and every night in nightly.yml; coverage floors run
+# Lighthouse (off for now), smoke) run in test.yml before a deploy and every night in nightly.yml; coverage floors run
 # in scripts/verify.ps1. "ci-gate" is the only check branch protection requires.
 on:
   pull_request:

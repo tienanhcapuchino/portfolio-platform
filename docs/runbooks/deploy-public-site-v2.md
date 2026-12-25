@@ -20,7 +20,7 @@ Trạng thái: **chưa chạy thử trên máy nào**. Làm mục 1 (diễn tậ
 ## 0. Điều kiện trước
 
 - [ ] PR #48 đã merge vào `main`, CI xanh, ghi lại SHA sẽ deploy: `<sha-mới>`.
-- [ ] `test.yml` xanh trên SHA đó. Workflow này có Lighthouse (sàn 95): **khi performance còn dưới 95 thì `deploy.yml` dừng ở bước test**, chưa tới production.
+- [ ] `test.yml` xanh trên SHA đó. Bước Lighthouse trong workflow này **đang tắt tạm** (25/12/2026) để deploy bản demo trước, nên workflow xanh không nói gì về điểm Lighthouse.
 - [ ] Ghi SHA đang chạy: `release.sh status` → `<sha-cũ>`.
 - [ ] Đủ thời gian: site dừng từ mục 3 tới hết mục 5. Tránh 03:00 UTC (10:00 giờ Việt Nam): giờ đó api dọn file ảnh không còn dòng trong database.
 

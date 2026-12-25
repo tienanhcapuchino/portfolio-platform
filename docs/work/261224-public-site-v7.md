@@ -65,7 +65,7 @@ Phạm vi: `20261222142258_AddPublicSiteV2.cs` (kèm snapshot, cấu hình EF), 
 - Số ca của trang dự án: 7 × 24 + 8 bộ màu + 28 mô phỏng = 204, đủ. Con số 195 của phiên đêm trước không dựng lại được.
 - **Lỗi thật tìm thấy:** nút "Chạy hết" của mọi mô phỏng không chạy trên site, và trên điện thoại dải chữ che phần trên của hình (code tìm header theo tên trong prototype). Đã sửa, có test.
 - `quick.ps1` xanh; e2e đủ bộ 150 đạt, 0 đỏ; `verify.ps1` 13/13 bước xanh (chủ dự án cho Claude chạy trong đêm này).
-- Lighthouse: chưa đạt 95, để làm cuối. `test.yml` có bước này nên `deploy.yml` còn bị chặn.
+- **Lighthouse: tắt tạm trong `test.yml` (chủ dự án, 25/12)** để deploy bản demo trước. Lý do điểm dao động: container đo có `cpus: 2` nên bị Docker tạm dừng 8 đến 14 lần mỗi lượt; `/vi/contact` được 83 đến 96, với 4 CPU được 98 đến 99. Việc còn lại: quyết giới hạn CPU, đo đủ 16 trang, bật lại bước này. `/review` 25/12: không có lỗi phải sửa; cổng verify, e2e, axe, Trivy, smoke còn nguyên.
 
 ### Chưa xong / cần anh xem
 - Chưa chạy được `verify.ps1` trọn: bước `build` và `api contract` bị khóa file bởi API của anh (PID 29640, không tắt). Đã chạy riêng: compose-rules ok, secret-scan ok, lint, format:check, typecheck, `next build`, vitest web 577/577, admin 476/476, dotnet UnitTests 935/935.

@@ -66,7 +66,7 @@ Known gaps, stated plainly:
 
 - Automated database backups, an external uptime monitor and metrics/tracing are designed ([ADR-0010](docs/adr/README.md), ADR-0011) but not built; logs are structured, but there is no alerting.
 - The PostgreSQL instance is shared with an unrelated service on the same VPS.
-- Pull requests run build, format, lint, type-check, secret scan and the unit, integration and UI tests; the slow stack tests (end to end, accessibility, Lighthouse) run in a separate workflow before each deploy and every night.
+- Pull requests run build, format, lint, type-check, secret scan and the unit, integration and UI tests; the slow stack tests (end to end, accessibility) run in a separate workflow before each deploy and every night. Its Lighthouse step is off for now.
 
 ## How this was built
 

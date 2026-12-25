@@ -4,7 +4,7 @@ name: deploy
 #
 #   1. resolve   the ref becomes a commit SHA that is in the history of main; every later step
 #                uses this SHA, never the SHA of the run trigger
-#   2. tests     test.yml: quality gate, build once, Trivy, end to end, Lighthouse, smoke; then it
+#   2. tests     test.yml: quality gate, build once, Trivy, end to end, Lighthouse (off for now), smoke; then it
 #                pushes those images to GHCR (tag = SHA). skip_tests (hotfix only) skips the
 #                tests, never the build, the scan or the push
 #   3. release   Environment "production" (the owner approves here); SSH as "deploy" through
