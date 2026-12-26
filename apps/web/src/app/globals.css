@@ -787,11 +787,9 @@ a.button,
   }
 }
 
-/* A long name of a project in the palette is cut by the browser, not by the code. */
+/* A long name of a project in the palette wraps, so it is read whole at every width; a word wider than the box breaks. */
 .pal li {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* The head of a job on the CV page: what was the button that folded it. */

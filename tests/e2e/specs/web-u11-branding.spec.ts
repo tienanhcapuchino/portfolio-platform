@@ -40,13 +40,18 @@ test.setTimeout(240_000);
 const WEB_URL = process.env.WEB_URL ?? 'http://web:3000';
 const stamp = Date.now();
 const prefix = `e2e-web-brand-${stamp}`;
-const year = new Date().getUTCFullYear();
+// The footer counts the year where the owner is (11b).
+const year = Number(
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric' }).format(
+    new Date(),
+  ),
+);
 const siteName = `E2E Web ${stamp}`;
 const copyright = '© {year} {name} · web e2e';
 const rendered = `© ${year} ${siteName} · web e2e`;
-/** The footer when no copyright is saved (U15, prototype v7): the name and a fixed sentence, no year. */
+/** The footer when no copyright is saved: the year, the name and a fixed sentence (11b). */
 const defaultFooter = (name: string): string =>
-  `data-testid="footer-copyright">© ${name}. Built, deployed and run by the owner.</p>`;
+  `data-testid="footer-copyright">© ${year} ${name}. Built, deployed and run by the owner.</p>`;
 
 let context: BrowserContext;
 let admin: APIRequestContext;

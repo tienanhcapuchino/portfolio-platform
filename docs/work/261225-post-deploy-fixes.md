@@ -62,3 +62,21 @@ Sửa test e2e: `u3-public-site`, `u3-pages-and-states` đếm dòng danh sách 
 - Lỗi chủ dự án báo: ô thông báo của form liên hệ nằm dưới header cố định (`z-index` 50 dưới 80). Sửa trong PR #50 (`f26466c`), chưa deploy.
 - "Không thấy kiểm bot": widget Turnstile để `interaction-only` nên chỉ hiện khi Cloudflare cần; API vẫn luôn kiểm token. Không đổi.
 - Thử trên prod: trình duyệt tự động thấy ô "Verify you are human" và bấm Send thì không có request nào; gọi thẳng API không token trả `422`, lần gọi tiếp theo trả `429 rate_limited`. Chưa kiểm được token giả (`403`) và chưa gửi thành công thư nào.
+
+## Lô 11 (retest 26/12)
+
+Chủ dự án giao; cả bốn lô con cỡ S. Nhánh `docs/u15-deploy-record`, bỏ qua bước fast-forward (chủ dự án đồng ý).
+
+| Lô  | Nội dung                                                     |
+| --- | ------------------------------------------------------------ |
+| 11a | Tên dự án trong Ctrl+K xuống dòng thay vì bị cắt             |
+| 11d | Thêm test mốc "Hôm nay" ở 01/2027 và 02/2027; không sửa code |
+| 11b | Câu bản quyền mặc định có lại năm, theo giờ Asia/Ho_Chi_Minh |
+| 11c | Mô tả chia sẻ cắt giữa câu không còn kết thúc bằng từ nối    |
+
+Quyết định tự chọn:
+
+- 11a: chỉ thay rule ở `globals.css` bằng `overflow-wrap: anywhere`, không bọc thêm `span`.
+- 11a, test e2e: dữ liệu `seed-sample` không có dự án NHG và Factory, và danh sách được đọc ở server, nên spec ghi tên dài vào option đã vẽ để đo bố cục. Việc Enter mở đúng hai trang đó nằm ở vitest.
+- 11b: tách `currentMonth` của lô 10a sang `lib/current-month.ts` để footer dùng chung.
+- 11c: từ nối so theo cả từ, không phân biệt hoa thường; chuỗi chỉ còn một từ thì giữ lại.

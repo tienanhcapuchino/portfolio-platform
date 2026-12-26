@@ -79,10 +79,10 @@ describe('i18n', () => {
 
   it('fills placeholders and leaves unknown ones', () => {
     expect(translator('en')('footer.copyright', { name: 'A' })).toBe(
-      '© A. Built, deployed and run by the owner.',
+      '© {year} A. Built, deployed and run by the owner.',
     );
     expect(translator('en')('footer.copyright', { year: 2026 })).toBe(
-      '© {name}. Built, deployed and run by the owner.',
+      '© 2026 {name}. Built, deployed and run by the owner.',
     );
     expect(languageName('vi', 'en')).toBe('Tiếng Việt');
   });

@@ -4,6 +4,7 @@ import { HeroStage } from '@/components/home/HeroStage';
 import { CvAction } from '@/components/pages/CvAction';
 import { ProjectCover } from '@/components/pages/ProjectCover';
 import { SiteLink } from '@/components/ui/SiteLink';
+import { currentMonth } from '@/lib/current-month';
 import { features, type Locale } from '@/lib/config';
 import {
   hobbiesOf,
@@ -245,17 +246,6 @@ const UNDER_TODAY = 11;
 const UNDER_TODAY_NARROW = 30;
 
 const monthIndex = (year: number, month: number): number => year * 12 + month - 1;
-
-/** The month it is where the owner is; the page is rendered for each request, so the map follows the calendar. */
-function currentMonth(): { readonly year: number; readonly month: number } {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    year: 'numeric',
-    month: 'numeric',
-  }).formatToParts(new Date());
-  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-  return { year: part('year'), month: part('month') };
-}
 
 /** The place of a month on the map, in percent. The map ends one month after `last`. */
 function mapX(index: number, last: number): number {

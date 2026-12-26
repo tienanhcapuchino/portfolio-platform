@@ -52,6 +52,10 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ### Fixed
 
+- Link previews: a description cut between words no longer ends on a joining word such as "and" or "và" (11c).
+- Footer: the default copyright carries the year again, taken from Ho Chi Minh City time; a text saved in Branding still wins (11b).
+- Command palette: a long name of a project wraps instead of being cut at the right edge of its option (11a).
+- Route map: tests for the marker of today in January and February 2027; no change of behaviour was needed (11d).
 - Home page, camera case: the two numbers are now two cards and the note about the newest records sits with "1 database query", not under "about 500".
 - Contact page: the notification after "Send the slip" showed behind the fixed header; it now starts below it.
 - Tests: the sign-in hook of the public branding spec may take 90 s, as waiting for a fresh app code can use the default 30 s.

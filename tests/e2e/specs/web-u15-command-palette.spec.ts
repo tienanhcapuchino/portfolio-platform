@@ -187,3 +187,59 @@ test('the chosen command stays whole inside the list when the arrows go round', 
   expect(await inside()).toBe(true);
   await expect(search(page)).toBeFocused();
 });
+
+// 11a: a long name wraps inside its option. The names are the two longest of the real content; the sample data of this stack has
+// short ones, so they are written into options the page already drew: what is measured is the style of an option. That Enter
+// opens those two projects is in the unit test of the palette.
+const LONG_NAMES = [
+  ['Learning management system for National Healthcare Group (Singapore)', 'Singapore'],
+  ['Factory order integration server (ERP, MES, WMS)', 'WMS'],
+] as const;
+
+for (const path of ['/projects', '/vi/projects']) {
+  for (const width of [390, 1440]) {
+    test(`a long name of a project is whole in the palette, ${path} at ${width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 720 });
+      await page.goto(path);
+      await openByKey(page);
+
+      for (const [name, word] of LONG_NAMES) {
+        const cut = await options(page).evaluateAll(
+          (items, [text, key]) =>
+            items.filter((item) => {
+              item.textContent = `Open 06 · ${text}`;
+              const range = document.createRange();
+              const at = item.textContent.indexOf(key!);
+              range.setStart(item.firstChild!, at);
+              range.setEnd(item.firstChild!, at + key!.length);
+              const found = range.getBoundingClientRect();
+              const frame = item.getBoundingClientRect();
+              return (
+                item.scrollWidth > item.clientWidth ||
+                found.right > frame.right + 1 ||
+                found.bottom > frame.bottom + 1
+              );
+            }).length,
+          [name, word] as const,
+        );
+        expect(cut, `options cut with "${word}"`).toBe(0);
+      }
+
+      // Taller options still stay whole in the list when the arrows go round.
+      const inside = () =>
+        dialog(page)
+          .getByRole('listbox')
+          .evaluate((box) => {
+            const chosen = box.querySelector('[aria-selected="true"]')!.getBoundingClientRect();
+            const frame = box.getBoundingClientRect();
+            return chosen.top >= frame.top - 1 && chosen.bottom <= frame.bottom + 1;
+          });
+      for (const key of ['ArrowUp', 'ArrowDown']) {
+        await page.keyboard.press(key);
+        await expect.poll(inside).toBe(true);
+      }
+    });
+  }
+}

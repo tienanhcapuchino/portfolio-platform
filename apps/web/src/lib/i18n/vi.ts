@@ -40,7 +40,7 @@ export const vi: Record<MessageKey, string> = {
   'footer.label': 'Thông tin trang',
   'footer.privacy': 'Quyền riêng tư',
   'footer.rss': 'Nguồn cấp RSS',
-  'footer.copyright': '© {name}. Tự xây, tự deploy, tự vận hành.',
+  'footer.copyright': '© {year} {name}. Tự xây, tự deploy, tự vận hành.',
   'home.hero.contact': 'Liên hệ với tôi',
   'home.hero.github': 'GitHub',
   'home.hero.linkedin': 'LinkedIn',

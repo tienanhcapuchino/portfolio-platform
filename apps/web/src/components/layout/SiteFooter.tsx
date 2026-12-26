@@ -2,6 +2,7 @@ import type { LinkResponse } from '@portfolio/api-client';
 import { SiteLink } from '@/components/ui/SiteLink';
 import { renderCopyright } from '@/lib/branding/copyright';
 import { features, type Locale } from '@/lib/config';
+import { currentMonth } from '@/lib/current-month';
 import { linkOfKind } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
 import { localizedPath } from '@/lib/locale-path';
@@ -28,7 +29,7 @@ export function SiteFooter({
   links = [],
 }: SiteFooterProps) {
   const t = translator(locale);
-  const year = new Date().getUTCFullYear();
+  const { year } = currentMonth();
   const github = linkOfKind(links, 'github');
   const linkedin = linkOfKind(links, 'linkedin');
   return (

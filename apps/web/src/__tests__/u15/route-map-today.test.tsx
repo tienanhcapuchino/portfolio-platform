@@ -21,6 +21,7 @@ function page(): Parameters<typeof ExperienceRoute>[0]['page'] {
           { label: label('Open'), fromYear: 2026, fromMonth: 3 },
           // A milestone that is past: it keeps its month.
           { label: label('Factory'), fromYear: 2026, fromMonth: 7, toYear: 2026, toMonth: 12 },
+          { label: label('NVR'), fromYear: 2026, fromMonth: 9, toYear: 2026, toMonth: 12 },
         ],
       },
     },
@@ -93,6 +94,27 @@ describe('the marker of today on the route map (10a)', () => {
     expect(map.years.map((year) => year.textContent)).toContain('2027');
     // The new year starts where the marker is: its figures give way to the word.
     expect(map.years.at(-1)).toHaveClass('under');
+  });
+
+  it.each([
+    ['2027-01-10T03:00:00Z', 1],
+    ['2027-02-10T03:00:00Z', 2],
+  ] as const)('keeps the new year clear of the word of today at %s (11d)', (at, month) => {
+    const map = draw(at);
+    const newYear = map.years.at(-1)!;
+
+    expect(map.today).toBe(place(2027, month, 2027, month));
+    expect(newYear.textContent).toBe('2027');
+    expect(newYear).toHaveClass('under');
+    expect(map.bar('Running').to).toBe(map.today);
+    expect(map.bar('Open').to).toBe(map.today);
+    for (const name of ['Factory', 'NVR']) {
+      expect(map.bar(name).to).toBe(place(2026, 12, 2027, month));
+    }
+    for (const name of ['Running', 'Open', 'Factory', 'NVR']) {
+      expect(map.bar(name).to).toBeLessThanOrEqual(100);
+    }
+    expect(map.today).toBeLessThanOrEqual(100);
   });
 
   it('moves on in 06/2027 and draws nothing past the edge', () => {

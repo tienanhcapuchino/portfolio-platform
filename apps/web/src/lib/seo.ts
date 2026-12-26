@@ -5,6 +5,30 @@ import { localizedPath } from '@/lib/locale-path';
 export const DESCRIPTION_MAX = 160;
 /* A whole sentence shorter than this says too little to stand for the page. */
 const SENTENCE_MIN = 70;
+/* A description cut between words does not stop on a word that only joins it to what was cut off (11c). */
+const JOINING = new Set(
+  'and or with of for on to the a an in và hoặc với của cho trên để các'.split(' '),
+);
+const TRAILING_MARKS = /[\s,;:.!?([\-–—/&+]+$/;
+
+/** Takes the marks and the joining words off the end, as long as there are any; a text of such words alone keeps the first. */
+function trimEnd(words: string): string {
+  let rest = words.replace(TRAILING_MARKS, '');
+  for (let blank = rest.lastIndexOf(' '); blank > 0; blank = rest.lastIndexOf(' ')) {
+    if (
+      !JOINING.has(
+        rest
+          .slice(blank + 1)
+          .normalize('NFC')
+          .toLowerCase(),
+      )
+    ) {
+      break;
+    }
+    rest = rest.slice(0, blank).replace(TRAILING_MARKS, '');
+  }
+  return rest;
+}
 
 /**
  * Collapses blanks and cuts to the limit (PS26): after the last whole sentence that fits, else after the last whole word with an
@@ -26,7 +50,7 @@ export function truncateDescription(text: string, max: number = DESCRIPTION_MAX)
   // One place is kept for the ellipsis; the blank right after the last word that fits counts.
   const blank = clean.lastIndexOf(' ', max - 1);
   const words = clean.slice(0, blank > 0 ? blank : max - 1);
-  return `${words.replace(/[\s,;:.!?([\-–—/&+]+$/, '')}…`;
+  return `${trimEnd(words)}…`;
 }
 
 /** The first paragraph of Markdown as plain text, for a description when nothing better exists (PS26). */
