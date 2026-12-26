@@ -52,6 +52,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ### Fixed
 
+- Tests: the sign-in hook of the public branding spec may take 90 s, as waiting for a fresh app code can use the default 30 s.
 - Admin: the session is checked when the tab shows again even right after the screen appears; the test of this failed now and then.
 - Docs: the U15 runbook covers the next deploy and the ways back now that the first deploy is done, and names the migration history table correctly.
 - Docs: the operation overview says that the Lighthouse step of the full tests is off for now.

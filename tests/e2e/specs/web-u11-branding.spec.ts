@@ -55,6 +55,9 @@ let dark: UploadedImage;
 let favicon: UploadedImage;
 
 test.beforeAll(async ({ browser }) => {
+  // A hook has its own 30 s, not the time set for the tests of the file, and the sign in can wait that long for
+  // an app code the api has not seen.
+  test.setTimeout(90_000);
   context = await browser.newContext();
   const page = await context.newPage();
   await signInWithApp(page);
