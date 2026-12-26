@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import type { FormEvent } from 'react';
 import { useToast } from '@/components/Toast';
 import { Button } from '@/components/ui/button';
@@ -162,9 +162,16 @@ function ProfileEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
       ? backup.saved
       : null;
 
+  // What is on the screen when the answer of a save arrives, which may be more than what was sent.
+  const latest = useRef(form);
+  useEffect(() => {
+    latest.current = form;
+  }, [form]);
+
   function change(next: Partial<Form>) {
     setForm((current) => ({ ...current, ...next }));
-    setStatus('idle');
+    // Typing while a save is on its way does not open the Save button again.
+    setStatus((current) => (current === 'saving' ? current : 'idle'));
   }
 
   const rowsFor = (mine: Form, theirs: Form): ConflictRow[] =>
@@ -245,11 +252,16 @@ function ProfileEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
     const result = await api.updateProfile(stored.version, request);
     switch (result.kind) {
       case 'ok':
-        backup.clear();
         setStored(result.data);
-        setForm(formOf(result.data));
         setShowLinkErrors(false);
-        setStatus('saved');
+        if (comparable(latest.current) === comparable(form)) {
+          backup.clear();
+          setForm(formOf(result.data));
+          setStatus('saved');
+        } else {
+          // Typed on during the save: that text stays, not saved yet, over the new version.
+          setStatus('idle');
+        }
         break;
       case 'conflict':
         openConflict(result.current);

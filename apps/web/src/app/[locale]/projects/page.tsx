@@ -41,6 +41,8 @@ export default async function ProjectsPage(props: Props) {
   const result = await getProjects('/projects');
   const all = result.kind === 'ok' ? projectsFor(result.data, locale) : [];
   const { featured, newestFirst } = orderProjects(all);
+  const [leadStart, leadEnd] = t('projects.lead').split('{filter}');
+  const leadFilter = t('projects.lead.filter');
 
   return (
     <div className="page projects" data-testid="projects-page">
@@ -50,7 +52,11 @@ export default async function ProjectsPage(props: Props) {
             <span className="eyebrow">{t('projects.eyebrow', { count: all.length })}</span>
           ) : null}
           <h1>{t('projects.title')}</h1>
-          <p>{t('projects.lead')}</p>
+          <p>
+            {leadStart}
+            {all.length > 0 ? <a href="#filters">{leadFilter}</a> : leadFilter}
+            {leadEnd}
+          </p>
         </header>
         {all.length === 0 ? (
           <p className="fine" data-testid="projects-empty">

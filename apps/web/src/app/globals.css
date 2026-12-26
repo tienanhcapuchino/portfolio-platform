@@ -770,6 +770,22 @@ a.button,
   overflow: hidden;
 }
 
+/* A year under the word "Today" of the route map keeps its line and loses its figures. */
+.rm-y.under {
+  visibility: hidden;
+}
+.rm-y.under::after {
+  visibility: visible;
+}
+@media (max-width: 40rem) {
+  .rm-y.near {
+    visibility: hidden;
+  }
+  .rm-y.near::after {
+    visibility: visible;
+  }
+}
+
 /* A long name of a project in the palette is cut by the browser, not by the code. */
 .pal li {
   overflow: hidden;

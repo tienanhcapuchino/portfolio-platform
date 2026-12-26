@@ -298,3 +298,4 @@ Chủ dự án chốt. `prototype.html` đã sửa theo, nên bài so parity v�
 - **Hình case NVR trên trang chủ:** bỏ lưới 500 ô và hàng ô cam; thay bằng hai con số lớn "about 500 pages read from the recorder" (xám) và "1 database query" (cam), dưới là "plus the newest records from the recorder".
 - **Mô phỏng tủ (V17):** các bước là nút bấm được; thêm "Back" và "Play it all" / "Pause". Log của cả 7 mô phỏng nằm sau "Show the technical log" / "Xem log kỹ thuật", đóng sẵn. Bỏ câu "A simplified drawing…".
 - **Hình NHG (V18):** bỏ vòng tròn Check; đường nối hai kho mang nhãn "1,000 of 1,000 records match" / "Đủ 1.000 / 1.000 hồ sơ" từ bước 5. Bước 5 đổi thành "Count both sides" / "Đếm lại hai bên".
+- **Lời dẫn trang Projects (B1):** "Filter by technology" / "Lọc theo công nghệ" là link xuống nhóm lọc.

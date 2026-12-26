@@ -52,6 +52,12 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ### Fixed
 
+- Docs: the operation overview says that the Lighthouse step of the full tests is off for now.
+- Admin: text typed while a project or the profile is being saved is kept and marked as not saved, and the Save button stays locked until the answer arrives.
+- CV PDF: a section heading is never left alone at the foot of a page, the links can be clicked and are shown without `https://` and `www.`, each on one line.
+- The description of a shared link ends after a whole sentence or a whole word, never inside a word.
+- Ctrl K keeps the chosen command in sight; the filter of the projects is kept in the address (`?tag`) through a reload and the language switch; the words "Filter by technology" link to the filter.
+- Home: the marker of today on the experience map, its year figures and running work follow the current month (Asia/Ho_Chi_Minh) instead of stopping at 12/2026.
 - Project simulations: the five steps of the cabinet can be pressed, with Back and Play it all; every message log is shut behind "Show the technical log" and no longer pulls a reader to the end; NHG counts both sides with a line between the two tanks, and its orange block only moves forward.
 - Home page: the loan strip under the tool board has a title, stands still until a tool is taken or returned, gives each stop 800 ms and says in plain words what happens there; the NVR case shows two numbers (about 500 pages, 1 database query) in place of the grid of squares.
 - Menu and contact form: the pressed menu entry is marked at once, a thin bar shows under the header when a page takes over 150 ms, and a page is fetched ahead when its link is pointed at or focused. The contact page no longer asks for the privacy page before it shows, fetches the check when a field is entered, and holds a press that comes before the check is done.

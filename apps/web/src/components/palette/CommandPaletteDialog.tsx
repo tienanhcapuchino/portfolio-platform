@@ -141,7 +141,10 @@ function Panel(props: CommandPaletteDialogProps) {
     list.push({
       id: 'language',
       label: messages.switchLanguage,
-      run: () => go(pathInOtherLanguage(locale, window.location.pathname))(),
+      run: () => {
+        const path = pathInOtherLanguage(locale, window.location.pathname);
+        go(path.endsWith('/projects') ? path + window.location.search : path)();
+      },
     });
     return list;
   }, [locale, pages, projects, links, email, cvLang, messages]);
@@ -151,6 +154,11 @@ function Panel(props: CommandPaletteDialogProps) {
     return commands.filter((command) => folded(command.label).includes(needle));
   }, [commands, query]);
   const current = Math.min(selected, Math.max(items.length - 1, 0));
+
+  // The list scrolls as little as it takes to show the chosen command whole (W4).
+  useEffect(() => {
+    document.getElementById(`${listId}-${current}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [listId, current, query]);
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;

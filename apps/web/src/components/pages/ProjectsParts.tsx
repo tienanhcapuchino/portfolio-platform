@@ -1,7 +1,7 @@
 'use client';
 
 import type { ProjectSummary } from '@portfolio/api-client';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ProjectPicture } from '@/components/pictures/ProjectPicture';
 import { SiteLink } from '@/components/ui/SiteLink';
 import type { Locale } from '@/lib/config';
@@ -19,6 +19,31 @@ const FILTERS = [
   'Kubernetes',
   'Microservices',
 ];
+
+const known = (tag: string | null): string => (tag !== null && FILTERS.includes(tag) ? tag : '');
+
+/** Writes the chosen technology into the address: no new entry of the history, no scroll, no new request. */
+function writeTag(tag: string): void {
+  const url = new URL(window.location.href);
+  if (tag === '') {
+    url.searchParams.delete('tag');
+  } else {
+    url.searchParams.set('tag', tag);
+  }
+  window.history.replaceState(null, '', url);
+}
+
+/**
+ * Gives the language link of the header the same filter. It is done from here so that only this page pays for it: the header
+ * is in the script of every page, and the home page has no room to spare (NFR: 150 KB).
+ */
+function pointLanguageSwitch(tag: string): void {
+  const link = document.querySelector('a.lang-switch');
+  const path = link?.getAttribute('href')?.split('?')[0];
+  if (link && path?.endsWith('/projects')) {
+    link.setAttribute('href', tag === '' ? path : `${path}?${new URLSearchParams({ tag })}`);
+  }
+}
 
 /** The words of the list, given by the page: the dictionaries of both languages stay out of the script of the browser. */
 export interface ProjectIndexLabels {
@@ -48,9 +73,32 @@ export function ProjectIndex({
   readonly labels: ProjectIndexLabels;
   readonly initialTag: string | null;
 }) {
-  const [tag, setTag] = useState<string>(
-    initialTag && FILTERS.includes(initialTag) ? initialTag : '',
-  );
+  const [tag, setTag] = useState<string>(known(initialTag));
+  // The address wins after a step back or forward, which may bring back a page drawn for another choice, and after the
+  // page was asked for again (`projects` is then a new list, as for the menu entry of this very page).
+  useEffect(() => {
+    const read = () => {
+      if (!window.location.pathname.endsWith('/projects')) {
+        return;
+      }
+      const asked = new URLSearchParams(window.location.search).get('tag');
+      setTag(known(asked));
+      if (asked !== null && known(asked) === '') {
+        writeTag('');
+      }
+    };
+    const first = window.setTimeout(read);
+    window.addEventListener('popstate', read);
+    return () => {
+      window.clearTimeout(first);
+      window.removeEventListener('popstate', read);
+    };
+  }, [projects]);
+  useEffect(() => pointLanguageSwitch(tag), [tag, locale]);
+  const choose = (value: string) => {
+    setTag(value);
+    writeTag(value);
+  };
   const listed = (project: ProjectSummary) =>
     tag === '' ? !featured.includes(project.slug) : project.tags.includes(tag);
   const shown = projects.filter(listed);
@@ -67,6 +115,8 @@ export function ProjectIndex({
         data-parity="filters"
         role="group"
         aria-label={labels.filter}
+        // The words of the lead link here; a group takes the focus only when it can.
+        tabIndex={-1}
       >
         {['', ...FILTERS].map((value) => (
           <button
@@ -75,7 +125,7 @@ export function ProjectIndex({
             aria-pressed={tag === value}
             data-tag={value}
             data-testid={value === '' ? 'tag-all' : `tag-${value}`}
-            onClick={() => setTag(value)}
+            onClick={() => choose(value)}
           >
             {value === '' ? labels.all : value}
           </button>

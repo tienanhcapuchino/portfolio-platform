@@ -238,16 +238,35 @@ export function SelectedWork({ locale, projects }: Pick<HomeData, 'locale' | 'pr
 
 /* The map of the experience: months before mid-2025 get 34% of the width, the busy part gets the rest (prototype v7). */
 const MAP_START = 2022 * 12 + 7;
-const MAP_END = 2027 * 12;
 const MAP_BREAK = 2025 * 12 + 6;
-function mapX(year: number, month: number): string {
-  const v = year * 12 + month - 1;
-  const f =
-    v < MAP_BREAK
-      ? ((v - MAP_START) / (MAP_BREAK - MAP_START)) * 0.34
-      : 0.34 + ((v - MAP_BREAK) / (MAP_END - MAP_BREAK)) * 0.66;
-  return `${(f * 100).toFixed(2)}%`;
+const FIRST_YEAR = 2023;
+/* A year this close before the marker of today (in percent of the map) would be printed under its word. */
+const UNDER_TODAY = 11;
+const UNDER_TODAY_NARROW = 30;
+
+const monthIndex = (year: number, month: number): number => year * 12 + month - 1;
+
+/** The month it is where the owner is; the page is rendered for each request, so the map follows the calendar. */
+function currentMonth(): { readonly year: number; readonly month: number } {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: 'numeric',
+  }).formatToParts(new Date());
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return { year: part('year'), month: part('month') };
 }
+
+/** The place of a month on the map, in percent. The map ends one month after `last`. */
+function mapX(index: number, last: number): number {
+  const f =
+    index < MAP_BREAK
+      ? ((index - MAP_START) / (MAP_BREAK - MAP_START)) * 0.34
+      : 0.34 + ((index - MAP_BREAK) / (last + 1 - MAP_BREAK)) * 0.66;
+  return f * 100;
+}
+
+const percent = (value: number): string => `${value.toFixed(2)}%`;
 
 /**
  * The experience as a route map (a picture of the same list that follows it, so it is hidden from screen readers) and the list of
@@ -263,6 +282,21 @@ export function ExperienceRoute({ locale, page }: Pick<HomeData, 'locale' | 'pag
     return null;
   }
   const bars = page.profile?.showcase?.routeMap ?? [];
+  const now = currentMonth();
+  const today = monthIndex(now.year, now.month);
+  // Work that goes on reaches today; a bar with an end keeps the month that was saved.
+  const spans = bars.map((bar) => ({
+    bar,
+    from: monthIndex(bar.fromYear ?? 2022, bar.fromMonth ?? 1),
+    to: bar.now || bar.toYear == null ? today : monthIndex(bar.toYear, bar.toMonth ?? 12),
+  }));
+  const last = Math.max(today, ...spans.map((span) => span.to));
+  const todayX = mapX(today, last);
+  const years = Array.from({ length: now.year - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i);
+  const yearClass = (x: number): string => {
+    const before = todayX - x;
+    return before < UNDER_TODAY ? 'rm-y under' : before < UNDER_TODAY_NARROW ? 'rm-y near' : 'rm-y';
+  };
   return (
     <section
       className="d-sec"
@@ -294,19 +328,22 @@ export function ExperienceRoute({ locale, page }: Pick<HomeData, 'locale' | 'pag
                 </span>
               </div>
               <div className="rm-plot">
-                {[2023, 2024, 2025, 2026].map((year) => (
-                  <span key={year} className="rm-y" style={{ left: mapX(year, 1) }}>
-                    {year}
-                  </span>
-                ))}
+                {years.map((year) => {
+                  const x = mapX(monthIndex(year, 1), last);
+                  return (
+                    <span key={year} className={yearClass(x)} style={{ left: percent(x) }}>
+                      {year}
+                    </span>
+                  );
+                })}
                 <span className="rm-br" style={{ left: '34%' }} />
-                {bars.map((bar, index) => {
+                {spans.map(({ bar, from, to }, index) => {
                   const label = pick(bar.label, locale);
                   if (label === null) {
                     return null;
                   }
-                  const a = mapX(bar.fromYear ?? 2022, bar.fromMonth ?? 1);
-                  const b = mapX(bar.toYear ?? 2026, bar.toMonth ?? 12);
+                  const a = percent(mapX(from, last));
+                  const b = percent(mapX(to, last));
                   return (
                     <span
                       key={`${label}-${index}`}
@@ -321,7 +358,7 @@ export function ExperienceRoute({ locale, page }: Pick<HomeData, 'locale' | 'pag
                     </span>
                   );
                 })}
-                <span className="rm-today" style={{ left: mapX(2026, 12) }}>
+                <span className="rm-today" style={{ left: percent(todayX) }}>
                   <i>{t('home.exp.today')}</i>
                 </span>
               </div>
