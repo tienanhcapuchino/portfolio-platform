@@ -20,5 +20,5 @@ File việc: $ARGUMENTS (bỏ trống thì dùng file trong `docs/work/` có tr�
 
 Khi chủ dự án gửi kết quả:
 - Xanh: ghi vào "Kết quả bạn gửi", đổi trạng thái `chờ ship`, nhắc commit và mở PR.
-- Đỏ: tự đọc `.verify-tmp/verify/summary.md`, `test-results/e2e/summary.md`, `tests/e2e/parity/__summary__/summary.md` (và log bên cạnh), không xin dán log. Sửa mọi lỗi trong đó trong một lượt, mỗi lỗi: thấy đỏ bằng tầng 2, sửa, thấy xanh. Rồi chạy `pwsh scripts/quick.ps1`, và đưa lệnh chạy lại ngắn nhất (`verify.ps1 -Only '…'`, `e2e.ps1 -Spec <file> -Isolated`, `e2e.ps1 -LastFailed`).
+- Đỏ: tự đọc `.verify-tmp/verify/summary.md`, `test-results/e2e/summary.md` (và log bên cạnh), không xin dán log. Sửa mọi lỗi trong đó trong một lượt, mỗi lỗi: thấy đỏ bằng tầng 2, sửa, thấy xanh. Rồi chạy `pwsh scripts/quick.ps1`, và đưa lệnh chạy lại ngắn nhất (`verify.ps1 -Only '…'`, `e2e.ps1 -Spec <file> -Isolated`, `e2e.ps1 -LastFailed`).
 - Không bao giờ nói "đã qua test" cho tầng 3 khi chưa có kết quả chủ dự án gửi. Không sửa test hay nới ngưỡng để cho qua.

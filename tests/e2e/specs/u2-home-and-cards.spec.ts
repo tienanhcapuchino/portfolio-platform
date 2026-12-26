@@ -3,7 +3,7 @@ import { expectNoHorizontalOverflow } from '../support/page-checks';
 
 // Unit u2-home-and-cards, as it is in the redesign v7 (U15): the blocks of the home page under the hero (proof band,
 // selected work, also built, experience). The old metrics strip, featured cards and their reference screenshots are gone
-// (the look is held by tests/e2e/parity). The seed data has no long strings, so the checks that need them write them into the rendered page (test
+// (the look is held by web-visual.spec.ts). The seed data has no long strings, so the checks that need them write them into the rendered page (test
 // only), the same way the u1 spec does for the long name. While the page is still being hydrated,
 // React can render a node again and drop what a test changed, so each change is repeated until it
 // has stayed for a moment.

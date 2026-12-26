@@ -99,6 +99,7 @@ Source: [docs/u11-site-branding/inception/domain-design/decisions.md](../u11-sit
 | <a id="adr-0043"></a>ADR-0043 | Replace the full 33-stage AI-DLC with a lean loop: plan, owner approval, build, owner-run verification, ship ([record](0043-lean-workflow.md), [workflow](../workflow.md)). | Two or three human gates per feature and far less context per session; automatic traceability, the per-approval audit log and hook-enforced guards are gone. | Accepted |
 | <a id="adr-0044"></a>ADR-0044 | Five public colour themes from prototype v7, fixed in code, only the theme id stored; no visitor picker ([record](0044-public-themes.md)). | The site matches the prototype and the admin shares the tokens. | Accepted |
 | <a id="adr-0045"></a>ADR-0045 | Flow simulation: fixed renderers in code, scenario as versioned JSON in `jsonb`, shared `packages/flow-sim` ([record](0045-flow-simulation.md)). | Owner edits the words in the admin; the drawing cannot drift between web and admin. | Accepted |
+| <a id="adr-0046"></a>ADR-0046 | Public pages are held by screenshots of the site itself (`web-visual.spec.ts`); the comparison with the prototype is removed ([record](0046-visual-snapshots.md)). | A new difference shows at once instead of drowning among old ones. | Accepted |
 
 ## Known gaps
 

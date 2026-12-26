@@ -18,5 +18,5 @@ Prototype v7 (`docs/public-site-redesign/v2/prototype.html`) có 5 bộ màu, m�
 
 ## Hệ quả
 
-- Parity với prototype đo được bằng `scripts/design-parity.ps1`; đổi CSS prototype thì chạy lại generator rồi `prettier --write`.
+- Parity với prototype từng đo bằng `scripts/design-parity.ps1` (đã gỡ, xem [ADR-0046](0046-visual-snapshots.md)); đổi CSS prototype thì chạy lại generator rồi `prettier --write`.
 - Admin dùng chung token nên màu admin theo theme đã chọn.

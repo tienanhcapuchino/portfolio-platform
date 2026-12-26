@@ -3,7 +3,7 @@ import { expectNoHorizontalOverflow } from '../support/page-checks';
 
 // Unit u1 (header and hero), as it is in the redesign v7 (U15): the fixed header, the tab bar of a small screen with the
 // footer above it, the hero with long names and the `.reveal` entrance. The theme dock, its auto-hide and the reference
-// screenshots of the old design are gone with it (the look is held by tests/e2e/parity). The e2e stack has FEATURE_CONTACT
+// screenshots of the old design are gone with it (the look is held by web-visual.spec.ts). The e2e stack has FEATURE_CONTACT
 // on and leaves FEATURE_BLOG at its default; the checks below hold for whichever entries the bar has.
 
 /**

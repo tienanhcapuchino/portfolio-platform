@@ -2,7 +2,7 @@
 <#
 .SYNOPSIS
   Makes the development database equal to the design mock of the public site (U15, v7), so the site can be compared with the
-  prototype word for word (scripts/design-parity.ps1).
+  prototype word for word.
 .DESCRIPTION
   Reads docs/public-site-redesign/v2/mock/seed-v7.json and runs the api command `seed-design-mock`, which REPLACES the profile, the
   experiences, the skills and the projects of the database (posts, messages and the admin account stay). The command refuses to run
@@ -20,7 +20,7 @@
   Do not download or store the images.
 .PARAMETER ImagesFolder
   Store the files of this folder (named as the seed names them) instead of downloading the three images; for a machine that must
-  not reach the site the images come from. The files may be any picture: the parity run masks the photos.
+  not reach the site the images come from. The files may be any picture: the layout is what matters.
 .EXAMPLE
   $env:ASPNETCORE_ENVIRONMENT = 'Development'
   $env:ConnectionStrings__Portfolio = 'Host=localhost;Database=portfolio;Username=portfolio;Password=<password>'
@@ -76,4 +76,4 @@ elseif (-not $SkipImages) {
 
 dotnet @arguments
 if ($LASTEXITCODE -ne 0) { throw "seed-design-mock failed with exit code $LASTEXITCODE." }
-Write-Host 'Done. Start the web app (pnpm --filter ./apps/web dev) and the api, then run scripts/design-parity.ps1 -SkipPrototype.'
+Write-Host 'Done. Start the web app (pnpm --filter ./apps/web dev) and the api, then open http://localhost:3000.'

@@ -25,6 +25,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ### Changed
 
+- Public pages are now held by screenshots of the site itself (`web-visual.spec.ts`); the comparison with the prototype is removed, and `e2e.ps1 -UpdateSnapshots` writes the pictures again instead of dropping the flag.
 - Public site: about 5 KB less script on every page. The texts of both languages were part of it, for two lines of the error page.
 - Public site: links between its pages open without loading the document again, and switching the language keeps the place on the page. The focus ring takes the accent colour instead of the signal colour of the prototype, for a contrast of at least 3:1.
 - The Lighthouse step of `test.yml` is off for now, so the demo can be deployed; the script and the floor of 95 stay as they are.

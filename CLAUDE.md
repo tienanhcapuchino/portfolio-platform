@@ -30,7 +30,7 @@ Mục tiêu: chủ dự án chỉ chạy bộ đầy đủ một lần cho mỗi
 **Tầng 2, Claude tự chạy khi sửa đúng một lỗi đã biết:** chạy lại đúng cái đỏ, không chạy cả bộ.
 - vitest một file: `pnpm --dir apps/web exec vitest run <file>` (tương tự `apps/admin`, `packages/*`).
 - .NET: `dotnet test tests/Portfolio.UnitTests --filter <tên>`; integration như trên, luôn có `--filter`.
-- Parity: `pwsh scripts/design-parity.ps1 -SkipPrototype -Route <màn>` hoặc `-LastFailed`; đọc `tests/e2e/parity/__summary__/summary.md`.
+- Ảnh giao diện public (ADR-0046): `tests/e2e/specs/web-visual.spec.ts`, chạy qua `e2e.ps1` ở tầng 3. Ảnh khác vì đổi design có chủ ý thì chủ dự án xem và đồng ý rồi mới cập nhật bằng `-UpdateSnapshots`.
 - Quy trình sửa lỗi: thấy test đỏ ở máy mình trước, sửa code, thấy nó xanh, rồi chạy tầng 1. Không giao một bản sửa mà chưa tự thấy xanh.
 
 **Tầng 3, chủ dự án chạy, một lần mỗi lượt giao:** `pwsh scripts/verify.ps1`, `pwsh scripts/e2e.ps1` (hoặc đúng spec liên quan: `-Spec <file> -Isolated` chạy riêng spec đó không kéo cả chuỗi phụ thuộc; `-LastFailed`; `-NoBuild` khi chỉ đổi spec), `pwsh scripts/lighthouse.ps1` nếu đổi giao diện public. Claude không chạy các lệnh này, dưới bất kỳ dạng nào, và không chạy `pnpm run test:coverage`, Playwright e2e, hay `gh workflow run`.

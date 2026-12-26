@@ -2,8 +2,8 @@
 // @ts-nocheck
 /*
  * The simulations of the case studies, ported from the prototype (docs/public-site-redesign/v2/prototype.html, "every project
- * page: its own simulation") with the drawing and the timing left exactly as they are: the pages are measured against the
- * prototype (U15, scripts/design-parity.ps1), so the markup of the pictures, the order of the steps and the packets stay the
+ * page: its own simulation") with the drawing and the timing left exactly as they are: the pages were built to match the
+ * prototype (U15), so the markup of the pictures, the order of the steps and the packets stay the
  * same. What changed: the scenario now comes from the API (see `scenario.ts`) instead of a table in the file, and the language
  * and the motion preference are set by the caller. Texts of a scenario are only ever written with `textContent`; the markup here
  * is built from this file alone.
