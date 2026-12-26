@@ -56,3 +56,9 @@ Sửa test e2e: `u3-public-site`, `u3-pages-and-states` đếm dòng danh sách 
 `recheck.test.tsx` đỏ chập chờn (CI run 51902199861; máy dev 2/18 lượt): `stateRef` trong `AuthProvider.tsx` được cập nhật bằng `useEffect`, sau khi màn đã hiện. Đổi sang `useLayoutEffect`; không sửa test. Chạy lại file test 40 lượt: 40 xanh.
 
 **Review (agent `reviewer`):** không có lỗi phải sửa hay nên sửa; hành vi xác thực không đổi. Hai khe đua rất hẹp có từ trước, chưa sửa: `stateRef` còn cũ giữa lúc `setState` và lúc commit; logout đang chờ server mà quay lại tab thì có thể hiện thêm toast "session expired".
+
+## Sau deploy 26/12/2026
+
+- Lỗi chủ dự án báo: ô thông báo của form liên hệ nằm dưới header cố định (`z-index` 50 dưới 80). Sửa trong PR #50 (`f26466c`), chưa deploy.
+- "Không thấy kiểm bot": widget Turnstile để `interaction-only` nên chỉ hiện khi Cloudflare cần; API vẫn luôn kiểm token. Không đổi.
+- Thử trên prod: trình duyệt tự động thấy ô "Verify you are human" và bấm Send thì không có request nào; gọi thẳng API không token trả `422`, lần gọi tiếp theo trả `429 rate_limited`. Chưa kiểm được token giả (`403`) và chưa gửi thành công thư nào.

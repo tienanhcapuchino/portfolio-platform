@@ -9,6 +9,8 @@
 | 25/12/2026 | `70673f5` (U15)    | `20261222142258_AddPublicSiteV2`                        | Dừng site và nạp mock; không làm lại. Các bước nằm trong lịch sử git           |
 | 26/12/2026 | `096f206` (PR #49) | `20261225134529_ShortNameByLanguage`, không tương thích | `deploy.yml` run `51919653171` xanh: test, migrate, smoke test, promote, prune |
 
+Đang chờ deploy: PR #50 đưa ô thông báo của form liên hệ xuống dưới header (trên `096f206` ô này bị header che). Chỉ đổi web, không có migration.
+
 Cách vào máy chủ, tài khoản dùng cho từng lệnh và tên database nằm ở repo private `portfolio-runbook`; ở đây dùng `<db>`.
 
 ## Luật an toàn
