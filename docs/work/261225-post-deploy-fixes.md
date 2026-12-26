@@ -49,3 +49,9 @@ Chạy đêm 25/12/2026, theo yêu cầu chủ dự án (Claude tự chạy tầ
 | `lighthouse.ps1` | Chưa chạy: chủ dự án hoãn, đo và sửa sau.                                                                                                                                                 |
 
 Sửa test e2e: `u3-public-site`, `u3-pages-and-states` đếm dòng danh sách = tổng trừ số thẻ nổi bật (K31); `web-u15-client-navigation` dùng `nav-home` (K32); `u8-contact` theo chữ toast mới (K19).
+
+## Sửa thêm 26/12: kiểm phiên khi quay lại tab
+
+`recheck.test.tsx` đỏ chập chờn (CI run 51902199861; máy dev 2/18 lượt): `stateRef` trong `AuthProvider.tsx` được cập nhật bằng `useEffect`, sau khi màn đã hiện. Đổi sang `useLayoutEffect`; không sửa test. Chạy lại file test 40 lượt: 40 xanh.
+
+**Review (agent `reviewer`):** không có lỗi phải sửa hay nên sửa; hành vi xác thực không đổi. Hai khe đua rất hẹp có từ trước, chưa sửa: `stateRef` còn cũ giữa lúc `setState` và lúc commit; logout đang chờ server mà quay lại tab thì có thể hiện thêm toast "session expired".
