@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import type { ProjectSummary } from '@portfolio/api-client';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -139,5 +141,33 @@ describe('the search of the palette', () => {
     await open({ projects: [project('a', title)] });
 
     expect(screen.getByRole('option', { name: new RegExp(`${title}$`) })).toBeInTheDocument();
+  });
+});
+
+describe('a long name of a project (11a)', () => {
+  it.each([
+    [
+      'nhg-learning-management-cluster',
+      'Learning management system for National Healthcare Group (Singapore)',
+      'Singapore',
+    ],
+    ['factory-order-integration-server', 'Factory order integration server (ERP, MES, WMS)', 'WMS'],
+  ])('is found by a word at its end and Enter opens %s', async (slug, title, word) => {
+    await open({ projects: [project(slug, title)] });
+    const box = screen.getByRole('combobox');
+
+    fireEvent.change(box, { target: { value: word } });
+    expect(screen.getByRole('option')).toHaveTextContent(title);
+    fireEvent.keyDown(box, { key: 'Enter' });
+
+    expect(assign).toHaveBeenCalledWith(`/projects/${slug}`);
+  });
+
+  it('wraps instead of being cut at the edge of the box', () => {
+    const css = readFileSync(path.resolve('src/app/globals.css'), 'utf8');
+    const rule = /\n\.pal li \{([^}]*)\}/.exec(css)?.[1] ?? '';
+
+    expect(rule).toContain('overflow-wrap: anywhere;');
+    expect(rule).not.toMatch(/nowrap|ellipsis/);
   });
 });

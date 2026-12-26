@@ -59,16 +59,55 @@ describe('the portrait of the hero', () => {
   });
 });
 
-describe('the figure of the camera case (D2)', () => {
-  it('shows two numbers and keeps its name for a screen reader', () => {
+// Lot 14 (concept C, decision of the owner): the two numbers of D2 left the cards empty, so each card has its picture again.
+describe('the figure of the camera case (concept C)', () => {
+  it('tells before and now in words a screen reader reads', () => {
     const { container } = render(<CaseFigure figure="nvr" locale="en" />);
 
-    expect(container.querySelector('.dg-nums .was')).toHaveTextContent(
-      'about 500 pages read from the recorder',
-    );
-    expect(container.querySelector('.dg-nums .now')).toHaveTextContent('1 database query');
-    expect(container).toHaveTextContent('plus the newest records from the recorder');
-    expect(screen.getByRole('img').getAttribute('aria-label')).toContain('500 pages of 32');
-    expect(container.querySelector('.dg-pages, .dg-now')).toBeNull();
+    const [was, now] = Array.from(container.querySelectorAll('.nv-card'));
+    expect(was).toHaveTextContent('Before');
+    expect(was).toHaveTextContent('About 500 pages');
+    expect(was).toHaveTextContent('Each square is one page');
+    expect(now).toHaveClass('dk');
+    expect(now).toHaveTextContent('Now');
+    expect(now).toHaveTextContent('1 query + live data');
+    expect(now).toHaveTextContent('records added since the last sync');
+    expect(now).toHaveTextContent('30 days of history');
+    expect(now).toHaveTextContent('Newest records');
+    expect(screen.queryByRole('img')).toBeNull();
+    for (const svg of container.querySelectorAll('svg')) {
+      expect(svg.getAttribute('aria-hidden')).toBe('true');
+      expect(svg.getAttribute('focusable')).toBe('false');
+    }
+    expect(container.querySelector('.nv-days')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('draws exactly 500 pages in one picture, 50 by 10, and 30 days', () => {
+    const { container } = render(<CaseFigure figure="nvr" locale="en" />);
+
+    const grid = container.querySelector('.nv-grid')!;
+    const [, , width, height] = grid.getAttribute('viewBox')!.split(' ').map(Number);
+    const step = Number(grid.querySelector('pattern')!.getAttribute('width'));
+    const gap = step - Number(grid.querySelector('pattern rect')!.getAttribute('width'));
+    expect([(width! + gap) / step, (height! + gap) / step]).toEqual([50, 10]);
+    expect(container.querySelectorAll('.nv-days > i')).toHaveLength(30);
+    expect(container.querySelectorAll('*').length).toBeLessThan(70);
+  });
+
+  it('has the words of the owner in Vietnamese', () => {
+    const { container } = render(<CaseFigure figure="nvr" locale="vi" />);
+
+    for (const words of [
+      'Trước đây',
+      'Khoảng 500 trang',
+      'Mỗi ô là một trang',
+      'Hiện tại',
+      '1 truy vấn + dữ liệu mới',
+      'Lịch sử 30 ngày',
+      'Từ đầu ghi',
+      'Bản ghi mới nhất',
+    ]) {
+      expect(container).toHaveTextContent(words);
+    }
   });
 });

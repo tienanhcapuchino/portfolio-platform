@@ -2,8 +2,8 @@
 // @ts-nocheck
 /*
  * The simulations of the case studies, ported from the prototype (docs/public-site-redesign/v2/prototype.html, "every project
- * page: its own simulation") with the drawing and the timing left exactly as they are: the pages are measured against the
- * prototype (U15, scripts/design-parity.ps1), so the markup of the pictures, the order of the steps and the packets stay the
+ * page: its own simulation") with the drawing and the timing left exactly as they are: the pages were built to match the
+ * prototype (U15), so the markup of the pictures, the order of the steps and the packets stay the
  * same. What changed: the scenario now comes from the API (see `scenario.ts`) instead of a table in the file, and the language
  * and the motion preference are set by the caller. Texts of a scenario are only ever written with `textContent`; the markup here
  * is built from this file alone.
@@ -319,19 +319,28 @@ const SCENES = {
           tr('queue', 'hàng đợi'),
           q(p[0], p[1] - p[3] / 2 + (p[3] < 78 ? 19 : 22)),
         ),
+      /* the box of the phone picture is narrow: the words under the name take two lines there */
+      narrowPR = ([x, y, w, ht]) => {
+        const top = y - ht / 2,
+          two = (cls, a, b) =>
+            `<text class="su ${cls}" x="${x}" y="${top + 45}" text-anchor="middle"><tspan x="${x}">${a}</tspan><tspan x="${x}" dy="15">${b}</tspan></text>`;
+        return `<g class="g-n" data-id="p" data-on="${h.on('p')}"><rect class="bg" x="${x - w / 2}" y="${top}" width="${w}" height="${ht}" rx="6"/>${sic('server', x, top + 12, 0.8)}<text class="ti" x="${x}" y="${top + 32}" text-anchor="middle">Processor</text>${two('yes', tr('duplicates', 'bỏ sự kiện'), tr('dropped', 'trùng'))}${two('no', tr('cannot', 'không'), tr('save', 'lưu được'))}</g>`;
+      },
       PR = (p) =>
-        gBox(
-          h,
-          'p',
-          p,
-          'server',
-          'Processor',
-          tr('duplicates dropped', 'bỏ sự kiện trùng'),
-        ).replace(
-          /<text class="su"([^>]*)>(.*?)<\/text>/,
-          (m, a, s) =>
-            `<text class="su yes"${a}>${s}</text><text class="su no"${a}>${tr('cannot save', 'không lưu được')}</text>`,
-        ),
+        p[2] < 100
+          ? narrowPR(p)
+          : gBox(
+              h,
+              'p',
+              p,
+              'server',
+              'Processor',
+              tr('duplicates dropped', 'bỏ sự kiện trùng'),
+            ).replace(
+              /<text class="su"([^>]*)>(.*?)<\/text>/,
+              (m, a, s) =>
+                `<text class="su yes"${a}>${s}</text><text class="su no"${a}>${tr('cannot save', 'không lưu được')}</text>`,
+            ),
       SR = (p) => gBox(h, 's', p, 'push', 'SignalR', tr('live push', 'đẩy trực tiếp'));
     const ys = [116, 226, 336];
     return {
@@ -442,7 +451,7 @@ const SCENES = {
         under: () =>
           `<rect class="g-grp" x="6" y="248" width="348" height="212" rx="6"/>${gTxt('g-h', 344, 271, tr('Our camera server', 'Camera server của chúng tôi'), 'end')}`,
         over: () => `<g data-on="${h.on('rec')}"><rect class="rc-bg" x="6" y="60" width="348" height="158" rx="6"/></g>${gTxt('rc-t', 20, 82, tr('Recorder (NVR)', 'Đầu ghi (NVR)'))}
-          ${[63, 180, 297].map((x, i) => `<g data-on="${h.on('cams')}">${cam(x, 18, 1)}</g>${gTxt('g-l', x + 18, 22, ['03', '14', '21'][i])}<rect class="rc-tile" x="${x - 52}" y="92" width="104" height="116" rx="4"/>${face(i, x, 123, 0.85)}${gTxt('rc-n', x, 168, cases[i][1], 'middle')}${[tr(['not staff'], ['không phải', 'nhân viên']), tr(['in a closed', 'zone'], ['vào khu vực', 'không được phép']), [cases[2][2]]][i].map((w, n) => gTxt('rc-s', x, 184 + n * 15, w, 'middle')).join('')}`).join('')}
+          ${[63, 180, 297].map((x, i) => `<g data-on="${h.on('cams')}">${cam(x, 18, 1)}</g>${gTxt('g-l', x + 18, 22, ['03', '14', '21'][i])}<rect class="rc-tile" x="${x - 56}" y="92" width="112" height="116" rx="4"/>${face(i, x, 123, 0.85)}${gTxt('rc-n', x, 168, cases[i][1], 'middle')}${[tr(['not staff'], ['không phải', 'nhân viên']), tr(['in a closed', 'zone'], ['vào khu vực', 'không được phép']), [cases[2][2]]][i].map((w, n) => gTxt('rc-s', x, 184 + n * 15, w, 'middle')).join('')}`).join('')}
           ${gTxt('g-l', 92, 238, tr('subscribe, then events', 'đăng ký, rồi nhận sự kiện'))}
           ${G([65, 318, 98, 68, 1])}${Q([180, 318, 98, 68, 1])}${gTxt('q-n', 166, 373, '', 'end')}${PR([295, 318, 98, 68, 1])}${db(180, 416, 98, 68)}${SR([295, 416, 98, 68, 1])}
           ${gBox(h, 'web', [180, 503, 348, 50], 'bell', tr('Browser', 'Trình duyệt'), tr('live view and alert list', 'màn hình live và danh sách cảnh báo'))}<g data-from="9" class="g-plus"><circle cx="46" cy="492" r="10"/><text x="46" y="496" text-anchor="middle">+1</text></g>`,
@@ -714,7 +723,7 @@ const PHONE = {
       ${box(60, 86, 62, 62, '0', tr('Visitor', 'Khách'), 'user')}<g data-on="1"><rect class="sg-wall" x="163" y="50" width="34" height="74" rx="6"/></g><text class="sg-t" x="180" y="144" text-anchor="middle">Cloudflare</text>
       <g data-from="1" data-to="1" class="sg-bot"><rect x="118" y="56" width="22" height="15" rx="2"/><path d="M118 56l11 8 11-8"/><text x="129" y="50" text-anchor="middle">bot</text></g>
       ${box(300, 86, 62, 62, '2', tr('Next.js site', 'Site Next.js'), 'web')}${box(300, 222, 62, 62, '3', '.NET API', 'server')}${cyl(180, 226, '4', 'PostgreSQL')}
-      <g data-from="4" class="sg-badge"><rect x="116" y="288" width="128" height="24" rx="6"/><text x="180" y="304" text-anchor="middle">${tr('deletes in 6 months', 'tự xóa sau 6 tháng')}</text></g>
+      <g data-from="4" class="sg-badge"><rect x="112" y="288" width="136" height="24" rx="6"/><text x="180" y="304" text-anchor="middle">${tr('deletes in 6 months', 'tự xóa sau 6 tháng')}</text></g>
       <g data-on="5"><rect class="sg-box" x="29" y="178" width="62" height="88" rx="6"/><path class="sg-line" d="M52 256h16"/></g><text class="sg-t" x="60" y="286" text-anchor="middle">Admin</text><g data-from="5" class="sg-badge"><rect x="28" y="196" width="64" height="22" rx="4"/><text x="60" y="211" text-anchor="middle">2FA ✓</text></g>
       <g class="sg-tok" data-mv="${mv}"><rect x="-13" y="-9" width="26" height="18" rx="2"/><path d="M-13 -9l13 10 13-10"/></g></svg>`;
   },
@@ -1070,7 +1079,7 @@ function cabinetArt() {
   ];
   return `<svg viewBox="0 0 212 318"><defs><linearGradient id="lc-steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9d1d7"/><stop offset="0.5" stop-color="#b3bdc5"/><stop offset="1" stop-color="#8f9ba4"/></linearGradient></defs>
     <rect class="lc-foot" x="22" y="304" width="26" height="11" rx="2"/><rect class="lc-foot" x="164" y="304" width="26" height="11" rx="2"/><rect x="6" y="4" width="200" height="302" rx="6" fill="url(#lc-steel)"/><path class="lc-edge" d="M12 5.500H200"/>
-    <rect class="lc-head" x="18" y="14" width="176" height="52" rx="3"/><rect class="lc-lcd" x="25" y="22" width="106" height="36" rx="2"/>${tx.map((s, i) => `<text class="lc-tx t${i}" x="33" y="44">${s}</text>`).join('')}
+    <rect class="lc-head" x="18" y="14" width="176" height="52" rx="3"/><rect class="lc-lcd" x="25" y="22" width="106" height="36" rx="2"/>${tx.map((s, i) => `<text class="lc-tx t${i}" x="31" y="44">${s}</text>`).join('')}
     <rect class="lc-rd" x="139" y="22" width="48" height="36" rx="3"/><path class="lc-wave" d="M156 35q5 5 0 10M162 31q9 9 0 18M168 27q13 13 0 26"/>${[0, 1, 2, 3, 4, 5].map(door).join('')}
     <g class="lc-card"><g transform="rotate(-9 172 56)"><rect x="154" y="42" width="38" height="26" rx="3"/><path d="M160 50h9M160 60h22"/></g></g></svg>`;
 }

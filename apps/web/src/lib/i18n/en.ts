@@ -42,7 +42,7 @@ export const en = {
   'footer.label': 'Site information',
   'footer.privacy': 'Privacy',
   'footer.rss': 'RSS feed',
-  'footer.copyright': '© {name}. Built, deployed and run by the owner.',
+  'footer.copyright': '© {year} {name}. Built, deployed and run by the owner.',
   'home.hero.contact': 'Contact me',
   'home.hero.github': 'GitHub',
   'home.hero.linkedin': 'LinkedIn',

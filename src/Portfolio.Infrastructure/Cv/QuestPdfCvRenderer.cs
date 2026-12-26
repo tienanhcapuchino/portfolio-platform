@@ -20,6 +20,10 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
 {
     private const float PageMargin = 36;
 
+    // The body is 10 pt; a heading and the name of a position or a project stand out from it (12c).
+    private const float HeadingSize = 11.5f;
+    private const float EntrySize = 10.5f;
+
     public byte[] Render(CvData data)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -117,7 +121,7 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
             section.Item().PreventPageBreak().Column(head =>
             {
                 head.Spacing(3);
-                head.Item().Text(title.ToUpperInvariant()).FontSize(10).Bold().FontColor(Colors.Grey.Darken3);
+                head.Item().Text(title.ToUpperInvariant()).FontSize(HeadingSize).Bold().FontColor(Colors.Grey.Darken3);
                 head.Item().LineHorizontal(0.75f).LineColor(Colors.Grey.Lighten1);
                 head.Item().PaddingTop(2).Element(items[0]);
             });
@@ -142,7 +146,7 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
             {
                 row.RelativeItem().Text(text =>
                 {
-                    text.Span(item.Role).Bold();
+                    text.Span(item.Role).Bold().FontSize(EntrySize);
                     text.Span($" - {item.Organization}");
                 });
                 if (!item.HideDates)
@@ -176,7 +180,7 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
         Section(column, title, [.. items.Select(item => (Action<IContainer>)(container => container.ShowEntire().Column(entry =>
         {
             entry.Spacing(1);
-            entry.Item().Text(item.Title).Bold();
+            entry.Item().Text(item.Title).FontSize(EntrySize).Bold();
             if (item.Tags.Count > 0)
             {
                 entry.Item().Text(string.Join(", ", item.Tags)).FontColor(Colors.Grey.Darken2);

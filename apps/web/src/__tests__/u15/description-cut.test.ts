@@ -43,3 +43,29 @@ describe('the description for a shared link (10c)', () => {
     expect(truncateDescription('x'.repeat(300))).toBe(`${'x'.repeat(159)}…`);
   });
 });
+
+describe('no joining word before the ellipsis (11c)', () => {
+  it.each([
+    [
+      'Lịch sử khuôn mặt và màn hình xem trực tiếp và cảnh báo',
+      49,
+      'Lịch sử khuôn mặt và màn hình xem trực tiếp…',
+    ],
+    ['Face history, a live view and alerts', 30, 'Face history, a live view…'],
+    // Repeats while the word before is one as well.
+    ['Robots bring the gift to the customer', 26, 'Robots bring the gift…'],
+    ['Báo cáo gửi cho các khách hàng lớn', 21, 'Báo cáo gửi…'],
+    // A mark left by a removed word goes with it.
+    ['Kho, sản xuất, và giao hàng tận nơi', 19, 'Kho, sản xuất…'],
+    // Only a whole word: "begin" ends in "in", "Android" in "and" nowhere.
+    ['Where the orders begin every morning', 24, 'Where the orders begin…'],
+  ])('cuts %j at %i', (text, max, expected) => {
+    expect(truncateDescription(text, max)).toBe(expected);
+  });
+
+  it('keeps a whole sentence that ends with such a word', () => {
+    const first = `${'alpha beta '.repeat(8)}is what it runs on.`;
+
+    expect(truncateDescription(`${first} ${'and more words follow '.repeat(8)}`)).toBe(first);
+  });
+});

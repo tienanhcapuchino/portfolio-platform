@@ -25,6 +25,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ### Changed
 
+- Public pages are now held by screenshots of the site itself (`web-visual.spec.ts`); the comparison with the prototype is removed, and `e2e.ps1 -UpdateSnapshots` writes the pictures again instead of dropping the flag.
 - Public site: about 5 KB less script on every page. The texts of both languages were part of it, for two lines of the error page.
 - Public site: links between its pages open without loading the document again, and switching the language keeps the place on the page. The focus ring takes the accent colour instead of the signal colour of the prototype, for a contrast of at least 3:1.
 - The Lighthouse step of `test.yml` is off for now, so the demo can be deployed; the script and the floor of 95 stay as they are.
@@ -52,6 +53,25 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ### Fixed
 
+- Home: on a phone the years and labels of the route map no longer touch; the figure of the camera case reads more calmly in Vietnamese.
+- Home: the camera case shows a square for each of the 500 pages before, and the 30 days kept in the database with the newest records now (14d).
+- Home: the line of the tool wall no longer ends on one word (14a).
+- Home and projects: the labels of the route map and long figures of a case study stay inside the screen when a visitor spreads the text (14b).
+- CV: a line is at most 68 characters wide on a large screen (14c).
+- Case studies: on a very narrow screen the picture of a simulation reaches both edges (13b).
+- Case studies: the small words of the phone pictures are larger and stay inside their boxes (13c).
+- Smart Cabinet: the words on the cabinet of the project page are larger and readable on a phone (13d).
+- Tests: the size of every word of the simulations is measured on narrow screens (13a).
+- Home: the figures and the label over the run wrap instead of spilling when a visitor spreads the text (WCAG 1.4.12) (12a).
+- CV page: paragraphs and points keep a readable length of about 72 characters on a wide screen (12b).
+- CV PDF: section headings and the names of positions and projects are larger than the text (12c).
+- Home: no word stands alone under the tool wall or in the question of the run (12d).
+- Tests: the long names of the command palette are checked at 320 and 768 as well (12e).
+- Link previews: a description cut between words no longer ends on a joining word such as "and" or "và" (11c).
+- Footer: the default copyright carries the year again, taken from Ho Chi Minh City time; a text saved in Branding still wins (11b).
+- Command palette: a long name of a project wraps instead of being cut at the right edge of its option (11a).
+- Route map: tests for the marker of today in January and February 2027; no change of behaviour was needed (11d).
+- Home page, camera case: the two numbers are now two cards and the note about the newest records sits with "1 database query", not under "about 500".
 - Contact page: the notification after "Send the slip" showed behind the fixed header; it now starts below it.
 - Tests: the sign-in hook of the public branding spec may take 90 s, as waiting for a fresh app code can use the default 30 s.
 - Admin: the session is checked when the tab shows again even right after the screen appears; the test of this failed now and then.

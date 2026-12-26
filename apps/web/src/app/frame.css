@@ -1,7 +1,7 @@
 /*
  * The frame of every public page (U15, prototype v7): the header fixed at the top, the strip of the breadcrumb, the bar of tabs at the
  * bottom of a small screen and the footer. Values are the final computed ones of the prototype (the winning rule of each property of
- * its stacked rounds), checked with `scripts/design-parity.ps1`. Colours are the prototype variables of `tokens-v7.css`; the header,
+ * its stacked rounds). Colours are the prototype variables of `tokens-v7.css`; the header,
  * the strip and the footer sit in the dark graphite zone, which redraws the variables inside itself in both modes.
  * There is no colour picker on the public site: the theme is chosen in the admin.
  */

@@ -4,8 +4,91 @@ const tr = (locale: Locale, en: string, vi: string) => (locale === 'en' ? en : v
 
 export type CaseFigureId = 'mqtt' | 'nvr' | 'factory';
 
+/* The camera case, from its case study: the recorder gives 32 records a page, a report over many days took about 500 pages,
+   and 30 days of history are now kept in the database; only what is newer than the last sync is read from the recorder. */
+const PAGES_ACROSS = 50;
+const PAGES_DOWN = 10;
+const SYNCED_DAYS = 30;
+
 export function isCaseFigure(value: string | null | undefined): value is CaseFigureId {
   return value === 'mqtt' || value === 'nvr' || value === 'factory';
+}
+
+/**
+ * Before and now of the camera report (lot 14, concept C): 500 squares for the pages that were read, and for today the 30 days
+ * in the database next to a signal for the newest records. The pictures repeat what the words say, so they are hidden from
+ * screen readers; the signal is a drawing, no live feed.
+ */
+function CameraReport({ locale }: { readonly locale: Locale }) {
+  return (
+    <div className="dg pages nv rv in">
+      <div className="nv-card">
+        <p className="nv-k">{tr(locale, 'Before', 'Trước đây')}</p>
+        <p className="nv-v">{tr(locale, 'About 500 pages', 'Khoảng 500 trang')}</p>
+        <p className="nv-p">
+          {tr(
+            locale,
+            'Reports covering longer periods took several minutes to fetch from the recorder.',
+            'Với khoảng thời gian dài, hệ thống mất vài phút để đọc từng trang lịch sử từ đầu ghi.',
+          )}
+        </p>
+        <div className="nv-fig">
+          <p className="nv-cap">{tr(locale, 'Each square is one page', 'Mỗi ô là một trang')}</p>
+          <svg
+            className="nv-grid"
+            viewBox={`0 0 ${PAGES_ACROSS * 10 - 3} ${PAGES_DOWN * 10 - 3}`}
+            aria-hidden="true"
+            focusable="false"
+          >
+            <pattern id="nv-page" width="10" height="10" patternUnits="userSpaceOnUse">
+              <rect width="7" height="7" rx="1" fill="currentColor" />
+            </pattern>
+            <rect width="100%" height="100%" fill="url(#nv-page)" />
+          </svg>
+        </div>
+      </div>
+      <div className="nv-card now dk">
+        <p className="nv-k">{tr(locale, 'Now', 'Hiện tại')}</p>
+        <p className="nv-v">{tr(locale, '1 query + live data', '1 truy vấn + dữ liệu mới')}</p>
+        <p className="nv-p">
+          {tr(
+            locale,
+            'One query covers the synced history. The recorder supplies only the records added since the last sync.',
+            'Một truy vấn lấy lịch sử đã đồng bộ. Đầu ghi chỉ cung cấp các bản ghi phát sinh sau lần đồng\u00a0bộ cuối.',
+          )}
+        </p>
+        <div className="nv-fig nv-sources">
+          <p className="nv-cap">PostgreSQL</p>
+          <p className="nv-cap new">{tr(locale, 'Live from NVR', 'Từ đầu ghi')}</p>
+          <div className="nv-days" aria-hidden="true">
+            {Array.from({ length: SYNCED_DAYS }, (_, day) => (
+              <i key={day} />
+            ))}
+          </div>
+          <div className="new">
+            <svg
+              className="nv-signal"
+              viewBox="0 0 150 43"
+              preserveAspectRatio="xMinYMid meet"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M0 22H22l5-7 6 14 5-7H62l6-18 9 35 8-17H111l5-8 6 16 6-8H145"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinejoin="round"
+              />
+              <circle cx="145" cy="22" r="4" fill="currentColor" />
+            </svg>
+          </div>
+          <p className="nv-note">{tr(locale, '30 days of history', 'Lịch sử 30 ngày')}</p>
+          <p className="nv-note new">{tr(locale, 'Newest records', 'Bản ghi mới nhất')}</p>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -73,30 +156,7 @@ export function CaseFigure({
     );
   }
   if (figure === 'nvr') {
-    return (
-      <div
-        className="dg pages rv in"
-        role="img"
-        aria-label={tr(
-          locale,
-          'Before: about 500 pages of 32 records read from the recorder. Now: one database query plus the newest records.',
-          'Trước: khoảng 500 trang, mỗi trang 32 bản ghi. Giờ: một truy vấn database cộng phần mới nhất.',
-        )}
-      >
-        <div className="dg-nums">
-          <p className="was">
-            <b>{tr(locale, 'about 500', 'khoảng 500')}</b>{' '}
-            <span>{tr(locale, 'pages read from the recorder', 'trang từ đầu ghi')}</span>
-          </p>
-          <p className="now">
-            <b>1</b> <span>{tr(locale, 'database query', 'truy vấn database')}</span>
-          </p>
-        </div>
-        <p className="dg-k">
-          {tr(locale, 'plus the newest records from the recorder', 'cộng phần mới nhất từ đầu ghi')}
-        </p>
-      </div>
-    );
+    return <CameraReport locale={locale} />;
   }
   return (
     <div

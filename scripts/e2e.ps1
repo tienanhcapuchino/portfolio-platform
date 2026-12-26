@@ -75,6 +75,7 @@ try {
         $quote = { param($v) "'" + ($v -replace "'", "'\''") + "'" }
         $second = "node_modules/.bin/playwright test --no-deps $($specs -join ' ')"
         if ($Grep) { $second += " --grep $(& $quote $Grep)" }
+        if ($UpdateSnapshots) { $second += ' --update-snapshots' }
         $needsAccount = @($specs | Where-Object { $_ -match '(^|/)(admin-u\d+|web-u11)-' -and $_ -notmatch 'admin-u2-setup' }).Count -gt 0
         $line = $needsAccount ? "node_modules/.bin/playwright test --project=admin-setup && $second" : $second
         $playwright = @('sh', '-c', $line)
@@ -83,6 +84,8 @@ try {
         $playwright = @('node_modules/.bin/playwright', 'test') + $specs
         if ($Grep) { $playwright += @('--grep', $Grep) }
         if ($LastFailed) { $playwright += '--last-failed' }
+        # The command of the baselines override file is replaced by this one, so the flag has to be in it.
+        if ($UpdateSnapshots) { $playwright += '--update-snapshots' }
         foreach ($p in @($Project | ForEach-Object { $_ -split ',' } | Where-Object { $_ })) { $playwright += "--project=$($p.Trim())" }
     }
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('--profile', 'e2e', 'run', '--rm', '--no-deps', '--build', 'e2e') + $playwright)

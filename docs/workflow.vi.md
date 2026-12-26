@@ -28,14 +28,14 @@ Mục tiêu: bạn chỉ chạy bộ đầy đủ một lần cho mỗi lượt 
 | Tầng | Ai chạy | Lệnh | Khi nào |
 | --- | --- | --- | --- |
 | 1 | Claude | `pwsh scripts/quick.ps1` (chỉ kiểm file đổi so với `main`; `-Uncommitted` khi đang sửa; thêm `-Integration '<bộ lọc>'` khi đụng DB, migration, API) | Trước mỗi lần giao; phải xanh |
-| 2 | Claude | Đúng test đang đỏ: vitest một file, `dotnet test` có `--filter`, `pwsh scripts/design-parity.ps1 -SkipPrototype -Route <màn>` | Khi sửa một lỗi đã biết |
+| 2 | Claude | Đúng test đang đỏ: vitest một file, `dotnet test` có `--filter` | Khi sửa một lỗi đã biết |
 | 3 | Bạn | `pwsh scripts/verify.ps1` | Mọi thay đổi code, một lần mỗi lượt giao |
 | 3 | Bạn | `pwsh scripts/e2e.ps1`, hoặc chỉ spec liên quan: `-Spec <file> -Isolated` | Khi đổi UI, luồng người dùng, API mà web hoặc admin gọi |
 | 3 | Bạn | `pwsh scripts/lighthouse.ps1` | Khi đổi giao diện public (giữ Lighthouse ≥ 95) |
 | 3 | Bạn | Workflow `test.yml` | Trước deploy, hoặc thay cho chạy e2e trên máy |
 
 - Claude không chạy lệnh tầng 3 dưới bất kỳ dạng nào. `.claude/settings.json` từ chối các dạng thường gặp; luật prefix không kín tuyệt đối nên luật trong `CLAUDE.md` mới là luật chính.
-- Mỗi lần chạy ghi một file tóm tắt mọi lỗi, Claude tự đọc: `.verify-tmp/quick/summary.md`, `.verify-tmp/verify/summary.md`, `test-results/e2e/summary.md`, `tests/e2e/parity/__summary__/summary.md`.
+- Mỗi lần chạy ghi một file tóm tắt mọi lỗi, Claude tự đọc: `.verify-tmp/quick/summary.md`, `.verify-tmp/verify/summary.md`, `test-results/e2e/summary.md`.
 - Chạy lại phần đỏ: `verify.ps1 -Only '<các bước đỏ>'`, `e2e.ps1 -Spec <file> -Isolated`, `e2e.ps1 -LastFailed`.
 - Không sửa test, nới ngưỡng hay thêm `skip` để cho qua. Claude không nói tầng 3 "đã xanh" khi chưa có file tóm tắt hoặc kết quả bạn gửi.
 

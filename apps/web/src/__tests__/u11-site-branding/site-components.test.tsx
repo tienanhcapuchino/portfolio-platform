@@ -139,7 +139,7 @@ describe('the footer of the public site (BR25.2, BR25.4)', () => {
     render(<SiteFooter locale="en" siteName="Tien Anh" />);
 
     expect(screen.getByTestId('footer-copyright')).toHaveTextContent(
-      '© Tien Anh. Built, deployed and run by the owner.',
+      `© ${year} Tien Anh. Built, deployed and run by the owner.`,
     );
   });
 
@@ -147,7 +147,7 @@ describe('the footer of the public site (BR25.2, BR25.4)', () => {
     render(<SiteFooter locale="vi" siteName="A" copyrightText={text} />);
 
     expect(screen.getByTestId('footer-copyright')).toHaveTextContent(
-      '© A. Tự xây, tự deploy, tự vận hành.',
+      `© ${year} A. Tự xây, tự deploy, tự vận hành.`,
     );
   });
 
