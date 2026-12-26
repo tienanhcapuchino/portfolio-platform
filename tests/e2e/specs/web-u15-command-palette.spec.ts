@@ -197,7 +197,7 @@ const LONG_NAMES = [
 ] as const;
 
 for (const path of ['/projects', '/vi/projects']) {
-  for (const width of [390, 1440]) {
+  for (const width of [320, 390, 768, 1440]) {
     test(`a long name of a project is whole in the palette, ${path} at ${width}`, async ({
       page,
     }) => {

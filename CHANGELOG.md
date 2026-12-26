@@ -53,6 +53,11 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ### Fixed
 
+- Home: the figures and the label over the run wrap instead of spilling when a visitor spreads the text (WCAG 1.4.12) (12a).
+- CV page: paragraphs and points keep a readable length of about 72 characters on a wide screen (12b).
+- CV PDF: section headings and the names of positions and projects are larger than the text (12c).
+- Home: no word stands alone under the tool wall or in the question of the run (12d).
+- Tests: the long names of the command palette are checked at 320 and 768 as well (12e).
 - Link previews: a description cut between words no longer ends on a joining word such as "and" or "và" (11c).
 - Footer: the default copyright carries the year again, taken from Ho Chi Minh City time; a text saved in Branding still wins (11b).
 - Command palette: a long name of a project wraps instead of being cut at the right edge of its option (11a).

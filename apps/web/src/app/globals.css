@@ -930,3 +930,57 @@ html .pj-pic.pj-cab .lc svg {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   }
 }
+
+/* 12a: the figures of the home page wrap when a figure is wider than its column (a visitor may spread the text). Every cell has
+   the line and its padding; the list starts that much to the left, and 2 px are cut from that side, which hides the line of the
+   first cell of a row and leaves the frame of the focus of a link whole. At the usual spacing the cells are where the two or four
+   columns of the prototype put them. A cell is one pixel wider than it counts in its row: a figure may be a fraction of a pixel
+   wider than its column ("40.000" at 320) without wrapping. */
+.pf .pf-g {
+  --pf-pad: calc(1.25rem + 1px);
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: calc(-1 * var(--pf-pad));
+  clip-path: inset(-12px -12px -12px 2px);
+}
+.pf .pf-g li:nth-child(n) {
+  flex: 0 0 calc(50% - var(--pf-pad) / 2 + 1px);
+  margin-right: -1px;
+  padding-left: calc(var(--pf-pad) - 1px);
+  border-left: 1px solid var(--rule);
+}
+.pf .pf-g li:nth-child(odd) {
+  flex-basis: calc(50% + var(--pf-pad) / 2 + 1px);
+}
+@media (min-width: 60rem) {
+  .pf .pf-g {
+    --pf-pad: calc(2rem + 1px);
+  }
+  .pf .pf-g li:nth-child(n) {
+    flex-basis: calc(25% - var(--pf-pad) / 4 + 1px);
+  }
+  .pf .pf-g li:nth-child(4n + 1) {
+    flex-basis: calc(25% + var(--pf-pad) * 3 / 4 + 1px);
+  }
+}
+/* 12a: the label over the run of the back end takes the height its words need. */
+.hz .hz-me {
+  height: auto;
+  min-height: 3.25rem;
+  white-space: normal;
+}
+/* 12b: a line of the CV stays short enough to read on a wide screen. */
+@media (min-width: 60rem) {
+  .sheetcv .role-body :is(p, li) {
+    max-width: 72ch;
+    text-wrap: pretty;
+  }
+}
+/* 12d: no word alone on the last line under the tool wall or in the question of the run. */
+#w-cap,
+.hz-cap small {
+  text-wrap: pretty;
+}
+.hz .hz-run h2 {
+  text-wrap: balance;
+}
