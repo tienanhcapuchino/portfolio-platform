@@ -580,9 +580,10 @@ a.button,
   opacity: 0.7;
 }
 
+/* Below the fixed header: the header lies over the notification (z-index 80 against 50). */
 .contact-toast {
   position: fixed;
-  top: 1rem;
+  top: calc(var(--header-height) + 0.75rem);
   left: 50%;
   z-index: 50;
   display: flex;
