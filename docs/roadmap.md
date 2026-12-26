@@ -26,7 +26,7 @@ Cập nhật 21/12/2026. Gộp từ `inception/units-generation/unit-of-work.md`
 | 4 | U10 `u10-launch-readiness` | Màn hình kiểm tra ra mắt và xác nhận | U6, U7 | M | Chưa |
 | 5 | U9 `u9-analytics` | Ghi lượt tải CV, dashboard Umami và UTM | U3, U4 | M | Chưa |
 | 6 | U13 `u13-change-password` | Admin tự đổi mật khẩu (ưu tiên thấp) | U4 | M | Chưa |
-| 7 | U15 `u15-public-site-v2` | Thiết kế lại public site theo "tường dụng cụ": 5 theme mới, font, trang chủ, dự án, mô phỏng luồng (editor admin), CV in, command palette, sửa lỗi theme admin | U3, U6, U11 | L | Plan đã duyệt, chờ build ([work/261222-u15-public-site-v2.md](work/261222-u15-public-site-v2.md)) |
+| 7 | U15 `u15-public-site-v2` | Thiết kế lại public site theo "tường dụng cụ": 5 theme mới, font, trang chủ, dự án, mô phỏng luồng (editor admin), CV in, command palette, sửa lỗi theme admin | U3, U6, U11 | L | Đã deploy 25/12 và đợt sửa 26/12/2026 ([runbook](runbooks/deploy-public-site-v2.md)); còn chuyển parity sang so ảnh chụp chính site và đo Lighthouse |
 
 ## Việc mở ngoài Unit
 
