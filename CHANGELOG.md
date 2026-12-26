@@ -53,6 +53,10 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ### Fixed
 
+- Case studies: on a very narrow screen the picture of a simulation reaches both edges (13b).
+- Case studies: the small words of the phone pictures are larger and stay inside their boxes (13c).
+- Smart Cabinet: the words on the cabinet of the project page are larger and readable on a phone (13d).
+- Tests: the size of every word of the simulations is measured on narrow screens (13a).
 - Home: the figures and the label over the run wrap instead of spilling when a visitor spreads the text (WCAG 1.4.12) (12a).
 - CV page: paragraphs and points keep a readable length of about 72 characters on a wide screen (12b).
 - CV PDF: section headings and the names of positions and projects are larger than the text (12c).

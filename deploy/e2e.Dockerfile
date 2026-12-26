@@ -13,6 +13,8 @@ COPY packages/flow-sim/package.json packages/flow-sim/
 COPY tests/e2e/package.json tests/e2e/
 RUN pnpm install --frozen-lockfile --filter "@portfolio/e2e..."
 COPY packages/design-tokens/src packages/design-tokens/src
+# web-u15-sim-labels draws every simulation with the code of the site.
+COPY packages/flow-sim/src packages/flow-sim/src
 COPY tests/e2e tests/e2e
 WORKDIR /repo/tests/e2e
 CMD ["node_modules/.bin/playwright", "test"]

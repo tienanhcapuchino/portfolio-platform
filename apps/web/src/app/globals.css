@@ -984,3 +984,44 @@ html .pj-pic.pj-cab .lc svg {
 .hz .hz-run h2 {
   text-wrap: balance;
 }
+
+/* 13b: on a very narrow screen the picture of a simulation reaches both edges, so its words are as large as they can be. */
+@media (max-width: 22.99rem) {
+  html .flow .flow-stage {
+    margin-inline: -1.25rem;
+    padding: 0;
+    border-radius: 0;
+    box-shadow:
+      inset 0 1px 0 var(--rule),
+      inset 0 -1px 0 var(--rule);
+  }
+}
+/* 13c: the small words of the phone pictures, one pixel larger; from 48rem on they are as they were. */
+@media (max-width: 47.99rem) {
+  .flow
+    .stg.nr
+    :is(
+      .g-n .su,
+      .g-l,
+      .rc-s,
+      .fl-t,
+      .sg-t,
+      .sg-tb,
+      .sg-badge text,
+      .sg-bot text,
+      .g-plus text,
+      .db-x text
+    ) {
+    font-size: 14px;
+  }
+}
+/* 13d: the words of the cabinet on the project page; the small picture on the list of projects is another drawing. */
+.loan-cab .lc-tx,
+.loan-cab .lc-no {
+  font-size: 13px;
+}
+@media (max-width: 43.99rem) {
+  .loan .loan-cab.lc {
+    max-width: 13rem;
+  }
+}
