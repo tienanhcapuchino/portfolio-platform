@@ -897,3 +897,38 @@ html .pj-pic.pj-cab .lc svg {
   width: 100%;
   height: 100%;
 }
+
+/* The camera case: two cards, "before" and "now", laid out like the two of the first case, so the note about the newest
+   records stays with the number of today. Not in the prototype, which leaves the two numbers bare. */
+.dg.pages .dg-nums {
+  margin-bottom: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.dg.pages .dg-nums p {
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.dg.pages .dg-nums .now {
+  background: var(--wall);
+  box-shadow: none;
+  color: var(--acc-text);
+}
+.dg.pages .dg-nums small {
+  display: block;
+  margin-top: 0.75rem;
+  font: 600 1rem/1.35 var(--f);
+  color: var(--ink);
+}
+@media (min-width: 40rem) {
+  .dg.pages .dg-nums {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 60rem) {
+  .dg.pages .dg-nums {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}

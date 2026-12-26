@@ -71,4 +71,14 @@ describe('the figure of the camera case (D2)', () => {
     expect(screen.getByRole('img').getAttribute('aria-label')).toContain('500 pages of 32');
     expect(container.querySelector('.dg-pages, .dg-now')).toBeNull();
   });
+
+  it('keeps the newest records with the number of today, as two cards side by side', () => {
+    const { container } = render(<CaseFigure figure="nvr" locale="en" />);
+
+    expect(container.querySelector('.dg-nums .now')).toHaveTextContent(
+      'plus the newest records from the recorder',
+    );
+    const css = readFileSync(path.resolve('src/app/globals.css'), 'utf8');
+    expect(css).toMatch(/\.dg\.pages \.dg-nums p \{[^}]*background: var\(--panel\);/);
+  });
 });

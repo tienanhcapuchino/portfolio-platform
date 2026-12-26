@@ -52,6 +52,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ### Fixed
 
+- Home page, camera case: the two numbers are now two cards and the note about the newest records sits with "1 database query", not under "about 500".
 - Contact page: the notification after "Send the slip" showed behind the fixed header; it now starts below it.
 - Tests: the sign-in hook of the public branding spec may take 90 s, as waiting for a fresh app code can use the default 30 s.
 - Admin: the session is checked when the tab shows again even right after the screen appears; the test of this failed now and then.

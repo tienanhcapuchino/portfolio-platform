@@ -88,13 +88,17 @@ export function CaseFigure({
             <b>{tr(locale, 'about 500', 'khoảng 500')}</b>{' '}
             <span>{tr(locale, 'pages read from the recorder', 'trang từ đầu ghi')}</span>
           </p>
-          <p className="now">
-            <b>1</b> <span>{tr(locale, 'database query', 'truy vấn database')}</span>
+          <p className="now dk">
+            <b>1</b> <span>{tr(locale, 'database query', 'truy vấn database')}</span>{' '}
+            <small>
+              {tr(
+                locale,
+                'plus the newest records from the recorder',
+                'cộng phần mới nhất từ đầu ghi',
+              )}
+            </small>
           </p>
         </div>
-        <p className="dg-k">
-          {tr(locale, 'plus the newest records from the recorder', 'cộng phần mới nhất từ đầu ghi')}
-        </p>
       </div>
     );
   }
