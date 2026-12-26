@@ -2,6 +2,7 @@
 
 - Cỡ: M (lô 1–6, 8) và L nhẹ cho lô 7 (migration), kế hoạch riêng: [261225-showcase-admin.md](261225-showcase-admin.md).
 - Nhánh: `fix/u15-content-polish`. Một commit sau khi đủ 8 lô và ba lệnh tầng 3 xanh. Không push.
+- Trạng thái: Đã merge (PR #49) và deploy `096f206` ngày 26/12/2026.
 
 ## Các lô
 

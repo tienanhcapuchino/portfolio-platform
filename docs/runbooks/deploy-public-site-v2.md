@@ -2,7 +2,12 @@
 
 > **Từ 25/12/2026 nội dung prod sửa trong admin; không chạy seed design mock lên prod nữa.** `seed-design-mock` thay toàn bộ hồ sơ, kinh nghiệm, kỹ năng và dự án.
 
-**Trạng thái (26/12/2026):** lần deploy đầu có U15 (migration `20261222142258_AddPublicSiteV2`, dừng site và nạp mock) **đã làm ngày 25/12/2026**, không làm lại. Các bước của lần đó nằm trong lịch sử git của file này.
+**Trạng thái (26/12/2026):** prod chạy `096f206a94d893c9e2dfc4ddd8305819fbe0a236`, bản trước đó là `70673f5f244b9e619caf4e79aab102348bd4f8e0`.
+
+| Ngày       | Bản                | Migration                                               | Ghi chú                                                                        |
+| ---------- | ------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| 25/12/2026 | `70673f5` (U15)    | `20261222142258_AddPublicSiteV2`                        | Dừng site và nạp mock; không làm lại. Các bước nằm trong lịch sử git           |
+| 26/12/2026 | `096f206` (PR #49) | `20261225134529_ShortNameByLanguage`, không tương thích | `deploy.yml` run `51919653171` xanh: test, migrate, smoke test, promote, prune |
 
 Cách vào máy chủ, tài khoản dùng cho từng lệnh và tên database nằm ở repo private `portfolio-runbook`; ở đây dùng `<db>`.
 
@@ -12,50 +17,42 @@ Cách vào máy chủ, tài khoản dùng cho từng lệnh và tên database n�
 - Không khởi động lại PostgreSQL, không `docker compose down`, không `prune`.
 - `psql`, `pg_dump`, `pg_restore` chạy bằng `sudo -u postgres` qua kết nối cục bộ, nên cần tài khoản quản trị có `sudo`. Không dùng role của ứng dụng: `pg_hba.conf` chỉ cho role đó vào từ container. Không gõ mật khẩu vào lệnh.
 
-## 1. Deploy đợt sửa sau U15 (PR #49)
+## 1. Deploy thường
 
-Deploy thường bằng `deploy.yml`: không dừng site trước, không xóa dữ liệu, không seed. Khác thường ngày ở một điểm: migration `20261225134529_ShortNameByLanguage` **không tương thích ngược**. Nó đổi `showcase.shortName` của dự án từ một chuỗi thành `{vi, en}`, hai bên cùng lấy tên cũ. Image API cũ đọc dữ liệu mới sẽ trả 500 ở mọi trang dự án, và cả `rollback.yml` lẫn bước tự `restore` của `deploy.yml` đều không đụng database.
+`deploy.yml` với `ref` là SHA trên `main`, `mode` = `deploy`, `skip_tests` = false, rồi duyệt Environment `production`. Không dừng site, không xóa dữ liệu, không seed. Workflow tự chạy `test.yml` trước (lượt ngày 26/12 mất khoảng 30 phút tới lúc bản mới chạy). Bước Lighthouse trong `test.yml` **đang tắt tạm** từ 25/12/2026, nên xanh không nói gì về điểm Lighthouse.
 
-Đợt này không đổi Compose, `.env`, Cloudflare hay `deploy.yml`.
-
-### Trước khi duyệt
-
-- [ ] PR #49 đã merge vào `main`, CI xanh, ghi lại SHA sẽ deploy: `<sha-mới>`.
-- [ ] `test.yml` xanh trên SHA đó. Bước Lighthouse trong workflow này **đang tắt tạm** (từ 25/12/2026), nên workflow xanh không nói gì về điểm Lighthouse.
-- [ ] Ghi SHA đang chạy: `release.sh status` → `<sha-cũ>`.
-- [ ] Sao lưu database (nên làm; đường quay lại ở mục 2 không cần tới):
+Trước khi duyệt, xem đợt đó có migration không tương thích ngược không. Có thì sao lưu database và chuẩn bị sẵn đường quay lại:
 
 ```bash
 umask 077
-sudo -u postgres pg_dump -d <db> -Fc > before-shortname.dump
-pg_restore --list before-shortname.dump | grep -c 'TABLE DATA'
+sudo -u postgres pg_dump -d <db> -Fc > before-<tên-đợt>.dump
+pg_restore --list before-<tên-đợt>.dump | grep -c 'TABLE DATA'
 ```
 
-- [ ] Mở sẵn một phiên `psql` chưa mở giao dịch nào, và khối SQL ở mục 2.
+| Kết quả                  | Trạng thái                                                              | Làm gì                                       |
+| ------------------------ | ----------------------------------------------------------------------- | -------------------------------------------- |
+| Xanh                     | Bản mới chạy                                                            | Kiểm ở dưới                                  |
+| Đỏ ở `pull`, `preflight` | Schema cũ, bản cũ vẫn chạy                                              | Sửa nguyên nhân, chạy lại                    |
+| Đỏ ở `migrate`           | Migration nằm trong giao dịch nên dữ liệu còn cũ                        | Kiểm site mở được, sửa nguyên nhân, chạy lại |
+| Đỏ từ `up` trở đi        | Bản cũ được bật lại trên **schema và dữ liệu mới**; database giữ nguyên | Xem đợt đó có cần mục 2, hoặc deploy bản sửa |
 
-### Deploy
-
-Chạy `deploy.yml` với `ref` = `<sha-mới>`, `mode` = `deploy`, `skip_tests` = false, rồi duyệt Environment `production`. Trong vài phút giữa lúc migrate và lúc bật image mới, API cũ có thể trả lỗi ở trang dự án.
-
-| Kết quả                  | Trạng thái                                                    | Làm gì                                              |
-| ------------------------ | ------------------------------------------------------------- | --------------------------------------------------- |
-| Xanh                     | Bản mới chạy                                                  | Kiểm ở dưới                                         |
-| Đỏ ở `pull`, `preflight` | Schema cũ, bản cũ vẫn chạy                                    | Sửa nguyên nhân, chạy lại                           |
-| Đỏ ở `migrate`           | Migration nằm trong giao dịch nên dữ liệu còn cũ              | Kiểm trang dự án mở được, sửa nguyên nhân, chạy lại |
-| Đỏ từ `up` trở đi        | Bản cũ được bật lại trên **dữ liệu mới**: trang dự án lỗi 500 | Chạy ngay khối SQL ở mục 2, hoặc deploy lại bản mới |
-
-### Kiểm và sửa nội dung
+Kiểm sau deploy:
 
 - [ ] Đợi khoảng một phút (web giữ dữ liệu cũ tối đa 60 giây), rồi mở trang chủ, Dự án, một dự án có mô phỏng, CV, Liên hệ, ở `/` và `/vi`.
 - [ ] Gửi thử một thư từ trang Liên hệ, thấy thư trong admin.
 - [ ] Tải CV PDF hai ngôn ngữ, bấm thử một link.
 - [ ] `odoo-school` vẫn mở bình thường.
-- [ ] Admin > Projects, phần "Home page and list": điền tên ngắn tiếng Việt nếu muốn khác tiếng Anh.
-- [ ] Admin, mô phỏng NHG: sửa chữ và vị trí của bước 5. Kịch bản nằm trong database; chưa sửa thì khối cam vẫn quay về giữa ống.
+
+Sau đợt 26/12 còn hai việc sửa nội dung trong admin (làm rồi thì bỏ qua):
+
+- [ ] Projects, phần "Home page and list": tên ngắn tiếng Việt, nếu muốn khác tiếng Anh.
+- [ ] Mô phỏng NHG, bước 5: vị trí `p` = (556, 150) như bước 4; chữ EN "Count both sides" / "1,000 records sent, so the new system must hold 1,000 before the next batch starts.", VI "Đếm lại hai bên" / "Gửi 1.000 hồ sơ, bên mới phải nhận đủ 1.000 thì mới chuyển lô tiếp.". Kịch bản nằm trong database nên deploy không đổi nó.
 
 ## 2. Quay lại image cũ qua `ShortNameByLanguage`
 
-Chạy `rollback.yml` với `<sha-cũ>` và để nó **chờ duyệt**. Chạy khối SQL dưới đây, rồi duyệt ngay. Khối này làm đúng việc của `Down` và xóa dòng lịch sử, để lần deploy sau chạy `Up` lại. Đừng chạy riêng câu `UPDATE`.
+Áp dụng khi quay từ bản đang chạy về `70673f5`. Image API cũ đọc `showcase.shortName` dạng `{vi, en}` sẽ trả 500 ở mọi trang dự án, và `rollback.yml` không đụng database.
+
+Chạy `rollback.yml` với `70673f5f244b9e619caf4e79aab102348bd4f8e0` và để nó **chờ duyệt**. Chạy khối SQL dưới đây, rồi duyệt ngay. Khối này làm đúng việc của `Down` và xóa dòng lịch sử, để lần deploy sau chạy `Up` lại. Đừng chạy riêng câu `UPDATE`.
 
 ```bash
 sudo -u postgres psql -d <db>
@@ -93,7 +90,7 @@ docker run --rm --network none -v portfolio_mediadata:/to -v "$PWD":/from:ro alp
 docker start portfolio-rustfs-1
 ```
 
-Rồi chạy `rollback.yml` với SHA chạy trước ngày 25/12/2026 (`<sha-trước-u15>`). Máy chủ chỉ giữ 3 bản gần nhất: nếu bản đó đã bị dọn, chạy `deploy.yml` với SHA đó và `skip_tests`.
+Rồi chạy `rollback.yml` với SHA chạy trước ngày 25/12/2026 (`<sha-trước-u15>`). Máy chủ chỉ giữ image của bản đang chạy; thư mục của 3 bản gần nhất còn lại để `rollback.yml` kéo lại image từ GHCR. Nếu thư mục của bản đó đã bị dọn, chạy `deploy.yml` với SHA đó và `skip_tests`.
 
 Kiểm: trang chủ mở được, đăng nhập admin và lưu Branding không lỗi.
 

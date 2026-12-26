@@ -1,6 +1,6 @@
 # Sửa phần showcase của dự án trong admin (cỡ M, 25/12/2026)
 
-Nhánh: `fix/u15-content-polish` · Unit: U15 · Trạng thái: đã duyệt 25/12/2026, đang kiểm chứng
+Nhánh: `fix/u15-content-polish` · Unit: U15 · Trạng thái: đã duyệt 25/12/2026. Đã merge (PR #49) và deploy `096f206` ngày 26/12/2026.
 
 Lô 7 của đợt sửa sau deploy ([261225-post-deploy-fixes.md](261225-post-deploy-fixes.md)).
 

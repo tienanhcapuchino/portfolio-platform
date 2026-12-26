@@ -1,6 +1,6 @@
 # Mô phỏng Smart Cabinet và NHG (lô 9b, cỡ M, 25/12/2026)
 
-Nhánh: `fix/u15-content-polish` · Unit: U15 · Trạng thái: chờ kiểm chứng (parity còn đỏ từ trước)
+Nhánh: `fix/u15-content-polish` · Unit: U15 · Trạng thái: xong (parity còn đỏ từ trước). Đã merge (PR #49) và deploy `096f206` ngày 26/12/2026.
 
 ## Hiện trạng
 
