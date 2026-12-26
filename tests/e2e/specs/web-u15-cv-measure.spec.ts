@@ -29,7 +29,8 @@ for (const path of ['/cv', '/vi/cv']) {
               left: column.clientWidth - el.clientWidth,
             };
           }, LONG);
-        expect(measure.characters, selector).toBeLessThanOrEqual(75);
+        // 14c: 68ch. Barlow is narrow, so a column of 72 zeros held up to 92 letters, past the 65 to 90 a reader follows.
+        expect(measure.characters, selector).toBeLessThanOrEqual(69);
         if (width === 390) {
           // A narrow screen keeps the whole column.
           expect(measure.left, selector).toBeLessThanOrEqual(32);

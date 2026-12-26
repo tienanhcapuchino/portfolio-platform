@@ -339,6 +339,7 @@ export function ExperienceRoute({ locale, page }: Pick<HomeData, 'locale' | 'pag
                       key={`${label}-${index}`}
                       className={`rm-s ${bar.kind ?? 'ft'}${bar.now ? ' now' : ''}`}
                       style={{
+                        ['--at' as string]: mapX(from, last).toFixed(2),
                         left: a,
                         width: `calc(${b} - ${a})`,
                         top: `calc(${bar.lane ?? 0} * var(--lane))`,

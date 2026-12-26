@@ -53,6 +53,11 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ### Fixed
 
+- Home: on a phone the years and labels of the route map no longer touch; the figure of the camera case reads more calmly in Vietnamese.
+- Home: the camera case shows a square for each of the 500 pages before, and the 30 days kept in the database with the newest records now (14d).
+- Home: the line of the tool wall no longer ends on one word (14a).
+- Home and projects: the labels of the route map and long figures of a case study stay inside the screen when a visitor spreads the text (14b).
+- CV: a line is at most 68 characters wide on a large screen (14c).
 - Case studies: on a very narrow screen the picture of a simulation reaches both edges (13b).
 - Case studies: the small words of the phone pictures are larger and stay inside their boxes (13c).
 - Smart Cabinet: the words on the cabinet of the project page are larger and readable on a phone (13d).
