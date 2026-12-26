@@ -60,7 +60,7 @@ export function ThemeToggle({ label, toDark, toLight }: ThemeToggleProps) {
       data-testid="theme-toggle"
       data-parity="theme-toggle"
     >
-      <ProtoIcon name="moon" />
+      <ProtoIcon name={dark ? 'sun' : 'moon'} />
     </button>
   );
 }

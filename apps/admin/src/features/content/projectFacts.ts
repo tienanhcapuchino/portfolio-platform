@@ -2,6 +2,8 @@ import type { ProjectDto, ProjectRequest } from './contentApi';
 import { flowDraftOf, flowRequest } from './flowDraft';
 import type { FlowDraft } from './flowDraft';
 import { emptyLocalized, localizedBody, localizedOf } from './limits';
+import { emptyShowcase, showcaseOf, showcaseRequest } from './projectShowcase';
+import type { ShowcaseDraft } from './projectShowcase';
 
 type L = { vi: string; en: string };
 
@@ -40,6 +42,9 @@ export interface Facts {
   flow: FlowDraft | null;
   /** A stored scenario this build cannot draft (a renderer it does not know): a save leaves it as it is. */
   flowKept: boolean;
+  /** How the home page and the list show the project, and whether the api has one stored. */
+  showcase: ShowcaseDraft;
+  showcaseStored: boolean;
 }
 
 export const emptyFacts = (): Facts => ({
@@ -61,6 +66,8 @@ export const emptyFacts = (): Facts => ({
   periodEnd: '',
   flow: null,
   flowKept: false,
+  showcase: emptyShowcase(),
+  showcaseStored: false,
 });
 
 export function factsOf(project: ProjectDto | null): Facts {
@@ -89,6 +96,8 @@ export function factsOf(project: ProjectDto | null): Facts {
     periodEnd: (project.period?.end ?? '').slice(0, 7),
     flow: flowDraftOf(project.flowScenario),
     flowKept: Boolean(project.flowScenario) && flowDraftOf(project.flowScenario) === null,
+    showcase: showcaseOf(project.showcase),
+    showcaseStored: Boolean(project.showcase),
   };
 }
 
@@ -135,5 +144,6 @@ export function factsRequest(facts: Facts): Partial<ProjectRequest> {
       : facts.flowKept
         ? {}
         : { clearFlowScenario: true }),
+    ...showcaseRequest(facts.showcase, facts.showcaseStored),
   };
 }

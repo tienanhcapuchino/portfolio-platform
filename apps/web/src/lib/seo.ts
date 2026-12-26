@@ -3,14 +3,30 @@ import { LOCALES, siteUrl, type Locale } from '@/lib/config';
 import { localizedPath } from '@/lib/locale-path';
 
 export const DESCRIPTION_MAX = 160;
+/* A whole sentence shorter than this says too little to stand for the page. */
+const SENTENCE_MIN = 70;
 
-/** Collapses blanks and cuts to the limit with an ellipsis (PS26). */
+/**
+ * Collapses blanks and cuts to the limit (PS26): after the last whole sentence that fits, else after the last whole word with an
+ * ellipsis. A word is cut only when the text has no blank to cut at.
+ */
 export function truncateDescription(text: string, max: number = DESCRIPTION_MAX): string {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (clean.length <= max) {
     return clean;
   }
-  return `${clean.slice(0, max - 1).trimEnd()}…`;
+  // The end of a sentence is a mark with a blank after it: the point of "tienanh2709.id.vn" or of ".NET" is not one.
+  const ends = [...clean.slice(0, max + 1).matchAll(/[.!?](?= )/g)]
+    .map((match) => match.index + 1)
+    .filter((end) => end <= max);
+  const sentence = ends.at(-1);
+  if (sentence !== undefined && sentence >= SENTENCE_MIN) {
+    return clean.slice(0, sentence);
+  }
+  // One place is kept for the ellipsis; the blank right after the last word that fits counts.
+  const blank = clean.lastIndexOf(' ', max - 1);
+  const words = clean.slice(0, blank > 0 ? blank : max - 1);
+  return `${words.replace(/[\s,;:.!?([\-–—/&+]+$/, '')}…`;
 }
 
 /** The first paragraph of Markdown as plain text, for a description when nothing better exists (PS26). */

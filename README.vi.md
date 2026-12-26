@@ -2,7 +2,7 @@
 
 > English: [README.md](README.md). Bản này là tài liệu tiếng Việt chi tiết về trạng thái và lộ trình.
 
-Website portfolio cá nhân cho một Senior Backend Developer: CV, blog kỹ thuật và case study dự án, song ngữ Việt/Anh, kèm API .NET và trang admin. Bản thân hệ thống cũng là một case study (API, CI/CD, hạ tầng bảo mật, quan sát được). Mục tiêu và phạm vi: [docs/vision.md](docs/vision.md).
+Website portfolio cá nhân của một kỹ sư back-end: CV và case study dự án, song ngữ Việt/Anh, kèm API .NET và trang admin. Bản thân hệ thống cũng là một case study (API, CI/CD, hạ tầng bảo mật, quan sát được). Mục tiêu và phạm vi: [docs/vision.md](docs/vision.md).
 
 ## Trạng thái hiện tại (19/12/2026)
 
@@ -36,50 +36,50 @@ Dự án đi theo quy trình AI-DLC bản gọn do chủ dự án thiết kế (
 
 Mỗi bolt là một Unit, làm trên nhánh `unit/<tên>` và vào `main` qua Pull Request. Chi tiết: [bolt-plan.md](docs/inception/delivery-planning/bolt-plan.md), [unit-of-work.md](docs/inception/units-generation/unit-of-work.md). Công việc đăng nhập và khung admin được tách thành intent riêng `261209-admin-auth-shell` với bốn Unit (`u1-password-login`, `u2-two-factor`, `u3-lockout-limits`, `u4-admin-shell`), thay cho Unit `u4-auth-admin-shell` ban đầu ([docs/admin-auth-shell/](docs/admin-auth-shell/)).
 
-| Bolt | Unit | Nội dung | Trạng thái |
-| --- | --- | --- | --- |
-| 1 | U1 `u1-skeleton` | Lát cắt mỏng chạy xuyên suốt stack | Xong, đã deploy |
-| 2 | U2 `u2-content-api` | Mô hình nội dung và API đọc song ngữ | Xong, đã deploy |
-| 3 | U3 `u3-public-site` | Trang public song ngữ, CV PDF | Xong, đã deploy |
-| 4 | U4 `u4-auth-admin-shell` | Đăng nhập admin, 2FA, khung admin | Xong, đã deploy (10–11/12/2026), làm bằng bốn Unit con: `u1-password-login`, `u2-two-factor`, `u3-lockout-limits`, `u4-admin-shell` |
-| 5 | U8 `u8-contact` | Form liên hệ chống lạm dụng, inbox | Xong, đã deploy (11/12/2026), làm bằng ba Unit con: `u1-contact-api`, `u2-admin-inbox`, `u3-contact-page` |
-| 6 | U5 `u5-media` | Tải và phục vụ ảnh | Xong, đã deploy (13/12/2026) |
-| 7 | U6 `u6-admin-content` | Quản lý nội dung trong admin | Xong, đã deploy (14/12/2026); bản vá lỗi hiển thị trạng thái đã deploy (15/12/2026) |
-| 8 | U11 `u11-site-branding` | Logo, favicon, theme, tên site và bản quyền song ngữ cấu hình từ admin | Xong, đã deploy (19/12/2026) |
-| 9 | U12 `u12-cv-template` | Cấu hình mẫu CV | Chưa |
-| 10 | U14 `u14-home-bot-verify` | Cloudflare bot verify khi vào trang chủ | Chưa |
-| 11 | U7 `u7-blog` | Blog song ngữ | Chưa |
-| 12 | U10 `u10-launch-readiness` | Kiểm tra trước khi ra mắt | Chưa |
-| 13 | U9 `u9-analytics` | Lượt tải CV và dashboard | Chưa |
-| 14 | U13 `u13-change-password` | Admin đổi mật khẩu (ưu tiên thấp, làm cuối) | Chưa |
+| Bolt | Unit                       | Nội dung                                                               | Trạng thái                                                                                                                          |
+| ---- | -------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | U1 `u1-skeleton`           | Lát cắt mỏng chạy xuyên suốt stack                                     | Xong, đã deploy                                                                                                                     |
+| 2    | U2 `u2-content-api`        | Mô hình nội dung và API đọc song ngữ                                   | Xong, đã deploy                                                                                                                     |
+| 3    | U3 `u3-public-site`        | Trang public song ngữ, CV PDF                                          | Xong, đã deploy                                                                                                                     |
+| 4    | U4 `u4-auth-admin-shell`   | Đăng nhập admin, 2FA, khung admin                                      | Xong, đã deploy (10–11/12/2026), làm bằng bốn Unit con: `u1-password-login`, `u2-two-factor`, `u3-lockout-limits`, `u4-admin-shell` |
+| 5    | U8 `u8-contact`            | Form liên hệ chống lạm dụng, inbox                                     | Xong, đã deploy (11/12/2026), làm bằng ba Unit con: `u1-contact-api`, `u2-admin-inbox`, `u3-contact-page`                           |
+| 6    | U5 `u5-media`              | Tải và phục vụ ảnh                                                     | Xong, đã deploy (13/12/2026)                                                                                                        |
+| 7    | U6 `u6-admin-content`      | Quản lý nội dung trong admin                                           | Xong, đã deploy (14/12/2026); bản vá lỗi hiển thị trạng thái đã deploy (15/12/2026)                                                 |
+| 8    | U11 `u11-site-branding`    | Logo, favicon, theme, tên site và bản quyền song ngữ cấu hình từ admin | Xong, đã deploy (19/12/2026)                                                                                                        |
+| 9    | U12 `u12-cv-template`      | Cấu hình mẫu CV                                                        | Chưa                                                                                                                                |
+| 10   | U14 `u14-home-bot-verify`  | Cloudflare bot verify khi vào trang chủ                                | Chưa                                                                                                                                |
+| 11   | U7 `u7-blog`               | Blog song ngữ                                                          | Chưa                                                                                                                                |
+| 12   | U10 `u10-launch-readiness` | Kiểm tra trước khi ra mắt                                              | Chưa                                                                                                                                |
+| 13   | U9 `u9-analytics`          | Lượt tải CV và dashboard                                               | Chưa                                                                                                                                |
+| 14   | U13 `u13-change-password`  | Admin đổi mật khẩu (ưu tiên thấp, làm cuối)                            | Chưa                                                                                                                                |
 
 ## Kiến trúc và stack
 
-| Tầng | Công nghệ |
-| --- | --- |
-| Public site | Next.js, khởi từ template Magic UI Portfolio ([nguồn gốc](apps/web/NOTICE.md)), Tailwind |
-| Admin | Vite + React (shadcn/ui) |
-| Backend | .NET 10 Minimal API, Clean Architecture rút gọn, EF Core + Npgsql, Serilog → Seq |
-| Database | PostgreSQL 17 trên host, database và user riêng cho portfolio |
-| Media (U5, đã deploy) | RustFS self-host, backup sang Cloudflare R2 |
-| Analytics (dự kiến, U9) | Umami self-hosted; lượt tải CV do API tự ghi |
-| Hạ tầng | Một VPS Ubuntu dùng chung, Docker Compose, Cloudflare Tunnel/Access |
-| CI/CD | GitHub Actions + GHCR; `ci.yml` chạy build, lint và test đơn vị/tích hợp/UI trên mỗi PR; test stack đầy đủ chạy trước deploy và hằng đêm (`nightly.yml`); deploy chạy tay |
+| Tầng                    | Công nghệ                                                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public site             | Next.js, khởi từ template Magic UI Portfolio ([nguồn gốc](apps/web/NOTICE.md)), Tailwind                                                                                  |
+| Admin                   | Vite + React (shadcn/ui)                                                                                                                                                  |
+| Backend                 | .NET 10 Minimal API, Clean Architecture rút gọn, EF Core + Npgsql, Serilog → Seq                                                                                          |
+| Database                | PostgreSQL 17 trên host, database và user riêng cho portfolio                                                                                                             |
+| Media (U5, đã deploy)   | RustFS self-host, backup sang Cloudflare R2                                                                                                                               |
+| Analytics (dự kiến, U9) | Umami self-hosted; lượt tải CV do API tự ghi                                                                                                                              |
+| Hạ tầng                 | Một VPS Ubuntu dùng chung, Docker Compose, Cloudflare Tunnel/Access                                                                                                       |
+| CI/CD                   | GitHub Actions + GHCR; `ci.yml` chạy build, lint và test đơn vị/tích hợp/UI trên mỗi PR; test stack đầy đủ chạy trước deploy và hằng đêm (`nightly.yml`); deploy chạy tay |
 
 Ràng buộc: không dùng dịch vụ AWS; không publish port trong Compose; không commit secret; mọi thao tác trên VPS không được ảnh hưởng Odoo `odoo-school`. Đầy đủ: [docs/technical-environment.md](docs/technical-environment.md) và [các ADR](docs/adr/README.md).
 
 ## Cấu trúc repo
 
-| Đường dẫn | Nội dung |
-| --- | --- |
-| `apps/web/`, `apps/admin/` | Trang public và trang admin |
-| `packages/design-tokens/`, `packages/api-client/` | Design token và client API dùng chung |
-| `src/` | `Portfolio.Api`, `.Application`, `.Domain`, `.Infrastructure`, `.DbTools` |
-| `tests/` | Test đơn vị, tích hợp (Testcontainers), E2E (Playwright) |
-| `deploy/` | Dockerfile, Compose, smoke, Seq, Lighthouse |
-| `scripts/` | Verify, skeleton check, E2E, chuẩn bị database |
-| `docs/` | Tài liệu dự án ([mục lục](docs/README.md), [log ADR](docs/adr/README.md)) |
-| `docs/work/` | Mỗi tính năng một file việc: kế hoạch, quyết định, kết quả kiểm chứng |
+| Đường dẫn                                         | Nội dung                                                                  |
+| ------------------------------------------------- | ------------------------------------------------------------------------- |
+| `apps/web/`, `apps/admin/`                        | Trang public và trang admin                                               |
+| `packages/design-tokens/`, `packages/api-client/` | Design token và client API dùng chung                                     |
+| `src/`                                            | `Portfolio.Api`, `.Application`, `.Domain`, `.Infrastructure`, `.DbTools` |
+| `tests/`                                          | Test đơn vị, tích hợp (Testcontainers), E2E (Playwright)                  |
+| `deploy/`                                         | Dockerfile, Compose, smoke, Seq, Lighthouse                               |
+| `scripts/`                                        | Verify, skeleton check, E2E, chuẩn bị database                            |
+| `docs/`                                           | Tài liệu dự án ([mục lục](docs/README.md), [log ADR](docs/adr/README.md)) |
+| `docs/work/`                                      | Mỗi tính năng một file việc: kế hoạch, quyết định, kết quả kiểm chứng     |
 
 ## Chạy cục bộ (Windows)
 
@@ -115,22 +115,22 @@ Chuẩn bị PostgreSQL, branch protection và checklist deploy: [deploy/README.
 
 ## Tài liệu
 
-| Muốn biết | Đọc |
-| --- | --- |
-| Vì sao và cho ai | [vision.md](docs/vision.md), [intent-statement.md](docs/ideation/intent-capture/intent-statement.md) |
-| Yêu cầu và user story | [requirements.md](docs/inception/requirements-analysis/requirements.md), [stories.md](docs/inception/user-stories/stories.md) |
-| Giao diện | [mockups.md](docs/inception/refined-mockups/mockups.md), [interaction-spec.md](docs/inception/refined-mockups/interaction-spec.md) |
-| Thiết kế và hợp đồng | [components.md](docs/inception/domain-design/components.md), [contract-summary.md](docs/inception/contract-design/contract-summary.md) |
-| Thiết kế chi tiết các Unit | [u1-skeleton](docs/construction/u1-skeleton/), [u2-content-api](docs/construction/u2-content-api/), [u3-public-site](docs/construction/u3-public-site/) |
-| Đăng nhập và khung admin (yêu cầu, thiết kế, từng Unit) | [docs/admin-auth-shell/](docs/admin-auth-shell/) |
-| Làm lại giao diện public site | [docs/public-site-redesign/](docs/public-site-redesign/) |
-| Form liên hệ (yêu cầu, thiết kế, từng Unit) | [docs/contact-form/](docs/contact-form/) |
-| Media (U5) | [docs/u5-media/](docs/u5-media/) |
-| Quản lý nội dung trong admin (U6, đã deploy) | [docs/u6-admin-content/](docs/u6-admin-content/) |
-| Vận hành production (tổng quan) | [docs/operation/README.md](docs/operation/README.md), [deploy/README.md](deploy/README.md) |
-| Guideline kỹ thuật ban đầu | [01-guideline-ky-thuat.md](docs/01-guideline-ky-thuat.md) |
-| Quy trình làm việc | [workflow.vi.md](docs/workflow.vi.md) (tiếng Anh: [workflow.md](docs/workflow.md)) |
-| Thứ tự và trạng thái các Unit | [roadmap.md](docs/roadmap.md) |
+| Muốn biết                                               | Đọc                                                                                                                                                     |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vì sao và cho ai                                        | [vision.md](docs/vision.md), [intent-statement.md](docs/ideation/intent-capture/intent-statement.md)                                                    |
+| Yêu cầu và user story                                   | [requirements.md](docs/inception/requirements-analysis/requirements.md), [stories.md](docs/inception/user-stories/stories.md)                           |
+| Giao diện                                               | [mockups.md](docs/inception/refined-mockups/mockups.md), [interaction-spec.md](docs/inception/refined-mockups/interaction-spec.md)                      |
+| Thiết kế và hợp đồng                                    | [components.md](docs/inception/domain-design/components.md), [contract-summary.md](docs/inception/contract-design/contract-summary.md)                  |
+| Thiết kế chi tiết các Unit                              | [u1-skeleton](docs/construction/u1-skeleton/), [u2-content-api](docs/construction/u2-content-api/), [u3-public-site](docs/construction/u3-public-site/) |
+| Đăng nhập và khung admin (yêu cầu, thiết kế, từng Unit) | [docs/admin-auth-shell/](docs/admin-auth-shell/)                                                                                                        |
+| Làm lại giao diện public site                           | [docs/public-site-redesign/](docs/public-site-redesign/)                                                                                                |
+| Form liên hệ (yêu cầu, thiết kế, từng Unit)             | [docs/contact-form/](docs/contact-form/)                                                                                                                |
+| Media (U5)                                              | [docs/u5-media/](docs/u5-media/)                                                                                                                        |
+| Quản lý nội dung trong admin (U6, đã deploy)            | [docs/u6-admin-content/](docs/u6-admin-content/)                                                                                                        |
+| Vận hành production (tổng quan)                         | [docs/operation/README.md](docs/operation/README.md), [deploy/README.md](deploy/README.md)                                                              |
+| Guideline kỹ thuật ban đầu                              | [01-guideline-ky-thuat.md](docs/01-guideline-ky-thuat.md)                                                                                               |
+| Quy trình làm việc                                      | [workflow.vi.md](docs/workflow.vi.md) (tiếng Anh: [workflow.md](docs/workflow.md))                                                                      |
+| Thứ tự và trạng thái các Unit                           | [roadmap.md](docs/roadmap.md)                                                                                                                           |
 
 Khi guideline ban đầu khác với tài liệu Inception hoặc Construction đã duyệt, lấy tài liệu đã duyệt.
 

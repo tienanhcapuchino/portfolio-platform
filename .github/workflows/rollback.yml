@@ -2,7 +2,8 @@ name: rollback
 
 # Manual only. Starts an older release that is still on the VPS (the last 3 are kept) and makes
 # it current. No tests and no migration: migrations are backward compatible, so the old images
-# run on the newer schema. When the release was cleaned up, the run says so; deploy that SHA
+# run on the newer schema. Two migrations are not: AddPublicSiteV2 and ShortNameByLanguage, see
+# docs/runbooks/deploy-public-site-v2.md before rolling back across either. When the release was cleaned up, the run says so; deploy that SHA
 # again with deploy.yml (skip_tests) instead.
 on:
   workflow_dispatch:

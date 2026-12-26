@@ -75,13 +75,16 @@ describe('before the page is interactive (NFR1.2)', () => {
 });
 
 describe('the form once it is ready', () => {
-  it('focuses no field by itself and asks nothing of Cloudflare until a value changes (NFR5.3)', async () => {
+  it('focuses no field by itself and asks nothing of Cloudflare until a field is entered (NFR5.3, V16.4)', async () => {
     await open();
 
     expect(input('name')).not.toHaveFocus();
     expect(screen.getByTestId('contact-submit')).toBeEnabled();
-    fireEvent.focus(input('email'));
+    fireEvent.focus(screen.getByTestId('contact-submit'));
     expect(scripts()).toHaveLength(0);
+
+    fireEvent.focus(input('email'));
+    expect(scripts()).toHaveLength(1);
 
     type('name', 'A');
     type('name', 'An');
@@ -149,7 +152,7 @@ describe('the form once it is ready', () => {
 });
 
 describe('sending (US1.2 to US1.4)', () => {
-  it('does not call the API without a token, and drops the notice when one arrives', async () => {
+  it('holds a press without a token, and sends once when the token arrives', async () => {
     const bodies = api();
     window.turnstile = turnstile;
     await open();
@@ -157,14 +160,49 @@ describe('sending (US1.2 to US1.4)', () => {
     await settle();
 
     press();
+    press();
 
+    const button = screen.getByTestId('contact-submit');
+    expect(button).toHaveTextContent('Verifying…');
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(input('body')).toHaveAttribute('readonly');
     expect(toast()).toContain('The verification is not finished yet');
     await settle();
     expect(bodies).toHaveLength(0);
-    expect(input('body').value).toBe(VALID.body);
 
     await giveToken(turnstile);
-    expect(toast()).toBeNull();
+    await waitFor(() => expect(toast()).toBe('Thank you, your message has been sent.'));
+    await giveToken(turnstile, 'token-2');
+    expect(bodies).toEqual([{ ...VALID, turnstileToken: 'token-1', website: '' }]);
+  });
+
+  it.each([
+    [
+      'breaks',
+      () => void turnstile.last()['error-callback'](),
+      'The verification could not be loaded',
+    ],
+    [
+      'runs out of time',
+      () => turnstile.last()['timeout-callback'](),
+      'The verification is not finished yet',
+    ],
+  ])('gives the button back when the check %s while a press waits', async (_name, end, message) => {
+    const bodies = api();
+    window.turnstile = turnstile;
+    await open();
+    fill();
+    await settle();
+    press();
+
+    await act(async () => end());
+
+    const button = screen.getByTestId('contact-submit');
+    expect(button).toHaveTextContent('Send');
+    expect(button).not.toHaveAttribute('aria-disabled');
+    expect(toast()).toContain(message);
+    await giveToken(turnstile);
+    expect(bodies).toHaveLength(0);
   });
 
   it('sends the trimmed values with the token, thanks, empties the form and renews the token', async () => {
@@ -291,7 +329,7 @@ describe('sending (US1.2 to US1.4)', () => {
     expect(turnstile.reset).toHaveBeenCalledTimes(1);
     // The old token is gone: a new press waits for the new one.
     press();
-    expect(toast()).toContain('The verification is not finished yet');
+    expect(screen.getByTestId('contact-submit')).toHaveTextContent('Verifying…');
     for (const spy of spies) {
       expect(spy).not.toHaveBeenCalled();
     }

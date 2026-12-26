@@ -53,7 +53,7 @@ describe('Hero with all the data (U15, AC7)', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'Tôi xây back end cho phần cứng thật.',
     );
-    expect(screen.getByTestId('hero-see-work')).toHaveTextContent('Xem việc tiêu biểu');
+    expect(screen.getByTestId('hero-see-work')).toHaveTextContent('Xem dự án tiêu biểu');
   });
 
   it('keeps the order: who, the h1, the lead, then the actions, and the board after the text', () => {

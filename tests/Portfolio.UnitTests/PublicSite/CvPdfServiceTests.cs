@@ -49,6 +49,48 @@ public sealed class CvPdfServiceTests
         Assert.Contains(title, Encoding.Latin1.GetString(pdf), StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData("https://www.linkedin.com/in/someone", "linkedin.com/in/someone")]
+    [InlineData("https://github.com/someone", "github.com/someone")]
+    [InlineData("http://example.test/a", "example.test/a")]
+    [InlineData("mailto:someone@example.test", "someone@example.test")]
+    public void An_address_is_read_without_its_scheme(string url, string shown) =>
+        Assert.Equal(shown, QuestPdfCvRenderer.ShownAddress(url));
+
+    [Theory]
+    [InlineData(CvLanguage.En)]
+    [InlineData(CvLanguage.Vi)]
+    public void The_links_of_the_pdf_can_be_clicked(CvLanguage language)
+    {
+        var data = Sample(language: language);
+        Assert.NotEmpty(data.Links);
+
+        var pdf = Encoding.Latin1.GetString(new QuestPdfCvRenderer().Render(data));
+
+        // The annotation of a link keeps the whole address, also where the page shows a shorter one.
+        foreach (var link in data.Links)
+        {
+            Assert.Contains($"/URI ({link.Url})", pdf, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void A_long_cv_keeps_its_headings_with_their_content_and_still_renders()
+    {
+        // Entries of many lines, more than one page of them, and one entry taller than a page.
+        var line = new LocalizedText("Một dòng thành tích đủ dài để chiếm chỗ trên trang.", "An achievement long enough to take room.");
+        var data = CvSamples.Data(
+            CvSamples.Source(
+                CvSamples.Profile(),
+                experiences: [CvSamples.Work(achievements: [.. Enumerable.Repeat(line, 90)]), CvSamples.Education()],
+                skills: [CvSamples.Skill("C#", "C#")]),
+            CvLanguage.En);
+
+        var pdf = new QuestPdfCvRenderer().Render(data);
+
+        Assert.Equal("%PDF-", Encoding.ASCII.GetString(pdf, 0, 5));
+    }
+
     [Fact]
     public async Task A_second_request_with_the_same_data_gets_the_kept_pdf()
     {

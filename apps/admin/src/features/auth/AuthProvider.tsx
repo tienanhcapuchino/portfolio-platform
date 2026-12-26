@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useLayoutEffect,
 } from 'react';
 import type { ReactNode } from 'react';
 import { useToast } from '@/components/Toast';
@@ -129,7 +130,8 @@ export function AuthProvider({
   const lastCheck = useRef<number | null>(null);
   const say = useRef({ toast, t });
 
-  useEffect(() => {
+  // Before the screen is painted: whoever sees it (the tab showing again) must not meet the state of the one before.
+  useLayoutEffect(() => {
     stateRef.current = state;
     say.current = { toast, t };
   });

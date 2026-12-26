@@ -9,6 +9,7 @@ import {
   ToolGroups,
 } from '@/components/pages/HomeSections';
 import { ErrorPage } from '@/components/layout/ErrorPage';
+import { PersonData } from '@/components/seo/PersonData';
 import { getPublicBranding } from '@/lib/api/branding';
 import { getCvAvailability, getProfilePage, getProjects } from '@/lib/api/content';
 import { ApiUnavailableError } from '@/lib/api/api-fetch';
@@ -16,7 +17,7 @@ import { LOCALES } from '@/lib/config';
 import { pick } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
 import {
-  avatarShareImage,
+  cardShareImage,
   profileOrNull,
   resolveLocale,
   siteNameOf,
@@ -38,7 +39,7 @@ export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
     description:
       firstParagraph(summary) ?? summary ?? headline ?? t('seo.home.description', { name }),
     available: LOCALES.filter((language) => pick(page?.profile?.headline, language) !== null),
-    image: avatarShareImage(page, locale),
+    image: cardShareImage(page, locale),
   });
 }
 
@@ -62,6 +63,7 @@ export default async function HomePage(props: LocaleParams) {
   const cv = availability?.kind === 'ok' ? availability.data : null;
   return (
     <div className="page home d w12" data-parity="app" data-testid="home-page">
+      <PersonData locale={locale} page={page.data} />
       <Hero
         locale={locale}
         page={page.data}

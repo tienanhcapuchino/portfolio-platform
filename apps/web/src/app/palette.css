@@ -4,7 +4,7 @@
  */
 
 .palette-button {
-  display: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
@@ -23,9 +23,10 @@
     color 0.2s;
 }
 
-@media (min-width: 48rem) {
-  .palette-button {
-    display: inline-flex;
+/* A touch screen has no Ctrl K: the button stays, without the keys written on it. */
+@media (max-width: 47.99rem) {
+  .palette-button kbd {
+    display: none;
   }
 }
 

@@ -84,7 +84,7 @@ describe('project list page (FR2.1, FR6.1)', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Projects');
     expect(page.querySelector('.eyebrow')).toHaveTextContent('2 systems');
     expect(page.querySelectorAll('.index > a.irow')).toHaveLength(2);
-    expect(screen.getByTestId('projects-count')).toHaveTextContent('2 of 2 systems shown');
+    expect(screen.getByTestId('projects-count')).toHaveTextContent(/^$/);
   });
 
   it('shows the cases the owner placed on the home page with the place and two numbers, and a link to each', async () => {
@@ -146,6 +146,15 @@ describe('project list page (FR2.1, FR6.1)', () => {
     expect(row).toHaveAttribute('href', '/projects/a');
   });
 
+  it('writes both ends of the period in a row when the project has an end', async () => {
+    content.getProjects.mockResolvedValue(
+      ok([{ ...summary('a'), period: { start: '2025-02', end: '2026-02' } }]),
+    );
+    await show(ProjectsPage(listProps()));
+
+    expect(screen.getByTestId('project-link-a')).toHaveTextContent('02/2025 – 02/2026');
+  });
+
   it('lists the newest project first, and the one without a period last', async () => {
     content.getProjects.mockResolvedValue(
       ok([
@@ -182,7 +191,7 @@ describe('project list page (FR2.1, FR6.1)', () => {
 
     fireEvent.click(screen.getByTestId('tag-all'));
     expect(screen.getByTestId('project-link-b')).not.toHaveStyle({ display: 'none' });
-    expect(screen.getByTestId('projects-count')).toHaveTextContent('2 of 2 systems shown');
+    expect(screen.getByTestId('projects-count')).toHaveTextContent(/^$/);
   });
 
   it('shows the count of zero and keeps the filter when no row carries the tag', async () => {
@@ -215,7 +224,7 @@ describe('project list page (FR2.1, FR6.1)', () => {
 describe('project detail page (FR2.2, FR6.1)', () => {
   const props = (locale = 'en') => params(locale, { slug: 'alpha' });
 
-  it('starts with the breadcrumb: home, the list, and the name of the project', async () => {
+  it('starts with the breadcrumb: the way back to the list and the name of the project', async () => {
     content.getProject.mockResolvedValue(ok(detail()));
     await show(ProjectPage(props('en')));
 
@@ -223,7 +232,7 @@ describe('project detail page (FR2.2, FR6.1)', () => {
     const crumbs = screen.getByTestId('project-crumbs');
     expect(page.firstElementChild).toBe(crumbs);
     expect(crumbs).toHaveAttribute('aria-label', 'You are here');
-    expect(screen.getByTestId('crumb-home')).toHaveAttribute('href', '/');
+    expect(screen.queryByTestId('crumb-home')).not.toBeInTheDocument();
     expect(screen.getByTestId('project-back')).toHaveAttribute('href', '/projects');
     expect(screen.getByTestId('project-back')).toHaveTextContent('Projects');
     const here = crumbs.querySelector('[aria-current="page"]')!;
@@ -236,8 +245,7 @@ describe('project detail page (FR2.2, FR6.1)', () => {
     content.getProject.mockResolvedValue(ok(detail()));
     await show(ProjectPage(props('vi')));
 
-    expect(screen.getByTestId('crumb-home')).toHaveAttribute('href', '/vi');
-    expect(screen.getByTestId('crumb-home')).toHaveTextContent('Trang chủ');
+    expect(screen.queryByTestId('crumb-home')).not.toBeInTheDocument();
     expect(screen.getByTestId('project-back')).toHaveAttribute('href', '/vi/projects');
     expect(screen.getByTestId('project-back')).toHaveTextContent('Dự án');
   });
@@ -401,5 +409,37 @@ describe('project detail page (FR2.2, FR6.1)', () => {
     content.getProject.mockResolvedValue({ kind: 'not-found' });
 
     await expect(ProjectPage(props())).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+});
+
+describe('the list under the featured systems', () => {
+  const both = [
+    { ...summary('a', ['React']), showcase: { homeCaseOrder: 1 } },
+    summary('b', ['React']),
+  ];
+  const listed = () =>
+    Array.from(document.querySelectorAll<HTMLElement>('.index > a.irow'))
+      .filter((row) => row.style.display !== 'none')
+      .map((row) => row.getAttribute('data-id'));
+
+  beforeEach(() => content.getProjects.mockResolvedValue(ok(both)));
+
+  it('holds only the other systems while no technology is chosen, without a count', async () => {
+    await show(ProjectsPage(listProps()));
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Other systems' })).toBeInTheDocument();
+    expect(listed()).toEqual(['b']);
+    expect(screen.getByTestId('projects-count')).toHaveTextContent(/^$/);
+    expect(screen.queryByTestId('crumbs')).not.toBeInTheDocument();
+  });
+
+  it('searches every system when a technology is chosen, and says how many it shows', async () => {
+    await show(ProjectsPage(listProps()));
+
+    fireEvent.click(screen.getByTestId('tag-React'));
+
+    expect(screen.getByRole('heading', { level: 2, name: 'All systems' })).toBeInTheDocument();
+    expect(listed()).toEqual(['a', 'b']);
+    expect(screen.getByTestId('projects-count')).toHaveTextContent('2 of 2 systems shown');
   });
 });

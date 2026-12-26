@@ -20,6 +20,7 @@ const I = {
     pStep: 'Step',
     queued: 'queued',
     xLog: 'Message log',
+    xShowLog: 'Show the technical log',
     xIllus: 'illustration, example IDs',
   },
   vi: {
@@ -27,7 +28,8 @@ const I = {
     pNext: 'Bước tiếp',
     pStep: 'Bước',
     queued: 'đang chờ',
-    xLog: 'Log message',
+    xLog: 'Nhật ký sự kiện',
+    xShowLog: 'Xem log kỹ thuật',
     xIllus: 'minh họa, mã là ví dụ',
   },
 };
@@ -318,7 +320,14 @@ const SCENES = {
           q(p[0], p[1] - p[3] / 2 + (p[3] < 78 ? 19 : 22)),
         ),
       PR = (p) =>
-        gBox(h, 'p', p, 'server', 'Processor', tr('once only', 'đúng một lần')).replace(
+        gBox(
+          h,
+          'p',
+          p,
+          'server',
+          'Processor',
+          tr('duplicates dropped', 'bỏ sự kiện trùng'),
+        ).replace(
           /<text class="su"([^>]*)>(.*?)<\/text>/,
           (m, a, s) =>
             `<text class="su yes"${a}>${s}</text><text class="su no"${a}>${tr('cannot save', 'không lưu được')}</text>`,
@@ -652,11 +661,11 @@ const RENDERERS = {
       `${Array.from({ length: 60 }, (_, i) => `<rect class="sg-pc" data-pc="${i}" x="${18 + (i % 10) * 26}" y="${30 + Math.floor(i / 10) * 26}" width="20" height="15" rx="3"/>`).join('')}
       <text class="sg-t sm" x="18" y="200">${tr('Each square stands for about', 'Mỗi ô là khoảng')}</text><text class="sg-t sm" x="18" y="216">${tr('85 of the 5,070 computers', '85 trong 5.070 máy')}</text>
       <rect class="sg-card" x="300" y="22" width="322" height="200" rx="6"/>
-      <g data-show="0">${['Disk health', 'Memory', 'Battery', 'Drivers'].map((x, i) => `<rect class="sg-chk" x="324" y="${56 + i * 34}" width="16" height="16" rx="4"/><text class="sg-tb" x="352" y="${69 + i * 34}">${x}</text>`).join('')}<text class="sg-t" x="324" y="44">${tr('Checklist: office laptop, v3', 'Checklist: laptop văn phòng, v3')}</text></g>
+      <g data-show="0">${[tr('Disk health', 'Ổ đĩa'), tr('Memory', 'Bộ nhớ'), tr('Battery', 'Pin'), tr('Drivers', 'Driver')].map((x, i) => `<rect class="sg-chk" x="324" y="${56 + i * 34}" width="16" height="16" rx="4"/><text class="sg-tb" x="352" y="${69 + i * 34}">${x}</text>`).join('')}<text class="sg-t" x="324" y="44">${tr('Checklist: office laptop, v3', 'Checklist: laptop văn phòng, v3')}</text></g>
       <g data-show="1"><text class="sg-big qc-n" x="461" y="118" text-anchor="middle">0</text><text class="sg-t" x="461" y="146" text-anchor="middle">${tr('computers checked', 'máy đã kiểm')}</text></g>
       <g data-show="2"><text class="sg-big" x="461" y="118" text-anchor="middle">201</text><text class="sg-t" x="461" y="146" text-anchor="middle">POST /results, PC-0412</text></g>
       <g data-show="3"><text class="sg-t" x="324" y="44">${tr('PC-0412, last 7 runs', 'PC-0412, 7 lần gần nhất')}</text>${[60, 64, 58, 70, 66, 72, 40].map((h, i) => `<rect class="sg-bar${i === 6 ? ' bad' : ''}" x="${340 + i * 38}" y="${196 - h * 1.8}" width="22" height="${h * 1.8}" rx="3"/>`).join('')}</g>
-      <g data-show="4"><rect class="sg-xl" x="410" y="58" width="102" height="118" rx="8"/><path class="sg-xlg" d="M410 96h102M410 124h102M410 152h102M444 58v118M478 58v118"/><text class="sg-t" x="461" y="200" text-anchor="middle">qc-report.xlsx, 5,070 ${tr('rows', 'dòng')}</text></g>
+      <g data-show="4"><rect class="sg-xl" x="410" y="58" width="102" height="118" rx="8"/><path class="sg-xlg" d="M410 96h102M410 124h102M410 152h102M444 58v118M478 58v118"/><text class="sg-t" x="461" y="200" text-anchor="middle">qc-report.xlsx, ${tr('5,070 rows', '5.070 dòng')}</text></g>
       <g class="sg-tok ring"><rect x="-14" y="-11" width="28" height="22" rx="5"/></g>`,
       tr(
         'A grid of computers turns green as the agents report their checks.',
@@ -671,7 +680,6 @@ const RENDERERS = {
       ${[
         [220, tr('Export', 'Xuất'), '1'],
         [320, tr('Map and clean', 'Ánh xạ, làm sạch'), '2'],
-        [420, tr('Check', 'Đối soát'), '4'],
       ]
         .map(
           ([x, l, on]) =>
@@ -679,12 +687,12 @@ const RENDERERS = {
         )
         .join('')}
       <rect class="sg-tank" x="500" y="36" width="112" height="164" rx="6"/><rect class="sg-lv lv-b" x="506" y="42" width="100" height="152" rx="6"/><text class="sg-t" x="556" y="224" text-anchor="middle">${tr('New LMS', 'LMS mới')}</text>
-      <g data-from="4" class="sg-badge"><rect x="372" y="62" width="96" height="24" rx="6"/><text x="420" y="78" text-anchor="middle">1,000 = 1,000</text></g>
+      <g data-from="4" class="sg-badge sg-match"><path class="sg-line" d="M140 188H500"/><rect x="200" y="176" width="240" height="24" rx="6"/><text x="320" y="192" text-anchor="middle">${tr('1,000 of 1,000 records match', 'Đủ 1.000 / 1.000 hồ sơ')}</text></g>
       <g data-from="5" class="sg-ppl">${[0, 1, 2, 3].map((i) => sic('user', 526 + i * 20, 22, 0.8)).join('')}</g>
       <g class="sg-tok blk"><rect x="-17" y="-10" width="34" height="20" rx="4"/></g>`,
       tr(
-        'Records flow in batches from the legacy tank, through export, mapping and checks, into the new LMS tank.',
-        'Dữ liệu chảy theo lô từ bồn cũ, qua xuất, ánh xạ và đối soát, vào bồn LMS mới.',
+        'Records flow in batches from the legacy tank, through export and mapping, into the new LMS tank, then both sides are counted.',
+        'Dữ liệu chảy theo lô từ bồn cũ, qua xuất và ánh xạ, vào bồn LMS mới, rồi đếm lại hai bên.',
       ),
     ),
   systems: (cfg) => systems(cfg),
@@ -719,21 +727,20 @@ const PHONE = {
       <g class="sg-tok ring" data-mv="131,70 131,70 131,70 131,70 131,70"><rect x="-16" y="-12" width="32" height="24" rx="5"/></g></svg>`;
   },
   'two-tanks':
-    () => `<svg class="stg stg-nhg nr" viewBox="0 0 360 312" role="img" aria-label="${tr('Records flow in batches from the legacy tank, through export, mapping and checks, into the new LMS tank.', 'Dữ liệu chảy theo lô từ bồn cũ, qua xuất, ánh xạ và đối soát, vào bồn LMS mới.')}"><path class="sg-pipe" d="M58 182V252H302V182"/>
+    () => `<svg class="stg stg-nhg nr" viewBox="0 0 360 312" role="img" aria-label="${tr('Records flow in batches from the legacy tank, through export and mapping, into the new LMS tank, then both sides are counted.', 'Dữ liệu chảy theo lô từ bồn cũ, qua xuất và ánh xạ, vào bồn LMS mới, rồi đếm lại hai bên.')}"><path class="sg-pipe" d="M58 182V252H302V182"/>
       <text class="sg-t" x="58" y="20" text-anchor="middle">${tr('Legacy system', 'Hệ thống cũ')}</text><rect class="sg-tank" x="12" y="32" width="92" height="150" rx="6"/><rect class="sg-lv lv-a" x="18" y="38" width="80" height="138" rx="6"/>
       <text class="sg-t" x="302" y="20" text-anchor="middle">${tr('New LMS', 'LMS mới')}</text><rect class="sg-tank" x="256" y="32" width="92" height="150" rx="6"/><rect class="sg-lv lv-b" x="262" y="38" width="80" height="138" rx="6"/>
       ${[
         [92, tr('Export', 'Xuất'), '1'],
         [180, tr('Map and clean', 'Ánh xạ, làm sạch'), '2'],
-        [268, tr('Check', 'Đối soát'), '4'],
       ]
         .map(
           ([x, l, on]) =>
             `<g data-on="${on}"><circle class="sg-box" cx="${x}" cy="252" r="18"/></g><text class="sg-t" x="${x}" y="294" text-anchor="middle">${l}</text>`,
         )
         .join('')}
-      <g data-from="4" class="sg-badge"><rect x="130" y="76" width="100" height="24" rx="6"/><text x="180" y="92" text-anchor="middle">1,000 = 1,000</text></g><g data-from="5" class="sg-ppl">${[0, 1, 2, 3].map((i) => sic('user', 150 + i * 20, 130, 0.8)).join('')}</g>
-      <g class="sg-tok blk" data-mv="58,60 92,252 180,252 302,150 268,252 302,60"><rect x="-17" y="-10" width="34" height="20" rx="4"/></g></svg>`,
+      <g data-from="4" class="sg-badge sg-match"><path class="sg-line" d="M104 88H256"/><rect x="116" y="68" width="128" height="40" rx="6"/><text x="180" y="85" text-anchor="middle">${tr('1,000 of 1,000', 'Đủ 1.000 / 1.000')}</text><text x="180" y="101" text-anchor="middle">${tr('records match', 'hồ sơ')}</text></g><g data-from="5" class="sg-ppl">${[0, 1, 2, 3].map((i) => sic('user', 150 + i * 20, 130, 0.8)).join('')}</g>
+      <g class="sg-tok blk" data-mv="58,60 92,252 180,252 302,150 302,150 302,60"><rect x="-17" y="-10" width="34" height="20" rx="4"/></g></svg>`,
 };
 /* The picture as `draw` in `initFlow` leaves it at the first step, written into the markup: the page shows it before the script
    runs and nothing moves when it does. The tags are the ones of this file, so a tag never holds a '>' inside a value. */
@@ -770,6 +777,14 @@ function firstPicture(html, f) {
     return out;
   });
 }
+/* the first lines of the log as the server writes them, without a time: the script empties the list and writes them again */
+const idleLines = (lines = []) =>
+  lines
+    .map(
+      ([who, msg, cls = '']) =>
+        `<li class="${cls}"><span class="t"></span><span class="who">${esc(who)}</span><span class="msg">${esc(msg)}</span></li>`,
+    )
+    .join('');
 function flowBlock(id) {
   const f = FLOWS[id],
     s = f.steps[0],
@@ -777,7 +792,7 @@ function flowBlock(id) {
   return `<div class="flow" id="flow" data-id="${id}"><div class="flow-stage" data-parity="flow-stage">${firstPicture(RENDERERS[f.renderer](f).replace('class="stg stg-', 'class="stg wd stg-') + (PHONE[f.renderer] ? PHONE[f.renderer]() : ''), f)}</div>${f.note ? `<p class="flow-note">${esc(tr(...f.note))}</p>` : ''}
     <div class="flow-body${f.hold ? ' hs' : ''}"><div class="flow-cap" data-parity="flow-caption" aria-live="polite"><span class="flow-n" id="flow-n">${t('pStep')} 1 / ${f.steps.length}</span><b id="flow-h">${esc(words[0])}</b><p id="flow-p">${esc(words[1])}</p>${s.link ? `<a class="d-link" id="flow-l" href="${esc(s.link[0])}">${esc(tr(s.link[1], s.link[2]))}</a>` : '<a class="d-link" id="flow-l" href="#/" hidden></a>'}</div>
     <div class="flow-ctl"><button class="btn" type="button" id="flow-prev" data-parity="flow-prev" disabled>${t('pBack')}</button><button class="btn primary" type="button" id="flow-next" data-parity="flow-next">${f.steps.length === 1 ? tr('Run it again', 'Chạy lại') : t('pNext')}</button><button class="btn" type="button" id="flow-play" data-parity="flow-play">${tr('Play it all', 'Chạy hết')}</button></div>${f.hold ? `<label class="sw flow-hold"><input type="checkbox" id="flow-hold" data-parity="flow-hold" /> ${esc(tr(...f.hold.label))}</label>` : ''}
-    <div class="lk-log loan-log"><header><span>${t('xLog')}</span><small>${t('xIllus')}</small></header><div role="log" aria-live="polite"><ol id="log" data-parity="flow-log"></ol></div></div></div></div>`;
+    <details class="lk-log loan-log"><summary>${t('xShowLog')}</summary><header><span>${t('xLog')}</span><small>${t('xIllus')}</small></header><div role="log" aria-live="polite"><ol id="log" data-parity="flow-log">${idleLines(s.log)}</ol></div></details></div></div>`;
 }
 function initFlow() {
   const wrap = $('#flow');
@@ -817,14 +832,14 @@ function initFlow() {
     const bad = (i) => (i === 23 || i === 41 ? 'bad' : 'ok');
     if (st > 1 || reduce) {
       pcs.forEach((r, i) => mark(i, bad(i)));
-      return num('5,070');
+      return num(tr('5,070', '5.070'));
     }
     let k = 0;
     qcT = setInterval(() => {
       if (k >= pcs.length) return clearInterval(qcT);
       mark(k, bad(k));
       k++;
-      num(Math.round((5070 * k) / pcs.length).toLocaleString('en-US'));
+      num(Math.round((5070 * k) / pcs.length).toLocaleString(tr('en-US', 'vi-VN')));
     }, 22);
   };
   const draw = (log) => {
@@ -923,6 +938,7 @@ function initFlow() {
       st,
     );
   };
+  followLog();
   const next = () => {
     if (stuck) return halt();
     if (st === f.steps.length - 1) {
@@ -1018,6 +1034,7 @@ function initFlow() {
       reduce ? 700 : f.scene ? 3200 : 1700,
     );
   };
+  $('#log').innerHTML = '';
   draw(true);
   return () => {
     clearInterval(timer);
@@ -1057,45 +1074,102 @@ function cabinetArt() {
     <rect class="lc-rd" x="139" y="22" width="48" height="36" rx="3"/><path class="lc-wave" d="M156 35q5 5 0 10M162 31q9 9 0 18M168 27q13 13 0 26"/>${[0, 1, 2, 3, 4, 5].map(door).join('')}
     <g class="lc-card"><g transform="rotate(-9 172 56)"><rect x="154" y="42" width="38" height="26" rx="3"/><path d="M160 50h9M160 60h22"/></g></g></svg>`;
 }
+const WAITING = ['cabinet-01', 'waiting for card…', 'wait', 0];
 function loanBlock() {
   const s = LOAN[0],
     words = lang === 'en' ? s.en : s.vi;
   return `<div class="loan"><div class="loan-cab lc" id="loan-cab" data-parity="flow-stage" data-st="0" aria-hidden="true">${cabinetArt()}</div>
-    <div class="loan-side"><ol class="loan-steps" id="loan-steps">${LOAN.map((s, i) => `<li${i === 0 ? ' class="on"' : ''}>${esc(lang === 'en' ? s.en[0] : s.vi[0])}</li>`).join('')}</ol><div class="loan-cap" data-parity="flow-caption" aria-live="polite"><b id="loan-h">${esc(words[0])}</b><p id="loan-p">${esc(words[1])}</p></div><button class="btn primary" type="button" id="loan-next" data-parity="flow-next">${esc(lang === 'en' ? s.btn[0] : s.btn[1])}</button>
-    <div class="lk-log loan-log"><header><span>${t('xLog')}</span><small>${t('xIllus')}</small></header><div role="log" aria-live="polite"><ol id="log" data-parity="flow-log"></ol></div></div></div></div>
-    <p class="fine">${tr('A simplified drawing. The real cabinets hold about 30 tools each.', 'Hình vẽ đơn giản. Tủ thật chứa khoảng 30 món mỗi tủ.')}</p>`;
+    <div class="loan-side"><ol class="loan-steps" id="loan-steps">${LOAN.map((s, i) => `<li${i === 0 ? ' class="on"' : ''}><button type="button"${i === 0 ? ' aria-current="step"' : ''}>${esc(lang === 'en' ? s.en[0] : s.vi[0])}</button></li>`).join('')}</ol><div class="loan-cap" data-parity="flow-caption" aria-live="polite"><b id="loan-h">${esc(words[0])}</b><p id="loan-p">${esc(words[1])}</p></div><div class="loan-ctl"><button class="btn" type="button" id="loan-prev" disabled>${t('pBack')}</button><button class="btn primary" type="button" id="loan-next" data-parity="flow-next">${esc(lang === 'en' ? s.btn[0] : s.btn[1])}</button><button class="btn" type="button" id="loan-play">${tr('Play it all', 'Chạy hết')}</button></div>
+    <details class="lk-log loan-log"><summary>${t('xShowLog')}</summary><header><span>${t('xLog')}</span><small>${t('xIllus')}</small></header><div role="log" aria-live="polite"><ol id="log" data-parity="flow-log">${idleLines([WAITING])}</ol></div></details></div></div>`;
 }
 function initLoan() {
   const cab = $('#loan-cab');
   if (!cab) return;
-  let st = 0;
+  let st = 0,
+    timer = null;
   clockMs = Date.now();
   logQ = Promise.resolve();
-  const waitLine = () =>
-    play([['cabinet-01', tr('waiting for card…', 'đang chờ thẻ…'), 'wait', 0]], 0);
+  const waitLine = () => play([WAITING], 0);
   const draw = () => {
     const s = LOAN[st];
     logMax = st;
     $('#loan-h').textContent = lang === 'en' ? s.en[0] : s.vi[0];
     $('#loan-p').textContent = lang === 'en' ? s.en[1] : s.vi[1];
     $('#loan-next').textContent = lang === 'en' ? s.btn[0] : s.btn[1];
+    $('#loan-prev').disabled = st === 0;
     $$('#loan-steps li').forEach((li, i) => {
       li.classList.toggle('on', i === st);
       li.classList.toggle('done', i < st);
+      if (i === st) li.firstElementChild.setAttribute('aria-current', 'step');
+      else li.firstElementChild.removeAttribute('aria-current');
     });
     cab.dataset.st = st;
   };
-  $('#loan-next').onclick = () => {
-    st = (st + 1) % LOAN.length;
+  /* one way for the buttons, the steps and the playing: the log holds the lines of every step up to the one shown */
+  const go = (to) => {
+    const from = st;
+    st = to;
+    if (to < from) logRewind(to + 1);
     draw();
-    if (st === 0) {
-      $('#log').innerHTML = '';
-      waitLine();
-    } else play(LOAN[st].log, st);
+    for (let i = from + 1; i <= to; i++) play(LOAN[i].log, i);
   };
+  const restart = () => {
+    st = 0;
+    logRewind(0);
+    $('#log').innerHTML = '';
+    draw();
+    waitLine();
+  };
+  const next = () => (st === LOAN.length - 1 ? restart() : go(st + 1));
+  const stop = () => {
+    clearInterval(timer);
+    timer = null;
+    $('#loan-play').textContent = tr('Play it all', 'Chạy hết');
+  };
+  $$('#loan-steps button').forEach((button, i) => {
+    button.onclick = () => {
+      stop();
+      go(i);
+    };
+  });
+  $('#loan-next').onclick = () => {
+    stop();
+    next();
+  };
+  $('#loan-prev').onclick = () => {
+    stop();
+    if (st > 0) go(st - 1);
+  };
+  $('#loan-play').onclick = () => {
+    if (timer) return stop();
+    if (st === LOAN.length - 1) restart();
+    $('#loan-play').textContent = tr('Pause', 'Dừng');
+    timer = setInterval(
+      () => {
+        if (!cab.isConnected) return clearInterval(timer);
+        go(st + 1);
+        if (st === LOAN.length - 1) stop();
+      },
+      reduce ? 700 : 1700,
+    );
+  };
+  followLog();
   draw();
+  $('#log').innerHTML = '';
   waitLine();
-  return logDrop;
+  return () => {
+    clearInterval(timer);
+    logDrop();
+  };
+}
+/* a log that was shut could not scroll: on opening it starts at its last line */
+function followLog() {
+  const box = $('.loan-log'),
+    ol = $('#log');
+  if (box && ol)
+    box.ontoggle = () => {
+      if (box.open) ol.scrollTop = ol.scrollHeight;
+    };
 }
 let clockMs = 0,
   logQ = Promise.resolve(),
@@ -1130,9 +1204,11 @@ function logLine(who, msg, cls = '', step = -1, at = null) {
   li.children[0].textContent = stamp();
   li.children[1].textContent = who;
   li.children[2].textContent = msg;
+  /* a reader who scrolled up to an earlier line is left there */
+  const atEnd = ol.scrollHeight - ol.scrollTop - ol.clientHeight < 8;
   ol.appendChild(li);
   while (ol.children.length > 60) ol.firstChild.remove();
-  ol.scrollTop = ol.scrollHeight;
+  if (atEnd) ol.scrollTop = ol.scrollHeight;
 }
 function play(lines, step = -1) {
   const at = $('#log'),

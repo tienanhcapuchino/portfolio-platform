@@ -1,7 +1,8 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { navPending } from '@/components/layout/nav-pending';
 import { ProtoIcon, type ProtoIconName } from '@/components/ui/ProtoIcon';
 import { SiteLink } from '@/components/ui/SiteLink';
 import { markOf } from '@/lib/branding/mark';
@@ -137,9 +138,16 @@ export function BrandLink({ href, siteName, ariaLabel, logo = null }: BrandLinkP
   );
 }
 
+/** The page the menu marks: the one asked for while it is on its way, else the one shown. */
+function useMarkedPath(): string {
+  const shown = stripLocale(usePathname() ?? '/');
+  const pending = useSyncExternalStore(navPending.subscribe, navPending.get, () => null);
+  return pending ?? shown;
+}
+
 /** The menu of the header: plain links, with `aria-current` for the page the visitor is on. */
 export function MainNav({ items }: NavProps) {
-  const pathname = stripLocale(usePathname() ?? '/');
+  const pathname = useMarkedPath();
   return (
     <ul className="main-nav-list">
       {items.map((item) => (
@@ -159,7 +167,7 @@ export function MainNav({ items }: NavProps) {
 
 /** The bar at the bottom of a small screen: an icon and a label for each page. */
 export function TabBar({ items }: NavProps) {
-  const pathname = stripLocale(usePathname() ?? '/');
+  const pathname = useMarkedPath();
   return (
     <ul className="tab-list">
       {items.map((item) => (

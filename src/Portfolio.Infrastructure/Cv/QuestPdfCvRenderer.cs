@@ -34,8 +34,8 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
             page.Content().Column(column =>
             {
                 column.Spacing(9);
-                Header(column, data);
-                Section(column, labels.Summary, body => body.Text(data.Summary));
+                Header(column, data, labels);
+                Section(column, labels.Summary, [body => body.Text(data.Summary)], gap: 0);
                 Experiences(column, labels.Experience, data.Work, labels);
                 Experiences(column, labels.Education, data.Education, labels);
                 Projects(column, labels.Projects, data.ProjectList);
@@ -52,7 +52,28 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
         return document.GeneratePdf();
     }
 
-    private static void Header(ColumnDescriptor column, CvData data)
+    /// <summary>An address as it is read: without its scheme and <c>www.</c>, so a line does not break in the middle of it.</summary>
+    public static string ShownAddress(string url)
+    {
+        ArgumentNullException.ThrowIfNull(url);
+        if (url.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase))
+        {
+            return url["mailto:".Length..];
+        }
+
+        var shown = url;
+        foreach (var prefix in (string[])["https://", "http://", "www."])
+        {
+            if (shown.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                shown = shown[prefix.Length..];
+            }
+        }
+
+        return shown;
+    }
+
+    private static void Header(ColumnDescriptor column, CvData data, Labels labels)
     {
         column.Item().Text(data.FullName).FontSize(22).Bold();
         if (data.Headline is not null)
@@ -60,35 +81,50 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
             column.Item().Text(data.Headline).FontSize(12).FontColor(Colors.Grey.Darken2);
         }
 
+        column.Item().Text(labels.Availability).FontColor(Colors.Grey.Darken2);
+
         if (data.Links.Count > 0)
         {
-            column.Item().Text(text =>
+            // Each link is a block of its own: a line that is full goes on with the next link, not inside an address.
+            column.Item().Inlined(line =>
             {
+                line.HorizontalSpacing(7);
                 for (var index = 0; index < data.Links.Count; index++)
                 {
                     var link = data.Links[index];
                     if (index > 0)
                     {
-                        text.Span("  |  ").FontColor(Colors.Grey.Medium);
+                        line.Item().Text("|").FontColor(Colors.Grey.Medium);
                     }
 
-                    var shown = link.Url.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase)
-                        ? link.Url["mailto:".Length..]
-                        : link.Url;
-                    text.Span(link.Label is null ? shown : $"{link.Label}: {shown}").FontColor(Colors.Blue.Darken2);
+                    var shown = ShownAddress(link.Url);
+                    line.Item().Text(text => text
+                        .Hyperlink(link.Label is null ? shown : $"{link.Label}: {shown}", link.Url)
+                        .FontColor(Colors.Blue.Darken2));
                 }
             });
         }
     }
 
-    private static void Section(ColumnDescriptor column, string title, Action<IContainer> body)
+    /// <summary>
+    /// A heading, its rule and its items. The heading goes to the next page together with the first item: it is never the last
+    /// thing on a page. An item taller than a page still breaks.
+    /// </summary>
+    private static void Section(ColumnDescriptor column, string title, IReadOnlyList<Action<IContainer>> items, float gap)
     {
         column.Item().Column(section =>
         {
-            section.Spacing(3);
-            section.Item().Text(title.ToUpperInvariant()).FontSize(10).Bold().FontColor(Colors.Grey.Darken3);
-            section.Item().LineHorizontal(0.75f).LineColor(Colors.Grey.Lighten1);
-            section.Item().PaddingTop(2).Element(body);
+            section.Item().PreventPageBreak().Column(head =>
+            {
+                head.Spacing(3);
+                head.Item().Text(title.ToUpperInvariant()).FontSize(10).Bold().FontColor(Colors.Grey.Darken3);
+                head.Item().LineHorizontal(0.75f).LineColor(Colors.Grey.Lighten1);
+                head.Item().PaddingTop(2).Element(items[0]);
+            });
+            foreach (var item in items.Skip(1))
+            {
+                section.Item().PaddingTop(gap).Element(item);
+            }
         });
     }
 
@@ -99,42 +135,35 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
             return;
         }
 
-        Section(column, title, body => body.Column(list =>
+        Section(column, title, [.. items.Select(item => (Action<IContainer>)(container => container.Column(entry =>
         {
-            list.Spacing(7);
-            foreach (var item in items)
+            entry.Spacing(1);
+            entry.Item().Row(row =>
             {
-                list.Item().Column(entry =>
+                row.RelativeItem().Text(text =>
                 {
-                    entry.Spacing(1);
-                    entry.Item().Row(row =>
-                    {
-                        row.RelativeItem().Text(text =>
-                        {
-                            text.Span(item.Role).Bold();
-                            text.Span($" - {item.Organization}");
-                        });
-                        if (!item.HideDates)
-                        {
-                            row.AutoItem().Text(Period(item, labels)).FontColor(Colors.Grey.Darken2);
-                        }
-                    });
-                    if (item.Description is not null)
-                    {
-                        entry.Item().Text(item.Description);
-                    }
+                    text.Span(item.Role).Bold();
+                    text.Span($" - {item.Organization}");
+                });
+                if (!item.HideDates)
+                {
+                    row.AutoItem().Text(Period(item, labels)).FontColor(Colors.Grey.Darken2);
+                }
+            });
+            if (item.Description is not null)
+            {
+                entry.Item().Text(item.Description);
+            }
 
-                    foreach (var achievement in item.Achievements)
-                    {
-                        entry.Item().Row(bullet =>
-                        {
-                            bullet.ConstantItem(10).Text("•");
-                            bullet.RelativeItem().Text(achievement);
-                        });
-                    }
+            foreach (var achievement in item.Achievements)
+            {
+                entry.Item().Row(bullet =>
+                {
+                    bullet.ConstantItem(10).Text("•");
+                    bullet.RelativeItem().Text(achievement);
                 });
             }
-        }));
+        })))], gap: 7);
     }
 
     private static void Projects(ColumnDescriptor column, string title, IReadOnlyList<CvProject> items)
@@ -144,41 +173,34 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
             return;
         }
 
-        Section(column, title, body => body.Column(list =>
+        Section(column, title, [.. items.Select(item => (Action<IContainer>)(container => container.ShowEntire().Column(entry =>
         {
-            list.Spacing(7);
-            foreach (var item in items)
+            entry.Spacing(1);
+            entry.Item().Text(item.Title).Bold();
+            if (item.Tags.Count > 0)
             {
-                list.Item().ShowEntire().Column(entry =>
+                entry.Item().Text(string.Join(", ", item.Tags)).FontColor(Colors.Grey.Darken2);
+            }
+
+            if (item.Summary is not null)
+            {
+                entry.Item().Text(item.Summary);
+            }
+
+            foreach (var highlight in item.Highlights)
+            {
+                entry.Item().Row(bullet =>
                 {
-                    entry.Spacing(1);
-                    entry.Item().Text(item.Title).Bold();
-                    if (item.Tags.Count > 0)
-                    {
-                        entry.Item().Text(string.Join(", ", item.Tags)).FontColor(Colors.Grey.Darken2);
-                    }
-
-                    if (item.Summary is not null)
-                    {
-                        entry.Item().Text(item.Summary);
-                    }
-
-                    foreach (var highlight in item.Highlights)
-                    {
-                        entry.Item().Row(bullet =>
-                        {
-                            bullet.ConstantItem(10).Text("•");
-                            bullet.RelativeItem().Text(highlight);
-                        });
-                    }
-
-                    if (item.Url is not null)
-                    {
-                        entry.Item().Text(item.Url).FontColor(Colors.Blue.Darken2);
-                    }
+                    bullet.ConstantItem(10).Text("•");
+                    bullet.RelativeItem().Text(highlight);
                 });
             }
-        }));
+
+            if (item.Url is not null)
+            {
+                entry.Item().Hyperlink(item.Url).Text(ShownAddress(item.Url)).FontColor(Colors.Blue.Darken2);
+            }
+        })))], gap: 7);
     }
 
     private static void Skills(ColumnDescriptor column, string title, IReadOnlyList<CvSkillGroup> groups)
@@ -188,22 +210,15 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
             return;
         }
 
-        Section(column, title, body => body.Column(list =>
+        Section(column, title, [.. groups.Select(group => (Action<IContainer>)(container => container.Text(text =>
         {
-            list.Spacing(2);
-            foreach (var group in groups)
+            if (group.Group is not null)
             {
-                list.Item().Text(text =>
-                {
-                    if (group.Group is not null)
-                    {
-                        text.Span(group.Group + ": ").Bold();
-                    }
-
-                    text.Span(string.Join(", ", group.Skills));
-                });
+                text.Span(group.Group + ": ").Bold();
             }
-        }));
+
+            text.Span(string.Join(", ", group.Skills));
+        })))], gap: 2);
     }
 
     private static string Period(CvExperience item, Labels labels) =>
@@ -218,10 +233,11 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
         string Education,
         string Projects,
         string Skills,
-        string Present)
+        string Present,
+        string Availability)
     {
         public static Labels For(CvLanguage language) => language == CvLanguage.Vi
-            ? new Labels("Sơ yếu lý lịch", "Tóm tắt", "Kinh nghiệm", "Học vấn", "Dự án", "Kỹ năng", "Hiện tại")
-            : new Labels("Curriculum vitae", "Summary", "Experience", "Education", "Projects", "Skills", "Present");
+            ? new Labels("CV", "Tóm tắt", "Kinh nghiệm", "Học vấn", "Dự án", "Kỹ năng", "Hiện tại", "Nhận việc toàn thời gian và dự án riêng")
+            : new Labels("Curriculum vitae", "Summary", "Experience", "Education", "Projects", "Skills", "Present", "Open to full-time roles and freelance projects");
     }
 }

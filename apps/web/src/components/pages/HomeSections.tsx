@@ -16,12 +16,16 @@ import {
 import {
   experiencesOf,
   formatMonth,
+  formatPeriod,
   pick,
   projectsFor,
   skillGroupsOf,
 } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
 import { localizedPath } from '@/lib/locale-path';
+
+/** The text the owner wrote for the portrait; the bare name is not one, a screen reader would only say the name twice. */
+const portraitAlt = (written: string | null, name: string) => (written === name ? null : written);
 
 export interface HomeData {
   readonly locale: Locale;
@@ -63,7 +67,10 @@ export function Hero({
           <img
             className="w-face"
             src={avatar.publicPath}
-            alt={pick(avatar.alt, locale) ?? t('home.hero.portrait', { name })}
+            alt={portraitAlt(pick(avatar.alt, locale), name) ?? t('home.hero.portrait', { name })}
+            // With its size given, the box is kept while the picture loads; without it the words of `alt` set the height.
+            width={128}
+            height={128}
             data-testid="media-image"
           />
         ) : (
@@ -76,6 +83,7 @@ export function Hero({
             {name}
           </p>
           {role ? <p className="w-role">{role}</p> : null}
+          <p className="w-open">{t('home.open')}</p>
         </div>
       </div>
       <h1 className="hz-h" id="h-top" data-parity="hero-title">
@@ -196,7 +204,9 @@ export function SelectedWork({ locale, projects }: Pick<HomeData, 'locale' | 'pr
                           {live ? t('home.work.live') : t('home.work.done')}
                           {project.period ? (
                             <small>
-                              {t('home.work.since', { date: formatMonth(project.period.start) })}
+                              {live
+                                ? t('home.work.since', { date: formatMonth(project.period.start) })
+                                : formatPeriod(project.period)}
                             </small>
                           ) : null}
                         </span>
@@ -228,16 +238,35 @@ export function SelectedWork({ locale, projects }: Pick<HomeData, 'locale' | 'pr
 
 /* The map of the experience: months before mid-2025 get 34% of the width, the busy part gets the rest (prototype v7). */
 const MAP_START = 2022 * 12 + 7;
-const MAP_END = 2027 * 12;
 const MAP_BREAK = 2025 * 12 + 6;
-function mapX(year: number, month: number): string {
-  const v = year * 12 + month - 1;
-  const f =
-    v < MAP_BREAK
-      ? ((v - MAP_START) / (MAP_BREAK - MAP_START)) * 0.34
-      : 0.34 + ((v - MAP_BREAK) / (MAP_END - MAP_BREAK)) * 0.66;
-  return `${(f * 100).toFixed(2)}%`;
+const FIRST_YEAR = 2023;
+/* A year this close before the marker of today (in percent of the map) would be printed under its word. */
+const UNDER_TODAY = 11;
+const UNDER_TODAY_NARROW = 30;
+
+const monthIndex = (year: number, month: number): number => year * 12 + month - 1;
+
+/** The month it is where the owner is; the page is rendered for each request, so the map follows the calendar. */
+function currentMonth(): { readonly year: number; readonly month: number } {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: 'numeric',
+  }).formatToParts(new Date());
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return { year: part('year'), month: part('month') };
 }
+
+/** The place of a month on the map, in percent. The map ends one month after `last`. */
+function mapX(index: number, last: number): number {
+  const f =
+    index < MAP_BREAK
+      ? ((index - MAP_START) / (MAP_BREAK - MAP_START)) * 0.34
+      : 0.34 + ((index - MAP_BREAK) / (last + 1 - MAP_BREAK)) * 0.66;
+  return f * 100;
+}
+
+const percent = (value: number): string => `${value.toFixed(2)}%`;
 
 /**
  * The experience as a route map (a picture of the same list that follows it, so it is hidden from screen readers) and the list of
@@ -253,6 +282,21 @@ export function ExperienceRoute({ locale, page }: Pick<HomeData, 'locale' | 'pag
     return null;
   }
   const bars = page.profile?.showcase?.routeMap ?? [];
+  const now = currentMonth();
+  const today = monthIndex(now.year, now.month);
+  // Work that goes on reaches today; a bar with an end keeps the month that was saved.
+  const spans = bars.map((bar) => ({
+    bar,
+    from: monthIndex(bar.fromYear ?? 2022, bar.fromMonth ?? 1),
+    to: bar.now || bar.toYear == null ? today : monthIndex(bar.toYear, bar.toMonth ?? 12),
+  }));
+  const last = Math.max(today, ...spans.map((span) => span.to));
+  const todayX = mapX(today, last);
+  const years = Array.from({ length: now.year - FIRST_YEAR + 1 }, (_, i) => FIRST_YEAR + i);
+  const yearClass = (x: number): string => {
+    const before = todayX - x;
+    return before < UNDER_TODAY ? 'rm-y under' : before < UNDER_TODAY_NARROW ? 'rm-y near' : 'rm-y';
+  };
   return (
     <section
       className="d-sec"
@@ -284,19 +328,22 @@ export function ExperienceRoute({ locale, page }: Pick<HomeData, 'locale' | 'pag
                 </span>
               </div>
               <div className="rm-plot">
-                {[2023, 2024, 2025, 2026].map((year) => (
-                  <span key={year} className="rm-y" style={{ left: mapX(year, 1) }}>
-                    {year}
-                  </span>
-                ))}
+                {years.map((year) => {
+                  const x = mapX(monthIndex(year, 1), last);
+                  return (
+                    <span key={year} className={yearClass(x)} style={{ left: percent(x) }}>
+                      {year}
+                    </span>
+                  );
+                })}
                 <span className="rm-br" style={{ left: '34%' }} />
-                {bars.map((bar, index) => {
+                {spans.map(({ bar, from, to }, index) => {
                   const label = pick(bar.label, locale);
                   if (label === null) {
                     return null;
                   }
-                  const a = mapX(bar.fromYear ?? 2022, bar.fromMonth ?? 1);
-                  const b = mapX(bar.toYear ?? 2026, bar.toMonth ?? 12);
+                  const a = percent(mapX(from, last));
+                  const b = percent(mapX(to, last));
                   return (
                     <span
                       key={`${label}-${index}`}
@@ -311,7 +358,7 @@ export function ExperienceRoute({ locale, page }: Pick<HomeData, 'locale' | 'pag
                     </span>
                   );
                 })}
-                <span className="rm-today" style={{ left: mapX(2026, 12) }}>
+                <span className="rm-today" style={{ left: percent(todayX) }}>
                   <i>{t('home.exp.today')}</i>
                 </span>
               </div>
@@ -388,7 +435,10 @@ function usedIn(skill: string, projects: readonly ProjectSummary[], locale: Loca
   return [...projectsFor(projects, locale)]
     .sort((a, b) => systemRank(a.slug) - systemRank(b.slug))
     .filter((project) => project.tags.some((tag) => names.includes(tag.trim().toLowerCase())))
-    .map((project) => project.showcase?.shortName || pick(project.title, locale) || project.slug);
+    .map(
+      (project) =>
+        pick(project.showcase?.shortName, locale) ?? pick(project.title, locale) ?? project.slug,
+    );
 }
 
 /** The skill groups: the label above, each tool with the systems it was used in. */
@@ -538,7 +588,7 @@ export function ClosingSection({
         <dl className="sg-slip">
           <div className="sg-top">
             <dt>{t('home.slip.title')}</dt>
-            <dd>No. 0001</dd>
+            <dd>{t('home.slip.number', { number: '0001' })}</dd>
           </div>
           <div>
             <dt>{t('home.slip.item')}</dt>

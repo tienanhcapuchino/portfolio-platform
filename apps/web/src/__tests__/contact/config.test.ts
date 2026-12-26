@@ -29,8 +29,8 @@ const request = () =>
 
 /** The policy as it was before the contact page existed (NFR3.1), with the report address of U6 at its end. */
 const OFF_POLICY =
-  "default-src 'self'; script-src 'self' 'nonce-n'; style-src 'self' 'unsafe-inline'; " +
-  "img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; " +
+  "default-src 'self'; script-src 'self' 'nonce-n' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; " +
+  "img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; object-src 'none'; " +
   "base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri /internal/csp-report";
 
 describe('when contact is on (NFR1.3)', () => {
@@ -93,9 +93,9 @@ describe('the policy of the pages (NFR3.1)', () => {
 
   it('adds Cloudflare to the scripts and the frames only while it is on', () => {
     expect(contentSecurityPolicy({ nonce: 'n', development: false, turnstile: true })).toBe(
-      OFF_POLICY.replace("'nonce-n';", "'nonce-n' https://challenges.cloudflare.com;").replace(
-        "connect-src 'self';",
-        "connect-src 'self'; frame-src 'self' https://challenges.cloudflare.com;",
+      OFF_POLICY.replace("'nonce-n' ", "'nonce-n' https://challenges.cloudflare.com ").replace(
+        'https://cloudflareinsights.com;',
+        "https://cloudflareinsights.com; frame-src 'self' https://challenges.cloudflare.com;",
       ),
     );
   });
@@ -104,9 +104,9 @@ describe('the policy of the pages (NFR3.1)', () => {
     const policyOf = () => proxy(request()).headers.get('Content-Security-Policy')!;
     vi.stubEnv('NODE_ENV', 'production');
 
-    expect(policyOf()).not.toContain('cloudflare');
+    expect(policyOf()).not.toContain('challenges.cloudflare.com');
     settings('true', '');
-    expect(policyOf()).not.toContain('cloudflare');
+    expect(policyOf()).not.toContain('challenges.cloudflare.com');
     settings('true', SITE_KEY);
     expect(policyOf()).toContain("frame-src 'self' https://challenges.cloudflare.com");
   });

@@ -1,6 +1,7 @@
 import type { I18n } from '@/i18n/I18nProvider';
 import type { ApiResult, FieldIssue, Language } from './contentApi';
 import { LIMITS } from './limits';
+import { SHOWCASE_LIMITS } from './projectShowcase';
 
 /** The limit of a field named by the API, for "at most N characters". */
 const FIELD_LIMITS: Record<string, number> = {
@@ -16,6 +17,13 @@ const FIELD_LIMITS: Record<string, number> = {
   achievements: LIMITS.achievement,
   name: LIMITS.skill,
   group: LIMITS.skill,
+  'showcase.shortName': SHOWCASE_LIMITS.shortName,
+  'showcase.oneLiner': SHOWCASE_LIMITS.oneLiner,
+  'showcase.board.title': SHOWCASE_LIMITS.board,
+  'showcase.board.where': SHOWCASE_LIMITS.board,
+  'showcase.proof.value': SHOWCASE_LIMITS.proofValue,
+  'showcase.proof.label': SHOWCASE_LIMITS.proofText,
+  'showcase.proof.name': SHOWCASE_LIMITS.proofText,
 };
 
 const format = (value: number) => value.toLocaleString('en-US');

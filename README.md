@@ -1,6 +1,6 @@
 # portfolio-platform
 
-The source of [tienanh2709.id.vn](https://tienanh2709.id.vn): a bilingual (English / Vietnamese) portfolio for a senior back-end developer, with a .NET API, an admin console to manage all content, and a production-style delivery pipeline. The site is the product, and the system behind it is a second case study.
+The source of [tienanh2709.id.vn](https://tienanh2709.id.vn): a bilingual (English / Vietnamese) portfolio of a back-end engineer, with a .NET API, an admin console to manage all content, and a production-style delivery pipeline. The site is the product, and the system behind it is a second case study.
 
 > Tiếng Việt: [README.vi.md](README.vi.md)
 
@@ -32,13 +32,13 @@ flowchart LR
 
 The API follows a slim Clean Architecture: `Portfolio.Domain` has no package dependencies, `Portfolio.Application` depends only on Domain, `Portfolio.Infrastructure` implements the ports, and `Portfolio.Api` is the composition root.
 
-| Layer | Technology |
-| --- | --- |
+| Layer       | Technology                                                                         |
+| ----------- | ---------------------------------------------------------------------------------- |
 | Public site | Next.js, Tailwind, started from a Magic UI template ([notice](apps/web/NOTICE.md)) |
-| Admin | Vite, React, shadcn/ui |
-| Back end | .NET 10, EF Core, Npgsql, Serilog |
-| Data | PostgreSQL 17, self-hosted object storage for media |
-| Delivery | GitHub Actions, GHCR, Docker Compose, Cloudflare Tunnel and Access |
+| Admin       | Vite, React, shadcn/ui                                                             |
+| Back end    | .NET 10, EF Core, Npgsql, Serilog                                                  |
+| Data        | PostgreSQL 17, self-hosted object storage for media                                |
+| Delivery    | GitHub Actions, GHCR, Docker Compose, Cloudflare Tunnel and Access                 |
 
 ## What to look at
 
@@ -102,15 +102,15 @@ Database preparation and deployment settings: [deploy/README.md](deploy/README.m
 
 ## Repository layout
 
-| Path | Contents |
-| --- | --- |
-| `src/` | API: Domain, Application, Infrastructure, Api, DbTools |
-| `apps/web/`, `apps/admin/` | Public site and admin console |
-| `packages/` | Shared design tokens and the generated API client |
-| `tests/` | Unit, integration (Testcontainers) and end-to-end (Playwright) tests |
-| `deploy/`, `scripts/` | Dockerfiles, Compose, smoke and load checks, PowerShell tooling |
-| `docs/` | Approved documents and the [decision log](docs/adr/README.md) |
-| `docs/work/` | One work file per feature: plan, decisions, verification results |
+| Path                       | Contents                                                             |
+| -------------------------- | -------------------------------------------------------------------- |
+| `src/`                     | API: Domain, Application, Infrastructure, Api, DbTools               |
+| `apps/web/`, `apps/admin/` | Public site and admin console                                        |
+| `packages/`                | Shared design tokens and the generated API client                    |
+| `tests/`                   | Unit, integration (Testcontainers) and end-to-end (Playwright) tests |
+| `deploy/`, `scripts/`      | Dockerfiles, Compose, smoke and load checks, PowerShell tooling      |
+| `docs/`                    | Approved documents and the [decision log](docs/adr/README.md)        |
+| `docs/work/`               | One work file per feature: plan, decisions, verification results     |
 
 ## License
 

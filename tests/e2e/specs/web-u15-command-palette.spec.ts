@@ -164,3 +164,26 @@ test('on a phone the palette fits the screen and the first commands can be reach
   expect(frame!.x + frame!.width).toBeLessThanOrEqual(390);
   await expect(options(page).first()).toBeInViewport();
 });
+
+test('the chosen command stays whole inside the list when the arrows go round', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 480 });
+  await page.goto('/projects');
+  await openByKey(page);
+  const list = dialog(page).getByRole('listbox');
+  const inside = () =>
+    list.evaluate((box) => {
+      const chosen = box.querySelector('[aria-selected="true"]')!.getBoundingClientRect();
+      const frame = box.getBoundingClientRect();
+      return chosen.top >= frame.top - 1 && chosen.bottom <= frame.bottom + 1;
+    });
+
+  await page.keyboard.press('ArrowUp');
+  await expect(options(page).last()).toHaveAttribute('aria-selected', 'true');
+  expect(await inside()).toBe(true);
+  await page.keyboard.press('ArrowDown');
+  await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
+  expect(await inside()).toBe(true);
+  await expect(search(page)).toBeFocused();
+});

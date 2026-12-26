@@ -60,7 +60,9 @@ test.describe('technology filter (FR2.1)', () => {
       new RegExp(`^${shown} of ${total}\\b`),
     );
     await page.getByTestId('tag-all').click();
-    expect(await visibleRows()).toBe(total);
+    // Under All the featured systems are told as cards above, and the list holds the others.
+    const featured = await page.getByTestId('projects-featured').locator('a').count();
+    expect(await visibleRows()).toBe(total - featured);
   });
 
   test('a technology in the address is chosen when the page opens', async ({ page }) => {

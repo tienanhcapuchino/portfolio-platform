@@ -12,9 +12,10 @@ import { getProject, getProjects } from '@/lib/api/content';
 import { caseSections } from '@/lib/content/case-body';
 import { type Locale } from '@/lib/config';
 import { availableLocales, labelledMetrics, pick, projectsFor } from '@/lib/content/localized';
+import { orderProjects } from '@/lib/content/project-order';
 import { translator } from '@/lib/i18n';
 import { localizedPath } from '@/lib/locale-path';
-import { avatarShareImage, profileOrNull, resolveLocale, siteNameOf } from '@/lib/page-data';
+import { cardShareImage, profileOrNull, resolveLocale, siteNameOf } from '@/lib/page-data';
 import { buildMetadata, firstParagraph, tabTitle } from '@/lib/seo';
 
 type Props = { readonly params: Promise<{ readonly locale: string; readonly slug: string }> };
@@ -50,14 +51,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     description:
       pick(project.summary, locale) ?? firstParagraph(pick(project.body, locale)) ?? title,
     available: availableLocales(project),
-    // The cover makes a large card; a project without one shows the picture of the profile.
+    // The cover makes a large card; a project without one shows the card of the site.
     image: project.cover
       ? {
           publicPath: project.cover.publicPath,
           alt: pick(project.cover.alt, locale) ?? title,
           wide: true,
         }
-      : avatarShareImage(profile, locale),
+      : cardShareImage(profile, locale),
   });
 }
 
@@ -115,14 +116,12 @@ export default async function ProjectPage(props: Props) {
       <Crumbs
         locale={locale}
         testId="project-crumbs"
-        trail={[
-          {
-            label: t('project.back'),
-            href: localizedPath(locale, '/projects'),
-            testId: 'project-back',
-          },
-          { label: title },
-        ]}
+        back={{
+          label: t('project.back'),
+          href: localizedPath(locale, '/projects'),
+          testId: 'project-back',
+        }}
+        trail={[{ label: title }]}
       />
       <div data-parity="app">
         <div className="pb dk" data-parity="banner">
@@ -247,13 +246,13 @@ export default async function ProjectPage(props: Props) {
   );
 }
 
-/** The project before and the one after this one in the list of the language, round the ends; null when there is no other. */
+/** The project before and the one after this one, in the order of the list page, round the ends; null when there is no other. */
 async function otherProjects(slug: string, locale: Locale) {
   const result = await getProjects('/projects/[slug]');
   if (result.kind !== 'ok') {
     return null;
   }
-  const list = projectsFor(result.data, locale).flatMap((item) => {
+  const list = orderProjects(projectsFor(result.data, locale)).ordered.flatMap((item) => {
     const name = pick(item.title, locale);
     return name === null ? [] : [{ slug: item.slug, title: name }];
   });

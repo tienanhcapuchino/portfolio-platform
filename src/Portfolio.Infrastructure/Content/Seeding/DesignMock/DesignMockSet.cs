@@ -223,7 +223,8 @@ public static class DesignMockReader
             FlowScenario = element.TryGetProperty("flowScenario", out var flow) && flow.ValueKind == JsonValueKind.Object ? Flow(flow) : null,
             Showcase = new ProjectShowcase
             {
-                ShortName = Str(element, "shortName") ?? title.En!,
+                // The prototype writes one short name, the same in both languages.
+                ShortName = new LocalizedText(Str(element, "shortName") ?? title.En, Str(element, "shortName") ?? title.En),
                 Status = element.GetProperty("status").GetString()!,
                 Picture = Str(element, "kind"),
                 FeaturedOrder = element.TryGetProperty("featuredOrder", out var featured) && featured.ValueKind == JsonValueKind.Number ? featured.GetInt32() : null,

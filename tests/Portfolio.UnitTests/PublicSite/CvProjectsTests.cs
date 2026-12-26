@@ -20,6 +20,24 @@ public sealed class CvProjectsTests
     }
 
     [Fact]
+    public void A_body_without_a_list_gives_no_highlight_so_no_paragraph_is_printed_twice()
+    {
+        var body = new LocalizedText("## Bài toán\n\nMột đoạn văn.", "## Problem\n\nProject summary\n\nA paragraph.");
+        var data = CvSamples.Data(CvSamples.Source(CvSamples.Profile(), projects: [CvSamples.Project(body: body)]));
+
+        Assert.Empty(Assert.Single(data.ProjectList).Highlights);
+    }
+
+    [Fact]
+    public void A_highlight_that_repeats_the_summary_is_left_out()
+    {
+        var body = new LocalizedText("- Việc", "- **Project summary**\n- Second task");
+        var data = CvSamples.Data(CvSamples.Source(CvSamples.Profile(), projects: [CvSamples.Project(body: body)]));
+
+        Assert.Equal(["Second task"], Assert.Single(data.ProjectList).Highlights);
+    }
+
+    [Fact]
     public void A_project_without_a_title_or_body_in_the_language_is_left_out()
     {
         var source = CvSamples.Source(
@@ -58,7 +76,7 @@ public sealed class CvProjectsTests
 
     [Theory]
     [InlineData("## Heading\n\n- one\n* **two**\n+ [three](https://x.io)", "one|two|three")]
-    [InlineData("## Heading\n\nA paragraph.\n\nAnother `one`.", "A paragraph.|Another one.")]
+    [InlineData("## Heading\n\nA paragraph.\n\nAnother `one`.", "")]
     [InlineData("", "")]
     public void Markdown_is_turned_into_plain_bullets(string markdown, string expected)
     {

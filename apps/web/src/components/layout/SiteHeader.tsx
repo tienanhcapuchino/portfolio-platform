@@ -3,6 +3,7 @@ import { languageName, translator } from '@/lib/i18n';
 import { markOf } from '@/lib/branding/mark';
 import { localizedPath, otherLocale } from '@/lib/locale-path';
 import { LanguageSwitch } from '@/components/layout/LanguageSwitch';
+import { NavProgress } from '@/components/layout/NavProgress';
 import {
   BrandLink,
   MainNav,
@@ -90,6 +91,7 @@ export function SiteHeader({ locale, siteName, logo = null }: SiteHeaderProps) {
             />
           </div>
         </div>
+        <NavProgress />
       </header>
       <nav
         className="tab-bar"

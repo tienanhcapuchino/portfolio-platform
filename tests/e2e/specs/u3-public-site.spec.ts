@@ -175,7 +175,9 @@ test.describe('project list', () => {
     expect(total).toBeGreaterThan(0);
     const visibleRows = () =>
       rows.evaluateAll((all) => all.filter((row) => row.checkVisibility()).length);
-    expect(await visibleRows()).toBe(total);
+    // Under All the featured systems are told as cards above, and the list holds the others.
+    const featured = await page.getByTestId('projects-featured').locator('a').count();
+    expect(await visibleRows()).toBe(total - featured);
 
     const filter = page.getByTestId('tag-Kubernetes');
     await filter.click();
@@ -186,7 +188,7 @@ test.describe('project list', () => {
     await expect(page.getByTestId('projects-count')).toContainText(String(total));
     await page.getByTestId('tag-all').click();
     await expect(page.getByTestId('tag-all')).toHaveAttribute('aria-pressed', 'true');
-    expect(await visibleRows()).toBe(total);
+    expect(await visibleRows()).toBe(total - featured);
   });
 });
 

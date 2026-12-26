@@ -52,17 +52,15 @@ describe('ErrorPage unavailable (FR3.6)', () => {
 });
 
 describe('root 404 (FR3.6)', () => {
-  it('is the page alone: only the way back, no footer, a main area with the content id', async () => {
+  it('stands between the header and the footer of the site, with a main area with the content id', async () => {
     requestHeaders.values.set('x-locale', 'vi');
     const { container } = render(await RootNotFound());
 
     const main = container.querySelector('main#content');
     expect(main).not.toBeNull();
     expect(main).toContainElement(screen.getByTestId('not-found'));
-    expect(
-      Array.from(container.querySelectorAll('nav')).every((nav) => nav.matches('.crumbs')),
-    ).toBe(true);
-    expect(container.querySelector('footer')).toBeNull();
+    expect(container.querySelector('header')).not.toBeNull();
+    expect(container.querySelector('footer')).not.toBeNull();
     expect(screen.getByTestId('not-found-home')).toHaveAttribute('href', '/vi');
   });
 

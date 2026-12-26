@@ -1,5 +1,5 @@
 import type { ProfilePage } from '@portfolio/api-client';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import type { ApiResult } from '@/lib/api/api-fetch';
 
 const content = vi.hoisted(() => ({
@@ -69,7 +69,7 @@ describe('CV page (FR4.1, FR5.1, FR6.1)', () => {
 
     const page = screen.getByTestId('cv-page');
     const header = page.querySelector('header.cvbar');
-    expect(page.firstElementChild).toBe(screen.getByTestId('crumbs'));
+    expect(screen.queryByTestId('crumbs')).not.toBeInTheDocument();
     expect(header).not.toBeNull();
     expect(header?.querySelector('.eyebrow')).toHaveTextContent('Curriculum vitae');
     expect(header?.querySelector('h1')).toHaveTextContent('Tien Anh');
@@ -131,14 +131,8 @@ describe('CV page (FR4.1, FR5.1, FR6.1)', () => {
     expect(roles[0]!.querySelector('.when')).toHaveTextContent('10/2025 – Present');
     expect(screen.getByTestId('cv-page').querySelector('script')).toBeNull();
 
-    const button = roles[2]!.querySelector('button')!;
-    expect(button).toHaveAttribute('aria-expanded', 'true');
-    expect(button.getAttribute('aria-controls')).toBe(roles[2]!.querySelector('.role-body')!.id);
-    fireEvent.click(button);
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-    expect(roles[2]).not.toHaveClass('open');
-    fireEvent.click(button);
-    expect(roles[2]).toHaveClass('open');
+    // Every job stays open: there is nothing to fold it with.
+    expect(screen.getByTestId('cv-roles').querySelector('button')).toBeNull();
   });
 
   it('writes the current label in Vietnamese', async () => {
@@ -238,7 +232,9 @@ describe('privacy page (FR4.2, FR5.1)', () => {
   it('says when the policy was last changed', async () => {
     content.getPage.mockResolvedValue(ok(page));
     await show(PrivacyPage(params('vi')));
-    expect(screen.getByTestId('privacy-updated')).toHaveTextContent('Cập nhật lần cuối 2026-02-03');
+    expect(screen.getByTestId('privacy-updated')).toHaveTextContent(
+      'Cập nhật lần cuối 3 tháng 2, 2026',
+    );
   });
 
   it('shows a notice, with no text of the policy, for a language it lacks', async () => {

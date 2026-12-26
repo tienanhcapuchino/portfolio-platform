@@ -80,7 +80,7 @@ describe('the commands of the palette (handoff 4.6)', () => {
     run('Download CV (PDF)');
     expect(fetched.mock.calls[0][0]).toBe('/api/public/cv.pdf?lang=en');
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent(/downloaded this many times/),
+      expect(screen.getByRole('status')).toHaveTextContent(/downloaded this too many times/),
     );
     expect(assign).not.toHaveBeenCalled();
   });
@@ -118,5 +118,26 @@ describe('the commands of the palette (handoff 4.6)', () => {
     expect(within(dialog).queryByText('Copy email address')).toBeNull();
     expect(error.mock.calls.filter(([text]) => /same key/.test(String(text)))).toEqual([]);
     error.mockRestore();
+  });
+});
+
+describe('the search of the palette', () => {
+  it('finds a Vietnamese word typed without its marks', async () => {
+    vi.stubEnv('FEATURE_CONTACT', 'true');
+    vi.stubEnv('TURNSTILE_SITE_KEY', 'test-key');
+    await open({ locale: 'vi' });
+    const input = screen.getByRole('combobox');
+
+    fireEvent.change(input, { target: { value: 'lien he' } });
+    expect(screen.getByRole('option', { name: /Liên hệ/ })).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'du an' } });
+    expect(screen.getAllByRole('option', { name: /Dự án/ }).length).toBeGreaterThan(0);
+  });
+
+  it('keeps the whole name of a project', async () => {
+    const title = `${LONG}and the rest of it`;
+    await open({ projects: [project('a', title)] });
+
+    expect(screen.getByRole('option', { name: new RegExp(`${title}$`) })).toBeInTheDocument();
   });
 });

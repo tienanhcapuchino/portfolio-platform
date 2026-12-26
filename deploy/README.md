@@ -258,6 +258,6 @@ Check `ci-gate` chỉ xuất hiện để chọn sau khi `ci.yml` đã chạy í
 
 ## 3. Triển khai lên máy chủ production
 
-> **Lần deploy đầu tiên có U15** (migration `AddPublicSiteV2`) không tương thích ngược: làm theo [docs/runbooks/deploy-public-site-v2.md](../docs/runbooks/deploy-public-site-v2.md). Sau lần đó, `rollback.yml` về SHA trước U15 phải kèm khôi phục database.
+> **Hai migration không tương thích ngược:** `AddPublicSiteV2` (đã deploy 25/12/2026) và `ShortNameByLanguage`. Trước khi deploy đợt sửa sau U15 hoặc quay lại image cũ qua một trong hai, làm theo [docs/runbooks/deploy-public-site-v2.md](../docs/runbooks/deploy-public-site-v2.md).
 
 Chạy bằng workflow `deploy.yml` (và `rollback.yml` để quay lại), có bước duyệt của GitHub Environment `production`. Các bước chi tiết trên máy chủ nằm trong repo private `portfolio-runbook` của chủ dự án. Quy tắc áp dụng cho mọi thay đổi: không publish port, không commit secret, secret nằm trong GitHub Environments hoặc file `.env` quyền 600 trên máy chủ, migration tương thích ngược để rollback về SHA trước vẫn chạy, và không được ảnh hưởng tới các dịch vụ khác dùng chung máy chủ.

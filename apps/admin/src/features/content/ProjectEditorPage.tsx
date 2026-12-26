@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useLocation } from 'react-router';
 import { useToast } from '@/components/Toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,6 +36,7 @@ import { MarkdownEditor } from './MarkdownEditor';
 import { imageBaseOf, MediaPickerDialog } from './MediaPickerDialog';
 import { CaseFields, ProductionSystemFields, ProjectFactsFields } from './ProjectFactsFields';
 import { ProjectFlowEditor } from './ProjectFlowEditor';
+import { ProjectShowcaseFields } from './ProjectShowcaseFields';
 import { emptyFacts, factsOf, factsRequest } from './projectFacts';
 import type { Facts } from './projectFacts';
 import { PublishDialog } from './PublishDialog';
@@ -108,6 +109,15 @@ const sameText = (a: Form, b: Form) =>
   JSON.stringify({ ...a, coverMediaId: null }, withoutIds) ===
   JSON.stringify({ ...b, coverMediaId: null }, withoutIds);
 
+const changed = (a: Form, b: Form) =>
+  !sameText(a, b) || a.slug !== b.slug || a.coverMediaId !== b.coverMediaId;
+
+/** What the editor of a project just made takes over from the empty editor that made it: text typed during the save. */
+interface TypedOn {
+  readonly version: number;
+  readonly form: Form;
+}
+
 const isProject = (value: unknown): value is ProjectDto =>
   typeof value === 'object' &&
   value !== null &&
@@ -169,7 +179,10 @@ function ProjectEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
   const navigate = useNavigate();
   const imageBase = useMemo(() => imageBaseOf(config), [config]);
   const [stored, setStored] = useState<ProjectDto | null>(initial);
-  const [form, setForm] = useState<Form>(() => formOf(initial));
+  const carried = (useLocation().state as { typed?: TypedOn } | null)?.typed;
+  const [form, setForm] = useState<Form>(() =>
+    carried && carried.version === initial?.version ? carried.form : formOf(initial),
+  );
   const [slugTouched, setSlugTouched] = useState(initial !== null);
   const [lang, setLang] = useState<Language>('en');
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
@@ -189,8 +202,7 @@ function ProjectEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
 
   const backup = useDraftBackup(draftKeyOf('project', stored?.id ?? 'new'));
   const base = formOf(stored);
-  const dirty =
-    !sameText(form, base) || form.slug !== base.slug || form.coverMediaId !== base.coverMediaId;
+  const dirty = changed(form, base);
   const slugLocked = Boolean(
     stored?.publication.viFirstPublishedAt || stored?.publication.enFirstPublishedAt,
   );
@@ -210,9 +222,16 @@ function ProjectEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
       ? backup.saved
       : null;
 
+  // What is on the screen when the answer of a save arrives, which may be more than what was sent.
+  const latest = useRef(form);
+  useEffect(() => {
+    latest.current = form;
+  }, [form]);
+
   function change(next: Partial<Form>) {
     setForm((current) => ({ ...current, ...next }));
-    setStatus('idle');
+    // Typing while a save is on its way does not open the Save button again.
+    setStatus((current) => (current === 'saving' ? current : 'idle'));
   }
 
   function changeFacts(next: Partial<Facts>) {
@@ -325,17 +344,36 @@ function ProjectEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
       ? await api.updateProject(stored.id, stored.version, request)
       : await api.createProject(request);
     switch (result.kind) {
-      case 'ok':
-        backup.clear();
-        setStatus('saved');
+      case 'ok': {
+        // Typed on during the save: that text stays, not saved yet, over the new version. A slug nobody touched since
+        // is the one the server gave.
+        const now = latest.current;
+        const typedOn = changed(now, form);
+        const kept = now.slug === form.slug ? { ...now, slug: result.data.slug } : now;
+        if (!typedOn) {
+          backup.clear();
+          setStatus('saved');
+        } else {
+          setStatus('idle');
+        }
         if (stored) {
           setStored(result.data);
-          setForm(formOf(result.data));
+          setForm(typedOn ? kept : formOf(result.data));
         } else {
-          toast.show(t('content.toast.created'));
-          void navigate(`/projects/${result.data.id}`, { replace: true });
+          if (typedOn) {
+            backup.clear();
+          } else {
+            toast.show(t('content.toast.created'));
+          }
+          void navigate(`/projects/${result.data.id}`, {
+            replace: true,
+            state: typedOn
+              ? { typed: { version: result.data.version, form: kept } satisfies TypedOn }
+              : null,
+          });
         }
         break;
+      }
       case 'conflict':
         openConflict(result.current, form);
         break;
@@ -672,6 +710,14 @@ function ProjectEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
             disabled={inTrash}
           />
           <CaseFields facts={form.facts} lang={lang} onChange={changeFacts} disabled={inTrash} />
+          <ProjectShowcaseFields
+            showcase={form.facts.showcase}
+            lang={lang}
+            onChange={(showcase) => changeFacts({ showcase })}
+            disabled={inTrash}
+            errorsOf={errorsOf}
+            invalid={issues.some((issue) => issue.field.startsWith('showcase'))}
+          />
           <ProjectFlowEditor
             flow={form.facts.flow}
             lang={lang}
