@@ -8,16 +8,16 @@ Lần trước bản dựng lệch prototype ở nhiều chỗ: cỡ chữ, màu
 
 ## 0. Bộ file và chỗ đặt trong repo
 
-| File trong gói | Đặt vào repo | Là gì |
-| --- | --- | --- |
-| `prototype.html` | `docs/public-site-redesign/v2/prototype.html` (ghi đè bản cũ) | **Chuẩn duy nhất về hình thức.** sha256 `a1ae5f309463e18c4f1cd73250b9e722a6d8c6fefce6c81e75791056c2f68481`, 368.226 byte. Mở thẳng bằng Chrome là chạy. |
-| `CHANGES-v7.md` (file này) | `docs/public-site-redesign/v2/CHANGES-v7.md` | Luật làm, chỗ đè lên handoff v2, data mock, cách kiểm |
-| `design-tokens-v7.json` | `docs/public-site-redesign/v2/design-tokens-v7.json` | Mọi biến màu và font, đo computed trong Chrome, 5 bộ màu × sáng/tối, cả vùng nền tối `.dk` |
-| `mock/seed-v7.json` | `docs/public-site-redesign/v2/mock/seed-v7.json` | Data mock theo thực thể (Profile, Project, Experience, Skill, SiteSettings, kịch bản mô phỏng), rút y nguyên từ prototype |
-| `mock/prototype-data.json` | cùng thư mục | Dump nguyên các hằng số dữ liệu của prototype, để tra khi seed chưa đủ |
-| `mock/rendered-text/*.txt` | cùng thư mục | Chữ hiển thị của từng route, EN và VI, theo thứ tự trên trang |
-| `parity/*` | `tests/e2e/parity/` (riêng `design-parity.ps1` vào `scripts/`) | Bài so bản local với prototype: chữ, font, cỡ, màu, vị trí, kích thước, ảnh chụp |
-| `lich-su/CHANGES-v7-tu-ban-cu.md` | `docs/public-site-redesign/v2/history/` | Danh sách thay đổi từ bản prototype cũ (bản đã dựng hôm 22/12) sang v7, mục 1 đến 16, kèm diff. Dùng để biết **chỗ nào trong code hiện tại phải sửa** |
+| File trong gói                    | Đặt vào repo                                                   | Là gì                                                                                                                                                   |
+| --------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prototype.html`                  | `docs/public-site-redesign/v2/prototype.html` (ghi đè bản cũ)  | **Chuẩn duy nhất về hình thức.** sha256 `a1ae5f309463e18c4f1cd73250b9e722a6d8c6fefce6c81e75791056c2f68481`, 368.226 byte. Mở thẳng bằng Chrome là chạy. |
+| `CHANGES-v7.md` (file này)        | `docs/public-site-redesign/v2/CHANGES-v7.md`                   | Luật làm, chỗ đè lên handoff v2, data mock, cách kiểm                                                                                                   |
+| `design-tokens-v7.json`           | `docs/public-site-redesign/v2/design-tokens-v7.json`           | Mọi biến màu và font, đo computed trong Chrome, 5 bộ màu × sáng/tối, cả vùng nền tối `.dk`                                                              |
+| `mock/seed-v7.json`               | `docs/public-site-redesign/v2/mock/seed-v7.json`               | Data mock theo thực thể (Profile, Project, Experience, Skill, SiteSettings, kịch bản mô phỏng), rút y nguyên từ prototype                               |
+| `mock/prototype-data.json`        | cùng thư mục                                                   | Dump nguyên các hằng số dữ liệu của prototype, để tra khi seed chưa đủ                                                                                  |
+| `mock/rendered-text/*.txt`        | cùng thư mục                                                   | Chữ hiển thị của từng route, EN và VI, theo thứ tự trên trang                                                                                           |
+| `parity/*`                        | `tests/e2e/parity/` (riêng `design-parity.ps1` vào `scripts/`) | Bài so bản local với prototype: chữ, font, cỡ, màu, vị trí, kích thước, ảnh chụp                                                                        |
+| `lich-su/CHANGES-v7-tu-ban-cu.md` | `docs/public-site-redesign/v2/history/`                        | Danh sách thay đổi từ bản prototype cũ (bản đã dựng hôm 22/12) sang v7, mục 1 đến 16, kèm diff. Dùng để biết **chỗ nào trong code hiện tại phải sửa**   |
 
 Thứ tự tin khi hai nguồn nói khác nhau về **hình thức** (bố cục, màu, chữ, cỡ, khoảng cách, chuyển động):
 
@@ -38,20 +38,20 @@ Quy trình của repo giữ nguyên: `/plan`, cỡ L, một Unit, duyệt Mục 
 
 Một màn chỉ được báo là xong khi chủ dự án chạy `scripts/design-parity.ps1` cho màn đó và **không còn lỗi**. Ngưỡng của bài test:
 
-| Kiểm | Ngưỡng |
-| --- | --- |
-| Chữ hiển thị trong vùng nội dung | Trùng khớp từng ký tự sau khi gộp khoảng trắng |
-| Font family (họ đầu tiên), font-weight, font-style, text-transform, gạch chân | Trùng khớp |
-| Cỡ chữ | lệch tối đa 0,5 px |
-| Line-height | lệch tối đa 1 px |
-| Letter-spacing | lệch tối đa 0,2 px |
-| Màu chữ, nền, viền | lệch tối đa 3 trên mỗi kênh RGBA |
-| Vị trí x, y của mỗi khối `data-parity` | lệch tối đa 3 px |
-| Rộng, cao của mỗi khối | lệch tối đa 2 px |
-| Padding, độ dày viền, bo góc, gap | lệch tối đa 1 px |
-| Chiều cao cả trang | lệch tối đa 8 px |
-| Ảnh chụp mỗi khối | khác tối đa 0,5% số điểm ảnh (cả trang: 1%) |
-| Cuộn ngang | không được có ở bất kỳ khổ nào |
+| Kiểm                                                                          | Ngưỡng                                         |
+| ----------------------------------------------------------------------------- | ---------------------------------------------- |
+| Chữ hiển thị trong vùng nội dung                                              | Trùng khớp từng ký tự sau khi gộp khoảng trắng |
+| Font family (họ đầu tiên), font-weight, font-style, text-transform, gạch chân | Trùng khớp                                     |
+| Cỡ chữ                                                                        | lệch tối đa 0,5 px                             |
+| Line-height                                                                   | lệch tối đa 1 px                               |
+| Letter-spacing                                                                | lệch tối đa 0,2 px                             |
+| Màu chữ, nền, viền                                                            | lệch tối đa 3 trên mỗi kênh RGBA               |
+| Vị trí x, y của mỗi khối `data-parity`                                        | lệch tối đa 3 px                               |
+| Rộng, cao của mỗi khối                                                        | lệch tối đa 2 px                               |
+| Padding, độ dày viền, bo góc, gap                                             | lệch tối đa 1 px                               |
+| Chiều cao cả trang                                                            | lệch tối đa 8 px                               |
+| Ảnh chụp mỗi khối                                                             | khác tối đa 0,5% số điểm ảnh (cả trang: 1%)    |
+| Cuộn ngang                                                                    | không được có ở bất kỳ khổ nào                 |
 
 Khổ màn: 390×844, 768×1024, 1024×768, 1366×650, 1440×900, 1920×1080. Sáng và tối. EN và VI. 13 route. Thêm 4 bộ màu còn lại ở trang chủ và trang NVR. Thêm đi hết từng bước của 7 mô phỏng, có và không bật công tắc lỗi. Thêm tường dụng cụ: Mượn rồi Trả.
 
@@ -83,18 +83,18 @@ Prototype có nhiều lớp CSS ghi đè nhau. Ví dụ chiều cao khung log đ
 
 ## 2. Chỗ v7 đè lên handoff v2
 
-| Handoff v2 nói | v7 chốt lại |
-| --- | --- |
-| Mục 1: "không chép CSS nguyên khối" | Vẫn đúng, nhưng thêm điều kiện ở mục 1.3: computed phải bằng prototype. Không có quyền "diễn giải lại". |
-| Mục 1: link Netlify để xem | Netlify đang chạy đúng v7, nhưng **file `prototype.html` trong repo mới là chuẩn**. Bài test chạy trên file đó, không chạy trên Netlify. |
-| Mục 4 (đặc tả từng màn bằng lời) | Thay bằng prototype v7 và mục 16 của `lich-su/CHANGES-v7-tu-ban-cu.md`. Lời trong handoff chỉ để hiểu ý, không dùng làm số. |
-| Mục 5.2 và Phụ lục A (bảng màu) | Dùng `design-tokens-v7.json`. Phụ lục A đã cũ ở vài chỗ, ví dụ `board` sáng là `#1d2226` chứ không phải `#1e2a33` (`#1e2a33` giờ là `--wall`, nền của vùng tối). Tên trong Phụ lục A ứng với biến v7: `on` = `--on-signal`, `hi` = `--signal-hi`, `acc` = `--acc-text`, `soft` = `--acc-soft`, `onBoard` = `--on-board`. Mã `concrete` của prototype là `workshop` trong repo. |
-| Mục 5.3 bảng renderer | v7 có các renderer: `envelope` (Portfolio), `systems` với `scene: "factory"` (ERP, 9 bước, công tắc lỗi ở bước 2), `systems` với `scene: "nvr"` (NVR, 10 bước, công tắc "Database đang sập" ở bước 7), `pc-grid` (PC QC, 5 bước), `cabinet-stepper` (Smart Cabinet, 5 bước, stepper riêng có cửa tủ), `two-tanks` (NHG, 6 bước), `systems` với `scene: "lanes"` (Curricula, 6 bước). Không còn `camera-db`, `conveyor`, `lanes` riêng lẻ. |
-| Mục 5.3: "trên điện thoại sân khấu `min-width: 36rem` và cuộn ngang" | Bỏ. v7 vẽ **hai hình** cho mỗi mô phỏng `systems`: hình ngang `.stg.wd` và hình dọc `.stg.nr`, đổi bằng container query: NVR ở `53rem`, ERP và Curricula ở `43.9rem`, các hình khác ở `43rem`. Chữ trong hình dùng biến `--gs`, 14px, lên 16px khi khung dưới `62rem` (ERP, Curricula). Không cuộn ngang trong khung. |
-| Mục 5.3: "Log message cao cố định 11rem" | Lấy computed theo từng chỗ (mục 1.4). |
-| Mục 5.3 phác schema | Kịch bản lưu đúng cấu trúc của prototype (mục 4.3). Không dịch sang schema khác, vì mỗi lần dịch là một lần lệch. |
-| Q6: hình case trang chủ là bước cuối của mô phỏng dạng tĩnh | v7 dùng **sơ đồ riêng** cho từng case: `mqtt` (Smart Cabinet), `nvr` (NVR), `factory` (ERP). Chép đúng SVG của prototype. Ảnh bìa vẫn là dự phòng khi dự án không có sơ đồ. Đây là đổi quyết định, ghi vào mục "Quyết định" của work file, kèm "chủ dự án chốt ngày 23/12/2026". |
-| Mục 6 (hệ thiết kế bằng lời) | Số lấy từ `__spec__` và token json. |
+| Handoff v2 nói                                                       | v7 chốt lại                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mục 1: "không chép CSS nguyên khối"                                  | Vẫn đúng, nhưng thêm điều kiện ở mục 1.3: computed phải bằng prototype. Không có quyền "diễn giải lại".                                                                                                                                                                                                                                                                                                                                   |
+| Mục 1: link Netlify để xem                                           | Netlify đang chạy đúng v7, nhưng **file `prototype.html` trong repo mới là chuẩn**. Bài test chạy trên file đó, không chạy trên Netlify.                                                                                                                                                                                                                                                                                                  |
+| Mục 4 (đặc tả từng màn bằng lời)                                     | Thay bằng prototype v7 và mục 16 của `lich-su/CHANGES-v7-tu-ban-cu.md`. Lời trong handoff chỉ để hiểu ý, không dùng làm số.                                                                                                                                                                                                                                                                                                               |
+| Mục 5.2 và Phụ lục A (bảng màu)                                      | Dùng `design-tokens-v7.json`. Phụ lục A đã cũ ở vài chỗ, ví dụ `board` sáng là `#1d2226` chứ không phải `#1e2a33` (`#1e2a33` giờ là `--wall`, nền của vùng tối). Tên trong Phụ lục A ứng với biến v7: `on` = `--on-signal`, `hi` = `--signal-hi`, `acc` = `--acc-text`, `soft` = `--acc-soft`, `onBoard` = `--on-board`. Mã `concrete` của prototype là `workshop` trong repo.                                                            |
+| Mục 5.3 bảng renderer                                                | v7 có các renderer: `envelope` (Portfolio), `systems` với `scene: "factory"` (ERP, 9 bước, công tắc lỗi ở bước 2), `systems` với `scene: "nvr"` (NVR, 10 bước, công tắc "Database đang sập" ở bước 7), `pc-grid` (PC QC, 5 bước), `cabinet-stepper` (Smart Cabinet, 5 bước, stepper riêng có cửa tủ), `two-tanks` (NHG, 6 bước), `systems` với `scene: "lanes"` (Curricula, 6 bước). Không còn `camera-db`, `conveyor`, `lanes` riêng lẻ. |
+| Mục 5.3: "trên điện thoại sân khấu `min-width: 36rem` và cuộn ngang" | Bỏ. v7 vẽ **hai hình** cho mỗi mô phỏng `systems`: hình ngang `.stg.wd` và hình dọc `.stg.nr`, đổi bằng container query: NVR ở `53rem`, ERP và Curricula ở `43.9rem`, các hình khác ở `43rem`. Chữ trong hình dùng biến `--gs`, 14px, lên 16px khi khung dưới `62rem` (ERP, Curricula). Không cuộn ngang trong khung.                                                                                                                     |
+| Mục 5.3: "Log message cao cố định 11rem"                             | Lấy computed theo từng chỗ (mục 1.4).                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Mục 5.3 phác schema                                                  | Kịch bản lưu đúng cấu trúc của prototype (mục 4.3). Không dịch sang schema khác, vì mỗi lần dịch là một lần lệch.                                                                                                                                                                                                                                                                                                                         |
+| Q6: hình case trang chủ là bước cuối của mô phỏng dạng tĩnh          | v7 dùng **sơ đồ riêng** cho từng case: `mqtt` (Smart Cabinet), `nvr` (NVR), `factory` (ERP). Chép đúng SVG của prototype. Ảnh bìa vẫn là dự phòng khi dự án không có sơ đồ. Đây là đổi quyết định, ghi vào mục "Quyết định" của work file, kèm "chủ dự án chốt ngày 23/12/2026".                                                                                                                                                          |
+| Mục 6 (hệ thiết kế bằng lời)                                         | Số lấy từ `__spec__` và token json.                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 ---
 
@@ -123,12 +123,12 @@ Các chi tiết hình thức hôm 22/12 đã so với bản prototype cũ. **v7 
 
 Bốn họ, tự host, có subset `vietnamese`, `font-display: swap`:
 
-| Biến | Họ | Weight cần |
-| --- | --- | --- |
-| `--f` | Barlow | 400, 500, 600, 700, và 400 nghiêng |
-| `--fd` | Barlow Semi Condensed | 500, 600, 700 |
-| `--fx` | Barlow Condensed | 600, 700 |
-| `--mono` | IBM Plex Mono | 400, 500, 600 |
+| Biến     | Họ                    | Weight cần                         |
+| -------- | --------------------- | ---------------------------------- |
+| `--f`    | Barlow                | 400, 500, 600, 700, và 400 nghiêng |
+| `--fd`   | Barlow Semi Condensed | 500, 600, 700                      |
+| `--fx`   | Barlow Condensed      | 600, 700                           |
+| `--mono` | IBM Plex Mono         | 400, 500, 600                      |
 
 Chuỗi dự phòng chép đúng trong `design-tokens-v7.json` mục `fonts`. Bài test so họ đầu tiên, nên tên họ phải đúng y như trên (không phải `__Barlow_abc123` do `next/font` tự đặt). Nếu dùng `next/font`, đặt `variable` rồi khai báo `font-family` bằng tên thật, hoặc dùng `@font-face` tự viết với đúng tên họ.
 
@@ -168,16 +168,16 @@ Bài test so chữ từng ký tự và so ảnh. Muốn so được thì bản l
 
 ### 4.2 Có gì trong `seed-v7.json`
 
-| Khóa | Nội dung | Ghi chú |
-| --- | --- | --- |
-| `profile` | Tên, `headline` (dòng vai trò ở CV), `heroRoleLine` (dòng vai trò dưới tên ở hero), ảnh chân dung, `statement` (h1 hero), `summaryHtml` (đoạn dẫn hero), link, `hobbies` (5 mục, mã icon trong danh sách đóng `plane`, `shuttle`, `film`, `phones`, `spark`) | `summaryHtml` hiện không có thẻ. Nếu có `<strong>` thì chỉ cho phép `<strong>` |
-| `siteSettings` | `publicThemeId: "workshop"`, tiêu đề và câu ở section kết trang | |
+| Khóa                                               | Nội dung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Ghi chú                                                                                                                              |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `profile`                                          | Tên, `headline` (dòng vai trò ở CV), `heroRoleLine` (dòng vai trò dưới tên ở hero), ảnh chân dung, `statement` (h1 hero), `summaryHtml` (đoạn dẫn hero), link, `hobbies` (5 mục, mã icon trong danh sách đóng `plane`, `shuttle`, `film`, `phones`, `spark`)                                                                                                                                                                                                                                                                                        | `summaryHtml` hiện không có thẻ. Nếu có `<strong>` thì chỉ cho phép `<strong>`                                                       |
+| `siteSettings`                                     | `publicThemeId: "workshop"`, tiêu đề và câu ở section kết trang                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |                                                                                                                                      |
 | `projects` (7, theo thứ tự hiển thị ở trang Dự án) | slug, tên, nơi làm, tóm tắt, ảnh bìa, `since`, `status` (`live` hoặc `done`), `shortName`, `oneLiner` (dòng mô tả ở "Also built"), `featured` và `featuredOrder` (3 thẻ nổi bật ở trang Dự án: Smart Cabinet, NVR, Curricula), `homeCaseOrder` (3 case ở Selected work trang chủ: Smart Cabinet, NVR, ERP; khác danh sách nổi bật, đúng như prototype), `caseTitle`, `caseLead`, `caseFigure` (`mqtt`, `nvr`, `factory`), `proofBand` (dải con số trên trang chủ), `metrics`, `tags`, `problem`, `decisions`, `whatIDid`, `results`, `flowScenario` | Trong prototype phần lớn chữ dự án chỉ có tiếng Anh, nên `vi` = `en`. Giữ vậy để test khớp. Chủ dự án sẽ viết bản VI trong admin sau |
-| `experience` | 3 dòng ở CV và trang chủ, có `current`, `bullets` | |
-| `routeMap` | Các thanh của timeline: `lane`, tháng bắt đầu `a` và kết thúc `b` dạng `[năm, tháng]`, `kind` (`ft` full-time, `fl` freelance), `now`, `sh` (nhãn rút gọn) | Mỗi việc freelance một thanh, không gộp |
-| `skills` | 8 nhóm | |
-| `readings` | Con số có nguồn | |
-| `education` | Một dòng | Chỉ hiện ở CV |
+| `experience`                                       | 3 dòng ở CV và trang chủ, có `current`, `bullets`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |                                                                                                                                      |
+| `routeMap`                                         | Các thanh của timeline: `lane`, tháng bắt đầu `a` và kết thúc `b` dạng `[năm, tháng]`, `kind` (`ft` full-time, `fl` freelance), `now`, `sh` (nhãn rút gọn)                                                                                                                                                                                                                                                                                                                                                                                          | Mỗi việc freelance một thanh, không gộp                                                                                              |
+| `skills`                                           | 8 nhóm                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |                                                                                                                                      |
+| `readings`                                         | Con số có nguồn                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |                                                                                                                                      |
+| `education`                                        | Một dòng                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Chỉ hiện ở CV                                                                                                                        |
 
 Một số chuỗi VI có dấu cách không ngắt (U+00A0) để chữ cuối không rớt dòng một mình. Giữ nguyên khi seed và khi hiển thị.
 
@@ -187,14 +187,14 @@ Số hiển thị theo ngôn ngữ: EN `5,070`, `40,000`; VI `5.070`, `40.000`. 
 
 Lưu đúng cấu trúc của prototype, bọc thêm `"version": 1`. Các trường:
 
-| Trường | Ý nghĩa |
-| --- | --- |
-| `t` | Tiêu đề khối, `[en, vi]` |
-| `renderer` | Một mã trong danh sách đóng (mục 2) |
-| `scene` | Chỉ với `systems`: `factory`, `nvr` hoặc `lanes` |
-| `steps[]` | Mỗi bước: `on` (id các khối sáng), `run` (các đường có chấm chạy, tiền tố `-` là chạy ngược), `en`/`vi` (`[tiêu đề, câu]`), `log` (`[nguồn, nội dung, trạng thái, độ trễ ms]`, trạng thái là `""`, `"ok"` hoặc `"err"`), có thể có `link` |
-| `hold` | Công tắc lỗi: `cls`, `before` (bước dừng, đếm từ 1), `count` (có đếm hàng đợi), `label`, `en`/`vi` (chữ khi dừng, `{n}` là số đang chờ), `off`, `bad`, `on`, `run`, `log`, `more` (`{e}` là mã sự kiện), `backEn`/`backVi`, `backLog` |
-| Smart Cabinet | `renderer: "cabinet-stepper"`, `steps[]` có `en`, `vi`, `btn` (chữ nút từng bước, `[en, vi]`) và `log`. Bước đầu có dòng "đang chờ thẻ" do code vẽ |
+| Trường        | Ý nghĩa                                                                                                                                                                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `t`           | Tiêu đề khối, `[en, vi]`                                                                                                                                                                                                                  |
+| `renderer`    | Một mã trong danh sách đóng (mục 2)                                                                                                                                                                                                       |
+| `scene`       | Chỉ với `systems`: `factory`, `nvr` hoặc `lanes`                                                                                                                                                                                          |
+| `steps[]`     | Mỗi bước: `on` (id các khối sáng), `run` (các đường có chấm chạy, tiền tố `-` là chạy ngược), `en`/`vi` (`[tiêu đề, câu]`), `log` (`[nguồn, nội dung, trạng thái, độ trễ ms]`, trạng thái là `""`, `"ok"` hoặc `"err"`), có thể có `link` |
+| `hold`        | Công tắc lỗi: `cls`, `before` (bước dừng, đếm từ 1), `count` (có đếm hàng đợi), `label`, `en`/`vi` (chữ khi dừng, `{n}` là số đang chờ), `off`, `bad`, `on`, `run`, `log`, `more` (`{e}` là mã sự kiện), `backEn`/`backVi`, `backLog`     |
+| Smart Cabinet | `renderer: "cabinet-stepper"`, `steps[]` có `en`, `vi`, `btn` (chữ nút từng bước, `[en, vi]`) và `log`. Bước đầu có dòng "đang chờ thẻ" do code vẽ                                                                                        |
 
 Id khối (`gw`, `rec`, `q`, `p`, `db`…) là của hình vẽ trong code. API phải từ chối id lạ. Thiếu kịch bản hoặc kịch bản lỗi thì hiện bản tĩnh.
 
@@ -215,16 +215,16 @@ Dữ liệu mock chỉ dùng ở dev. Không chạy seeder trên VPS, không đ�
 
 Bài test tìm khối trong prototype bằng selector có sẵn, và tìm khối tương ứng ở bản local bằng `data-parity="<khóa>"`. Gắn attribute đúng lên phần tử **có cùng khung** với phần tử của prototype (cùng padding, cùng nền). Bảng đầy đủ ở `tests/e2e/parity/selectors.ts`.
 
-| Route | Khóa |
-| --- | --- |
-| Mọi trang | `app` (vùng nội dung, tương ứng `#app` của prototype, không gồm header và footer), `header`, `footer`, `theme-toggle`, `mobile-tabs` |
-| Trang chủ | `hero`, `hero-title`, `hero-lead`, `hero-cta`, `toolwall`, `hero-run`, `proof`, `work`, `case-1`, `case-2`, `case-3`, `also-built`, `exp`, `route-map`, `roles`, `skills`, `off-duty`, `end`, và nút `wall-borrow`, `wall-return`, chú thích `wall-caption` |
-| Dự án | `page-head`, `featured`, `all-title`, `filters`, `list`, `count` |
+| Route      | Khóa                                                                                                                                                                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mọi trang  | `app` (vùng nội dung, tương ứng `#app` của prototype, không gồm header và footer), `header`, `footer`, `theme-toggle`, `mobile-tabs`                                                                                                                                      |
+| Trang chủ  | `hero`, `hero-title`, `hero-lead`, `hero-cta`, `toolwall`, `hero-run`, `proof`, `work`, `case-1`, `case-2`, `case-3`, `also-built`, `exp`, `route-map`, `roles`, `skills`, `off-duty`, `end`, và nút `wall-borrow`, `wall-return`, chú thích `wall-caption`               |
+| Dự án      | `page-head`, `featured`, `all-title`, `filters`, `list`, `count`                                                                                                                                                                                                          |
 | Case study | `banner`, `metrics`, `chips`, `toc`, `sec-problem`, `sec-flow`, `sec-decisions`, `sec-did`, `sec-results`, `pager`, và trong mô phỏng: `flow-stage`, `flow-caption`, `flow-next`, `flow-prev`, `flow-play`, `flow-hold`, `flow-log`, `log-time` (ô giờ của từng dòng log) |
-| CV | `cv-head`, `cv-sheet`, `cv-cta` |
-| Liên hệ | `page-head`, `slip`, `contact-side` |
-| Privacy | `prose` |
-| 404 | `not-found` |
+| CV         | `cv-head`, `cv-sheet`, `cv-cta`                                                                                                                                                                                                                                           |
+| Liên hệ    | `page-head`, `slip`, `contact-side`                                                                                                                                                                                                                                       |
+| Privacy    | `prose`                                                                                                                                                                                                                                                                   |
+| 404        | `not-found`                                                                                                                                                                                                                                                               |
 
 `data-parity` là attribute vô hại, để lại trong bản build cũng được. Nếu muốn bỏ ở production thì bỏ bằng cấu hình build, không bỏ bằng tay từng chỗ.
 
@@ -287,3 +287,14 @@ pnpm exec playwright show-report tests/e2e/parity/__report__
 ```
 
 Tham số `-Route` nhận khóa route trong `selectors.ts` (`home`, `projects`, `cv`, `contact`, `privacy`, `notfound`, `project-<slug>`), `-Vp` nhận `m390`, `t768`, `l1024`, `l1366`, `d1440`, `w1920`. Chạy đủ bộ khá lâu vì có khoảng 360 trường hợp; khi đang làm một màn thì lọc theo màn đó.
+
+---
+
+## 9. Cố ý khác prototype gốc (25/12/2026)
+
+Chủ dự án chốt. `prototype.html` đã sửa theo, nên bài so parity vẫn đo giữa bản web và prototype.
+
+- **Dải mượn đồ ở hero:** không tự chạy sau 900 ms; đứng ở trạng thái cuối, chỉ chạy khi bấm một món, "Mượn một món" hoặc "Trả lại". Mỗi chặng 800 ms (trước 420 ms). Thêm tiêu đề `h2` "What happens when someone borrows a tool?" / "Khi có người mượn một món, chuyện gì xảy ra?". Chữ dưới mỗi chặng là chữ thường, không còn mã (`card 0007`, `cabinet/01/card`).
+- **Hình case NVR trên trang chủ:** bỏ lưới 500 ô và hàng ô cam; thay bằng hai con số lớn "about 500 pages read from the recorder" (xám) và "1 database query" (cam), dưới là "plus the newest records from the recorder".
+- **Mô phỏng tủ (V17):** các bước là nút bấm được; thêm "Back" và "Play it all" / "Pause". Log của cả 7 mô phỏng nằm sau "Show the technical log" / "Xem log kỹ thuật", đóng sẵn. Bỏ câu "A simplified drawing…".
+- **Hình NHG (V18):** bỏ vòng tròn Check; đường nối hai kho mang nhãn "1,000 of 1,000 records match" / "Đủ 1.000 / 1.000 hồ sơ" từ bước 5. Bước 5 đổi thành "Count both sides" / "Đếm lại hai bên".

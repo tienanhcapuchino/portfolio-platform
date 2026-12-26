@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ContactForm, type ContactTexts } from '@/components/contact/ContactForm';
 import { SiteLink } from '@/components/ui/SiteLink';
-import { getPage, getProfilePage } from '@/lib/api/content';
+import { getProfilePage } from '@/lib/api/content';
 import { safeUrl } from '@/components/markdown/safe-url';
 import { LOCALES, features, turnstileSiteKey, type Locale } from '@/lib/config';
 import { linkOfKind } from '@/lib/content/localized';
@@ -39,15 +39,6 @@ export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
     available: LOCALES,
     image: cardShareImage(profile, locale),
   });
-}
-
-/** The link of the note exists only when the privacy page does; a failing API hides it. */
-async function hasPrivacyPage(): Promise<boolean> {
-  try {
-    return (await getPage('privacy', '/contact')).kind === 'ok';
-  } catch {
-    return false;
-  }
 }
 
 interface OwnerLink {
@@ -124,12 +115,14 @@ function formTexts(locale: Locale): ContactTexts {
     },
     emailFormat: t('contact.error.email'),
     send: t('contact.send'),
+    verifying: t('contact.verifying'),
     sending: t('contact.sending'),
     counterRemaining: t('contact.counter.remaining'),
     counterOver: t('contact.counter.over'),
     verification: t('contact.verification'),
     sent: t('contact.toast.sent'),
     notVerified: t('contact.toast.notVerified'),
+    held: t('contact.toast.held'),
     verificationBroken: t('contact.toast.verificationBroken'),
     rateLimited: t('contact.toast.rateLimited'),
     rateLimitedMinutes: t('contact.toast.rateLimitedMinutes'),
@@ -141,7 +134,7 @@ function formTexts(locale: Locale): ContactTexts {
 export default async function ContactPage(props: LocaleParams) {
   const { locale, siteKey } = await load(props);
   const t = translator(locale);
-  const [privacy, links] = await Promise.all([hasPrivacyPage(), ownerLinks()]);
+  const links = await ownerLinks();
   const hasOther = links.email !== null || links.github !== null || links.linkedin !== null;
   return (
     <div className="page contact" data-testid="contact-page">
@@ -169,18 +162,13 @@ export default async function ContactPage(props: LocaleParams) {
             texts={formTexts(locale)}
             footer={
               <p className="fine" data-testid="contact-privacy-note">
-                {t('contact.privacy')}
-                {privacy ? (
-                  <>
-                    {' '}
-                    <SiteLink
-                      href={localizedPath(locale, '/privacy')}
-                      data-testid="contact-privacy-link"
-                    >
-                      {t('privacy.title')}
-                    </SiteLink>
-                  </>
-                ) : null}
+                {t('contact.privacy')}{' '}
+                <SiteLink
+                  href={localizedPath(locale, '/privacy')}
+                  data-testid="contact-privacy-link"
+                >
+                  {t('privacy.title')}
+                </SiteLink>
               </p>
             }
           />

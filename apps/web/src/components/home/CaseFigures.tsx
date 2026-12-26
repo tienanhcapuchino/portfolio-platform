@@ -83,25 +83,18 @@ export function CaseFigure({
           'Trước: khoảng 500 trang, mỗi trang 32 bản ghi. Giờ: một truy vấn database cộng phần mới nhất.',
         )}
       >
-        <p className="dg-k">
-          {tr(
-            locale,
-            'Before: about 500 pages from the recorder, 32 records each',
-            'Trước: khoảng 500 trang từ đầu ghi, mỗi trang 32 bản ghi',
-          )}
-        </p>
-        <div className="dg-pages" aria-hidden="true" />
-        <p className="dg-k">
-          {tr(
-            locale,
-            'Now: one database query, plus the newest records from the recorder',
-            'Giờ: một truy vấn database, cộng phần mới nhất từ đầu ghi',
-          )}
-        </p>
-        <div className="dg-now" aria-hidden="true">
-          <i />
-          <i />
+        <div className="dg-nums">
+          <p className="was">
+            <b>{tr(locale, 'about 500', 'khoảng 500')}</b>{' '}
+            <span>{tr(locale, 'pages read from the recorder', 'trang từ đầu ghi')}</span>
+          </p>
+          <p className="now">
+            <b>1</b> <span>{tr(locale, 'database query', 'truy vấn database')}</span>
+          </p>
         </div>
+        <p className="dg-k">
+          {tr(locale, 'plus the newest records from the recorder', 'cộng phần mới nhất từ đầu ghi')}
+        </p>
       </div>
     );
   }

@@ -50,8 +50,9 @@ test('the simulation and the tool board work on a page that was reached by a lin
   await page.goto('/projects');
   await mark(page);
   await page.locator('main a[href="/projects/sample-full"]').first().click();
-  // The log is written by the script alone, so a line in it says that the simulation has started.
-  await expect(page.locator('#log li').first()).toBeVisible();
+  // The log is written by the script alone, so a line in it says that the simulation has started. It is kept
+  // behind its summary until it is asked for (V17.3).
+  await expect(page.locator('#log li').first()).toBeAttached();
   const words = page.locator('#flow-h');
   const first = await words.textContent();
   await page.locator('#flow-next').click();

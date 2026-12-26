@@ -204,6 +204,7 @@ export const vi: Record<MessageKey, string> = {
   'contact.required': '(bắt buộc)',
   'contact.send': 'Gửi phiếu',
   'contact.sending': 'Đang gửi…',
+  'contact.verifying': 'Đang xác minh…',
   'contact.verification': 'Xác minh bạn không phải bot',
   'contact.noScript': 'Form liên hệ cần JavaScript để gửi tin.',
   'contact.privacy': 'Thông tin của bạn chỉ dùng để trả lời. Tin nhắn tự xóa sau 6 tháng.',
@@ -216,6 +217,7 @@ export const vi: Record<MessageKey, string> = {
   'contact.counter.over': 'Vượt {count} ký tự.',
   'contact.toast.sent': 'Cảm ơn bạn, tin nhắn đã được gửi.',
   'contact.toast.notVerified': 'Chưa xác minh xong, vui lòng đợi giây lát rồi bấm “Gửi phiếu” lại.',
+  'contact.toast.held': 'Chưa xác minh xong, phiếu sẽ tự gửi ngay khi xong.',
   'contact.toast.verificationBroken': 'Không tải được phần xác minh. Bấm “Gửi phiếu” để thử lại.',
   'contact.toast.rateLimited': 'Bạn đã gửi quá nhiều lần, vui lòng thử lại sau.',
   'contact.toast.rateLimitedMinutes':

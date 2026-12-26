@@ -69,14 +69,14 @@ describe('the contact page', () => {
   it.each([
     ['there is none', () => content.getPage.mockResolvedValue({ kind: 'not-found' })],
     ['the API fails', () => content.getPage.mockRejectedValue(new ApiUnavailableError('down'))],
-  ])('keeps the note and the form, without the link, when %s', async (_name, arrange) => {
+  ])('links to the privacy page as the footer does, also when %s', async (_name, arrange) => {
     on();
     arrange();
 
     render(await ContactPage(params('en')));
 
     expect(screen.getByTestId('contact-privacy-note')).toHaveTextContent('after 6 months');
-    expect(screen.queryByTestId('contact-privacy-link')).toBeNull();
+    expect(screen.getByTestId('contact-privacy-link')).toHaveAttribute('href', '/privacy');
     expect(screen.getByTestId('contact-form')).toBeInTheDocument();
   });
 });

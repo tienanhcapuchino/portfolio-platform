@@ -2,10 +2,12 @@
 
 import {
   useCallback,
+  useEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type ChangeEvent,
+  type FocusEvent,
   type FormEvent,
 } from 'react';
 import { CharacterCounter } from '@/components/contact/CharacterCounter';
@@ -36,12 +38,16 @@ export interface ContactTexts {
   readonly emailFormat: string;
   readonly send: string;
   readonly sending: string;
+  /** On the button while a press waits for the check. */
+  readonly verifying: string;
   /** With `{count}`. */
   readonly counterRemaining: string;
   readonly counterOver: string;
   readonly verification: string;
   readonly sent: string;
   readonly notVerified: string;
+  /** The same while the press is held: nothing has to be pressed again. */
+  readonly held: string;
   readonly verificationBroken: string;
   readonly rateLimited: string;
   /** With `{minutes}`. */
@@ -75,6 +81,10 @@ export function ContactForm({ language, siteKey, texts, footer }: ContactFormPro
   const [errors, setErrors] = useState<FieldErrors>({});
   const [sending, setSending] = useState(false);
   const [wanted, setWanted] = useState(false);
+  // A press that came before the token: the form is sent as soon as there is one (V16.4).
+  const [verifying, setVerifying] = useState(false);
+  const waiting = useRef(false);
+  const deliverWaiting = useRef<(token: string) => void>(() => undefined);
   const [toast, setToast] = useState<Toast | null>(null);
   const busy = useRef(false);
   const token = useRef<string | null>(null);
@@ -95,16 +105,38 @@ export function ContactForm({ language, siteKey, texts, footer }: ContactFormPro
       }
     };
 
+  const stopWaiting = useCallback(() => {
+    waiting.current = false;
+    busy.current = false;
+    setVerifying(false);
+  }, []);
+
   const onToken = useCallback((value: string | null) => {
     token.current = value;
-    if (value !== null) {
-      setToast((current) => (current?.verification ? null : current));
+    if (value === null) {
+      return;
+    }
+    setToast((current) => (current?.verification ? null : current));
+    if (waiting.current) {
+      waiting.current = false;
+      setVerifying(false);
+      deliverWaiting.current(value);
     }
   }, []);
 
   const onBroken = useCallback(() => {
+    if (waiting.current) {
+      stopWaiting();
+    }
     setToast({ kind: 'error', message: texts.verificationBroken, verification: true });
-  }, [texts.verificationBroken]);
+  }, [stopWaiting, texts.verificationBroken]);
+
+  const onExpired = useCallback(() => {
+    if (waiting.current) {
+      stopWaiting();
+      setToast({ kind: 'error', message: texts.notVerified, verification: true });
+    }
+  }, [stopWaiting, texts.notVerified]);
 
   const closeToast = () => {
     setToast(null);
@@ -134,10 +166,18 @@ export function ContactForm({ language, siteKey, texts, footer }: ContactFormPro
     setErrors({});
     const current = token.current;
     if (current === null) {
-      setToast({ kind: 'error', message: texts.notVerified, verification: true });
+      // Held until the check answers; `busy` keeps a second press out.
+      busy.current = true;
+      waiting.current = true;
+      setVerifying(true);
+      setToast({ kind: 'error', message: texts.held, verification: true });
       turnstile.current?.retryIfBroken();
       return;
     }
+    await deliver(current);
+  };
+
+  const deliver = async (current: string) => {
     busy.current = true;
     setSending(true);
     setToast(null);
@@ -169,6 +209,18 @@ export function ContactForm({ language, siteKey, texts, footer }: ContactFormPro
     }
   };
 
+  // The fields are read only while a press waits, so what is sent is what was there when it was pressed.
+  useEffect(() => {
+    deliverWaiting.current = (value) => void deliver(value);
+  });
+
+  const onFocus = (event: FocusEvent<HTMLFormElement>) => {
+    // A field, not the button: the check is fetched while the visitor writes, so it is often done before the press.
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
+      setWanted(true);
+    }
+  };
+
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!busy.current) {
@@ -194,7 +246,7 @@ export function ContactForm({ language, siteKey, texts, footer }: ContactFormPro
     value: values[field],
     onChange: change(field),
     // Read only before the page is ready, so no text can be typed that the form would not know of.
-    readOnly: !ready || sending,
+    readOnly: !ready || sending || verifying,
     'aria-required': true,
     'aria-invalid': errors[field] ? true : undefined,
     'aria-describedby': `contact-${field}-error`,
@@ -224,7 +276,7 @@ export function ContactForm({ language, siteKey, texts, footer }: ContactFormPro
   const body = row('body');
 
   return (
-    <form method="post" noValidate onSubmit={onSubmit} data-testid="contact-form">
+    <form method="post" noValidate onSubmit={onSubmit} onFocus={onFocus} data-testid="contact-form">
       <div className="field">
         {name.label}
         <input {...shared('name')} ref={nameField} type="text" autoComplete="name" />
@@ -255,6 +307,7 @@ export function ContactForm({ language, siteKey, texts, footer }: ContactFormPro
         load={wanted}
         onToken={onToken}
         onBroken={onBroken}
+        onExpired={onExpired}
       />
       <div>
         <button
@@ -262,11 +315,11 @@ export function ContactForm({ language, siteKey, texts, footer }: ContactFormPro
           type="submit"
           className="btn primary"
           disabled={!ready}
-          aria-disabled={sending || undefined}
+          aria-disabled={sending || verifying || undefined}
           data-testid="contact-submit"
         >
           <ProtoIcon name="mail" />
-          {sending ? texts.sending : texts.send}
+          {verifying ? texts.verifying : sending ? texts.sending : texts.send}
         </button>
       </div>
       {footer}

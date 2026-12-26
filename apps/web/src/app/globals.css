@@ -726,9 +726,48 @@ a.button,
   color: var(--muted);
 }
 
-/* The size attributes of the portrait keep its box while it loads; its width stays the one of the prototype. */
+/* A change of page that takes a while (V16.1): a thin bar at the bottom of the header. */
+.nav-progress {
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--signal), transparent) no-repeat;
+  background-size: 40% 100%;
+  opacity: 0;
+  animation:
+    nav-progress 1s linear infinite,
+    nav-progress-shown 1ms linear 150ms forwards;
+}
+
+@keyframes nav-progress-shown {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nav-progress {
+  from {
+    background-position: -70% 0;
+  }
+
+  to {
+    background-position: 170% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress {
+    animation: nav-progress-shown 1ms linear 150ms forwards;
+    background: var(--signal);
+  }
+}
+
+/* The size attributes of the portrait keep its box while it loads; its width stays the one of the prototype. A picture that
+   fails shows the words of `alt`: they are cut to the box, or they would make it, and the whole hero, taller. */
 .w-face {
   height: auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* A long name of a project in the palette is cut by the browser, not by the code. */

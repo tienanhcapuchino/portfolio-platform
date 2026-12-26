@@ -203,6 +203,7 @@ export const en = {
   'contact.required': '(required)',
   'contact.send': 'Send the slip',
   'contact.sending': 'Sending…',
+  'contact.verifying': 'Verifying…',
   'contact.verification': 'Check that you are not a bot',
   'contact.noScript': 'The contact form needs JavaScript to send a message.',
   'contact.privacy':
@@ -217,6 +218,8 @@ export const en = {
   'contact.toast.sent': 'Thank you, your message has been sent.',
   'contact.toast.notVerified':
     'The verification is not finished yet. Please wait a moment and press “Send the slip” again.',
+  'contact.toast.held':
+    'The verification is not finished yet. Your message is sent as soon as it is.',
   'contact.toast.verificationBroken':
     'The verification could not be loaded. Press “Send the slip” to try again.',
   'contact.toast.rateLimited': 'You have sent too many messages. Please try again later.',

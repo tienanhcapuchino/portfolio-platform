@@ -35,9 +35,10 @@ async function fill(page: Page): Promise<void> {
 
 // The page of the prototype v7 does not move the focus by itself: the visitor puts it on the first field. The
 // page is let to settle first, so the form is live when the focus lands (the same moment the old autofocus had).
-async function open(page: Page, path = '/contact'): Promise<void> {
+async function open(page: Page, path = '/contact', settled?: () => void): Promise<void> {
   await page.goto(path);
   await page.waitForLoadState('networkidle');
+  settled?.();
   await page.getByTestId('contact-name').focus();
   await expect(page.getByTestId('contact-name')).toBeFocused();
 }
@@ -52,8 +53,9 @@ test('sends a message with the keyboard, with no cookie, storage or shift of its
   page.on('request', (request) => {
     if (new URL(request.url()).hostname === CLOUDFLARE) toCloudflare.push(request.url());
   });
-  await open(page);
-  expect(toCloudflare, 'nothing asks Cloudflare before a field changes').toEqual([]);
+  await open(page, '/contact', () =>
+    expect(toCloudflare, 'nothing asks Cloudflare before a field is entered').toEqual([]),
+  );
   expect(await page.context().cookies()).toEqual([]);
   const stored = await storageKeys(page);
   const before = await submitTop(page);
@@ -139,10 +141,22 @@ test('says so when the verification cannot be loaded, and loads it on the next t
   );
 
   await page.unroute(`https://${CLOUDFLARE}/**`);
+  // The press is held until the check is done, then sends the slip itself (V16.4). The answer is made up, so
+  // this run adds no message to the inbox.
+  const sent: string[] = [];
+  await page.route(CONTACT_API, (route) => {
+    sent.push(route.request().postData() ?? '');
+    return route.fulfill({ status: 202, body: '' });
+  });
   await page.getByTestId('contact-submit').click();
 
-  await expect(token(page)).toHaveValue(/.+/, { timeout: 60_000 });
-  await expect(page.getByTestId('contact-body')).toHaveValue(message.body);
+  await expect(page.getByTestId('contact-toast-message')).toHaveText(
+    'Thank you, your message has been sent.',
+    { timeout: 60_000 },
+  );
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toContain(message.body);
+  await expect(page.getByTestId('contact-body')).toHaveValue('');
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {

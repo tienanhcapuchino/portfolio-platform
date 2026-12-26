@@ -28,11 +28,13 @@ export interface TurnstileFieldProps {
   readonly siteKey: string;
   readonly language: string;
   readonly label: string;
-  /** False until the visitor first changes a field or presses Send. */
+  /** False until the visitor first enters a field, changes one or presses Send. */
   readonly load: boolean;
   /** `null` when there is no usable token. */
   readonly onToken: (token: string | null) => void;
   readonly onBroken: () => void;
+  /** The check ran out of time before or after it gave a token. */
+  readonly onExpired?: () => void;
   readonly ref?: Ref<TurnstileHandle>;
 }
 
@@ -72,6 +74,7 @@ export function TurnstileField({
   load,
   onToken,
   onBroken,
+  onExpired,
   ref,
 }: TurnstileFieldProps) {
   const theme = useSyncExternalStore<Theme>(subscribeTheme, currentTheme, () => 'light');
@@ -79,10 +82,10 @@ export function TurnstileField({
   const widget = useRef<{ api: TurnstileApi; id: string } | null>(null);
   const broken = useRef(false);
   const [attempt, setAttempt] = useState(0);
-  const events = useRef({ onToken, onBroken });
+  const events = useRef({ onToken, onBroken, onExpired });
 
   useEffect(() => {
-    events.current = { onToken, onBroken };
+    events.current = { onToken, onBroken, onExpired };
   });
 
   useEffect(() => {
@@ -121,13 +124,17 @@ export function TurnstileField({
             callback: receive,
             'expired-callback': () => {
               events.current.onToken(null);
+              events.current.onExpired?.();
               api.reset(id);
             },
             'error-callback': () => {
               fail();
               return true;
             },
-            'timeout-callback': () => events.current.onToken(null),
+            'timeout-callback': () => {
+              events.current.onToken(null);
+              events.current.onExpired?.();
+            },
           });
           widget.current = { api, id };
         } catch {

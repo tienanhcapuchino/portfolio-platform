@@ -2093,16 +2093,16 @@
           },
           {
             "p": [
-              420,
-              118
+              556,
+              150
             ],
             "en": [
-              "Counted and compared",
-              "Source and target must match before the next batch."
+              "Count both sides",
+              "1,000 records sent, so the new system must hold 1,000 before the next batch starts."
             ],
             "vi": [
-              "Đếm và so khớp",
-              "Nguồn và đích phải khớp mới sang lô tiếp."
+              "Đếm lại hai bên",
+              "Gửi 1.000 hồ sơ, bên mới phải nhận đủ 1.000 thì mới chuyển lô tiếp."
             ],
             "log": [
               [

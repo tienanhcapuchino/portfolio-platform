@@ -20,22 +20,27 @@ function runNames(locale: Locale): readonly string[] {
 
 function runValues(locale: Locale, kind: 'out' | 'in', i: number): readonly string[] {
   const d = pad((i % 6) + 1);
+  const read = text(locale, 'reads the card', 'nhận thẻ');
+  const passed = text(locale, 'passes it on', 'chuyển tin');
   return kind === 'out'
     ? [
-        'card 0007',
-        'cabinet/01/card',
+        read,
+        passed,
         text(locale, 'loan allowed', 'được mượn'),
-        text(locale, `door ${d} opens`, `mở cửa ${d}`),
-        text(locale, 'loan on the list', 'hiện lượt mượn'),
+        text(locale, `opens door ${d}`, `mở cửa ${d}`),
+        text(locale, 'shows the loan', 'hiện lượt mượn'),
       ]
     : [
-        'card 0007',
-        `cabinet/01/door/${d}`,
+        read,
+        passed,
         text(locale, 'loan closed', 'xong lượt mượn'),
-        text(locale, `door ${d} locked`, `khóa cửa ${d}`),
+        text(locale, `locks door ${d}`, `khóa cửa ${d}`),
         text(locale, 'tool is back', 'món đã về'),
       ];
 }
+
+/** How long the loan stays at a stop before it moves on: long enough to read the words of that stop. */
+export const RUN_STEP_MS = 800;
 
 /** The tool that is out when the page opens, and how many hang on the board. */
 const FIRST_OUT = 2;
@@ -69,8 +74,8 @@ export interface HeroStageProps {
 
 /**
  * The hero of the prototype v7: the left column, the tool board and, under both, the caption with its two buttons and the line
- * that shows one loan going through the back end. The board and the line move by script, as in the prototype: a tool taken off
- * the board travels through five stops. With reduced motion the line jumps to its end.
+ * that shows one loan going through the back end. The line stands at its end, as the server wrote it, until the visitor takes or
+ * returns a tool; that loan then travels through the five stops. With reduced motion the line jumps to its end.
  */
 export function HeroStage({ locale, intro }: HeroStageProps) {
   const root = useRef<HTMLElement>(null);
@@ -119,7 +124,7 @@ export function HeroStage({ locale, intro }: HeroStageProps) {
       set(0);
       void box.offsetWidth;
       box.classList.remove('jump');
-      [1, 2, 3, 4].forEach((n) => timers.push(window.setTimeout(() => set(n), n * 420)));
+      [1, 2, 3, 4].forEach((n) => timers.push(window.setTimeout(() => set(n), n * RUN_STEP_MS)));
     };
     const draw = () => {
       tools.forEach((g) => g.classList.toggle('out', out.has(Number(g.dataset.i))));
@@ -167,11 +172,6 @@ export function HeroStage({ locale, intro }: HeroStageProps) {
       run('in', i);
     };
     draw();
-    if (reduce) {
-      run('out', FIRST_OUT);
-    } else {
-      timers.push(window.setTimeout(() => run('out', FIRST_OUT), 900));
-    }
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
       handlers.forEach(([element, handler]) => element.removeEventListener('click', handler));
@@ -221,6 +221,13 @@ export function HeroStage({ locale, intro }: HeroStageProps) {
             </button>
           </span>
         </div>
+        <h2 id="h-run">
+          {text(
+            locale,
+            'What happens when someone borrows a tool?',
+            'Khi có người mượn một món, chuyện gì xảy ra?',
+          )}
+        </h2>
         <div className="hz-line" id="hz-line" aria-hidden="true" style={{ ['--at' as string]: 4 }}>
           <p className="hz-me">{text(locale, 'My back end', 'Back end của tôi')}</p>
           <i className="hz-pk" />
