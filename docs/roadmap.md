@@ -4,29 +4,29 @@ Cập nhật 21/12/2026. Gộp từ `inception/units-generation/unit-of-work.md`
 
 ## Đã xong
 
-| Unit | Nội dung | Deploy | Tài liệu |
-| --- | --- | --- | --- |
-| U1 `u1-skeleton` | Monorepo, Compose, web tĩnh, `api/health`, CI | 08/12 | [construction/u1-skeleton/](construction/u1-skeleton/) |
-| U2 `u2-content-api` | EF Core, PostgreSQL, endpoint public, seed | 08/12 | [construction/u2-content-api/](construction/u2-content-api/) |
-| U3 `u3-public-site` | Public site đọc dữ liệu, revalidate, CV PDF | 08/12 | [construction/u3-public-site/](construction/u3-public-site/), [public-site-redesign/](public-site-redesign/) |
-| U4 `u4-auth-admin-shell` | Đăng nhập, 2FA, khóa tăng dần, khung admin | 10–11/12 | [admin-auth-shell/](admin-auth-shell/) |
-| U8 `u8-contact` | Form liên hệ, Turnstile, inbox | 11/12 | [contact-form/](contact-form/) |
-| U5 `u5-media` | Ảnh tải lên qua RustFS, chặn xóa ảnh đang dùng | 13/12 | [u5-media/](u5-media/) |
-| U6 `u6-admin-content` | Admin sửa profile, kinh nghiệm, dự án, kỹ năng | 14/12, vá 15/12 | [u6-admin-content/](u6-admin-content/) |
-| U11 `u11-site-branding` | Logo, favicon, 5 theme, tên site, bản quyền song ngữ | 19/12 | [u11-site-branding/](u11-site-branding/) |
-| Hotfix review 1 và 2 | Sửa theo review portfolio | 19/12, 20/12 | [hotfix-portfolio-review/](hotfix-portfolio-review/README.md), [hotfix-portfolio-review-2/](hotfix-portfolio-review-2/README.md) |
+| Unit                     | Nội dung                                             | Deploy          | Tài liệu                                                                                                                         |
+| ------------------------ | ---------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| U1 `u1-skeleton`         | Monorepo, Compose, web tĩnh, `api/health`, CI        | 08/12           | [construction/u1-skeleton/](construction/u1-skeleton/)                                                                           |
+| U2 `u2-content-api`      | EF Core, PostgreSQL, endpoint public, seed           | 08/12           | [construction/u2-content-api/](construction/u2-content-api/)                                                                     |
+| U3 `u3-public-site`      | Public site đọc dữ liệu, revalidate, CV PDF          | 08/12           | [construction/u3-public-site/](construction/u3-public-site/), [public-site-redesign/](public-site-redesign/)                     |
+| U4 `u4-auth-admin-shell` | Đăng nhập, 2FA, khóa tăng dần, khung admin           | 10–11/12        | [admin-auth-shell/](admin-auth-shell/)                                                                                           |
+| U8 `u8-contact`          | Form liên hệ, Turnstile, inbox                       | 11/12           | [contact-form/](contact-form/)                                                                                                   |
+| U5 `u5-media`            | Ảnh tải lên qua RustFS, chặn xóa ảnh đang dùng       | 13/12           | [u5-media/](u5-media/)                                                                                                           |
+| U6 `u6-admin-content`    | Admin sửa profile, kinh nghiệm, dự án, kỹ năng       | 14/12, vá 15/12 | [u6-admin-content/](u6-admin-content/)                                                                                           |
+| U11 `u11-site-branding`  | Logo, favicon, 5 theme, tên site, bản quyền song ngữ | 19/12           | [u11-site-branding/](u11-site-branding/)                                                                                         |
+| Hotfix review 1 và 2     | Sửa theo review portfolio                            | 19/12, 20/12    | [hotfix-portfolio-review/](hotfix-portfolio-review/README.md), [hotfix-portfolio-review-2/](hotfix-portfolio-review-2/README.md) |
 
 ## Tiếp theo
 
-| Thứ tự | Unit | Nội dung | Phụ thuộc | Cỡ | Trạng thái |
-| --- | --- | --- | --- | --- | --- |
-| 1 | U12 `u12-cv-template` | Admin chọn và cấu hình mẫu CV PDF, xem trước theo ngôn ngữ | U6, U11 | M | Chưa |
-| 2 | U14 `u14-home-bot-verify` | Turnstile khi vào trang chủ, cho phép crawler hợp lệ | U3, U8 | M | Chưa |
-| 3 | U7 `u7-blog` | Blog song ngữ: editor, lịch xuất bản, RSS, sitemap | U3, U6 | L | Chưa |
-| 4 | U10 `u10-launch-readiness` | Màn hình kiểm tra ra mắt và xác nhận | U6, U7 | M | Chưa |
-| 5 | U9 `u9-analytics` | Ghi lượt tải CV, dashboard Umami và UTM | U3, U4 | M | Chưa |
-| 6 | U13 `u13-change-password` | Admin tự đổi mật khẩu (ưu tiên thấp) | U4 | M | Chưa |
-| 7 | U15 `u15-public-site-v2` | Thiết kế lại public site theo "tường dụng cụ": 5 theme mới, font, trang chủ, dự án, mô phỏng luồng (editor admin), CV in, command palette, sửa lỗi theme admin | U3, U6, U11 | L | Đã deploy 25/12 và đợt sửa 26/12/2026 ([runbook](runbooks/deploy-public-site-v2.md)); còn chuyển parity sang so ảnh chụp chính site và đo Lighthouse |
+| Thứ tự | Unit                       | Nội dung                                                                                                                                                       | Phụ thuộc   | Cỡ  | Trạng thái                                                                                                                                                      |
+| ------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1      | U12 `u12-cv-template`      | Admin chọn và cấu hình mẫu CV PDF, xem trước theo ngôn ngữ                                                                                                     | U6, U11     | M   | Chưa                                                                                                                                                            |
+| 2      | U14 `u14-home-bot-verify`  | Turnstile khi vào trang chủ, cho phép crawler hợp lệ                                                                                                           | U3, U8      | M   | Chưa                                                                                                                                                            |
+| 3      | U7 `u7-blog`               | Blog song ngữ: editor, lịch xuất bản, RSS, sitemap                                                                                                             | U3, U6      | L   | Chưa                                                                                                                                                            |
+| 4      | U10 `u10-launch-readiness` | Màn hình kiểm tra ra mắt và xác nhận                                                                                                                           | U6, U7      | M   | Chưa                                                                                                                                                            |
+| 5      | U9 `u9-analytics`          | Ghi lượt tải CV, dashboard Umami và UTM                                                                                                                        | U3, U4      | M   | Chưa                                                                                                                                                            |
+| 6      | U13 `u13-change-password`  | Admin tự đổi mật khẩu (ưu tiên thấp)                                                                                                                           | U4          | M   | Chưa                                                                                                                                                            |
+| 7      | U15 `u15-public-site-v2`   | Thiết kế lại public site theo "tường dụng cụ": 5 theme mới, font, trang chủ, dự án, mô phỏng luồng (editor admin), CV in, command palette, sửa lỗi theme admin | U3, U6, U11 | L   | Đã deploy 25/12, các đợt sửa 26/12 và 27/12/2026 ([runbook](runbooks/deploy-public-site-v2.md)); còn chuyển parity sang so ảnh chụp chính site và đo Lighthouse |
 
 ## Việc mở ngoài Unit
 

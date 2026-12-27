@@ -1,6 +1,6 @@
 # Ba sửa ở màn hẹp và hình ca NVR ở trang chủ (lô 14, cỡ M, 26/12/2026)
 
-Nhánh: `docs/u15-deploy-record` · Unit: U15 · Trạng thái: xong
+Nhánh: `docs/u15-deploy-record` · Unit: U15 · Trạng thái: đã deploy 27/12/2026
 
 ## Hiện trạng
 
@@ -49,6 +49,8 @@ Không đụng xác thực, migration, secret hay hạ tầng.
 - 26/12: chủ dự án duyệt 6 ảnh Home; đã cập nhật, `web-visual` 72/72.
 
 ## Để sau deploy
+
+Deploy `cc723c5` ngày 27/12. Hai câu mới của ca camera chưa sửa trong admin lúc ghi.
 
 - 30 vạch mảnh trên điện thoại.
 - Lưới 500 ô nhạt ở nền sáng.

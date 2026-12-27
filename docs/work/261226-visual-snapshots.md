@@ -1,6 +1,6 @@
 # So ảnh chụp chính site thay cho parity (cỡ M, 26/12/2026)
 
-Nhánh: `docs/u15-deploy-record` · Unit: U15 · Trạng thái: chờ ship
+Nhánh: `docs/u15-deploy-record` · Unit: U15 · Trạng thái: đã deploy 27/12/2026
 
 ## Hiện trạng
 
@@ -32,3 +32,8 @@ Quyết định ở [ADR-0046](../adr/0046-visual-snapshots.md). Phần đổi t
 - `web-visual.spec.ts` trên database tạm: 72/72, so lại nhiều lượt liên tiếp đều xanh. Trước khi sửa `e2e.ps1`, cả 72 ca đỏ "snapshot doesn't exist" dù có `-UpdateSnapshots`.
 - `quick.ps1` xanh; `verify.ps1 -Only "format,lint,typecheck,secret scan,script tests"` xanh.
 - Chưa chạy: toàn bộ e2e và workflow `test.yml`.
+
+## Sau deploy
+
+- 27/12: lượt `deploy.yml` đầu (commit `9bb3942`) đỏ 16 ảnh contact và privacy: số phiếu liên hệ đổi theo ngày và ngày dưới chính sách là ngày nạp dữ liệu mẫu, nên ảnh chỉ khớp trong ngày chụp. Thiếu sót của thiết kế trên.
+- Sửa trong PR #52: spec ghim hai chữ đó theo ảnh chuẩn, không chụp lại ảnh. Đỏ 16 trước sửa, 72/72 sau sửa; run `52046000261` xanh, lần đầu bộ ảnh chụp ở máy dev được so trên runner.
