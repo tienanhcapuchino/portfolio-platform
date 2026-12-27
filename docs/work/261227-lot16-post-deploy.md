@@ -1,16 +1,16 @@
 # Sửa nốt lỗi còn sót sau lô 14 và câu footer VI (lô 16, cỡ M, 27/12/2026)
 
-Nhánh: `docs/u15-deploy-record` · Unit: U15 · Trạng thái: chờ kiểm chứng
+Nhánh: `docs/u15-deploy-record` · Unit: U15 · Trạng thái: đã merge (PR #54) và deploy 27/12/2026
 
 ## Hiện trạng
 
-| Chỗ | Code hiện tại | Cần đổi |
-| --- | --- | --- |
-| Ca NVR dưới 416px (`globals.css`, `.nv-sources`) | 30 vạch PostgreSQL dày 2,9 tới 4,1px | mỗi vạch ít nhất 6px, giữ 30 vạch và nghĩa "29 of 30 in place" |
-| Lưới 500 ô, nền sáng (`.nv-grid`) | tương phản 2,58:1 | ít nhất 3:1 (WCAG 1.4.11); nền tối giữ nguyên nếu đã đạt |
-| Chữ SVG mô phỏng (`proto-stage.ts`) | giãn chữ ở 320, 390 thì lố khung (PC QC, Factory) | trong khung, EN/VI, sáng/tối; soát mọi mô phỏng |
-| Ca NVR EN, giãn chữ ở 320 | "pages", "recorder.", "records" đứng một mình | không dòng nào một chữ |
-| `footer.copyright` VI | "Tự xây, tự deploy, tự vận hành." | "Do chính tôi xây dựng, triển khai và vận hành." |
+| Chỗ                                              | Code hiện tại                                     | Cần đổi                                                        |
+| ------------------------------------------------ | ------------------------------------------------- | -------------------------------------------------------------- |
+| Ca NVR dưới 416px (`globals.css`, `.nv-sources`) | 30 vạch PostgreSQL dày 2,9 tới 4,1px              | mỗi vạch ít nhất 6px, giữ 30 vạch và nghĩa "29 of 30 in place" |
+| Lưới 500 ô, nền sáng (`.nv-grid`)                | tương phản 2,58:1                                 | ít nhất 3:1 (WCAG 1.4.11); nền tối giữ nguyên nếu đã đạt       |
+| Chữ SVG mô phỏng (`proto-stage.ts`)              | giãn chữ ở 320, 390 thì lố khung (PC QC, Factory) | trong khung, EN/VI, sáng/tối; soát mọi mô phỏng                |
+| Ca NVR EN, giãn chữ ở 320                        | "pages", "recorder.", "records" đứng một mình     | không dòng nào một chữ                                         |
+| `footer.copyright` VI                            | "Tự xây, tự deploy, tự vận hành."                 | "Do chính tôi xây dựng, triển khai và vận hành."               |
 
 ## Tiêu chí chấp nhận
 
@@ -54,7 +54,8 @@ Không đụng xác thực, migration, secret hay hạ tầng.
 
 - `verify.ps1` 13 bước xanh trước 16f, 16g; lượt chạy lại sau đó bị dừng giữa bước integration test, không có summary. Chủ dự án bảo commit và mở PR; CI trên PR kiểm lại.
 
-## Cần bạn chạy
+## Sau giao
 
-- `pwsh scripts/verify.ps1`
-- `pwsh scripts/e2e.ps1 -Spec specs/web-u15-nvr-case.spec.ts,specs/web-u15-sim-labels.spec.ts,specs/web-visual.spec.ts -Isolated -EnvFile .verify-tmp/e2e-snapshots.env` (database tạm trong container `local-snapshot-db`, chỉ có dữ liệu mẫu)
+- PR #54 merge thành `0bf1545`; CI của PR và workflow `test` trên `172ced5` xanh.
+- Deploy: `deploy.yml` run `52075849550` xanh (27/12, 07:35 tới 08:04 UTC): smoke test đạt, không migration, bản trước là `cc723c5`.
+- Sau deploy, Claude kiểm: trang chủ, Dự án, CV, Liên hệ ở EN và VI trả 200; `/vi` có câu footer mới và hai mô tả mới của ca camera.
