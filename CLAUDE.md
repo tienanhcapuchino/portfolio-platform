@@ -63,3 +63,4 @@ Luôn đúng:
 - Triển khai hạ tầng dưới dạng service trong Docker Compose, route Cloudflare Tunnel/Access hoặc workflow GitHub Actions.
 - Cấp khóa mã hóa TOTP, khóa ký cookie và mật khẩu admin ban đầu qua biến môi trường như mọi bí mật khác.
 - Sửa OpenAPI trong `contracts/` cùng PR khi đổi API.
+- Sau deploy, cập nhật mọi tài liệu đang dùng ở repo này và `portfolio-runbook` cho khớp code, không chỉ trạng thái triển khai.
