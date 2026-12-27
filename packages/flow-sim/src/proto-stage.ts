@@ -99,14 +99,15 @@ const gTip = ([x0, y0], [x, y]) => {
   return `M${x} ${y}L${x - 11 * u - 6 * v} ${y - 11 * v + 6 * u}L${x - 11 * u + 6 * v} ${y - 11 * v - 6 * u}Z`;
 };
 /* a box: icon beside the words, or above them (v) when there is little width */
-const gBox = (h, id, [x, y, w, ht, v], ic, ti, su = '', o = '') => {
+/* tight: the icon and the words move towards the edge, for the longest words in a box of the phone picture */
+const gBox = (h, id, [x, y, w, ht, v, tight], ic, ti, su = '', o = '') => {
   const L = x - w / 2,
     T = y - ht / 2,
     [a, b, c] = ht < 78 ? [19, 43, 59] : [22, 52, 69];
   return `<g class="g-n" data-id="${id}" data-on="${h.on(id)}"><rect class="bg" x="${L}" y="${T}" width="${w}" height="${ht}" rx="6"/>${
     v
       ? `${ic ? sic(ic, x, T + a, 0.95) : o}<text class="ti" x="${x}" y="${T + b}" text-anchor="middle">${ti}</text>${su ? `<text class="su" x="${x}" y="${T + c}" text-anchor="middle">${su}</text>` : ''}`
-      : `${sic(ic, L + 27, y, 1.1)}<text class="ti" x="${L + 52}" y="${su ? y - 3 : y + 5}">${ti}</text>${su ? `<text class="su" x="${L + 52}" y="${y + 15}">${su}</text>` : ''}`
+      : `${sic(ic, L + (tight ? 22 : 27), y, tight ? 1 : 1.1)}<text class="ti" x="${L + (tight ? 42 : 52)}" y="${su ? y - 3 : y + 5}">${ti}</text>${su ? `<text class="su" x="${L + (tight ? 42 : 52)}" y="${y + 15}">${su}</text>` : ''}`
   }</g>`;
 };
 const gTxt = (c, x, y, s, a = 'start') =>
@@ -117,17 +118,18 @@ const gRow = (x, y, s, from, no) =>
   `<circle class="wk" cx="${x + 8}" cy="${y - 5}" r="8"/><g class="wd1${no ? ' yes' : ''}" data-from="${from}"><circle cx="${x + 8}" cy="${y - 5}" r="9"/><path d="M${x + 4} ${y - 5}l3 3 5.5-6"/></g>${no ? `<g class="wx"><circle cx="${x + 8}" cy="${y - 5}" r="9"/><path d="M${x + 4.5} ${y - 8.5}l7 7m0 -7l-7 7"/></g><text class="ws no" x="${x + 26}" y="${y}">${no}</text>` : ''}<text class="ws${no ? ' yes' : ''}" x="${x + 26}" y="${y}">${s}</text>`;
 
 /* the shop floor under the ERP picture. k: scale of the figures, x: where each thing stands, g: ground line */
-function gFloor(h, { x0, w, y, ht, g, lab, k, x }) {
+/* lab2: a second line of names, for the humanoid on the phone where the five names do not fit side by side */
+function gFloor(h, { x0, w, y, ht, g, lab, lab2 = lab, k, x }) {
   const at = (px, py, s, inner, extra = '') =>
     `<g transform="translate(${px} ${py}) scale(${s})"${extra}>${inner}</g>`;
   const mv = (list, inner, cls = '') =>
     `<g class="g-mv ${cls}" data-mv="${list.map((p) => p.map((n) => Math.round(n * 10) / 10).join(',')).join(' ')}">${inner}</g>`;
   const L = [
     [x.rack, tr('Warehouse', 'Kho')],
-    [x.mach, tr('Production', 'Sản xuất')],
+    [x.machL ?? x.mach, tr('Production', 'Sản xuất')],
     [x.amrL, 'AMR'],
-    [x.humL, 'Humanoid'],
-    [x.cus, tr('Customer', 'Khách')],
+    [x.humL, 'Humanoid', lab2],
+    [x.cusL ?? x.cus, tr('Customer', 'Khách')],
   ];
   const box = [
     [x.rack + 16 * k, g - 57 * k],
@@ -159,7 +161,7 @@ function gFloor(h, { x0, w, y, ht, g, lab, k, x }) {
         'fl-box',
       )}</g>
       ${at(x.eye, y, k, '<rect class="fl-h" x="-4" y="0" width="8" height="9"/><rect class="fl-s" x="-15" y="7" width="30" height="13" rx="4"/><circle class="fl-c" cx="0" cy="20" r="4.5"/>')}
-      ${L.map(([px, s]) => gTxt('fl-t', px, lab, s, 'middle')).join('')}</g>`;
+      ${L.map(([px, s, py = lab]) => gTxt('fl-t', px, py, s, 'middle')).join('')}</g>`;
 }
 const SCENES = {
   factory: (h) => {
@@ -242,7 +244,7 @@ const SCENES = {
           ${gFloor(h, { x0: 14, w: 932, y: 384, ht: 160, g: 506, lab: 530, k: 1.08, x: { rack: 120, mach: 320, belt: [186, 424], out: 404, amr: [500, 612], amrL: 540, hum: [702, 806], humL: 730, hand: 849, cus: 888, eye: 920 } })}`,
       },
       nr: {
-        vb: [360, 478],
+        vb: [360, 496],
         e: {
           'cust-erp': [
             [91, 56],
@@ -277,8 +279,8 @@ const SCENES = {
             [326, 328],
           ],
         },
-        over: () => `${gBox(h, 'cust', [91, 30, 166, 52], ...S.cust)}${gBox(h, 'screen', [269, 30, 166, 52], ...S.screen)}${win(8, 84, 344, 116, 36, (i) => [24 + (i % 2) * 168, 148 + Math.floor(i / 2) * 34])}${wms('wms', [60, 264, 98, 72, 1], S.wms)}${gBox(h, 'mes', [180, 264, 98, 72, 1], ...S.mes)}${gBox(h, 'cam', [300, 264, 98, 72, 1], ...S.cam)}
-          ${gFloor(h, { x0: 4, w: 352, y: 328, ht: 146, g: 434, lab: 459, k: 0.8, x: { rack: 46, mach: 132, belt: [92, 188], out: 182, amr: [220, 222], amrL: 208, hum: [272, 284], humL: 262, hand: 308, cus: 327, eye: 326 } })}`,
+        over: () => `${gBox(h, 'cust', [91, 30, 174, 52, 0, 1], ...S.cust)}${gBox(h, 'screen', [269, 30, 174, 52, 0, 1], ...S.screen)}${win(8, 84, 344, 116, 36, (i) => [24 + (i % 2) * 168, 148 + Math.floor(i / 2) * 34])}${wms('wms', [60, 264, 98, 72, 1], S.wms)}${gBox(h, 'mes', [180, 264, 98, 72, 1], ...S.mes)}${gBox(h, 'cam', [300, 264, 98, 72, 1], ...S.cam)}
+          ${gFloor(h, { x0: 4, w: 352, y: 328, ht: 164, g: 434, lab: 459, lab2: 478, k: 0.8, x: { rack: 46, mach: 132, machL: 142, belt: [92, 188], out: 182, amr: [220, 222], amrL: 214, hum: [272, 284], humL: 262, hand: 308, cus: 327, cusL: 316, eye: 326 } })}`,
       },
     };
   },
@@ -308,7 +310,7 @@ const SCENES = {
       `<g class="g-w" data-on="${h.on('web')}"><rect class="bg" x="${x}" y="${y}" width="${w}" height="${ht}" rx="6"/><path class="bar" d="M${x + 1} ${y + 34}V${y + 6}q0 -5 5 -5H${x + w - 6}q5 0 5 5V${y + 34}Z"/>${gTxt('wt', x + 12, y + 23, tr('Browser', 'Trình duyệt'))}`;
     const bell = (x, y) =>
       `<g class="g-bell">${sic('bell', x, y, 1.15)}</g><g data-from="9" class="g-plus"><circle cx="${x + 13}" cy="${y - 11}" r="10"/><text x="${x + 13}" y="${y - 7}" text-anchor="middle">+1</text></g>`;
-    const G = (p) => gBox(h, 'gw', p, 'link', 'Gateway', tr('one format', 'một định dạng')),
+    const G = (p) => broken('gw', 'link', 'Gateway', p, tr(['one format'], ['một', 'định dạng'])),
       Q = (p) =>
         gBox(
           h,
@@ -319,13 +321,28 @@ const SCENES = {
           tr('queue', 'hàng đợi'),
           q(p[0], p[1] - p[3] / 2 + (p[3] < 78 ? 19 : 22)),
         ),
-      /* the box of the phone picture is narrow: the words under the name take two lines there */
-      narrowPR = ([x, y, w, ht]) => {
-        const top = y - ht / 2,
-          two = (cls, a, b) =>
-            `<text class="su ${cls}" x="${x}" y="${top + 45}" text-anchor="middle"><tspan x="${x}">${a}</tspan><tspan x="${x}" dy="15">${b}</tspan></text>`;
-        return `<g class="g-n" data-id="p" data-on="${h.on('p')}"><rect class="bg" x="${x - w / 2}" y="${top}" width="${w}" height="${ht}" rx="6"/>${sic('server', x, top + 12, 0.8)}<text class="ti" x="${x}" y="${top + 32}" text-anchor="middle">Processor</text>${two('yes', tr('duplicates', 'bỏ sự kiện'), tr('dropped', 'trùng'))}${two('no', tr('cannot', 'không'), tr('save', 'lưu được'))}</g>`;
+      /* a box of the phone picture is narrow: two lines of words under the name */
+      narrow = (id, ic, name, [x, y, w, ht], words) => {
+        const top = y - ht / 2;
+        return `<g class="g-n" data-id="${id}" data-on="${h.on(id)}"><rect class="bg" x="${x - w / 2}" y="${top}" width="${w}" height="${ht}" rx="6"/>${sic(ic, x, top + 12, 0.8)}<text class="ti" x="${x}" y="${top + 32}" text-anchor="middle">${name}</text>${words(x, top)}</g>`;
       },
+      two = (cls, x, top, a, b) =>
+        `<text class="su ${cls}" x="${x}" y="${top + 45}" text-anchor="middle"><tspan x="${x}">${a}</tspan><tspan x="${x}" dy="15">${b}</tspan></text>`,
+      /* a box whose words are too long for one line of the phone picture when they are spread */
+      broken = (id, ic, name, p, [a, b]) =>
+        p[2] < 100 && b
+          ? narrow(id, ic, name, p, (x, top) => two('', x, top, a, b))
+          : gBox(h, id, p, ic, name, a),
+      narrowPR = (p) =>
+        narrow(
+          'p',
+          'server',
+          'Processor',
+          p,
+          (x, top) =>
+            two('yes', x, top, tr('duplicates', 'bỏ sự kiện'), tr('dropped', 'trùng')) +
+            two('no', x, top, tr('cannot', 'không'), tr('save', 'lưu được')),
+        ),
       PR = (p) =>
         p[2] < 100
           ? narrowPR(p)
@@ -341,7 +358,7 @@ const SCENES = {
               (m, a, s) =>
                 `<text class="su yes"${a}>${s}</text><text class="su no"${a}>${tr('cannot save', 'không lưu được')}</text>`,
             ),
-      SR = (p) => gBox(h, 's', p, 'push', 'SignalR', tr('live push', 'đẩy trực tiếp'));
+      SR = (p) => broken('s', 'push', 'SignalR', p, tr(['live push'], ['đẩy', 'trực tiếp']));
     const ys = [116, 226, 336];
     return {
       label: tr(
@@ -451,7 +468,7 @@ const SCENES = {
         under: () =>
           `<rect class="g-grp" x="6" y="248" width="348" height="212" rx="6"/>${gTxt('g-h', 344, 271, tr('Our camera server', 'Camera server của chúng tôi'), 'end')}`,
         over: () => `<g data-on="${h.on('rec')}"><rect class="rc-bg" x="6" y="60" width="348" height="158" rx="6"/></g>${gTxt('rc-t', 20, 82, tr('Recorder (NVR)', 'Đầu ghi (NVR)'))}
-          ${[63, 180, 297].map((x, i) => `<g data-on="${h.on('cams')}">${cam(x, 18, 1)}</g>${gTxt('g-l', x + 18, 22, ['03', '14', '21'][i])}<rect class="rc-tile" x="${x - 56}" y="92" width="112" height="116" rx="4"/>${face(i, x, 123, 0.85)}${gTxt('rc-n', x, 168, cases[i][1], 'middle')}${[tr(['not staff'], ['không phải', 'nhân viên']), tr(['in a closed', 'zone'], ['vào khu vực', 'không được phép']), [cases[2][2]]][i].map((w, n) => gTxt('rc-s', x, 184 + n * 15, w, 'middle')).join('')}`).join('')}
+          ${[63, 180, 297].map((x, i) => `<g data-on="${h.on('cams')}">${cam(x, 18, 1)}</g>${gTxt('g-l', x + 18, 22, ['03', '14', '21'][i])}<rect class="rc-tile" x="${x - 56}" y="92" width="112" height="${lang === 'en' ? 116 : 124}" rx="4"/>${face(i, x, 123, 0.85)}${gTxt('rc-n', x, lang === 'en' ? 168 : 164, cases[i][1], 'middle')}${[tr(['not staff'], ['không phải', 'nhân viên']), tr(['in a closed', 'zone'], ['vào khu', 'vực không', 'được phép']), [cases[2][2]]][i].map((w, n) => gTxt('rc-s', x, (lang === 'en' ? 184 : 180) + n * 15, w, 'middle')).join('')}`).join('')}
           ${gTxt('g-l', 92, 238, tr('subscribe, then events', 'đăng ký, rồi nhận sự kiện'))}
           ${G([65, 318, 98, 68, 1])}${Q([180, 318, 98, 68, 1])}${gTxt('q-n', 166, 373, '', 'end')}${PR([295, 318, 98, 68, 1])}${db(180, 416, 98, 68)}${SR([295, 416, 98, 68, 1])}
           ${gBox(h, 'web', [180, 503, 348, 50], 'bell', tr('Browser', 'Trình duyệt'), tr('live view and alert list', 'màn hình live và danh sách cảnh báo'))}<g data-from="9" class="g-plus"><circle cx="46" cy="492" r="10"/><text x="46" y="496" text-anchor="middle">+1</text></g>`,
@@ -474,8 +491,8 @@ const SCENES = {
       [-17, -5, 7]
         .map((d) => `<rect class="q-m" x="${x + d}" y="${y - 7}" width="9" height="14" rx="2"/>`)
         .join('');
-    const an = (x, y, w, ht, k, dy = 23) =>
-      `<g class="g-w" data-on="${h.on('an')}"><rect class="bg" x="${x}" y="${y}" width="${w}" height="${ht}" rx="6"/><path class="bar" d="M${x + 1} ${y + 36}V${y + 6}q0 -5 5 -5H${x + w - 6}q5 0 5 5V${y + 36}Z"/>${gTxt('wt', x + 16, y + 24, 'Analytics')}${C.map((c, i) => `<text class="g-l${i ? '' : ' me'}" x="${x + 16}" y="${y + 60 + i * dy - (23 - dy)}">${c}</text><rect class="an-bar${i ? '' : ' me'}" x="${x + 134}" y="${y + 50 + i * dy - (23 - dy)}" width="${W[i] * k}" height="11" rx="3"/>`).join('')}</g>`;
+    const an = (x, y, w, ht, k, dy = 23, bx = 134) =>
+      `<g class="g-w" data-on="${h.on('an')}"><rect class="bg" x="${x}" y="${y}" width="${w}" height="${ht}" rx="6"/><path class="bar" d="M${x + 1} ${y + 36}V${y + 6}q0 -5 5 -5H${x + w - 6}q5 0 5 5V${y + 36}Z"/>${gTxt('wt', x + 16, y + 24, 'Analytics')}${C.map((c, i) => `<text class="g-l${i ? '' : ' me'}" x="${x + 16}" y="${y + 60 + i * dy - (23 - dy)}">${c}</text><rect class="an-bar${i ? '' : ' me'}" x="${x + bx}" y="${y + 50 + i * dy - (23 - dy)}" width="${W[i] * k}" height="11" rx="3"/>`).join('')}</g>`;
     const Y = (i) => 40 + i * 58;
     return {
       label: tr(
@@ -574,7 +591,7 @@ const SCENES = {
           ],
         },
         over: () =>
-          `${gTxt('g-l', 8, 14, tr('Client companies', 'Các công ty khách'))}${['SG', 'JP', 'VN', 'AU', 'US', 'UK'].map((c, i) => pill(i, [33, 92, 151, 209, 268, 327][i], 38, 50, 32, c)).join('')}${gBox(h, 'gw', [180, 105, 344, 50], 'link', 'Gateway', tr('finds the tenant', 'xác định tenant'))}${gBox(h, 'course', [90, 192, 164, 72, 1], 'book', 'Course service', tr('per tenant', 'riêng từng tenant'))}${gBox(h, 'q', [270, 192, 164, 72, 1], '', 'RabbitMQ', tr('slow work waits here', 'việc chậm chờ ở đây'), q(270, 175))}${gBox(h, 'meet', [180, 279, 344, 50], 'call', tr('Teams or Zoom', 'Teams hoặc Zoom'), tr('makes the meeting', 'tạo cuộc họp'))}${an(8, 330, 344, 160, 1.24, 19)}`,
+          `${gTxt('g-l', 8, 14, tr('Client companies', 'Các công ty khách'))}${['SG', 'JP', 'VN', 'AU', 'US', 'UK'].map((c, i) => pill(i, [33, 92, 151, 209, 268, 327][i], 38, 50, 32, c)).join('')}${gBox(h, 'gw', [180, 105, 344, 50], 'link', 'Gateway', tr('finds the tenant', 'xác định tenant'))}${gBox(h, 'course', [90, 192, 170, 72, 1], 'book', 'Course service', tr('per tenant', 'riêng từng tenant'))}${gBox(h, 'q', [270, 192, 170, 72, 1], '', 'RabbitMQ', tr('slow work waits here', 'việc chậm chờ ở đây'), q(270, 175))}${gBox(h, 'meet', [180, 279, 344, 50], 'call', tr('Teams or Zoom', 'Teams hoặc Zoom'), tr('makes the meeting', 'tạo cuộc họp'))}${an(8, 330, 344, 160, 1.1, 19, 158)}`,
       },
     };
   },
@@ -723,7 +740,7 @@ const PHONE = {
       ${box(60, 86, 62, 62, '0', tr('Visitor', 'Khách'), 'user')}<g data-on="1"><rect class="sg-wall" x="163" y="50" width="34" height="74" rx="6"/></g><text class="sg-t" x="180" y="144" text-anchor="middle">Cloudflare</text>
       <g data-from="1" data-to="1" class="sg-bot"><rect x="118" y="56" width="22" height="15" rx="2"/><path d="M118 56l11 8 11-8"/><text x="129" y="50" text-anchor="middle">bot</text></g>
       ${box(300, 86, 62, 62, '2', tr('Next.js site', 'Site Next.js'), 'web')}${box(300, 222, 62, 62, '3', '.NET API', 'server')}${cyl(180, 226, '4', 'PostgreSQL')}
-      <g data-from="4" class="sg-badge"><rect x="112" y="288" width="136" height="24" rx="6"/><text x="180" y="304" text-anchor="middle">${tr('deletes in 6 months', 'tự xóa sau 6 tháng')}</text></g>
+      <g data-from="4" class="sg-badge"><rect x="96" y="288" width="168" height="24" rx="6"/><text x="180" y="304" text-anchor="middle">${tr('deletes in 6 months', 'tự xóa sau 6 tháng')}</text></g>
       <g data-on="5"><rect class="sg-box" x="29" y="178" width="62" height="88" rx="6"/><path class="sg-line" d="M52 256h16"/></g><text class="sg-t" x="60" y="286" text-anchor="middle">Admin</text><g data-from="5" class="sg-badge"><rect x="28" y="196" width="64" height="22" rx="4"/><text x="60" y="211" text-anchor="middle">2FA ✓</text></g>
       <g class="sg-tok" data-mv="${mv}"><rect x="-13" y="-9" width="26" height="18" rx="2"/><path d="M-13 -9l13 10 13-10"/></g></svg>`;
   },
@@ -732,7 +749,7 @@ const PHONE = {
       i = wide.indexOf('<rect class="sg-card"'),
       j = wide.indexOf('<g class="sg-tok ring">');
     return `<svg class="stg stg-qc nr" viewBox="0 0 360 424" role="img" aria-label="${tr('A grid of computers turns green as the agents report their checks.', 'Lưới máy tính chuyển xanh khi agent báo kết quả.')}">${Array.from({ length: 60 }, (_, n) => `<rect class="sg-pc" data-pc="${n}" x="${20 + (n % 10) * 33}" y="${10 + Math.floor(n / 10) * 26}" width="24" height="17" rx="3"/>`).join('')}
-      <text class="sg-t sm" x="19" y="184">${tr('One square is about 85 of the 5,070 computers', 'Một ô là khoảng 85 trong 5.070 máy')}</text><g transform="translate(-281 180)">${wide.slice(i, j)}</g>
+      <text class="sg-t sm" x="19" y="177">${tr('One square is about 85', 'Một ô là khoảng 85')}</text><text class="sg-t sm" x="19" y="193">${tr('of the 5,070 computers', 'trong 5.070 máy')}</text><g transform="translate(-281 180)">${wide.slice(i, j)}</g>
       <g class="sg-tok ring" data-mv="131,70 131,70 131,70 131,70 131,70"><rect x="-16" y="-12" width="32" height="24" rx="5"/></g></svg>`;
   },
   'two-tanks':
@@ -748,7 +765,7 @@ const PHONE = {
             `<g data-on="${on}"><circle class="sg-box" cx="${x}" cy="252" r="18"/></g><text class="sg-t" x="${x}" y="294" text-anchor="middle">${l}</text>`,
         )
         .join('')}
-      <g data-from="4" class="sg-badge sg-match"><path class="sg-line" d="M104 88H256"/><rect x="116" y="68" width="128" height="40" rx="6"/><text x="180" y="85" text-anchor="middle">${tr('1,000 of 1,000', 'Đủ 1.000 / 1.000')}</text><text x="180" y="101" text-anchor="middle">${tr('records match', 'hồ sơ')}</text></g><g data-from="5" class="sg-ppl">${[0, 1, 2, 3].map((i) => sic('user', 150 + i * 20, 130, 0.8)).join('')}</g>
+      <g data-from="4" class="sg-badge sg-match"><path class="sg-line" d="M104 88H256"/><rect x="108" y="68" width="144" height="40" rx="6"/><text x="180" y="85" text-anchor="middle">${tr('1,000 of 1,000', 'Đủ 1.000 / 1.000')}</text><text x="180" y="101" text-anchor="middle">${tr('records match', 'hồ sơ')}</text></g><g data-from="5" class="sg-ppl">${[0, 1, 2, 3].map((i) => sic('user', 150 + i * 20, 130, 0.8)).join('')}</g>
       <g class="sg-tok blk" data-mv="58,60 92,252 180,252 302,150 302,150 302,60"><rect x="-17" y="-10" width="34" height="20" rx="4"/></g></svg>`,
 };
 /* The picture as `draw` in `initFlow` leaves it at the first step, written into the markup: the page shows it before the script
@@ -1074,7 +1091,7 @@ function cabinetArt() {
     tr('READY', 'SẴN SÀNG'),
     tr('CARD 0007', 'THẺ 0007'),
     tr('CHECKING', 'ĐANG KIỂM'),
-    tr('DOOR 03 OPEN', 'MỞ CỬA 03'),
+    tr('<tspan x="31" y="37">DOOR 03</tspan><tspan x="31" dy="14">OPEN</tspan>', 'MỞ CỬA 03'),
     tr('LOAN SAVED', 'ĐÃ GHI'),
   ];
   return `<svg viewBox="0 0 212 318"><defs><linearGradient id="lc-steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9d1d7"/><stop offset="0.5" stop-color="#b3bdc5"/><stop offset="1" stop-color="#8f9ba4"/></linearGradient></defs>

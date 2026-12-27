@@ -29,7 +29,7 @@ function CameraReport({ locale }: { readonly locale: Locale }) {
           {tr(
             locale,
             'Reports covering longer periods took several minutes to fetch from the recorder.',
-            'Với khoảng thời gian dài, hệ thống mất vài phút để đọc từng trang lịch sử từ đầu ghi.',
+            'Khi lập báo cáo cho nhiều ngày, hệ thống phải đọc từng trang dữ liệu từ đầu ghi, mất đến vài phút.',
           )}
         </p>
         <div className="nv-fig">
@@ -54,7 +54,7 @@ function CameraReport({ locale }: { readonly locale: Locale }) {
           {tr(
             locale,
             'One query covers the synced history. The recorder supplies only the records added since the last sync.',
-            'Một truy vấn lấy lịch sử đã đồng bộ. Đầu ghi chỉ cung cấp các bản ghi phát sinh sau lần đồng\u00a0bộ cuối.',
+            'Chỉ cần một truy vấn để lấy lịch sử đã đồng bộ, rồi đọc thêm từ đầu ghi các bản ghi phát sinh sau lần đồng\u00a0bộ cuối.',
           )}
         </p>
         <div className="nv-fig nv-sources">

@@ -53,6 +53,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ### Fixed
 
+- After lot 14: each of the 30 days of the camera case is at least 6 px wide on a phone (the newest records now stand under the history below 26rem); the 500 squares reach 3:1 in every theme; with wider text spacing the words of every simulation stay in their frames and the camera case leaves no word alone (lot 16). The Vietnamese footer says "Do chính tôi xây dựng, triển khai và vận hành." and never breaks its compound words; the two descriptions of the camera case are rewritten in Vietnamese.
 - Tests: web-visual no longer depends on the day it runs (the number of the contact slip and the date of the privacy page are held).
 - Docs: record the production deploy of 27/12.
 - Home: on a phone the years and labels of the route map no longer touch; the figure of the camera case reads more calmly in Vietnamese.
