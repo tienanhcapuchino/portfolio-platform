@@ -2,8 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 
 // The look of the public site, held against pictures of the site itself (ADR-0046). The pictures are of the sample data:
 // after a change of design that was meant, write them again with `scripts/e2e.ps1 -UpdateSnapshots` and commit them.
-// What changes by itself is covered or fixed: the year of the footer, the map of the years (its "today" moves every month)
-// and the Turnstile box.
+// What changes by itself is covered or fixed: the year of the footer, the number of the contact slip (one a day), the day
+// the privacy page was last written (the day the sample data was seeded), the map of the years (its "today" moves every
+// month) and the Turnstile box.
 
 const SCREENS = [
   ['home', '/'],
@@ -25,17 +26,28 @@ async function open(page: Page, path: string): Promise<void> {
   await page.goto(path, { waitUntil: 'networkidle' });
   await page.evaluate(async () => {
     await document.fonts.ready;
+    // The words of the pictures: the day they were taken.
+    const day = document.documentElement.lang.startsWith('vi')
+      ? '26 tháng 12, 2026'
+      : '26 December 2026';
+    const pinned: readonly [string, RegExp, string][] = [
+      ['[data-testid="footer-copyright"]', /© \d{4}/, '© 2000'],
+      ['#slipno', /\d{4}/, '2147'],
+      ['[data-testid="privacy-updated"]', /\d{1,2} (tháng \d{1,2}, |[A-Z][a-z]+ )\d{4}/, day],
+    ];
     const fix = () => {
-      document.querySelectorAll('[data-testid="footer-copyright"]').forEach((line) => {
-        const text = line.textContent ?? '';
-        const fixed = text.replace(/© \d{4}/, '© 2000');
-        if (fixed !== text) {
-          line.textContent = fixed;
-        }
-      });
+      for (const [selector, changing, fixed] of pinned) {
+        document.querySelectorAll(selector).forEach((line) => {
+          const text = line.textContent ?? '';
+          const held = text.replace(changing, fixed);
+          if (held !== text) {
+            line.textContent = held;
+          }
+        });
+      }
     };
     fix();
-    // And again if the page draws the footer once more.
+    // And again if the page draws one of them once more.
     new MutationObserver(fix).observe(document.body, {
       childList: true,
       characterData: true,
