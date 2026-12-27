@@ -64,6 +64,11 @@ const MAX_EDGE = 20_000;
 const isEdge = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= MAX_EDGE;
 
+function optionalText(value: unknown): string | null | undefined {
+  if (value === undefined || value === null || typeof value === 'string') return value;
+  return fail();
+}
+
 function parseImage(value: unknown): PublicImage {
   if (!isRecord(value)) {
     return fail();
@@ -123,6 +128,8 @@ export function parsePublicBranding(value: unknown): PublicBranding | null {
     return {
       siteName,
       copyrightText: copyright,
+      closingTitle: optionalText(value.closingTitle),
+      closingText: optionalText(value.closingText),
       logoDisplayMode: logoDisplayMode as LogoDisplayMode,
       favicon: favicon === null || favicon === undefined ? null : parseImage(favicon),
       public: parseSite(value.public),

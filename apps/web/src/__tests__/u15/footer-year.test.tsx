@@ -12,6 +12,8 @@ afterEach(() => {
 describe('the year of the footer (11b)', () => {
   it.each([
     // 23:30 on 31/12 in Ho Chi Minh City.
+    ['2026-12-31T16:59:59Z', 2026],
+    ['2026-12-31T17:00:00Z', 2027],
     ['2026-12-31T16:30:00Z', 2026],
     // 00:30 on 01/01 there, still 2026 in UTC.
     ['2026-12-31T17:30:00Z', 2027],

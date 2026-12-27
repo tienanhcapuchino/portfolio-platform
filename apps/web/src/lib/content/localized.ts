@@ -31,6 +31,11 @@ export function availableLocales(item: {
   );
 }
 
+/** Languages in which the published policy also has a heading. */
+export function privacyLocales(page: Parameters<typeof availableLocales>[0]): Locale[] {
+  return availableLocales(page).filter((locale) => pick(page.title, locale) !== null);
+}
+
 /** An item "has" a language when its title has (PS3). */
 export function hasLocale(item: { readonly title: Localized }, locale: Locale): boolean {
   return pick(item.title, locale) !== null;

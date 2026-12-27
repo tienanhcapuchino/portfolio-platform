@@ -97,6 +97,8 @@ describe('the marker of today on the route map (10a)', () => {
   });
 
   it.each([
+    ['2026-12-31T17:00:00Z', 1],
+    ['2027-01-31T17:00:00Z', 2],
     ['2027-01-10T03:00:00Z', 1],
     ['2027-02-10T03:00:00Z', 2],
   ] as const)('keeps the new year clear of the word of today at %s (11d)', (at, month) => {

@@ -215,3 +215,18 @@ describe('SiteFooter (FR3.3)', () => {
     expect(screen.getByTestId('footer-rss')).toHaveAttribute('href', '/rss.xml');
   });
 });
+
+it('offers density variants of the configured library portrait', () => {
+  const publicPath = '/api/public/media/10000000-0000-4000-9000-000000000001.webp';
+  hero(profile({ avatar: { publicPath, alt: L('Image', 'Ảnh') } }));
+  const image = screen.getByTestId('media-image');
+  const candidates = image.getAttribute('srcset')?.split(', ') ?? [];
+  expect(candidates).toHaveLength(2);
+  for (const [index, candidate] of candidates.entries()) {
+    const [path, density] = candidate.split(' ');
+    const url = new URL(path!, 'https://fixture.test');
+    expect(url.searchParams.get('url')).toBe(publicPath);
+    expect(url.searchParams.get('w')).toBe(String((index + 1) * 64));
+    expect(density).toBe(index + 1 + 'x');
+  }
+});

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { LanguageNotice } from '@/components/layout/LanguageNotice';
 import { MarkdownContent } from '@/components/markdown/MarkdownContent';
 import { getPage } from '@/lib/api/content';
-import { availableLocales, formatDay, pick } from '@/lib/content/localized';
+import { privacyLocales, formatDay, pick } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
 import {
   cardShareImage,
@@ -42,8 +42,8 @@ export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
     path: '/privacy',
     title: tabTitle(title ?? t('privacy.title'), siteNameOf(profile, locale)),
     description: firstParagraph(pick(page.body, locale)) ?? t('seo.privacy.description'),
-    available: availableLocales(page),
-    noindex: title === null,
+    available: privacyLocales(page),
+    noindex: !privacyLocales(page).includes(locale),
     image: cardShareImage(profile, locale),
   });
 }
@@ -52,7 +52,7 @@ export default async function PrivacyPage(props: LocaleParams) {
   const { locale, page } = await load(props);
   const t = translator(locale);
   const title = page === null ? null : pick(page.title, locale);
-  if (page === null || title === null) {
+  if (page === null || title === null || !privacyLocales(page).includes(locale)) {
     return (
       <div className="page">
         <LanguageNotice
@@ -60,7 +60,7 @@ export default async function PrivacyPage(props: LocaleParams) {
           path="/privacy"
           listPath="/"
           existsInOther={
-            page !== null && availableLocales(page).some((language) => language !== locale)
+            page !== null && privacyLocales(page).some((language) => language !== locale)
           }
         />
       </div>

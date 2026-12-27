@@ -125,6 +125,7 @@ const show = async (element: ReactElement | Promise<ReactElement>) => render(awa
 beforeEach(() => {
   vi.clearAllMocks();
   requestHeaders.values.clear();
+  content.getPage.mockResolvedValue({ kind: 'not-found' });
   content.getProfilePage.mockResolvedValue(ok(profile));
   content.getProjects.mockResolvedValue(
     ok([
@@ -521,6 +522,16 @@ describe('sitemap route', () => {
 
     await expect(sitemap()).rejects.toThrow('bug');
   });
+
+  it('keeps the other addresses when only the policy cannot be read', async () => {
+    content.getPage.mockRejectedValue(new ApiUnavailableError('down'));
+    const response = await sitemap();
+    const xml = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(xml).toContain('/vi/projects/portfolio-platform</loc>');
+    expect(xml).not.toContain('/privacy');
+  });
 });
 
 describe('startup', () => {
@@ -553,5 +564,147 @@ describe('startup', () => {
     vi.stubEnv('NEXT_RUNTIME', 'edge');
     await expect(register()).resolves.toBeUndefined();
     vi.useRealTimers();
+  });
+});
+
+describe('post-deploy content rendering', () => {
+  it.each(['en', 'vi'] as const)(
+    'reads the Home closing from the validated %s API response',
+    async (locale) => {
+      const { getPublicBranding } = await import('@/lib/api/branding');
+      const { getPublicBranding: read } =
+        await vi.importActual<typeof import('@/lib/api/branding')>('@/lib/api/branding');
+      const { translator } = await import('@/lib/i18n');
+      const t = translator(locale);
+      for (const [title, text] of [
+        ['Title ' + locale, '<em>' + locale + '</em>'],
+        ['Title ' + locale, null],
+        [undefined, 'Body ' + locale],
+        [null, null],
+        ['', '  '],
+        ['  ', ''],
+        [undefined, undefined],
+      ] as const) {
+        const payload = {
+          siteName: 'Fixture',
+          logoDisplayMode: 'besideName',
+          public: { theme: 'workshop' },
+          admin: { theme: 'workshop' },
+          closingTitle: title,
+          closingText: text,
+        };
+        vi.mocked(getPublicBranding).mockImplementationOnce((lang) =>
+          read(lang, {
+            fetchImpl: async (url) => {
+              expect(String(url)).toContain('?lang=' + locale);
+              return Response.json(payload);
+            },
+          }),
+        );
+        const html = new DOMParser().parseFromString(
+          renderToStaticMarkup(await HomePage(params(locale))),
+          'text/html',
+        );
+        const heading = html.querySelector('#h-end')!;
+        expect(heading.textContent).toBe(title?.trim() || t('home.closing.title'));
+        expect(heading.nextElementSibling?.textContent).toBe(
+          text?.trim() || t('home.closing.text'),
+        );
+      }
+    },
+  );
+
+  it.each(['en', 'vi'] as const)(
+    'uses the configured flow title in the %s heading and contents',
+    async (locale) => {
+      const { translator } = await import('@/lib/i18n');
+      for (const renderer of ['cabinet-stepper', 'systems']) {
+        for (const title of [L('Walk step\u00a0by\u00a0step', 'Đi từng\u00a0bước'), L(' ', null)]) {
+          const flow = {
+            version: 1,
+            renderer,
+            scene: renderer === 'systems' ? 'nvr' : null,
+            title,
+            steps: [{ on: [], run: [], title: L('One', 'Một'), text: L('Read', 'Đọc'), log: [] }],
+          };
+          content.getProject.mockResolvedValue(ok({ ...detail('fixture'), flow }));
+          const html = new DOMParser().parseFromString(
+            renderToStaticMarkup(await ProjectPage(params(locale, { slug: 'fixture' }))),
+            'text/html',
+          );
+          const id = renderer === 'systems' ? 'flow' : 'loan';
+          const heading = html.querySelector('#sec-' + id + ' h2');
+          const expected =
+            title[locale]?.trim() ||
+            translator(locale)(id === 'loan' ? 'project.loan' : 'project.flow');
+          expect(heading?.textContent).toBe(expected);
+          expect(html.querySelector('.toc a[href="#sec-' + id + '"]')?.textContent).toBe(expected);
+        }
+      }
+    },
+  );
+
+  it.each(['en', 'vi'] as const)(
+    'writes one status for each kind of period on the %s Home',
+    async (locale) => {
+      const entry = (name: string, endMonth: string | null, hideDates: boolean) => ({
+        kind: 'work',
+        organization: L(name, name),
+        role: L('Dev', 'Dev'),
+        startMonth: '2020-03',
+        endMonth,
+        description: L('Text', 'Chữ'),
+        achievements: [],
+        hideDates,
+      });
+      content.getProfilePage.mockResolvedValue(
+        ok({
+          ...profile,
+          experiences: [
+            entry('a', null, false),
+            entry('b', null, true),
+            entry('c', '2024-05', false),
+            entry('d', '2024-05', true),
+          ],
+        }),
+      );
+      const { container } = await show(HomePage(params(locale)));
+      const present = locale === 'en' ? 'Present' : 'nay';
+      const rows = Array.from(container.querySelectorAll('.d-roles > li'), (row) => [
+        row.querySelector('.d-org')?.textContent,
+        row.querySelector('.d-when')?.textContent ?? null,
+      ]);
+      expect(rows).toEqual([
+        ['a', `03/2020 – ${present}`],
+        ['b', locale === 'en' ? 'Current' : 'Hiện tại'],
+        ['c', '03/2020 – 05/2024'],
+        ['d', null],
+      ]);
+    },
+  );
+
+  it.each([
+    { languages: [] },
+    { languages: ['en'] },
+    { languages: ['vi'] },
+    { languages: ['en', 'vi'] },
+  ])('publishes matching privacy metadata and sitemap entries (%j)', async ({ languages }) => {
+    const page = {
+      title: L('Policy', 'Chính sách'),
+      body: L('Body', 'Nội dung'),
+      availableLanguages: languages,
+    };
+    content.getPage.mockResolvedValue(ok(page));
+    const xml = await (await sitemap()).text();
+    for (const locale of ['en', 'vi'] as const) {
+      const path = locale === 'vi' ? '/vi/privacy' : '/privacy';
+      expect(
+        xml.includes(path + '</loc>') &&
+          (locale === 'vi' || /<loc>[^<]+(?<!\/vi)\/privacy<\/loc>/.test(xml)),
+      ).toBe(languages.includes(locale));
+      expect(Boolean((await privacyMetadata(params(locale))).robots)).toBe(
+        !languages.includes(locale),
+      );
+    }
   });
 });

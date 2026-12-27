@@ -24,6 +24,7 @@ import {
 } from '@/lib/content/localized';
 import { translator } from '@/lib/i18n';
 import { localizedPath } from '@/lib/locale-path';
+import { portraitSrcSet } from '@/lib/media/portrait';
 
 /** The text the owner wrote for the portrait; the bare name is not one, a screen reader would only say the name twice. */
 const portraitAlt = (written: string | null, name: string) => (written === name ? null : written);
@@ -68,6 +69,7 @@ export function Hero({
           <img
             className="w-face"
             src={avatar.publicPath}
+            srcSet={portraitSrcSet(avatar.publicPath)}
             alt={portraitAlt(pick(avatar.alt, locale), name) ?? t('home.hero.portrait', { name })}
             // With its size given, the box is kept while the picture loads; without it the words of `alt` set the height.
             width={128}
@@ -361,11 +363,13 @@ export function ExperienceRoute({ locale, page }: Pick<HomeData, 'locale' | 'pag
                 <div className="d-rh">
                   <h3>{role.role}</h3>
                   <span className="d-org">{role.organization}</span>
-                  <span className="d-when">
-                    {role.hideDates
-                      ? t('home.exp.partTime')
-                      : `${formatMonth(role.startMonth)} – ${role.endMonth ? formatMonth(role.endMonth) : t('home.exp.present')}`}
-                  </span>
+                  {role.hideDates && role.endMonth ? null : (
+                    <span className="d-when">
+                      {role.hideDates
+                        ? t('cv.current')
+                        : `${formatMonth(role.startMonth)} – ${role.endMonth ? formatMonth(role.endMonth) : t('home.exp.present')}`}
+                    </span>
+                  )}
                 </div>
                 {role.description ? <p>{role.description}</p> : null}
                 {role.achievements.length > 0 ? (

@@ -52,11 +52,10 @@ function periodOf(locale: Locale, item: ShownExperience): string | null {
 }
 
 function rowsOf(locale: Locale, items: readonly ShownExperience[]): RoleRowData[] {
-  const t = translator(locale);
   return items.map((item) => ({
     key: `${item.organization}-${item.startMonth}`,
-    when: item.hideDates ? t('home.exp.partTime') : periodOf(locale, item),
-    current: item.endMonth === null,
+    when: periodOf(locale, item),
+    current: item.hideDates && item.endMonth === null,
     role: item.role,
     organization: item.organization,
     description: item.description,

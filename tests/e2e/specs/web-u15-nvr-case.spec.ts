@@ -161,7 +161,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 }
 
 // Lot 16: a day of the history is a mark, not a hair of a bar code, on every phone.
-for (const width of [320, 360, 390, 415]) {
+for (const width of [320, 360, 390, 415, 416, 420, 430, 447, 448]) {
   test(`every day of the camera case is at least 6 px wide at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/', { waitUntil: 'networkidle' });

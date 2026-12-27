@@ -36,12 +36,15 @@ export function renderSitemap(entries: readonly SitemapEntry[], base: string): s
 }
 
 /** The pages of the site, and each project in the languages it has. */
-export function sitemapEntries(projects: readonly ProjectSummary[]): SitemapEntry[] {
+export function sitemapEntries(
+  projects: readonly ProjectSummary[],
+  privacy: readonly Locale[] = [],
+): SitemapEntry[] {
   const entries: SitemapEntry[] = [
     { path: '/', locales: LOCALES },
     { path: '/projects', locales: LOCALES },
     { path: '/cv', locales: LOCALES },
-    { path: '/privacy', locales: LOCALES },
+    { path: '/privacy', locales: privacy },
   ];
   if (features().blog) {
     entries.push({ path: '/blog', locales: LOCALES });
