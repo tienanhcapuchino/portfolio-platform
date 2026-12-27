@@ -59,7 +59,7 @@ This is a one-person showcase, deliberately built with more engineering than a p
 If this were a product with a small team, I would cut or defer:
 
 - the self-hosted log server and object store, in favour of managed services;
-- the five-workflow pipeline, down to one build, test and deploy workflow with environment protection;
+- the six-workflow pipeline, down to one build, test and deploy workflow with environment protection;
 - the modular split into eight logical components, down to fewer modules until a second team needs a boundary.
 
 Known gaps, stated plainly:

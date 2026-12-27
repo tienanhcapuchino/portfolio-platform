@@ -189,13 +189,13 @@ Cả hai app UI có ba tầng test chạy trong workflow chạy tay `test.yml`, 
 
 | Tầng | Công cụ | Test gì | Khi nào chạy |
 | --- | --- | --- | --- |
-| Unit / component | Vitest + React Testing Library | `lib/`, mapping dữ liệu API, Zod schema, component có logic | Chạy tay qua `test.yml` |
+| Unit / component | Vitest + React Testing Library | `lib/`, mapping dữ liệu API, Zod schema, component có logic | PR (`ci.yml`) và `test.yml` |
 | Mock API | MSW | Giả lập .NET API cho component test và dev | Dùng chung |
 | E2E | Playwright | Public: trang chủ, dự án, blog, liên hệ. Admin: đăng nhập, CRUD, viết bài, upload | Chạy tay qua `test.yml`, trên Docker Compose |
 | Accessibility | `@axe-core/playwright` | Lỗi a11y nghiêm trọng | Cùng E2E |
-| Visual regression | Playwright `toHaveScreenshot()` | Trang chính ở light/dark | Cùng E2E |
-| Contract | Client sinh từ OpenAPI | Sinh lại client; `git diff` khác hoặc `tsc` lỗi là DTO lệch | Chạy tay qua `test.yml` |
-| Performance | Lighthouse CI | Không tụt ngưỡng (mục 14) | Chạy tay qua `test.yml` |
+| Visual regression | Playwright `toHaveScreenshot()` (`web-visual.spec.ts`, ADR-0046) | Các trang công khai và footer, sáng/tối, EN/VI, rộng 390 và 1440 | Cùng E2E |
+| Contract | Client sinh từ OpenAPI | Sinh lại client; `git diff` khác hoặc `tsc` lỗi là DTO lệch | PR (`ci.yml`) và `test.yml` |
+| Performance | Lighthouse CI | Không tụt ngưỡng (mục 14) | `test.yml`; bước này đang tắt tạm từ 25/12/2026 |
 
 **Nguyên tắc:** không chạy theo coverage 100%; E2E dùng dữ liệu seed cố định; form liên hệ trong test dùng Turnstile test key; admin E2E dùng tài khoản seed và `storageState` của Playwright; môi trường test không có Cloudflare Access.
 
@@ -532,10 +532,10 @@ flowchart TB
     end
     subgraph TEST["Chạy tay · test.yml"]
         tt["workflow_dispatch<br/>hoặc deploy.yml gọi"] --> tbe["Test backend<br/>xUnit · Testcontainers"] & tui["Test UI<br/>Vitest · MSW"] & tc["Contract<br/>OpenAPI diff"]
-        tbe & tui & tc --> img["Build 4 image + Trivy"] --> e2e["E2E Playwright<br/>axe · screenshot"] --> lh["Lighthouse CI"] --> rep["Báo cáo artifact"]
+        tbe & tui & tc --> img["Build 5 image + Trivy"] --> e2e["E2E Playwright<br/>axe · screenshot"] --> lh["Lighthouse CI (đang tắt)"] --> rep["Báo cáo artifact"]
     end
     subgraph DEP["Chạy tay · deploy.yml"]
-        d0["Chọn ref · duyệt env"] --> d1["test.yml<br/>(bỏ qua nếu skip_tests)"] --> d2["Build + push GHCR<br/>tag = SHA"] --> d3["Deploy<br/>SSH qua Access · migrator · up -d"] --> smoke{"Smoke test?"}
+        d0["Chọn ref · duyệt env"] --> d1["test.yml: build, quét,<br/>test (bỏ nếu skip_tests)"] --> d2["Đẩy đúng ảnh đó lên GHCR<br/>tag = SHA"] --> d3["release.sh<br/>SSH qua Access · migrator · up -d"] --> smoke{"Smoke test?"}
         smoke -- xanh --> live["Live"]
         smoke -- lỗi --> rb["Rollback SHA trước"]
     end
@@ -545,9 +545,9 @@ flowchart TB
 | --- | --- | --- |
 | `ci.yml` | Tự động: PR vào `main` | Path filter → `dotnet build`, `dotnet format`, `dotnet test` (đơn vị + tích hợp); `pnpm lint`, `typecheck`, Vitest web/admin; contract; quét secret. Required check: `ci-gate` |
 | `nightly.yml` | Hằng đêm (03:00 giờ Việt Nam) và chạy tay | Gọi `test.yml` trên đầu `main`, không publish |
-| `test.yml` | `workflow_dispatch` / `workflow_call` | `dotnet test`, Vitest, OpenAPI diff, build 4 image + Trivy, Playwright E2E trên `docker-compose.e2e.yml`, Lighthouse, artifact |
-| `deploy.yml` | Chạy tay, input `ref`, `skip_tests` | Gọi `test.yml` (trừ skip) → build 4 image → Trivy → GHCR → deploy `production` → smoke test, lỗi thì rollback |
-| `rollback.yml` | Chạy tay với SHA | `TAG` = SHA cũ, `docker compose up -d` |
+| `test.yml` | `workflow_dispatch` / `workflow_call` | `dotnet test`, Vitest, contract, build 5 image (web, admin, api, migrator, tools) + Trivy, Playwright E2E trên `docker-compose.e2e.yml`, artifact; đẩy ảnh khi được gọi với `publish`. Lighthouse đang tắt tạm |
+| `deploy.yml` | Chạy tay trên `main`, input `ref`, `mode`, `skip_tests` | Gọi `test.yml` (build và đẩy ảnh một lần) → job `release` ở Environment `production` chạy `release.sh`: migrate, up, smoke test, promote, prune; lỗi thì tự khôi phục |
+| `rollback.yml` | Chạy tay với SHA | `release.sh` pull và `up` lại bản cũ, không đụng database |
 | `codeql.yml` | Hằng tuần | CodeQL C# + TS |
 | `backup-check.yml` | Hằng tuần | Restore backup mới nhất vào Postgres tạm |
 

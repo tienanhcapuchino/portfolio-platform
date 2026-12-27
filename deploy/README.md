@@ -89,7 +89,11 @@ E2E (Playwright và axe, trên chính image đã build):
 pwsh -File scripts/e2e.ps1
 ```
 
-Báo cáo và trace nằm trong `test-results/e2e/`.
+Báo cáo và trace nằm trong `test-results/e2e/`; `summary.md` ở đó liệt kê từng test đỏ.
+
+Chạy một phần: `-Spec <file> -Isolated` (chỉ spec đó), `-LastFailed`, `-NoBuild` (khi chỉ đổi spec).
+
+Ảnh giao diện public (`web-visual.spec.ts`, [ADR-0046](../docs/adr/0046-visual-snapshots.md)) chỉ đúng trên database chỉ có dữ liệu `seed-sample`. Database dev có nội dung khác thì tạo database riêng cho e2e và trỏ tới bằng `-EnvFile <file env>`. Giao diện đổi có chủ ý: xem ảnh khác, rồi thêm `-UpdateSnapshots` và commit ảnh mới.
 
 Dừng stack (chỉ project `portfolio`, giữ volume log):
 
@@ -240,7 +244,7 @@ Từ u2-two-factor không còn đường đăng nhập chỉ bằng mật khẩu
 - **Tác dụng**: màn A7 `/branding` của admin lưu một bản ghi cài đặt giao diện (logo sáng/tối, favicon, theme của Public site và Admin, tên site, dòng bản quyền). Api đọc công khai ở `GET /api/public/branding?lang=` (không cần đăng nhập, có giới hạn tần suất `public-read`); web đọc nó bằng `fetch` với thẻ `branding` và `profile`, tối đa 1 giây, lỗi thì dùng mặc định; admin đọc nó cho thanh bên và trang đăng nhập (không gửi cookie, tối đa 1,5 giây). Lưu cài đặt làm mới thẻ `branding` của web qua `/internal/revalidate`.
 - **Không có biến môi trường, port, bí mật hay thay đổi tài nguyên mới.** `docker-compose.e2e.yml` không đổi. Migration chỉ thêm bảng `site_settings` và nới hai ràng buộc của `media_usages`, tương thích ngược.
   Log không bao giờ chứa tên site hay nội dung dòng bản quyền.
-- **Lighthouse và axe** chạy ma trận 5 theme × 2 chế độ (`claude`, `ocean`, `forest`, `violet`, `slate`; sáng và tối): bảy trang đo ở giao diện mặc định (`claude`, sáng), trang chủ đo thêm ở chín cặp còn lại (16 lượt đo thay vì 7, mỗi lượt 5 lần chạy, nên bước Lighthouse của `test.yml` lâu hơn khoảng hai lần rưỡi). Stack e2e không có admin đã đăng nhập, nên `deploy/lighthouse/run.mjs` đặt theme bằng một proxy nhỏ đứng trước web, đổi `data-theme` ở thẻ `<html>`; chế độ tối dùng cờ Chromium `preferredColorScheme=1`. `pwsh -File scripts/lighthouse.ps1 -Themes ocean -Modes dark` đo một phần khi phát triển (`test.yml` luôn chạy đủ).
+- **Lighthouse và axe** chạy ma trận 5 theme × 2 chế độ (`workshop`, `safety`, `blueprint`, `verdigris`, `arc`; sáng và tối): bảy trang đo ở giao diện mặc định (`workshop`, sáng), trang chủ đo thêm ở chín cặp còn lại (16 lượt đo thay vì 7, mỗi lượt 5 lần chạy, nên bước Lighthouse của `test.yml` lâu hơn khoảng hai lần rưỡi). Stack e2e không có admin đã đăng nhập, nên `deploy/lighthouse/run.mjs` đặt theme bằng một proxy nhỏ đứng trước web, đổi `data-theme` ở thẻ `<html>`; chế độ tối dùng cờ Chromium `preferredColorScheme=1`. `pwsh -File scripts/lighthouse.ps1 -Themes blueprint -Modes dark` đo một phần khi phát triển (bước Lighthouse của `test.yml` đang tắt tạm từ 25/12/2026).
 
 ## 2. GitHub: branch protection
 
