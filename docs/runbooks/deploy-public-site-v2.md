@@ -2,15 +2,16 @@
 
 > **Từ 25/12/2026 nội dung prod sửa trong admin; không chạy seed design mock lên prod nữa.** `seed-design-mock` thay toàn bộ hồ sơ, kinh nghiệm, kỹ năng và dự án.
 
-**Trạng thái (27/12/2026):** prod chạy `cc723c5c18ce6defa9fccd891be8bb52c39dedbc`, bản trước đó là `096f206a94d893c9e2dfc4ddd8305819fbe0a236`.
+**Trạng thái (27/12/2026):** prod chạy `0bf15456f9b71d21d7db7b49add74a872369789d`, bản trước đó là `cc723c5c18ce6defa9fccd891be8bb52c39dedbc`.
 
-| Ngày       | Bản                    | Migration                                               | Ghi chú                                                                                             |
-| ---------- | ---------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| 25/12/2026 | `70673f5` (U15)        | `20261222142258_AddPublicSiteV2`                        | Dừng site và nạp mock; không làm lại. Các bước nằm trong lịch sử git                                |
-| 26/12/2026 | `096f206` (PR #49)     | `20261225134529_ShortNameByLanguage`, không tương thích | `deploy.yml` run `51919653171` xanh: test, migrate, smoke test, promote, prune                      |
-| 27/12/2026 | `cc723c5` (PR #50–#52) | Không có                                                | Run `52046000261` xanh sau khoảng 31 phút. Lượt đầu đỏ ở e2e vì so ảnh phụ thuộc ngày chạy (PR #52) |
+| Ngày       | Bản                    | Migration                                               | Ghi chú                                                                                                                         |
+| ---------- | ---------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 25/12/2026 | `70673f5` (U15)        | `20261222142258_AddPublicSiteV2`                        | Dừng site và nạp mock; không làm lại. Các bước nằm trong lịch sử git                                                            |
+| 26/12/2026 | `096f206` (PR #49)     | `20261225134529_ShortNameByLanguage`, không tương thích | `deploy.yml` run `51919653171` xanh: test, migrate, smoke test, promote, prune                                                  |
+| 27/12/2026 | `cc723c5` (PR #50–#52) | Không có                                                | Run `52046000261` xanh sau khoảng 31 phút. Lượt đầu đỏ ở e2e vì so ảnh phụ thuộc ngày chạy (PR #52)                             |
+| 27/12/2026 | `0bf1545` (PR #54)     | Không có                                                | Run `52075849550` xanh sau khoảng 30 phút: smoke test, promote, prune. Lỗi giao diện còn sót của lô 14 và câu footer tiếng Việt |
 
-Quay từ bản đang chạy về `096f206` chỉ cần `rollback.yml`, không đụng database.
+Quay từ bản đang chạy về `cc723c5` hoặc `096f206` chỉ cần `rollback.yml`, không đụng database.
 
 Cách vào máy chủ, tài khoản dùng cho từng lệnh và tên database nằm ở repo private `portfolio-runbook`; ở đây dùng `<db>`.
 
@@ -46,10 +47,7 @@ Kiểm sau deploy:
 - [ ] Tải CV PDF hai ngôn ngữ, bấm thử một link.
 - [ ] `odoo-school` vẫn mở bình thường.
 
-Sau đợt 27/12 còn việc sửa nội dung trong admin, dự án camera, mục "Cách kể dự án" (làm rồi thì bỏ qua). Sáng 27/12 trang chủ prod còn câu cũ:
-
-- [ ] Tiêu đề kể bằng bài toán: EN "Camera reports without the 500-page scan", VI "Báo cáo camera không còn phải quét 500 trang".
-- [ ] Hai câu dẫn: EN "The recorder returns just 32 records per page. I synced 30 days of history to PostgreSQL so each report only needs the newest records from the recorder.", VI "Đầu ghi chỉ trả 32 bản ghi mỗi trang. Tôi đồng bộ 30 ngày lịch sử vào PostgreSQL để mỗi lần lập báo cáo chỉ cần đọc phần mới nhất từ đầu ghi.".
+Nội dung dự án camera trong admin (tiêu đề kể bằng bài toán và hai câu dẫn) đã sửa; thấy trên prod ngày 27/12.
 
 ## 2. Quay lại image cũ qua `ShortNameByLanguage`
 
