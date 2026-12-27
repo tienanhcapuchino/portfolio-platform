@@ -1,57 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SPACING, dayMarks, loneLines, squareContrast } from '../support/layout-measures';
+import { draw } from '../support/nvr-figure';
 
 // Lot 14: the layout of the figure of the camera case. The sample data has no project that shows it, so it is drawn here with
 // the markup of CaseFigures.tsx (whose words and counts the unit tests hold) and its longest words.
-const SPACING = `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }
-p { margin-bottom: 2em !important; }`;
-
-const WORDS = {
-  vi: {
-    before: 'Trước đây',
-    pages: 'Khoảng 500 trang',
-    was: 'Với khoảng thời gian dài, hệ thống mất vài phút để đọc từng trang lịch sử từ đầu ghi.',
-    square: 'Mỗi ô là một trang',
-    now: 'Hiện tại',
-    query: '1 truy vấn + dữ liệu mới',
-    is: 'Một truy vấn lấy lịch sử đã đồng bộ. Đầu ghi chỉ cung cấp các bản ghi phát sinh sau lần đồng\u00a0bộ cuối.',
-    live: 'Từ đầu ghi',
-    days: 'Lịch sử 30 ngày',
-    newest: 'Bản ghi mới nhất',
-  },
-  en: {
-    before: 'Before',
-    pages: 'About 500 pages',
-    was: 'Reports covering longer periods took several minutes to fetch from the recorder.',
-    square: 'Each square is one page',
-    now: 'Now',
-    query: '1 query + live data',
-    is: 'One query covers the synced history. The recorder supplies only the records added since the last sync.',
-    live: 'Live from NVR',
-    days: '30 days of history',
-    newest: 'Newest records',
-  },
-};
-
-async function draw(page: Page, lang: 'en' | 'vi' = 'vi'): Promise<void> {
-  await page.evaluate((w) => {
-    const card = (cls: string, k: string, v: string, p: string, figure: string) =>
-      `<div class="nv-card ${cls}"><p class="nv-k">${k}</p><p class="nv-v">${v}</p><p class="nv-p">${p}</p>${figure}</div>`;
-    const grid = `<div class="nv-fig"><p class="nv-cap">${w.square}</p><svg class="nv-grid" viewBox="0 0 497 97" aria-hidden="true"><pattern id="nv-page" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="7" height="7" rx="1" fill="currentColor"/></pattern><rect width="100%" height="100%" fill="url(#nv-page)"/></svg></div>`;
-    const sources = `<div class="nv-fig nv-sources"><p class="nv-cap">PostgreSQL</p><p class="nv-cap new">${w.live}</p><div class="nv-days">${'<i></i>'.repeat(30)}</div><div class="new"><svg class="nv-signal" viewBox="0 0 150 43" preserveAspectRatio="xMinYMid meet"><path d="M0 22H145" stroke="currentColor"/></svg></div><p class="nv-note">${w.days}</p><p class="nv-note new">${w.newest}</p></div>`;
-    const section = document.createElement('section');
-    section.className = 'd-sec wk-sec';
-    section.innerHTML = `<div class="wrap"><div class="wk"><div class="dg pages nv rv in" id="drawn-nvr">${card(
-      '',
-      w.before,
-      w.pages,
-      w.was,
-      grid,
-    )}${card('now dk', w.now, w.query, w.is, sources)}</div></div></div>`;
-    // In the body, not in main: React may draw main again after the page went quiet, and the figure with it.
-    document.body.append(section);
-  }, WORDS[lang]);
-}
-
 const measure = (page: Page) =>
   page.locator('#drawn-nvr').evaluate((figure) => {
     const [was, now] = Array.from(figure.children, (card) => card.getBoundingClientRect());
@@ -206,4 +158,44 @@ for (const colorScheme of ['light', 'dark'] as const) {
       'rgb(30, 42, 51)',
     );
   });
+}
+
+// Lot 16: a day of the history is a mark, not a hair of a bar code, on every phone.
+for (const width of [320, 360, 390, 415]) {
+  test(`every day of the camera case is at least 6 px wide at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await draw(page, 'en');
+    const days = await dayMarks(page, '#drawn-nvr');
+    expect(days.count).toBe(30);
+    expect(days.thinnest).toBeGreaterThanOrEqual(6);
+  });
+}
+
+// Lot 16: the 500 squares can be seen (WCAG 1.4.11) in every colour theme.
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the squares of the pages reach 3:1 on the ${colorScheme} themes`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await draw(page, 'en');
+    for (const theme of ['workshop', 'safety', 'blueprint', 'verdigris', 'arc']) {
+      await page.evaluate((name) => (document.documentElement.dataset.theme = name), theme);
+      await expect.poll(() => squareContrast(page, '#drawn-nvr'), theme).toBeGreaterThanOrEqual(3);
+    }
+  });
+}
+
+// Lot 16: no word stands alone on a line when a visitor spreads the text.
+for (const lang of ['en', 'vi'] as const) {
+  for (const width of [320, 390]) {
+    test(`no word of the camera case stands alone with wider text spacing, ${lang} at ${width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(lang === 'vi' ? '/vi' : '/', { waitUntil: 'networkidle' });
+      await draw(page, lang);
+      await page.addStyleTag({ content: SPACING });
+      expect(await loneLines(page, '#drawn-nvr')).toEqual([]);
+    });
+  }
 }

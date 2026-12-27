@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { copyrightBreaks } from '../support/layout-measures';
 
 // 12a: with the spacing a visitor may set (WCAG 1.4.12) nothing spills. The sample data has no figures for the home page, so
 // the band of figures is drawn here with the markup of the server and long figures: what is measured is the layout.
@@ -359,4 +360,18 @@ for (const [path, vi] of [
       }
     });
   }
+}
+
+// 16f: the Vietnamese copyright line never parts a compound word or leaves a word alone.
+for (const spread of [false, true]) {
+  test(`the copyright line keeps its words together, ${spread ? 'spread' : 'as set'}`, async ({
+    page,
+  }) => {
+    await page.goto('/vi/privacy', { waitUntil: 'networkidle' });
+    if (spread) await page.addStyleTag({ content: SPACING });
+    for (const width of [320, 360, 375, 390, 414, 430]) {
+      await page.setViewportSize({ width, height: 844 });
+      expect.soft(await copyrightBreaks(page), `${width}`).toEqual({ split: [], lone: [] });
+    }
+  });
 }

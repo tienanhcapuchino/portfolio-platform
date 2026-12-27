@@ -147,8 +147,12 @@ describe('the footer of the public site (BR25.2, BR25.4)', () => {
     render(<SiteFooter locale="vi" siteName="A" copyrightText={text} />);
 
     expect(screen.getByTestId('footer-copyright')).toHaveTextContent(
-      `© ${year} A. Tự xây, tự deploy, tự vận hành.`,
+      `© ${year} A. Do chính tôi xây dựng, triển khai và vận hành.`,
     );
+    // 16f: a phone never breaks a compound word of the sentence in two.
+    for (const word of ['xây\u00a0dựng', 'triển\u00a0khai', 'vận\u00a0hành']) {
+      expect(screen.getByTestId('footer-copyright').textContent).toContain(word);
+    }
   });
 
   it('puts the year and the name into the saved text, in one pass', () => {

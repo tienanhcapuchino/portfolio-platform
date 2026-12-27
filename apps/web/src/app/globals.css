@@ -966,7 +966,24 @@ html .pj-pic.pj-cab .lc svg {
   /* The size it has on a desktop: in one column of a tablet the squares would grow half as large again. */
   max-width: 29rem;
   height: auto;
-  color: color-mix(in srgb, var(--frame) 80%, var(--panel));
+  /* At least 3:1 with the card (WCAG 1.4.11): the colour of the frames on a light theme, a part of it on a dark one. */
+  --nv-page: 100%;
+  color: color-mix(in srgb, var(--frame) var(--nv-page), var(--panel));
+}
+:root.dark .nv-grid {
+  --nv-page: 80%;
+}
+/* The card of this theme is closer to its frames: 80% gives 2.97:1. */
+:root.dark[data-theme='safety'] .nv-grid {
+  --nv-page: 84%;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .nv-grid {
+    --nv-page: 80%;
+  }
+  :root[data-theme='safety']:not(.light) .nv-grid {
+    --nv-page: 84%;
+  }
 }
 /* Two columns: the history and the newest records; the captions, the pictures and the notes each share a row. */
 .nv-sources {
@@ -1032,10 +1049,35 @@ html .pj-pic.pj-cab .lc svg {
     gap: 1px;
   }
 }
-/* On the narrowest phones the newest records need half of the card for their words. */
+/* On a narrow phone the newest records stand under the history: each day keeps 6 px of the card and more, and no word of
+   the two sources is left alone when a visitor spreads the text. The order keeps each source with its picture and note. */
 @media (max-width: 25.99rem) {
   .nv-sources {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nv-sources > .new {
+    order: 1;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .nv-card .nv-sources .nv-cap.new {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px dashed var(--frame);
+  }
+  .nv-card .nv-sources .nv-note.new {
+    text-align: left;
+  }
+}
+/* "Khoảng 500 trang" stays on one line at 320 with wider text spacing: it may reach into the padding of its card. */
+@media (max-width: 22.99rem) {
+  .nv-card .nv-v {
+    margin-right: -1.125rem;
+    font-size: 1.875rem;
+  }
+  /* Spread lines of the description share their words, or "recorder." stands alone. */
+  .nv-card .nv-p {
+    text-wrap: balance;
   }
 }
 @media (min-width: 52rem) {

@@ -103,6 +103,8 @@ describe('the figure of the camera case (concept C)', () => {
       'Mỗi ô là một trang',
       'Hiện tại',
       '1 truy vấn + dữ liệu mới',
+      'Khi lập báo cáo cho nhiều ngày, hệ thống phải đọc từng trang dữ liệu từ đầu ghi, mất đến vài phút.',
+      'Chỉ cần một truy vấn để lấy lịch sử đã đồng bộ, rồi đọc thêm từ đầu ghi các bản ghi phát sinh sau lần đồng bộ cuối.',
       'Lịch sử 30 ngày',
       'Từ đầu ghi',
       'Bản ghi mới nhất',
