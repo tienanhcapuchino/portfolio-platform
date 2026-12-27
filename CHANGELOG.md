@@ -54,6 +54,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 ### Fixed
 
 - Tests: web-visual no longer depends on the day it runs (the number of the contact slip and the date of the privacy page are held).
+- Docs: record the production deploy of 27/12.
 - Home: on a phone the years and labels of the route map no longer touch; the figure of the camera case reads more calmly in Vietnamese.
 - Home: the camera case shows a square for each of the 500 pages before, and the 30 days kept in the database with the newest records now (14d).
 - Home: the line of the tool wall no longer ends on one word (14a).

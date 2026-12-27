@@ -1,6 +1,6 @@
 # Nhãn sơ đồ mô phỏng và chữ trong tủ ở màn hẹp (lô 13, cỡ M, 26/12/2026)
 
-Nhánh: `docs/u15-deploy-record` · Unit: U15 · Trạng thái: xong
+Nhánh: `docs/u15-deploy-record` · Unit: U15 · Trạng thái: đã deploy 27/12/2026
 
 ## Hiện trạng
 

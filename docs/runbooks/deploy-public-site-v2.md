@@ -2,14 +2,15 @@
 
 > **Từ 25/12/2026 nội dung prod sửa trong admin; không chạy seed design mock lên prod nữa.** `seed-design-mock` thay toàn bộ hồ sơ, kinh nghiệm, kỹ năng và dự án.
 
-**Trạng thái (26/12/2026):** prod chạy `096f206a94d893c9e2dfc4ddd8305819fbe0a236`, bản trước đó là `70673f5f244b9e619caf4e79aab102348bd4f8e0`.
+**Trạng thái (27/12/2026):** prod chạy `cc723c5c18ce6defa9fccd891be8bb52c39dedbc`, bản trước đó là `096f206a94d893c9e2dfc4ddd8305819fbe0a236`.
 
-| Ngày       | Bản                | Migration                                               | Ghi chú                                                                        |
-| ---------- | ------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| 25/12/2026 | `70673f5` (U15)    | `20261222142258_AddPublicSiteV2`                        | Dừng site và nạp mock; không làm lại. Các bước nằm trong lịch sử git           |
-| 26/12/2026 | `096f206` (PR #49) | `20261225134529_ShortNameByLanguage`, không tương thích | `deploy.yml` run `51919653171` xanh: test, migrate, smoke test, promote, prune |
+| Ngày       | Bản                    | Migration                                               | Ghi chú                                                                                             |
+| ---------- | ---------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| 25/12/2026 | `70673f5` (U15)        | `20261222142258_AddPublicSiteV2`                        | Dừng site và nạp mock; không làm lại. Các bước nằm trong lịch sử git                                |
+| 26/12/2026 | `096f206` (PR #49)     | `20261225134529_ShortNameByLanguage`, không tương thích | `deploy.yml` run `51919653171` xanh: test, migrate, smoke test, promote, prune                      |
+| 27/12/2026 | `cc723c5` (PR #50–#52) | Không có                                                | Run `52046000261` xanh sau khoảng 31 phút. Lượt đầu đỏ ở e2e vì so ảnh phụ thuộc ngày chạy (PR #52) |
 
-Đang chờ deploy: PR #50 đưa ô thông báo của form liên hệ xuống dưới header (trên `096f206` ô này bị header che). Chỉ đổi web, không có migration.
+Quay từ bản đang chạy về `096f206` chỉ cần `rollback.yml`, không đụng database.
 
 Cách vào máy chủ, tài khoản dùng cho từng lệnh và tên database nằm ở repo private `portfolio-runbook`; ở đây dùng `<db>`.
 
@@ -21,7 +22,7 @@ Cách vào máy chủ, tài khoản dùng cho từng lệnh và tên database n�
 
 ## 1. Deploy thường
 
-`deploy.yml` với `ref` là SHA trên `main`, `mode` = `deploy`, `skip_tests` = false, rồi duyệt Environment `production`. Không dừng site, không xóa dữ liệu, không seed. Workflow tự chạy `test.yml` trước (lượt ngày 26/12 mất khoảng 30 phút tới lúc bản mới chạy). Bước Lighthouse trong `test.yml` **đang tắt tạm** từ 25/12/2026, nên xanh không nói gì về điểm Lighthouse.
+`deploy.yml` với `ref` là SHA trên `main`, `mode` = `deploy`, `skip_tests` = false, rồi duyệt Environment `production`. Không dừng site, không xóa dữ liệu, không seed. Workflow tự chạy `test.yml` trước (ngày 26 và 27/12 mất khoảng 30 phút tới lúc bản mới chạy). Bước Lighthouse trong `test.yml` **đang tắt tạm** từ 25/12/2026, nên xanh không nói gì về điểm Lighthouse. `test.yml` đỏ ở `web-visual` mà giao diện không đổi: tìm chữ đổi theo thời gian, không chụp lại ảnh.
 
 Trước khi duyệt, xem đợt đó có migration không tương thích ngược không. Có thì sao lưu database và chuẩn bị sẵn đường quay lại:
 
@@ -45,14 +46,14 @@ Kiểm sau deploy:
 - [ ] Tải CV PDF hai ngôn ngữ, bấm thử một link.
 - [ ] `odoo-school` vẫn mở bình thường.
 
-Sau đợt 26/12 còn hai việc sửa nội dung trong admin (làm rồi thì bỏ qua):
+Sau đợt 27/12 còn việc sửa nội dung trong admin, dự án camera, mục "Cách kể dự án" (làm rồi thì bỏ qua). Sáng 27/12 trang chủ prod còn câu cũ:
 
-- [ ] Projects, phần "Home page and list": tên ngắn tiếng Việt, nếu muốn khác tiếng Anh.
-- [ ] Mô phỏng NHG, bước 5: vị trí `p` = (556, 150) như bước 4; chữ EN "Count both sides" / "1,000 records sent, so the new system must hold 1,000 before the next batch starts.", VI "Đếm lại hai bên" / "Gửi 1.000 hồ sơ, bên mới phải nhận đủ 1.000 thì mới chuyển lô tiếp.". Kịch bản nằm trong database nên deploy không đổi nó.
+- [ ] Tiêu đề kể bằng bài toán: EN "Camera reports without the 500-page scan", VI "Báo cáo camera không còn phải quét 500 trang".
+- [ ] Hai câu dẫn: EN "The recorder returns just 32 records per page. I synced 30 days of history to PostgreSQL so each report only needs the newest records from the recorder.", VI "Đầu ghi chỉ trả 32 bản ghi mỗi trang. Tôi đồng bộ 30 ngày lịch sử vào PostgreSQL để mỗi lần lập báo cáo chỉ cần đọc phần mới nhất từ đầu ghi.".
 
 ## 2. Quay lại image cũ qua `ShortNameByLanguage`
 
-Áp dụng khi quay từ bản đang chạy về `70673f5`. Image API cũ đọc `showcase.shortName` dạng `{vi, en}` sẽ trả 500 ở mọi trang dự án, và `rollback.yml` không đụng database.
+Áp dụng khi quay từ bản đang chạy về `70673f5` (cũ hơn `096f206`). Image API cũ đọc `showcase.shortName` dạng `{vi, en}` sẽ trả 500 ở mọi trang dự án, và `rollback.yml` không đụng database.
 
 Chạy `rollback.yml` với `70673f5f244b9e619caf4e79aab102348bd4f8e0` và để nó **chờ duyệt**. Chạy khối SQL dưới đây, rồi duyệt ngay. Khối này làm đúng việc của `Down` và xóa dòng lịch sử, để lần deploy sau chạy `Up` lại. Đừng chạy riêng câu `UPDATE`.
 
