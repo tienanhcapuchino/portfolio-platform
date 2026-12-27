@@ -56,3 +56,5 @@ Deploy `cc723c5` ngày 27/12. Hai câu mới của ca camera chưa sửa trong a
 - Lưới 500 ô nhạt ở nền sáng.
 - Chữ SVG của mô phỏng PC QC và Factory lố khung khi giãn chữ ở 320.
 - Vài chữ lẻ cuối dòng ở ca NVR tiếng Anh khi giãn chữ ở 320.
+
+Cả bốn đã sửa ở [lô 16](261227-lot16-post-deploy.md), deploy 27/12 (`0bf1545`).

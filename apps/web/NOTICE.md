@@ -9,3 +9,6 @@ external image sources and analytics were removed and replaced with neutral plac
 script based animations and the dock were replaced with CSS; the accordion uses the native
 `details` element; light and dark follow the operating system through CSS; fonts are self hosted;
 colours come from `@portfolio/design-tokens`.
+
+Since December 2026 the public pages were redesigned (U15): five colour themes and a light or dark switch that starts
+from the operating system setting ([ADR-0044](../../docs/adr/0044-public-themes.md)).
