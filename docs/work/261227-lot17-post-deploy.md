@@ -69,7 +69,7 @@ Lập bảng ngắn theo nhóm trường cấu hình public, ghi tên field, DTO
 | B5a | Home NVR, kiểm .nv-sources tại 415/416/420/430. Claude đo khoảng 5,4 px sau breakpoint. | Nếu xác nhận, duy trì đủ 30 vạch, mục tiêu mỗi vạch ≥6 CSS px ở 416–430 như nhóm nhỏ hơn. Không làm mất phần dữ liệu mới, không tràn. So lại 320/360/390/415, đủ 500 ô, contrast ô với nền ≥3:1 ở hai theme. |
 | B5b · T03 | NHG ở 320 khi tăng text spacing. Kiểm nhãn SVG gần nhau ở từng bước, đo bounding box sau tải font. | Không chồng, cắt, vượt khung hoặc đụng đường nối làm khó đọc. Nếu chỉ sát mà đọc tốt, ghi nhận, tránh đổi global. Nếu sửa renderer chung, thử lại tất cả demo, nhất là Factory và PC QC. |
 | B1 | Footer EN 414–430, “owner.” có thể đứng lẻ. | Nếu tái hiện, ưu tiên wrap tự nhiên hoặc NBSP cục bộ trong fallback “the owner.”. Không can thiệp copyright do Admin cung cấp. |
-| B2 | Projects 320–430, tên dài kết thúc bằng “platform”, “system”, “(Singapore)”, “Learning”. | Cân dòng bằng CSS cục bộ khi có lợi. Không cắt tên, ẩn hậu tố hoặc hardcode theo title. Kiểm EN/VI và tìm kiếm. |
+| B2 | đã sửa | `text-wrap: balance` cho `.irow h3` và `.pj-in h2` (ba thẻ nổi bật, sót ở commit đầu, thấy qua review 27/12); hết dòng một chữ | đo 15 độ rộng cho danh sách; thẻ: trước sửa lỗi ở 320, 414, 430, 480 (EN) và 360, 375, 430, 1024 (VI), sau sửa 0 trên 10 độ rộng EN/VI với dữ liệu production |
 | B3 | Sau BR-01 kiểm Home EN 375–430 “Borrow an / engineer.” | Xác định đây có phải ngắt có chủ đích. Giữ bố cục nếu hợp lý hoặc cụm cuối không vừa. Không ép title do Admin thay đổi theo mẫu tiếng Anh. |
 | B4 · T05 | Home EN 768 tách “back / ends”. | Chỉ giữ cụm “back ends” nếu không gây tràn hoặc làm hero tệ hơn. So 320, 390, 768, 820, 1024, 1440. |
 
@@ -170,7 +170,7 @@ Phát hiện ngoài phạm vi, chưa làm:
 - Lượt cuối trên database tạm làm trống, không `-UpdateSnapshots`: 317 đạt, 0 đỏ. Lỗi Turnstile không lặp lại; nghi mạng chập chờn, chưa chứng minh.
 - Chưa chạy: Lighthouse.
 - Đối chiếu với hai bản yêu cầu (27/12): code khớp các mục A, B, C. Chưa có bằng chứng: "từng bước" không bị tách ở 320/390 (A4); đổi ảnh chân dung fixture rồi kiểm lại (C1); smoke tay toàn trang; chân trang ở 414–430 với tên thật (B1).
-- Chờ chủ dự án quyết: dòng "Bán thời gian…" đã bỏ (A3); `text-wrap: pretty` của B1 áp cho cả copyright nhập từ Admin, trong khi bản giao ghi không can thiệp copyright đó.
+- Chủ dự án chốt 27/12: bỏ dòng "Bán thời gian…" (A3), dòng thời gian đã tách Full-time và Freelance. Còn để ngỏ: `text-wrap: pretty` của B1 áp cho cả copyright nhập từ Admin.
 - Script đo và ảnh trước/sau: `.verify-tmp/lot17/` (không vào git).
 
 ## Kiểm sau deploy (chỉ đọc)

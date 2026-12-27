@@ -1142,8 +1142,10 @@ html .pj-pic.pj-cab .lc svg {
 .hz .hz-run h2 {
   text-wrap: balance;
 }
-/* 17: a long project name of the list shares its words between its lines, so no last line is one word. */
-.irow h3 {
+/* 17: a long project name, of the list or of a featured card, shares its words between its lines, so no last line is one
+   word. */
+.irow h3,
+.pj-in h2 {
   text-wrap: balance;
 }
 /* 17: nor is the last line of the copyright, whoever wrote it. */
