@@ -78,7 +78,6 @@ export const vi: Record<MessageKey, string> = {
   'home.exp.title': 'Kinh nghiệm',
   'home.exp.lead': 'Việc full-time và các hệ thống freelance, chạy song song từ tháng 10/2025.',
   'home.exp.present': 'nay',
-  'home.exp.partTime': 'Bán thời gian, song song với việc toàn thời gian',
   'home.exp.map': 'Dòng thời gian các công việc và việc freelance, theo năm',
   'home.exp.work': 'Toàn thời gian',
   'home.exp.freelance': 'Freelance',

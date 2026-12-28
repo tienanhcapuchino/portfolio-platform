@@ -196,6 +196,8 @@ describe('the answer as the web accepts it', () => {
     ['not an object', 'x'],
     ['no site name', { ...answer, siteName: '  ' }],
     ['a site name that is not text', { ...answer, siteName: 4 }],
+    ['a non-text closing title', { ...answer, closingTitle: false }],
+    ['a non-text closing paragraph', { ...answer, closingText: 3 }],
     ['a copyright that is not text', { ...answer, copyrightText: 4 }],
     ['a display mode of nobody', { ...answer, logoDisplayMode: 'beside' }],
     ['an image of another host', withFavicon({ path: 'https://x.test/a.webp' })],

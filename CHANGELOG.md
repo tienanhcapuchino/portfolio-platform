@@ -53,6 +53,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ### Fixed
 
+- After lot 16: the closing of the home page shows the title and the text saved in the admin; the title of the Smart Cabinet simulation follows the admin; the CV and the home page write one status for a job (entries without dates no longer say "part-time"); the sitemap lists the privacy page only in its published languages; the portrait is loaded at the size it is shown; the days of the camera case keep 6 px up to 447 px; long project names and the English copyright line leave no word alone.
 - After lot 14: each of the 30 days of the camera case is at least 6 px wide on a phone (the newest records now stand under the history below 26rem); the 500 squares reach 3:1 in every theme; with wider text spacing the words of every simulation stay in their frames and the camera case leaves no word alone (lot 16). The Vietnamese footer says "Do chính tôi xây dựng, triển khai và vận hành." and never breaks its compound words; the two descriptions of the camera case are rewritten in Vietnamese.
 - Tests: web-visual no longer depends on the day it runs (the number of the contact slip and the date of the privacy page are held).
 - Docs: record the production deploy of 27/12.

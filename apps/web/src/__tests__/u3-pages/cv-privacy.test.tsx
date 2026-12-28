@@ -125,7 +125,7 @@ describe('CV page (FR4.1, FR5.1, FR6.1)', () => {
       }),
     ).toEqual(['Lead · Self', 'Lead · Acme', 'Dev · Old Co']);
     expect(roles.map((role) => role.classList.contains('open'))).toEqual([true, true, true]);
-    expect(roles[0]!.querySelector('.when b')).toHaveTextContent('Current');
+    expect(roles[0]!.querySelector('.when b')).toBeNull();
     expect(roles[2]!.querySelector('.when b')).toBeNull();
     expect(roles[2]!.querySelector('.when')).toHaveTextContent('07/2016 – 02/2020');
     expect(roles[0]!.querySelector('.when')).toHaveTextContent('10/2025 – Present');
@@ -135,12 +135,28 @@ describe('CV page (FR4.1, FR5.1, FR6.1)', () => {
     expect(screen.getByTestId('cv-roles').querySelector('button')).toBeNull();
   });
 
-  it('writes the current label in Vietnamese', async () => {
-    await show(CvPage(params('vi')));
-
-    expect(screen.getByTestId('cv-role').querySelector('.when b')).toHaveTextContent('Hiện tại');
-  });
-
+  it.each(['en', 'vi'] as const)(
+    'shows current status once and leaves hidden dates neutral in %s',
+    async (locale) => {
+      const role = full.experiences[0]!;
+      for (const endMonth of [null, '2024-05']) {
+        for (const hideDates of [true, false]) {
+          content.getProfilePage.mockResolvedValue(
+            ok({ ...full, experiences: [{ ...role, endMonth, hideDates }] }),
+          );
+          const view = await show(CvPage(params(locale)));
+          const status =
+            screen.getByTestId('cv-role').querySelector('.when')?.textContent?.trim() ?? '';
+          const present = locale === 'en' ? 'Present' : 'nay';
+          const current = locale === 'en' ? 'Current' : 'Hiện tại';
+          expect(status).toBe(
+            hideDates ? (endMonth ? '' : current) : '03/2020 – ' + (endMonth ? '05/2024' : present),
+          );
+          view.unmount();
+        }
+      }
+    },
+  );
   it('leaves out the period of an entry that hides its dates', async () => {
     content.getProfilePage.mockResolvedValue(
       ok({

@@ -89,8 +89,7 @@ export default async function ProjectPage(props: Props) {
   const loan = flow?.renderer === 'cabinet-stepper';
   const simId = loan ? 'loan' : 'flow';
   const simTitle = flow
-    ? ((loan ? null : pick(project.flow?.title, locale)) ??
-      (loan ? t('project.loan') : t('project.flow')))
+    ? (pick(project.flow?.title, locale) ?? (loan ? t('project.loan') : t('project.flow')))
     : t('project.flow');
 
   // problem, how I work, the simulation, key decisions, what I did, results, then any other part.

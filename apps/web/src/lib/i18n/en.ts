@@ -79,7 +79,6 @@ export const en = {
   'home.exp.title': 'Experience',
   'home.exp.lead': 'A full-time job and freelance systems, side by side since October 2025.',
   'home.exp.present': 'Present',
-  'home.exp.partTime': 'Part-time, alongside full-time roles',
   'home.exp.map': 'Timeline of the jobs and freelance work, by year',
   'home.exp.work': 'Full-time',
   'home.exp.freelance': 'Freelance',
