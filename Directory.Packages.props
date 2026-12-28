@@ -5,7 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- Only an S3 client for RustFS (u5-media); no AWS service is used. -->
-    <PackageVersion Include="AWSSDK.S3" Version="4.1.4.3" />
+    <PackageVersion Include="AWSSDK.S3" Version="4.1.100.2" />
     <!-- Image decoding and WebP encoding (MIT). ImageSharp was the first choice but its Release build needs a paid or registered Six Labors license key. -->
     <PackageVersion Include="SkiaSharp" Version="4.159.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
