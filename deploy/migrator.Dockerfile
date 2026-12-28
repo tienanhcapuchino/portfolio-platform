@@ -23,7 +23,7 @@ RUN dotnet ef migrations bundle \
 
 # The ASP.NET Core runtime: Portfolio.Infrastructure (Serilog.AspNetCore) carries that framework
 # reference into DbTools, so the plain .NET runtime image cannot start it.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:21c3f9798416cba4c0576a947c286231cb71ea2884896cb968253f5c9668f930
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine@sha256:2ed709f1f77e0d3fd033bbf28d8b183ad636e0fe7aae11eb6a58c78b5d5ea11c
 LABEL io.portfolio.project="portfolio"
 WORKDIR /app
 ENV DOTNET_EnableDiagnostics=0 DOTNET_BUNDLE_EXTRACT_BASE_DIR=/tmp/bundle
