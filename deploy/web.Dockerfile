@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build context: the repository root.
-FROM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS build
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /repo
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm install --global pnpm@12.23.0
@@ -22,7 +22,7 @@ COPY contracts/markdown/allowlist.json contracts/markdown/allowlist.json
 COPY apps/web apps/web
 RUN pnpm --filter ./apps/web run build
 
-FROM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 LABEL io.portfolio.project="portfolio"
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
