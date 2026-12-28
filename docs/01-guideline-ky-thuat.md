@@ -156,7 +156,8 @@ Giữ nguyên giao diện của template, chỉ thay lớp dữ liệu: thay vì
 | `/blog/[slug]` | Bài viết MDX, mục lục, thời gian đọc | ISR |
 | `/cv` | CV đầy đủ, nút tải PDF | ISR |
 | `/contact` | Form liên hệ + Turnstile | Static + client |
-| `/rss.xml`, `/sitemap.xml`, `/robots.txt` | SEO | Route handler |
+| `/rss.xml`, `/sitemap.xml`, `/robots.txt` | SEO; sitemap chỉ có Privacy ở ngôn ngữ đã xuất bản | Route handler |
+| `/api/public/media/[file]` | Ảnh gốc của thư viện cho bộ thu nhỏ ảnh (chỉ cho `/_next/image`) | Route handler |
 
 **Mẹo:** sinh PDF CV ngay trong API (QuestPDF) từ cùng dữ liệu, nên CV web và PDF không bao giờ lệch nhau. Nếu API tạm lỗi, ISR vẫn phục vụ bản cache cuối cùng.
 

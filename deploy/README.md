@@ -229,6 +229,7 @@ Từ u2-two-factor không còn đường đăng nhập chỉ bằng mật khẩu
 - **Hạn mức và RAM**: kho tối đa 2 GB (vượt thì tải lên trả `422 storage_quota_exceeded`); api đổi từng ảnh một (`MEDIA_MAX_CONCURRENT_PROCESSING=1`), ảnh rất lớn (tối đa 40 triệu điểm ảnh) cần tới khoảng 200 MB RAM tạm thời. RustFS nghỉ dùng khoảng 33 đến 42 MiB.
 - **Dữ liệu**: migration `AddMedia` thêm bảng `media` và `media_usages`, và khóa ngoại `projects.cover_media_id` tới `media` (RESTRICT). Vì bảng `media` mới rỗng nên migration đặt `cover_media_id` đang có về NULL trước khi thêm khóa ngoại. Cột và bảng chỉ thêm nên image của SHA trước vẫn chạy trên schema mới khi rollback (nó không đọc bảng mới).
 - **Quay lui**: bỏ `rustfs` khỏi stack thì ảnh công khai trả 503 và thẻ dự án hiện khối trung tính; dữ liệu trong volume `portfolio_mediadata` vẫn còn.
+- **Ảnh thu nhỏ**: web có route `apps/web/src/app/api/public/media/[file]/route.ts` chỉ để phục vụ bộ thu nhỏ ảnh của Next (`/_next/image`). Nó gọi api nội bộ theo `API_INTERNAL_URL`, timeout 4,5 s, và chỉ nhận tên file WebP dạng id của thư viện. Ở production, người xem gọi `/api/public/media/...` vẫn đi thẳng tới api qua tunnel. Điều kiện chạy: image web phải có `sharp` (đi theo `next` vào bản `standalone` của `deploy/web.Dockerfile`, không khai riêng trong `apps/web/package.json`); ảnh vẫn to thì kiểm `sharp`, ảnh trả 404 hoặc 503 thì kiểm đường web → api.
 
 ### 1.13. Nội dung quản trị (u6-admin-content)
 
