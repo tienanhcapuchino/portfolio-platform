@@ -2,7 +2,7 @@
 
 > **Từ 25/12/2026 nội dung prod sửa trong admin; không chạy seed design mock lên prod nữa.** `seed-design-mock` thay toàn bộ hồ sơ, kinh nghiệm, kỹ năng và dự án.
 
-**Trạng thái (27/12/2026):** prod chạy `0bf15456f9b71d21d7db7b49add74a872369789d`, bản trước đó là `cc723c5c18ce6defa9fccd891be8bb52c39dedbc`.
+**Trạng thái (28/12/2026):** prod chạy `50ccef867aabe6efb766b23e273faca00c25cc0f`, bản trước đó là `0bf15456f9b71d21d7db7b49add74a872369789d`.
 
 | Ngày       | Bản                    | Migration                                               | Ghi chú                                                                                                                         |
 | ---------- | ---------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -10,8 +10,9 @@
 | 26/12/2026 | `096f206` (PR #49)     | `20261225134529_ShortNameByLanguage`, không tương thích | `deploy.yml` run `51919653171` xanh: test, migrate, smoke test, promote, prune                                                  |
 | 27/12/2026 | `cc723c5` (PR #50–#52) | Không có                                                | Run `52046000261` xanh sau khoảng 31 phút. Lượt đầu đỏ ở e2e vì so ảnh phụ thuộc ngày chạy (PR #52)                             |
 | 27/12/2026 | `0bf1545` (PR #54)     | Không có                                                | Run `52075849550` xanh sau khoảng 30 phút: smoke test, promote, prune. Lỗi giao diện còn sót của lô 14 và câu footer tiếng Việt |
+| 28/12/2026 | `50ccef8` (PR #58) | Không có | Run `52204003056` xanh sau khoảng 31 phút. Lô 17: phần kết trang chủ theo Branding, CV một trạng thái, Privacy và sitemap theo ngôn ngữ, ảnh chân dung qua `/_next/image` |
 
-Quay từ bản đang chạy về `cc723c5` hoặc `096f206` chỉ cần `rollback.yml`, không đụng database.
+Quay từ bản đang chạy về `0bf1545`, `cc723c5` hoặc `096f206` chỉ cần `rollback.yml`, không đụng database.
 
 Cách vào máy chủ, tài khoản dùng cho từng lệnh và tên database nằm ở repo private `portfolio-runbook`; ở đây dùng `<db>`.
 
