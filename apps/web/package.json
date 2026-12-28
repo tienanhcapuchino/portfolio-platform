@@ -24,7 +24,7 @@
     "react-markdown": "10.1.0",
     "remark-directive": "4.0.0",
     "remark-gfm": "4.0.1",
-    "tailwind-merge": "3.7.1"
+    "tailwind-merge": "3.7.3"
   },
   "devDependencies": {
     "@next/eslint-plugin-next": "16.4.6",
