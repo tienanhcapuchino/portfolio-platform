@@ -721,6 +721,11 @@ a.button,
 }
 
 /* Under the role, on the home and CV pages: what the owner is open to. Not in the prototype. */
+/* The line to the contact form under a case study: clear of the repository button. */
+.write-line {
+  margin-top: 1rem;
+}
+
 .w-open {
   margin-top: 0.15rem;
   font-size: 0.875rem;

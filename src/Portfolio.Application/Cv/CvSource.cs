@@ -27,7 +27,12 @@ public sealed record CvSourceProject(
     LocalizedText Summary,
     LocalizedText Body,
     IReadOnlyList<Tag> Tags,
-    string? DemoUrl);
+    string? DemoUrl,
+    LocalizedText? Place = null,
+    DateOnly? StartMonth = null,
+    DateOnly? EndMonth = null,
+    IReadOnlyList<ProjectMetric>? Metrics = null,
+    int? HomeCaseOrder = null);
 
 /// <summary>Everything a CV of either language is made from, in display order (BR4.3).</summary>
 public sealed record CvSource(
@@ -36,7 +41,7 @@ public sealed record CvSource(
     IReadOnlyList<CvSourceSkill> Skills,
     IReadOnlyList<CvSourceProject>? Projects = null)
 {
-    /// <summary>Public projects, newest first; empty when the source has none.</summary>
+    /// <summary>Public projects, newest published first; empty when the source has none.</summary>
     public IReadOnlyList<CvSourceProject> PublicProjects => Projects ?? [];
 }
 

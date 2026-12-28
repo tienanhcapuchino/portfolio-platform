@@ -43,7 +43,17 @@ public sealed class CvDataReader(PortfolioDbContext db, ReadRetryPolicy retry, T
                     .Where(PublicVisibility.IsPublic<Project>(now))
                     .OrderByDescending(PublicVisibility.EffectivePublishedAt<Project>())
                     .ThenBy(item => item.Slug)
-                    .Select(item => new CvSourceProject(item.Title, item.Summary, item.Body, item.Tags, item.DemoUrl))
+                    .Select(item => new CvSourceProject(
+                        item.Title,
+                        item.Summary,
+                        item.Body,
+                        item.Tags,
+                        item.DemoUrl,
+                        item.Place,
+                        item.StartMonth,
+                        item.EndMonth,
+                        item.Metrics,
+                        item.Showcase == null ? null : item.Showcase.HomeCaseOrder))
                     .ToListAsync(token);
                 return new CvSource(profile, experiences, skills, projects);
             },

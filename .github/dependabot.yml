@@ -6,27 +6,64 @@ updates:
       interval: weekly
     commit-message:
       prefix: chore
+    ignore:
+      # The project is on net10.0 (LTS): the tool moves with the runtime.
+      - dependency-name: dotnet-ef
+        update-types: ['version-update:semver-major']
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
     commit-message:
       prefix: chore
+    groups:
+      npm-minor-patch:
+        patterns: ['*']
+        # On its own: it is raised by hand together with the Playwright image (see the docker entry).
+        exclude-patterns: ['@playwright/test']
+        update-types: ['minor', 'patch']
+    ignore:
+      # Follows the major of the Node that runs (24).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: docker
     directory: /deploy
     schedule:
       interval: weekly
     commit-message:
       prefix: chore
+    groups:
+      docker:
+        patterns: ['*']
+    ignore:
+      # .NET 10 is LTS and the project targets net10.0; Node stays on 24.
+      - dependency-name: dotnet/sdk
+        update-types: ['version-update:semver-major']
+      - dependency-name: dotnet/aspnet
+        update-types: ['version-update:semver-major']
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+      # The Playwright image must have the version of @playwright/test in tests/e2e/package.json: raise both by hand.
+      - dependency-name: playwright
   - package-ecosystem: docker-compose
     directory: /deploy
     schedule:
       interval: weekly
     commit-message:
       prefix: chore
+    groups:
+      docker-compose:
+        patterns: ['*']
+    ignore:
+      # Production shares a PostgreSQL 17 on the VPS; test.yml and PostgresFixture.cs pin 17 as well.
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     commit-message:
       prefix: ci
+    groups:
+      github-actions:
+        patterns: ['*']

@@ -52,7 +52,7 @@ Luôn đúng:
 - Đề xuất hoặc dùng dịch vụ AWS (S3, RDS, Lambda, CloudFormation, CDK, SSM…).
 - Publish port trong Docker Compose (Docker bỏ qua UFW).
 - Commit secret vào repository.
-- Tự commit hoặc push: chỉ làm khi chủ dự án yêu cầu trong phiên (lệnh luôn hỏi xác nhận), và commit đó có dòng `Co-Authored-By`.
+- Tự commit hoặc push: chỉ làm khi chủ dự án yêu cầu trong phiên, và commit đó có dòng `Co-Authored-By`.
 - Để portfolio hoặc bất kỳ thao tác nào trên VPS ảnh hưởng tới Odoo `odoo-school` hay các service khác cùng chạy trên VPS.
 - Ghi khóa mã hóa TOTP, khóa ký cookie hoặc mật khẩu admin ban đầu vào repository, ảnh Docker hay cơ sở dữ liệu ở dạng rõ.
 - Ghi mật khẩu, mã TOTP, mã khôi phục, mã phiên hoặc cookie vào log, audit hay Seq.

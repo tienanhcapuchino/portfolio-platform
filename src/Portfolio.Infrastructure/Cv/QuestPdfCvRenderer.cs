@@ -85,7 +85,11 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
             column.Item().Text(data.Headline).FontSize(12).FontColor(Colors.Grey.Darken2);
         }
 
-        column.Item().Text(labels.Availability).FontColor(Colors.Grey.Darken2);
+        column.Item().Column(open =>
+        {
+            open.Item().Text(labels.Availability).FontColor(Colors.Grey.Darken2);
+            open.Item().Text(labels.BasedIn).FontColor(Colors.Grey.Darken2);
+        });
 
         if (data.Links.Count > 0)
         {
@@ -181,6 +185,11 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
         {
             entry.Spacing(1);
             entry.Item().Text(item.Title).FontSize(EntrySize).Bold();
+            if (item.Facts is not null)
+            {
+                entry.Item().Text(item.Facts).FontColor(Colors.Grey.Darken2);
+            }
+
             if (item.Tags.Count > 0)
             {
                 entry.Item().Text(string.Join(", ", item.Tags)).FontColor(Colors.Grey.Darken2);
@@ -238,10 +247,11 @@ public sealed class QuestPdfCvRenderer : ICvPdfRenderer
         string Projects,
         string Skills,
         string Present,
-        string Availability)
+        string Availability,
+        string BasedIn)
     {
         public static Labels For(CvLanguage language) => language == CvLanguage.Vi
-            ? new Labels("CV", "Tóm tắt", "Kinh nghiệm", "Học vấn", "Dự án", "Kỹ năng", "Hiện tại", "Nhận việc toàn thời gian và dự án riêng")
-            : new Labels("Curriculum vitae", "Summary", "Experience", "Education", "Projects", "Skills", "Present", "Open to full-time roles and freelance projects");
+            ? new Labels("CV", "Tóm tắt", "Kinh nghiệm", "Học vấn", "Dự án", "Kỹ năng", "Hiện tại", "Nhận việc toàn thời gian và dự án riêng", "Ở Bắc Ninh. Làm tại Bắc Ninh, Hà Nội hoặc từ xa.")
+            : new Labels("Curriculum vitae", "Summary", "Experience", "Education", "Projects", "Skills", "Present", "Open to full-time roles and freelance projects", "Based in Bac Ninh, Vietnam. On site in Bac Ninh or Hanoi, or remote.");
     }
 }

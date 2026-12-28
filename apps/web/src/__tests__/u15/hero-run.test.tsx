@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { CaseFigure } from '@/components/home/CaseFigures';
+import { FIRST_OUT, toolWallSvg } from '@/components/home/wall';
 import { HeroStage, RUN_STEP_MS } from '@/components/home/HeroStage';
 
 const stops = (container: HTMLElement) =>
@@ -17,7 +18,9 @@ afterEach(() => vi.useRealTimers());
 
 describe('the loan strip of the hero (V19)', () => {
   it('has a title under the heading of the page and stands at its end until it is asked', () => {
-    const { container } = render(<HeroStage locale="en" intro={null} />);
+    const { container } = render(
+      <HeroStage locale="en" intro={null} wall={toolWallSvg('en', FIRST_OUT)} />,
+    );
 
     expect(
       screen.getByRole('heading', { level: 2, name: 'What happens when someone borrows a tool?' }),
@@ -34,7 +37,9 @@ describe('the loan strip of the hero (V19)', () => {
   });
 
   it('moves one stop at a time, slowly enough to read, when a tool is borrowed or returned', () => {
-    const { container } = render(<HeroStage locale="vi" intro={null} />);
+    const { container } = render(
+      <HeroStage locale="vi" intro={null} wall={toolWallSvg('vi', FIRST_OUT)} />,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Trả lại' }));
 

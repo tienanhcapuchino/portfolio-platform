@@ -37,6 +37,9 @@ describe('Hero with all the data (U15, AC7)', () => {
 
     expect(screen.getByTestId('media-image')).toHaveAttribute('src', '/media/me.jpg');
     expect(screen.getByTestId('hero-name')).toHaveTextContent('Tien Anh');
+    expect(
+      screen.getByText('Based in Bac Ninh, Vietnam. On site in Bac Ninh or Hanoi, or remote.'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Backend engineer')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'I build back ends for real hardware.',

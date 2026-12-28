@@ -40,6 +40,9 @@ flowchart LR
 - Secret nằm trong GitHub Environments và file `.env` quyền hạn chế trên server, không commit.
 - Action trong workflow pin theo commit SHA; image pin theo digest; quét secret và Trivy trong pipeline.
 - Ngoại lệ CVE phải có ngày hết hạn trong `.trivyignore`.
+- Nhận báo lỗi bảo mật qua private vulnerability reporting: xác nhận trong 3 ngày làm việc, sửa trên `main`, deploy, rồi công bố advisory (ghi công người báo nếu họ muốn).
+- PR của Dependabot: chỉ merge khi CI xanh, gom vào lô deploy kế tiếp, không deploy riêng từng PR.
+- Image Playwright (`deploy/e2e.Dockerfile`, `deploy/lighthouse.Dockerfile`) và gói `@playwright/test` (`tests/e2e/package.json`) phải cùng version: Dependabot bỏ qua image, gói npm ra PR riêng, nâng tay cả hai trong một PR.
 
 ## Việc vận hành chưa làm
 

@@ -1,6 +1,7 @@
 import type { CvAvailability, ProfilePage, ProjectSummary } from '@portfolio/api-client';
 import { CaseFigure, isCaseFigure } from '@/components/home/CaseFigures';
 import { HeroStage } from '@/components/home/HeroStage';
+import { FIRST_OUT, toolWallSvg } from '@/components/home/wall';
 import { CvAction } from '@/components/pages/CvAction';
 import { ProjectCover } from '@/components/pages/ProjectCover';
 import { SiteLink } from '@/components/ui/SiteLink';
@@ -87,6 +88,7 @@ export function Hero({
           </p>
           {role ? <p className="w-role">{role}</p> : null}
           <p className="w-open">{t('home.open')}</p>
+          <p className="w-open">{t('home.basedIn')}</p>
         </div>
       </div>
       <h1 className="hz-h" id="h-top" data-parity="hero-title">
@@ -105,7 +107,7 @@ export function Hero({
       </div>
     </div>
   );
-  return <HeroStage locale={locale} intro={intro} />;
+  return <HeroStage locale={locale} intro={intro} wall={toolWallSvg(locale, FIRST_OUT)} />;
 }
 
 /** The size of each system, straight under the hero; every number opens its project. */

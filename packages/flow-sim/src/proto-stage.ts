@@ -170,7 +170,7 @@ const SCENES = {
       screen: [
         'web',
         tr('Our ERP screen', 'Giao diện ERP'),
-        tr('orders typed in here', 'nhập đơn tại đây'),
+        tr('orders entered here', 'nhập đơn tại đây'),
       ],
       cam: ['cam', 'Camera AI Tracking', tr('follows the customer', 'theo dõi khách hàng')],
       mes: ['gear', 'MES', tr('runs production', 'điều phối sản xuất')],
@@ -290,7 +290,7 @@ const SCENES = {
     const cases = [
       ['bad', tr('Stranger', 'Người lạ'), tr('not staff', 'không phải nhân viên')],
       ['bad', tr('Staff', 'Nhân viên'), tr('in a closed zone', 'vào khu vực cấm')],
-      ['good', tr('Known person', 'Người quen'), tr('recognised', 'đã nhận ra')],
+      ['good', tr('Known person', 'Người quen'), tr('recognized', 'đã nhận ra')],
     ];
     const face = (i, x, y, k) =>
       `${person(x, y, k)}<g data-from="1" data-to="1"><rect class="rc-sc" x="${x - 23 * k}" y="${y - 24 * k}" width="${46 * k}" height="${50 * k}" rx="4"/></g><path class="rc-f ${cases[i][0]}" data-from="2" d="M${x - 23 * k} ${y - 13 * k}v${-7 * k}q0 -4 4 -4h${7 * k}M${x + 12 * k} ${y - 24 * k}h${7 * k}q4 0 4 4v${7 * k}M${x + 23 * k} ${y + 15 * k}v${7 * k}q0 4 -4 4h${-7 * k}M${x - 12 * k} ${y + 26 * k}h${-7 * k}q-4 0 -4 -4v${-7 * k}"/>`;
@@ -346,14 +346,7 @@ const SCENES = {
       PR = (p) =>
         p[2] < 100
           ? narrowPR(p)
-          : gBox(
-              h,
-              'p',
-              p,
-              'server',
-              'Processor',
-              tr('duplicates dropped', 'bỏ sự kiện trùng'),
-            ).replace(
+          : gBox(h, 'p', p, 'server', 'Processor', tr('no duplicates', 'bỏ sự kiện trùng')).replace(
               /<text class="su"([^>]*)>(.*?)<\/text>/,
               (m, a, s) =>
                 `<text class="su yes"${a}>${s}</text><text class="su no"${a}>${tr('cannot save', 'không lưu được')}</text>`,
@@ -481,8 +474,8 @@ const SCENES = {
         ['Japan', 'Nhật Bản'],
         ['Vietnam', 'Việt Nam'],
         ['Australia', 'Úc'],
-        ['United States', 'Mỹ'],
-        ['United Kingdom', 'Anh'],
+        ['US', 'Mỹ'],
+        ['UK', 'Anh'],
       ].map((c) => tr(...c)),
       W = [118, 146, 92, 126, 78, 152];
     const pill = (i, x, y, w, ht, s) =>
@@ -544,7 +537,7 @@ const SCENES = {
           ],
         },
         over: () => `${C.map((c, i) => pill(i, 90, Y(i), 148, 42)).join('')}<g class="g-n" data-on="${h.on('gw')}"><rect class="bg" x="242" y="14" width="120" height="342" rx="6"/>${sic('link', 302, 158, 1.3)}<text class="ti" x="302" y="200" text-anchor="middle">Gateway</text><text class="su" x="302" y="219" text-anchor="middle">${tr('finds the tenant', 'xác định tenant')}</text></g>
-          ${gBox(h, 'course', [507, 98, 186, 72], 'book', 'Course service', tr('per tenant', 'riêng từng tenant'))}${gBox(h, 'q', [507, 272, 170, 80, 1], '', 'RabbitMQ', tr('slow work waits here', 'việc chậm chờ ở đây'), q(507, 254))}${gBox(h, 'meet', [790, 272, 188, 72], 'call', tr('Teams or Zoom', 'Teams hoặc Zoom'), tr('makes the meeting', 'tạo cuộc họp'))}${an(634, 14, 312, 186, 1.02)}`,
+          ${gBox(h, 'course', [507, 98, 186, 72], 'book', 'Course service', tr('per tenant', 'riêng từng tenant'))}${gBox(h, 'q', [507, 272, 170, 80, 1], '', 'RabbitMQ', tr('slow work waits here', 'việc chậm chờ ở đây'), q(507, 254))}${gBox(h, 'meet', [790, 272, 188, 72], 'call', tr('Teams or Zoom', 'Teams hoặc Zoom'), tr('makes meetings', 'tạo cuộc họp'))}${an(634, 14, 312, 186, 1.02)}`,
       },
       nr: {
         vb: [360, 494],
@@ -591,7 +584,7 @@ const SCENES = {
           ],
         },
         over: () =>
-          `${gTxt('g-l', 8, 14, tr('Client companies', 'Các công ty khách'))}${['SG', 'JP', 'VN', 'AU', 'US', 'UK'].map((c, i) => pill(i, [33, 92, 151, 209, 268, 327][i], 38, 50, 32, c)).join('')}${gBox(h, 'gw', [180, 105, 344, 50], 'link', 'Gateway', tr('finds the tenant', 'xác định tenant'))}${gBox(h, 'course', [90, 192, 170, 72, 1], 'book', 'Course service', tr('per tenant', 'riêng từng tenant'))}${gBox(h, 'q', [270, 192, 170, 72, 1], '', 'RabbitMQ', tr('slow work waits here', 'việc chậm chờ ở đây'), q(270, 175))}${gBox(h, 'meet', [180, 279, 344, 50], 'call', tr('Teams or Zoom', 'Teams hoặc Zoom'), tr('makes the meeting', 'tạo cuộc họp'))}${an(8, 330, 344, 160, 1.1, 19, 158)}`,
+          `${gTxt('g-l', 8, 14, tr('Client companies', 'Các công ty khách'))}${['SG', 'JP', 'VN', 'AU', 'US', 'UK'].map((c, i) => pill(i, [33, 92, 151, 209, 268, 327][i], 38, 50, 32, c)).join('')}${gBox(h, 'gw', [180, 105, 344, 50], 'link', 'Gateway', tr('finds the tenant', 'xác định tenant'))}${gBox(h, 'course', [90, 192, 170, 72, 1], 'book', 'Course service', tr('per tenant', 'riêng từng tenant'))}${gBox(h, 'q', [270, 192, 170, 72, 1], '', 'RabbitMQ', tr('slow work waits here', 'việc chậm chờ ở đây'), q(270, 175))}${gBox(h, 'meet', [180, 279, 344, 50], 'call', tr('Teams or Zoom', 'Teams hoặc Zoom'), tr('makes meetings', 'tạo cuộc họp'))}${an(8, 330, 344, 160, 1.1, 19, 158)}`,
       },
     };
   },
