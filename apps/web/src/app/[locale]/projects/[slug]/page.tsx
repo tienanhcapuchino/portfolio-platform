@@ -10,7 +10,7 @@ import { safeUrl } from '@/components/markdown/safe-url';
 import { SiteLink } from '@/components/ui/SiteLink';
 import { getProject, getProjects } from '@/lib/api/content';
 import { caseSections } from '@/lib/content/case-body';
-import { type Locale } from '@/lib/config';
+import { features, type Locale } from '@/lib/config';
 import { availableLocales, labelledMetrics, pick, projectsFor } from '@/lib/content/localized';
 import { orderProjects } from '@/lib/content/project-order';
 import { translator } from '@/lib/i18n';
@@ -83,7 +83,9 @@ export default async function ProjectPage(props: Props) {
   const place = pick(project.place, locale);
   const summary = pick(project.summary, locale);
   const metrics = labelledMetrics(project.metrics, locale);
-  const duration = metrics.find((metric) => /Duration|Thời gian/.test(metric.label));
+  const duration = metrics.find((metric) =>
+    /Duration|Period|Thời gian|Khoảng thời gian/.test(metric.label),
+  );
   const flow = parseFlow(project.flow, locale, (path) => localizedPath(locale, path));
   const flowCaption = staticCaptionOf(project.flow, locale);
   const loan = flow?.renderer === 'cabinet-stepper';
@@ -212,6 +214,13 @@ export default async function ProjectPage(props: Props) {
                   >
                     {repository.replace(/^https?:\/\//, '')} ↗
                   </a>
+                </p>
+              ) : null}
+              {features().contact ? (
+                <p className="write-line" data-testid="project-write">
+                  <SiteLink href={localizedPath(locale, '/contact')}>
+                    {t('project.similar')}
+                  </SiteLink>
                 </p>
               ) : null}
               {others ? (

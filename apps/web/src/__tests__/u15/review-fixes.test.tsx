@@ -20,6 +20,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 import robots, { dynamic as robotsDynamic } from '@/app/robots';
+import { FIRST_OUT, toolWallSvg } from '@/components/home/wall';
 import { HeroStage } from '@/components/home/HeroStage';
 import { SiteNavigation } from '@/components/layout/SiteNavigation';
 import { SiteLink } from '@/components/ui/SiteLink';
@@ -138,14 +139,19 @@ describe('what the second review against the prototype found', () => {
       window.matchMedia ??= (() => ({ matches: true })) as unknown as typeof window.matchMedia;
       const box = document.createElement('div');
       document.body.append(box);
-      box.innerHTML = renderToString(<HeroStage locale={locale} intro={null} />);
+      box.innerHTML = renderToString(
+        <HeroStage locale={locale} intro={null} wall={toolWallSvg(locale, FIRST_OUT)} />,
+      );
       const out = () =>
         [...box.querySelectorAll<SVGGElement>('.tl.out')].map((g) => ({ ...g.dataset }));
       expect(out()).toEqual([{ i: '2', k: 'wr' }]);
 
       const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const root = await act(async () =>
-        hydrateRoot(box, <HeroStage locale={locale} intro={null} />),
+        hydrateRoot(
+          box,
+          <HeroStage locale={locale} intro={null} wall={toolWallSvg(locale, FIRST_OUT)} />,
+        ),
       );
       expect(out()).toEqual([{ i: '2', k: 'wr' }]);
       expect(errors).not.toHaveBeenCalled();

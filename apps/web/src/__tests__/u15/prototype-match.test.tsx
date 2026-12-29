@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { render, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Simulation, type ProtoFlow } from '@portfolio/flow-sim';
+import { FIRST_OUT, toolWallSvg } from '@/components/home/wall';
 import { HeroStage } from '@/components/home/HeroStage';
 
 const seed = JSON.parse(
@@ -45,12 +46,16 @@ describe('what the visual review against the prototype found', () => {
 
   it.each(['en', 'vi'] as const)('writes the line under the board on the server (%s)', (locale) => {
     const html = document.createElement('div');
-    html.innerHTML = renderToStaticMarkup(<HeroStage locale={locale} intro={null} />);
+    html.innerHTML = renderToStaticMarkup(
+      <HeroStage locale={locale} intro={null} wall={toolWallSvg(locale, FIRST_OUT)} />,
+    );
     const first = html.querySelector('#w-cap')!.textContent;
     expect(first).toContain(locale === 'en' ? '29 of 30' : '29/30');
     // The script then writes the same line, so nothing moves.
     window.matchMedia ??= (() => ({ matches: true })) as unknown as typeof window.matchMedia;
-    const { container } = render(<HeroStage locale={locale} intro={null} />);
+    const { container } = render(
+      <HeroStage locale={locale} intro={null} wall={toolWallSvg(locale, FIRST_OUT)} />,
+    );
     expect(container.querySelector('#w-cap')).toHaveTextContent(first!);
   });
 

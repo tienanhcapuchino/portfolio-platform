@@ -75,6 +75,9 @@ describe('CV page (FR4.1, FR5.1, FR6.1)', () => {
     expect(header?.querySelector('h1')).toHaveTextContent('Tien Anh');
     expect(screen.getByTestId('cv-role-line')).toHaveTextContent('Backend engineer');
     expect(header).toContainElement(screen.getByTestId('cv-page-download'));
+    expect(screen.getByTestId('cv-open-line').nextElementSibling).toHaveTextContent(
+      'Based in Bac Ninh, Vietnam. On site in Bac Ninh or Hanoi, or remote.',
+    );
     expect(page.querySelectorAll('h1')).toHaveLength(1);
   });
 

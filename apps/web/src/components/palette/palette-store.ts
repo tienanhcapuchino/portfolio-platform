@@ -3,6 +3,9 @@ let open = false;
 let everOpened = false;
 const listeners = new Set<() => void>();
 
+/** Whether the dialog is there, and what was typed after the palette was asked for and before that. */
+export const early = { ready: false, typed: '' };
+
 const emit = () => listeners.forEach((listener) => listener());
 
 export const paletteStore = {
@@ -19,6 +22,7 @@ export const paletteStore = {
       return;
     }
     open = next;
+    early.typed = '';
     everOpened = everOpened || next;
     emit();
   },

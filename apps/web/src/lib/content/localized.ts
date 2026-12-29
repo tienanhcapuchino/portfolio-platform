@@ -80,10 +80,23 @@ export function labelledMetrics(
   for (const metric of metrics) {
     const label = pick(metric.label, locale);
     if (label !== null && metric.value.trim() !== '') {
-      shown.push({ label, value: metric.value });
+      shown.push({
+        label,
+        value: locale === 'vi' ? vietnameseThousands(metric.value) : metric.value,
+      });
     }
   }
   return shown;
+}
+
+/**
+ * A value is one text for both languages, written the English way. In Vietnamese its thousands take a dot
+ * (`~40,000` → `~40.000`); a decimal, a date and a number that is not grouped by three stay as they are.
+ */
+function vietnameseThousands(value: string): string {
+  return value.replace(/(?<![\d.,])\d{1,3}(?:,\d{3})+(?!\d|[.,]\d)/g, (number) =>
+    number.replaceAll(',', '.'),
+  );
 }
 
 /** The metrics of the project's card: at most three (PS13). */

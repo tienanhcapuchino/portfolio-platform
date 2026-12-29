@@ -47,6 +47,7 @@ export const vi: Record<MessageKey, string> = {
   'home.hero.linkedin': 'LinkedIn',
   'home.hero.seeWork': 'Xem dự án tiêu biểu',
   'home.open': 'Nhận việc toàn thời gian và dự án riêng',
+  'home.basedIn': 'Ở Bắc Ninh. Làm tại Bắc Ninh, Hà Nội hoặc từ xa.',
   'home.slip.number': 'Số {number}',
   'home.hero.portrait': 'Ảnh chân dung {name}',
   'home.wall.label':
@@ -127,6 +128,7 @@ export const vi: Record<MessageKey, string> = {
   'project.crumbs': 'Bạn đang ở đây',
   'project.tech': 'Công nghệ',
   'project.other': 'Dự án khác',
+  'project.similar': 'Bạn có bài toán tương tự? Viết cho tôi',
   'project.prev': 'Trước',
   'project.next': 'Tiếp',
   'project.flow': 'Cách hoạt động',
@@ -186,9 +188,9 @@ export const vi: Record<MessageKey, string> = {
   'seo.home.description': 'Portfolio của {name}.',
   'seo.projects.title': 'Dự án',
   'seo.projects.description':
-    'Các case study về hệ thống tôi đã thiết kế và vận hành trên production.',
+    'Case study các hệ thống chạy thật mà tôi thiết kế, xây hoặc tham gia xây.',
   'seo.cv.title': 'CV',
-  'seo.cv.description': 'Sơ yếu lý lịch: kinh nghiệm, học vấn và kỹ năng.',
+  'seo.cv.description': 'CV của {name}: kinh nghiệm, học vấn và kỹ năng.',
   'seo.privacy.description': 'Cách site này xử lý dữ liệu của bạn.',
   'seo.contact.description': 'Gửi tin nhắn cho tôi qua form liên hệ.',
   'contact.heading': 'Mượn một kỹ sư.',

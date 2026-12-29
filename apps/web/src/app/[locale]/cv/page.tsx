@@ -32,7 +32,7 @@ export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
     locale,
     path: '/cv',
     title: tabTitle(t('seo.cv.title'), siteNameOf(profile, locale)),
-    description: t('seo.cv.description'),
+    description: t('seo.cv.description', { name: siteNameOf(profile, locale) }),
     available: ['en', 'vi'],
     image: cardShareImage(profile, locale),
   });
@@ -114,6 +114,7 @@ export default async function CvPage(props: LocaleParams) {
             <p className="w-open" data-testid="cv-open-line">
               {t('home.open')}
             </p>
+            <p className="w-open">{t('home.basedIn')}</p>
           </div>
           <CvAction locale={locale} availability={cv} testId="cv-page-download" />
         </header>

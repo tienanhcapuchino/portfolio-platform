@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -161,6 +161,42 @@ test('answers the web pages with the theme put in and passes other files through
   } finally {
     await proxy.close();
     await new Promise((done) => web.close(done));
+  }
+});
+
+test('forwards only paths of the measured site, never a full address or another host', async () => {
+  let asked = 0;
+  const server = () =>
+    createServer((request, response) => {
+      asked += 1;
+      response.end('<html></html>');
+    });
+  const web = server();
+  const other = server();
+  await new Promise((done) => web.listen(0, '127.0.0.1', done));
+  await new Promise((done) => other.listen(0, '127.0.0.1', done));
+  const proxy = await startThemeProxy(`http://127.0.0.1:${web.address().port}`, 'safety');
+  // `fetch` cannot send these request targets, `http.request` can.
+  const status = (path) =>
+    new Promise((done, fail) => {
+      const { hostname, port } = new URL(proxy.origin);
+      httpRequest({ hostname, port, path }, (response) => {
+        response.resume();
+        done(response.statusCode);
+      })
+        .on('error', fail)
+        .end();
+    });
+  try {
+    const away = `127.0.0.1:${other.address().port}`;
+    for (const path of [`http://${away}/`, `//${away}/`, `/\\${away}/`, '/\\']) {
+      assert.equal(await status(path), 400, path);
+    }
+    assert.equal(asked, 0);
+  } finally {
+    await proxy.close();
+    await new Promise((done) => web.close(done));
+    await new Promise((done) => other.close(done));
   }
 });
 

@@ -47,6 +47,12 @@ public static class CvContentFingerprint
             Field(canonical, project.Title);
             Field(canonical, project.Summary);
             Field(canonical, project.Url);
+            if (project.Facts is not null)
+            {
+                Field(canonical, "facts");
+                Field(canonical, project.Facts);
+            }
+
             Count(canonical, project.Highlights.Count);
             foreach (var highlight in project.Highlights)
             {

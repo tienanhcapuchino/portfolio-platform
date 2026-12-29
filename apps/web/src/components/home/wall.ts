@@ -38,6 +38,9 @@ const C = (cx: number, cy: number, r: number, p: Role): Part => ({
 });
 const G = (pts: string, p: Role): Part => ({ t: 'polygon', a: `points="${pts}"`, p });
 
+/** The tool that is out when the page opens. */
+export const FIRST_OUT = 2;
+
 /** The board as markup. `out` is the tool that is off the board in the first picture, so the script changes nothing when it starts. */
 export function toolWallSvg(locale: Locale, out: number): string {
   const label =

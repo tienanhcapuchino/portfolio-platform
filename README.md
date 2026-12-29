@@ -100,6 +100,8 @@ pnpm --filter ./apps/admin dev
 
 Database preparation and deployment settings: [deploy/README.md](deploy/README.md).
 
+Security: see [SECURITY.md](SECURITY.md).
+
 ## Repository layout
 
 | Path                       | Contents                                                             |

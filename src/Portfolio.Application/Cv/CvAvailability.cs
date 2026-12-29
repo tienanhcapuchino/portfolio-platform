@@ -1,3 +1,4 @@
+using System.Globalization;
 using Portfolio.Domain.Content;
 
 namespace Portfolio.Application.Cv;
@@ -9,6 +10,12 @@ namespace Portfolio.Application.Cv;
 /// </summary>
 public static class CvAvailability
 {
+    private const int FeaturedProjects = 3;
+    private const int HighlightsPerProject = 3;
+    private const int TagsPerProject = 6;
+
+    private static readonly string[] TeamSizeLabels = ["Team size", "Quy mô nhóm", "Số người trong nhóm"];
+
     /// <summary>Null when the language cannot be made.</summary>
     public static CvData? Build(CvSource source, CvLanguage language)
     {
@@ -70,29 +77,78 @@ public static class CvAvailability
     private static List<CvProject> Projects(CvSource source, CvLanguage language)
     {
         var result = new List<CvProject>();
-        foreach (var item in source.PublicProjects)
+        // A project needs a title and a body in the language, like on the public site (BR2.1).
+        var shown = source.PublicProjects
+            .Where(item => Pick(item.Title, language) is not null && Pick(item.Body, language) is not null)
+            .ToList();
+        foreach (var item in Ordered(shown))
         {
-            // A project needs a title and a body in the language, like on the public site (BR2.1).
-            var title = Pick(item.Title, language);
-            var body = Pick(item.Body, language);
-            if (title is null || body is null)
-            {
-                continue;
-            }
-
+            var title = Pick(item.Title, language)!;
+            var body = Pick(item.Body, language)!;
             var summary = Pick(item.Summary, language);
             result.Add(new CvProject(
                 title,
                 summary,
                 CvMarkdown.Bullets(body)
                     .Where(line => !string.Equals(line, summary?.Trim(), StringComparison.OrdinalIgnoreCase))
+                    .Take(HighlightsPerProject)
                     .ToList(),
-                item.Tags.Select(tag => tag.Name).ToList(),
-                item.DemoUrl));
+                item.Tags.OrderBy(tag => tag.DisplayOrder).Take(TagsPerProject).Select(tag => tag.Name).ToList(),
+                item.DemoUrl,
+                Facts(item, language)));
         }
 
         return result;
     }
+
+    /// <summary>
+    /// The order of the public site (<c>project-order.ts</c>): the three cases of the home page in the order of the owner,
+    /// then the others by the month the work started, newest first, one without a period last. Both sorts keep the order of
+    /// the source for equal keys.
+    /// </summary>
+    private static List<CvSourceProject> Ordered(List<CvSourceProject> projects)
+    {
+        var featured = projects
+            .Where(item => item.HomeCaseOrder is not null)
+            .OrderBy(item => item.HomeCaseOrder)
+            .Take(FeaturedProjects)
+            .ToList();
+        var others = projects.Except(featured, ReferenceEqualityComparer.Instance)
+            .Cast<CvSourceProject>()
+            .OrderByDescending(item => item.StartMonth ?? DateOnly.MinValue);
+        return [.. featured, .. others];
+    }
+
+    /// <summary>Where, when and the size of the team, joined by a middle dot; a part that is not known is left out.</summary>
+    private static string? Facts(CvSourceProject item, CvLanguage language)
+    {
+        var parts = new List<string>();
+        if (item.Place is { } place && Pick(place, language) is { } shownPlace)
+        {
+            parts.Add(shownPlace);
+        }
+
+        if (item.StartMonth is { } start)
+        {
+            var end = item.EndMonth is { } month ? Month(month) : language == CvLanguage.Vi ? "Hiện tại" : "Present";
+            parts.Add($"{Month(start)} – {end}");
+        }
+
+        var size = (item.Metrics ?? [])
+            .OrderBy(metric => metric.DisplayOrder)
+            .FirstOrDefault(metric => IsTeamSize(metric.Label.Vi) || IsTeamSize(metric.Label.En));
+        if (size is not null && Pick(size.Label, language) is { } label)
+        {
+            parts.Add($"{label}: {size.Value}");
+        }
+
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    private static bool IsTeamSize(string? label) =>
+        label is not null && TeamSizeLabels.Contains(label.Trim(), StringComparer.OrdinalIgnoreCase);
+
+    private static string Month(DateOnly month) => month.ToString("MM/yyyy", CultureInfo.InvariantCulture);
 
     private static List<CvSkillGroup> SkillGroups(CvSource source, CvLanguage language)
     {

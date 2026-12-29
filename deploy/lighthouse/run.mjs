@@ -188,8 +188,17 @@ const COMPRESSIBLE = /^(text\/|application\/(javascript|json|manifest\+json|xml)
  * asked for plain only to put the theme in): without that the browser would load several times the bytes of the real site.
  */
 export function startThemeProxy(target, theme) {
+  const { origin } = new URL(target);
   const server = createServer((request, response) => {
-    fetch(new URL(request.url ?? '/', target), {
+    // Only paths of the measured site: a full address, `//host` or `/\\host` is refused. The address asked for is the
+    // fixed origin followed by the path, so a request cannot name the host.
+    const path = request.url ?? '/';
+    if (!/^\/(?![/\\])/.test(path)) {
+      response.writeHead(400);
+      response.end();
+      return;
+    }
+    fetch(`${origin}/${path.slice(1)}`, {
       headers: { 'accept-encoding': 'identity', accept: request.headers.accept ?? '*/*' },
       signal: AbortSignal.timeout(WARM_UP_TIMEOUT_MS),
     })

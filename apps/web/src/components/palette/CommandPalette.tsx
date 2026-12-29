@@ -37,7 +37,14 @@ export function CommandPalette({ locale, projects, links, cv }: CommandPalettePr
     const title = pick(project.title, locale);
     return title === null
       ? []
-      : [{ slug: project.slug, title, href: localizedPath(locale, `/projects/${project.slug}`) }];
+      : [
+          {
+            slug: project.slug,
+            title,
+            href: localizedPath(locale, `/projects/${project.slug}`),
+            tags: project.tags,
+          },
+        ];
   });
   const extra: { label: string; href: string }[] = [];
   const email = linkOfKind(links, 'email');

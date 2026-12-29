@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
-import { toolWallSvg, WALL_NAMES, type WallKind } from '@/components/home/wall';
+import { FIRST_OUT, WALL_NAMES, type WallKind } from '@/components/home/wall';
 import type { Locale } from '@/lib/config';
 
 const text = (locale: Locale, en: string, vi: string) => (locale === 'en' ? en : vi);
@@ -42,8 +42,7 @@ function runValues(locale: Locale, kind: 'out' | 'in', i: number): readonly stri
 /** How long the loan stays at a stop before it moves on: long enough to read the words of that stop. */
 export const RUN_STEP_MS = 800;
 
-/** The tool that is out when the page opens, and how many hang on the board. */
-const FIRST_OUT = 2;
+/** How many tools hang on the board. */
 const TOOLS = 30;
 
 /** The line under the board: how many tools are in place and what is out. */
@@ -70,6 +69,8 @@ export interface HeroStageProps {
   readonly locale: Locale;
   /** The left column (`hz-t`): who, the statement, the lead and the actions. It comes from the server. */
   readonly intro: ReactNode;
+  /** The tool board (`toolWallSvg`), drawn on the server: its drawing code then stays out of the script of the page. */
+  readonly wall: string;
 }
 
 /**
@@ -77,7 +78,7 @@ export interface HeroStageProps {
  * that shows one loan going through the back end. The line stands at its end, as the server wrote it, until the visitor takes or
  * returns a tool; that loan then travels through the five stops. With reduced motion the line jumps to its end.
  */
-export function HeroStage({ locale, intro }: HeroStageProps) {
+export function HeroStage({ locale, intro, wall }: HeroStageProps) {
   const root = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -192,11 +193,7 @@ export function HeroStage({ locale, intro }: HeroStageProps) {
     >
       <div className="wrap hz-g">
         {intro}
-        <div
-          className="hz-b"
-          data-parity="toolwall"
-          dangerouslySetInnerHTML={{ __html: toolWallSvg(locale, FIRST_OUT) }}
-        />
+        <div className="hz-b" data-parity="toolwall" dangerouslySetInnerHTML={{ __html: wall }} />
       </div>
       <div className="wrap hz-run" data-parity="hero-run">
         <div className="hz-cap" data-parity="wall-caption">

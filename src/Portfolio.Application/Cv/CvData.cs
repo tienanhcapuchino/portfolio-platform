@@ -13,13 +13,17 @@ public sealed record CvExperience(
     IReadOnlyList<string> Achievements,
     bool HideDates = false);
 
-/// <summary>A project of the CV: its summary, the bullet points of its text and its technologies.</summary>
+/// <summary>
+/// A project of the CV: its summary, the first bullet points of its text and technologies, and the line under its name
+/// (where, when, size of the team), null when nothing of it is known.
+/// </summary>
 public sealed record CvProject(
     string Title,
     string? Summary,
     IReadOnlyList<string> Highlights,
     IReadOnlyList<string> Tags,
-    string? Url);
+    string? Url,
+    string? Facts = null);
 
 /// <summary>Skills of one group; a skill without a group in the language has a null group.</summary>
 public sealed record CvSkillGroup(string? Group, IReadOnlyList<string> Skills);

@@ -63,7 +63,7 @@ export function sysPicSvg(rawKind: string, locale: Locale): string {
       ln('M78 33H98V145H78M78 89H118M198 89H238M238 33H218V145H238') +
       n(118, 57, 80, 64, 'Curricula', 1) +
       many(6, (i) =>
-        n(i < 3 ? 8 : 238, 15 + (i % 3) * 56, 70, 36, tr('Country ', 'Nước ') + (i + 1)),
+        n(i < 3 ? 8 : 238, 15 + (i % 3) * 56, 70, 36, ['SG', 'JP', 'VN', 'AU', 'US', 'UK'][i]),
       ),
     nhg: () =>
       ln('M106 89H210M198 79l12 10-12 10') +

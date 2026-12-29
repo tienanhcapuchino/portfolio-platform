@@ -113,6 +113,8 @@ pnpm --filter ./apps/admin dev
 
 Chuẩn bị PostgreSQL, branch protection và checklist deploy: [deploy/README.md](deploy/README.md).
 
+Bảo mật: xem [SECURITY.md](SECURITY.md).
+
 ## Tài liệu
 
 | Muốn biết                                               | Đọc                                                                                                                                                     |

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { paletteStore } from '@/components/palette/palette-store';
+import { early, paletteStore } from '@/components/palette/palette-store';
 import { toast } from '@/components/ui/toast-store';
 import type { Locale } from '@/lib/config';
 import { downloadCv } from '@/lib/cv-download';
@@ -31,12 +31,15 @@ export interface PaletteProject {
   readonly slug: string;
   readonly title: string;
   readonly href: string;
+  readonly tags: readonly string[];
 }
 
 interface Command {
   /** The address it opens, or the name of what it does: two labels can be the same, two ids cannot. */
   readonly id: string;
   readonly label: string;
+  /** Words that find the command besides those of its label. */
+  readonly keywords?: readonly string[];
   readonly run: () => void;
 }
 
@@ -95,7 +98,7 @@ const folded = (value: string) =>
 
 function Panel(props: CommandPaletteDialogProps) {
   const { locale, messages, projects, pages, links, email, cvLang } = props;
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => early.typed);
   const [selected, setSelected] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
@@ -113,6 +116,7 @@ function Panel(props: CommandPaletteDialogProps) {
         label: messages.openProject
           .replace('{n}', pad(index + 1))
           .replace('{title}', project.title),
+        keywords: project.tags,
         run: go(project.href),
       }),
     );
@@ -151,7 +155,9 @@ function Panel(props: CommandPaletteDialogProps) {
 
   const items = useMemo(() => {
     const needle = folded(query.trim());
-    return commands.filter((command) => folded(command.label).includes(needle));
+    return commands.filter((command) =>
+      [command.label, ...(command.keywords ?? [])].some((words) => folded(words).includes(needle)),
+    );
   }, [commands, query]);
   const current = Math.min(selected, Math.max(items.length - 1, 0));
 
@@ -163,7 +169,11 @@ function Panel(props: CommandPaletteDialogProps) {
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     input.current?.focus();
-    return () => opener?.focus?.();
+    early.ready = true;
+    return () => {
+      early.ready = false;
+      opener?.focus?.();
+    };
   }, []);
 
   const run = (command: Command | undefined) => {
