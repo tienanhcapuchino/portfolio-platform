@@ -223,7 +223,7 @@ services:
     # The image store of u5-media (S3 compatible). Pinned to the version the owner chose, 1.0.7, by tag and digest
     # (never latest). Runs as the user of the image (uid 10001, not root). The web console (port 9001) is switched off;
     # only the S3 port 9000 listens, inside the network: nothing is published. Files live in the volume mediadata.
-    image: rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    image: rustfs/rustfs:1.1.0@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
     environment:
       RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?set RUSTFS_ACCESS_KEY}
       RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?set RUSTFS_SECRET_KEY}
@@ -250,7 +250,7 @@ services:
     logging: *logging
 
   cloudflared:
-    image: cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
     profiles: [edge]
     command: [tunnel, --no-autoupdate, run]
     # Holds TUNNEL_TOKEN of the tunnel "portfolio" only; no other service reads this file.
