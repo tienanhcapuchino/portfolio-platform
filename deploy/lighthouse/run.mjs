@@ -191,7 +191,7 @@ export function startThemeProxy(target, theme) {
   const { origin } = new URL(target);
   const server = createServer((request, response) => {
     // Only paths of the measured site: a full address, `//host` or `/\\host` is refused. The address asked for is the
-    // fixed origin followed by the path, so a request cannot name the host (CodeQL reads it that way too).
+    // fixed origin followed by the path, so a request cannot name the host.
     const path = request.url ?? '/';
     if (!/^\/(?![/\\])/.test(path)) {
       response.writeHead(400);
