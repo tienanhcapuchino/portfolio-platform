@@ -130,7 +130,7 @@ public static class CvAvailability
 
         if (item.StartMonth is { } start)
         {
-            var end = item.EndMonth is { } month ? Month(month) : language == CvLanguage.Vi ? "nay" : "present";
+            var end = item.EndMonth is { } month ? Month(month) : language == CvLanguage.Vi ? "Hiện tại" : "Present";
             parts.Add($"{Month(start)} – {end}");
         }
 

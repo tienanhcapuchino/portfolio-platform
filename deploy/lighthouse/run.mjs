@@ -189,7 +189,17 @@ const COMPRESSIBLE = /^(text\/|application\/(javascript|json|manifest\+json|xml)
  */
 export function startThemeProxy(target, theme) {
   const server = createServer((request, response) => {
-    fetch(new URL(request.url ?? '/', target), {
+    // Only paths of the measured site: a full address or `//host` would send the request somewhere else.
+    const path = request.url ?? '/';
+    // `canParse`: a target such as `/\\` would make `new URL` throw, outside the `.catch` below.
+    const ours = path.startsWith('/') && !path.startsWith('//') && URL.canParse(path, target);
+    const address = ours ? new URL(path, target) : null;
+    if (address?.origin !== new URL(target).origin) {
+      response.writeHead(400);
+      response.end();
+      return;
+    }
+    fetch(address, {
       headers: { 'accept-encoding': 'identity', accept: request.headers.accept ?? '*/*' },
       signal: AbortSignal.timeout(WARM_UP_TIMEOUT_MS),
     })

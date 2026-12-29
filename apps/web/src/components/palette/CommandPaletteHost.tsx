@@ -1,14 +1,14 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore, type ComponentType } from 'react';
 import { loadDialog, preloadDialog } from '@/components/palette/load-dialog';
 import { early, paletteStore } from '@/components/palette/palette-store';
-import type { PaletteMessages, PaletteProject } from '@/components/palette/CommandPaletteDialog';
+import type {
+  CommandPaletteDialogProps,
+  PaletteMessages,
+  PaletteProject,
+} from '@/components/palette/CommandPaletteDialog';
 import type { Locale } from '@/lib/config';
-
-// The dialog is not part of the first load of a page: it comes when the page has nothing else to do, or when it is asked for.
-const Dialog = dynamic(loadDialog, { ssr: false });
 
 export interface CommandPaletteHostProps {
   readonly locale: Locale;
@@ -41,6 +41,18 @@ export function CommandPaletteHost(props: CommandPaletteHostProps) {
     paletteStore.wasOpened,
     () => false,
   );
+  // The dialog is not part of the first load of a page: it comes when the page has nothing else to do, or when it is
+  // asked for. Loaded by hand: a download that fails closes the palette, and the next opening asks again.
+  const open = useSyncExternalStore(paletteStore.subscribe, paletteStore.isOpen, () => false);
+  const [Dialog, setDialog] = useState<ComponentType<CommandPaletteDialogProps> | null>(null);
+  useEffect(() => {
+    if (open && !Dialog) {
+      loadDialog().then(
+        (loaded) => setDialog(() => loaded.default),
+        () => paletteStore.set(false),
+      );
+    }
+  }, [open, Dialog]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -57,5 +69,5 @@ export function CommandPaletteHost(props: CommandPaletteHostProps) {
     // Not every browser has `requestIdleCallback`; asking twice costs nothing, so nothing is called off.
     (window.requestIdleCallback ?? window.setTimeout)(preloadDialog);
   }, []);
-  return requested ? <Dialog {...props} /> : null;
+  return requested && Dialog ? <Dialog {...props} /> : null;
 }

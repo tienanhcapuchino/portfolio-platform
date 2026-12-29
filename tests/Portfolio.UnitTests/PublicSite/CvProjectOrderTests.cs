@@ -31,8 +31,8 @@ public sealed class CvProjectOrderTests
     }
 
     [Theory]
-    [InlineData(CvLanguage.En, "Client · 05/2024 – present · Team size: 2")]
-    [InlineData(CvLanguage.Vi, "Khách hàng · 05/2024 – nay · Quy mô nhóm: 2")]
+    [InlineData(CvLanguage.En, "Client · 05/2024 – Present · Team size: 2")]
+    [InlineData(CvLanguage.Vi, "Khách hàng · 05/2024 – Hiện tại · Quy mô nhóm: 2")]
     public void The_line_of_facts_is_written_in_the_language_of_the_cv(CvLanguage language, string expected)
     {
         var project = CvSamples.Project() with

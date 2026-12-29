@@ -801,14 +801,14 @@ const idleLines = (lines = []) =>
   lines
     .map(
       ([who, msg, cls = '']) =>
-        `<li class="${cls}"><span class="t"></span><span class="who">${esc(who)}</span><span class="msg">${esc(msg)}</span></li>`,
+        `<li class="${esc(cls)}"><span class="t"></span><span class="who">${esc(who)}</span><span class="msg">${esc(msg)}</span></li>`,
     )
     .join('');
 function flowBlock(id) {
   const f = FLOWS[id],
     s = f.steps[0],
     words = lang === 'en' ? s.en : s.vi;
-  return `<div class="flow" id="flow" data-id="${id}"><div class="flow-stage" data-parity="flow-stage">${firstPicture(RENDERERS[f.renderer](f).replace('class="stg stg-', 'class="stg wd stg-') + (PHONE[f.renderer] ? PHONE[f.renderer]() : ''), f)}</div>${f.note ? `<p class="flow-note">${esc(tr(...f.note))}</p>` : ''}
+  return `<div class="flow" id="flow" data-id="${esc(id)}"><div class="flow-stage" data-parity="flow-stage">${firstPicture(RENDERERS[f.renderer](f).replace('class="stg stg-', 'class="stg wd stg-') + (PHONE[f.renderer] ? PHONE[f.renderer]() : ''), f)}</div>${f.note ? `<p class="flow-note">${esc(tr(...f.note))}</p>` : ''}
     <div class="flow-body${f.hold ? ' hs' : ''}"><div class="flow-cap" data-parity="flow-caption" aria-live="polite"><span class="flow-n" id="flow-n">${t('pStep')} 1 / ${f.steps.length}</span><b id="flow-h">${esc(words[0])}</b><p id="flow-p">${esc(words[1])}</p>${s.link ? `<a class="d-link" id="flow-l" href="${esc(s.link[0])}">${esc(tr(s.link[1], s.link[2]))}</a>` : '<a class="d-link" id="flow-l" href="#/" hidden></a>'}</div>
     <div class="flow-ctl"><button class="btn" type="button" id="flow-prev" data-parity="flow-prev" disabled>${t('pBack')}</button><button class="btn primary" type="button" id="flow-next" data-parity="flow-next">${f.steps.length === 1 ? tr('Run it again', 'Chạy lại') : t('pNext')}</button><button class="btn" type="button" id="flow-play" data-parity="flow-play">${tr('Play it all', 'Chạy hết')}</button></div>${f.hold ? `<label class="sw flow-hold"><input type="checkbox" id="flow-hold" data-parity="flow-hold" /> ${esc(tr(...f.hold.label))}</label>` : ''}
     <details class="lk-log loan-log"><summary>${t('xShowLog')}</summary><header><span>${t('xLog')}</span><small>${t('xIllus')}</small></header><div role="log" aria-live="polite"><ol id="log" data-parity="flow-log">${idleLines(s.log)}</ol></div></details></div></div>`;

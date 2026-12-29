@@ -11,15 +11,18 @@ const gate = vi.hoisted(() => {
   const wait = new Promise<void>((resolve) => {
     open = resolve;
   });
-  return { wait, open: () => open(), asked: { count: 0 } };
+  return { wait, open: () => open(), asked: { count: 0 }, broken: { now: false } };
 });
 vi.mock('@/components/palette/load-dialog', () => {
   const loadDialog = async () => {
     gate.asked.count += 1;
+    if (gate.broken.now) {
+      throw new Error('the chunk did not arrive');
+    }
     await gate.wait;
     return import('@/components/palette/CommandPaletteDialog');
   };
-  return { loadDialog, preloadDialog: () => void loadDialog() };
+  return { loadDialog, preloadDialog: () => void loadDialog().catch(() => {}) };
 });
 
 const messages = new Proxy({}, { get: (_, key) => String(key) }) as never;
@@ -64,6 +67,17 @@ describe('the palette while its dialog is loading (lot 18)', () => {
 
     expect(paletteStore.isOpen()).toBe(false);
     expect(early.typed).toBe('');
+  });
+
+  it('closes the palette and gives the keys back when the dialog fails to load', async () => {
+    gate.broken.now = true;
+    host();
+    await act(async () => void press('k', { ctrlKey: true }));
+
+    await vi.waitFor(() => expect(paletteStore.isOpen()).toBe(false));
+    // `fireEvent` answers false when the page was kept from seeing the key.
+    expect(press('a')).toBe(true);
+    gate.broken.now = false;
   });
 
   it('puts what was typed early into the search, and finds a project by its technology', async () => {

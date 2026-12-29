@@ -91,8 +91,6 @@ Cổng chất lượng (bắt buộc xanh trước khi đề nghị duyệt thay
 pwsh -File scripts/verify.ps1
 ```
 
-Bảo mật: xem [SECURITY.md](SECURITY.md).
-
 Chạy cả stack và kiểm tra (sau khi chuẩn bị database và `deploy/.env`):
 
 ```powershell
@@ -114,6 +112,8 @@ pnpm --filter ./apps/admin dev
 ```
 
 Chuẩn bị PostgreSQL, branch protection và checklist deploy: [deploy/README.md](deploy/README.md).
+
+Bảo mật: xem [SECURITY.md](SECURITY.md).
 
 ## Tài liệu
 

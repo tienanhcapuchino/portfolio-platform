@@ -84,8 +84,6 @@ pwsh -File scripts/verify.ps1
 
 This is the quality gate: build with warnings as errors, format, lint, type check, back-end and UI tests with a coverage floor, contract check, secret scan and bundle size limits.
 
-Security: see [SECURITY.md](SECURITY.md).
-
 ```powershell
 pwsh -File scripts/skeleton-check.ps1
 ```
@@ -101,6 +99,8 @@ pnpm --filter ./apps/admin dev
 ```
 
 Database preparation and deployment settings: [deploy/README.md](deploy/README.md).
+
+Security: see [SECURITY.md](SECURITY.md).
 
 ## Repository layout
 

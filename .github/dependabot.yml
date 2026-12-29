@@ -35,6 +35,7 @@ updates:
     groups:
       docker:
         patterns: ['*']
+        update-types: ['minor', 'patch']
     ignore:
       # .NET 10 is LTS and the project targets net10.0; Node stays on 24.
       - dependency-name: dotnet/sdk
@@ -54,6 +55,7 @@ updates:
     groups:
       docker-compose:
         patterns: ['*']
+        update-types: ['minor', 'patch']
     ignore:
       # Production shares a PostgreSQL 17 on the VPS; test.yml and PostgresFixture.cs pin 17 as well.
       - dependency-name: postgres
@@ -67,3 +69,4 @@ updates:
     groups:
       github-actions:
         patterns: ['*']
+        update-types: ['minor', 'patch']

@@ -84,7 +84,8 @@ test('sends a message with the keyboard, with no cookie, storage or shift of its
   await expect(page.getByTestId('contact-name')).toBeFocused();
   await expect(page).toHaveURL(/\/contact$/);
   const cookies = await page.context().cookies();
-  expect(cookies.filter((cookie) => !cookie.domain.endsWith('cloudflare.com'))).toEqual([]);
+  const ofCloudflare = (domain: string) => /(^|\.)cloudflare\.com$/.test(domain);
+  expect(cookies.filter((cookie) => !ofCloudflare(cookie.domain))).toEqual([]);
   expect(await storageKeys(page)).toEqual(stored);
   expect(violations).toEqual([]);
 });
