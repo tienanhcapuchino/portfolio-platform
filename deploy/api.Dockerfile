@@ -15,7 +15,7 @@ COPY src src
 RUN dotnet publish src/Portfolio.Api/Portfolio.Api.csproj -c Release -o /out --no-restore \
     -p:UseAppHost=false -p:OpenApiGenerateDocuments=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:21c3f9798416cba4c0576a947c286231cb71ea2884896cb968253f5c9668f930
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:9dd98219c969bce690111b002347724bbcb903c4604ec3bd09b452ed640b816a
 LABEL io.portfolio.project="portfolio"
 WORKDIR /app
 # The CV is drawn by QuestPDF with its own native library for musl and the font files in /app/fonts
