@@ -57,6 +57,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 - Review of 28/12: the CV PDF orders projects like the site, with a line of place, period and team size and at most three points and six technologies each; new SEO descriptions; the time of a project also shows under the label "Period"; Vietnamese figures group thousands with a dot; no label of the flow simulation touches its box; the small Curricula picture uses country codes; American spelling; the command palette keeps what is typed while it loads; the AvePoint entry of the seed matches the CV.
 - Dependabot no longer proposes the major updates the project cannot take, or the Playwright image on its own, and groups the rest.
+- The repository rule test of the image store runs again (it sat after `exit`) and pins RustFS 1.1.0.
 - Review of PR #79 and code scanning: the CV PDF writes Present like its experience; the command palette gives the keys back when its code fails to load; Dependabot opens major updates on their own; the theme proxy of the Lighthouse run only forwards paths of the measured site; a stricter cookie domain check in a test; the simulation escapes its id and log class.
 - After lot 16: the closing of the home page shows the title and the text saved in the admin; the title of the Smart Cabinet simulation follows the admin; the CV and the home page write one status for a job (entries without dates no longer say "part-time"); the sitemap lists the privacy page only in its published languages; the portrait is loaded at the size it is shown; the days of the camera case keep 6 px up to 447 px; long project names and the English copyright line leave no word alone.
 - After lot 14: each of the 30 days of the camera case is at least 6 px wide on a phone (the newest records now stand under the history below 26rem); the 500 squares reach 3:1 in every theme; with wider text spacing the words of every simulation stay in their frames and the camera case leaves no word alone (lot 16). The Vietnamese footer says "Do chính tôi xây dựng, triển khai và vận hành." and never breaks its compound words; the two descriptions of the camera case are rewritten in Vietnamese.
@@ -64,6 +65,8 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - Docs: record the production deploy of 27/12.
 - Docs: record the deploy of the lot 14 follow-ups (27/12, `0bf1545`).
 - Docs: record the deploy of lot 17 (28/12, `50ccef8`).
+- Docs: record the deploy of lot 18 and 18b (29/12, `552c000`).
+- Dependencies (29/12): RustFS 1.1.0, cloudflared 2026.12.2, Next.js 16.5.3, Vite 8.4, ESLint 10, dotnet-ef 10.0.16 and newer base images.
 - Home: on a phone the years and labels of the route map no longer touch; the figure of the camera case reads more calmly in Vietnamese.
 - Home: the camera case shows a square for each of the 500 pages before, and the 30 days kept in the database with the newest records now (14d).
 - Home: the line of the tool wall no longer ends on one word (14a).

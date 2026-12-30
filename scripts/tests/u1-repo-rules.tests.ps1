@@ -402,20 +402,18 @@ Invoke-TestCase 'node tests of the deployment scripts pass' {
     Assert-Equal -Expected 0 -Actual $LASTEXITCODE
 }
 
-exit (Complete-TestRun)
-
 # --- u5-media: the image store ------------------------------------------------------------------------
 
 Invoke-TestCase 'the image store keys are secrets that reach only rustfs and the api, and rustfs is pinned, closed and bounded (u5-media)' {
     foreach ($name in 'RUSTFS_ACCESS_KEY', 'RUSTFS_SECRET_KEY') {
-        Assert-Equal -Expected 'rustfs,api' -Actual ($script:SecretVariables[$name] -join ',') -Because "$name must reach only rustfs and the api"
+        Assert-Equal -Expected 'api,rustfs' -Actual (($script:SecretVariables[$name] | Sort-Object) -join ',') -Because "$name must reach only rustfs and the api"
     }
     foreach ($name in 'MEDIA_BUCKET', 'MEDIA_MAX_CONCURRENT_PROCESSING') {
         Assert-True ($name -in $script:PlainVariables) "$name is not classified as a plain variable"
     }
     $services = (Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml'))['services']
     $rustfs = $services['rustfs']
-    Assert-Equal -Expected 'rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c' -Actual $rustfs['image'] -Because 'the image is pinned by tag and digest, never latest'
+    Assert-Equal -Expected 'rustfs/rustfs:1.1.0@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620' -Actual $rustfs['image'] -Because 'the image is pinned by tag and digest, never latest'
     Assert-True (-not $rustfs.Contains('ports')) 'rustfs must not publish a port'
     Assert-Equal -Expected '192m' -Actual $rustfs['mem_limit']
     Assert-Equal -Expected 'false' -Actual "$($rustfs['environment']['RUSTFS_CONSOLE_ENABLE'])" -Because 'the web console stays off'
@@ -433,3 +431,5 @@ Invoke-TestCase 'the image store keys are secrets that reach only rustfs and the
     Assert-Equal -Expected 2560 -Actual ($script:StackMemoryLimitMb) -Because 'the ceiling of the stack is not lowered or raised to let a step pass'
     Assert-Equal -Expected @() -Actual @(Test-ComposeModel -Model (Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml'))) -Because 'the real stack satisfies every rule'
 }
+
+exit (Complete-TestRun)

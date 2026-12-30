@@ -14,7 +14,7 @@
 | Admin | Vite + React (fork `satnaing/shadcn-admin`), TanStack Router/Query, React Hook Form + Zod, client sinh từ OpenAPI, runtime config `/config.js`, nginx-unprivileged :8080 |
 | Backend | .NET 10 Minimal API, Clean Architecture rút gọn (Api/Application/Domain/Infrastructure), EF Core 10 + Npgsql, ASP.NET Core Identity (cookie + TOTP 2FA), FluentValidation, Serilog → Seq, HybridCache, Output Caching, Rate Limiting, QuestPDF, Scalar |
 | Database | PostgreSQL 17 **trên host** (đang phục vụ Odoo), database và user riêng cho portfolio (Guid v7, snake_case, soft delete posts/projects) |
-| Object storage | RustFS 1.0 (S3 API, `AWSSDK.S3` với ForcePathStyle, checksum WHEN_REQUIRED); backup rclone → Cloudflare R2 |
+| Object storage | RustFS 1.1 (S3 API, `AWSSDK.S3` với ForcePathStyle, checksum WHEN_REQUIRED); backup rclone → Cloudflare R2 |
 | Analytics | Umami self-hosted (PostgreSQL), event tùy chỉnh, UTM |
 | Test | xUnit + Testcontainers; Vitest + RTL + MSW; Playwright (+ axe, screenshot); Lighthouse CI |
 | CI/CD | GitHub Actions + GHCR. `ci.yml` tự động cho PR (dotnet build, lint, typecheck). `test.yml`, `deploy.yml`, `rollback.yml` chạy tay. Deploy SSH qua Cloudflare Access |
