@@ -2,7 +2,7 @@
 
 > **Từ 25/12/2026 nội dung prod sửa trong admin; không chạy seed design mock lên prod nữa.** `seed-design-mock` thay toàn bộ hồ sơ, kinh nghiệm, kỹ năng và dự án.
 
-**Trạng thái (28/12/2026):** prod chạy `50ccef867aabe6efb766b23e273faca00c25cc0f`, bản trước đó là `0bf15456f9b71d21d7db7b49add74a872369789d`.
+**Trạng thái (29/12/2026):** prod chạy `552c000`, bản trước đó là `50ccef867aabe6efb766b23e273faca00c25cc0f`.
 
 | Ngày       | Bản                    | Migration                                               | Ghi chú                                                                                                                         |
 | ---------- | ---------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -11,8 +11,9 @@
 | 27/12/2026 | `cc723c5` (PR #50–#52) | Không có                                                | Run `52046000261` xanh sau khoảng 31 phút. Lượt đầu đỏ ở e2e vì so ảnh phụ thuộc ngày chạy (PR #52)                             |
 | 27/12/2026 | `0bf1545` (PR #54)     | Không có                                                | Run `52075849550` xanh sau khoảng 30 phút: smoke test, promote, prune. Lỗi giao diện còn sót của lô 14 và câu footer tiếng Việt |
 | 28/12/2026 | `50ccef8` (PR #58) | Không có | Run `52204003056` xanh sau khoảng 31 phút. Lô 17: phần kết trang chủ theo Branding, CV một trạng thái, Privacy và sitemap theo ngôn ngữ, ảnh chân dung qua `/_next/image` |
+| 29/12/2026 | `552c000` (PR #79, #80–#85, #89, #91) | Không có | Lô 18 và 18b; nâng dependency và image, trong đó RustFS 1.0.7 → 1.1.0 và `cloudflared` 2026.12.2 |
 
-Quay từ bản đang chạy về `0bf1545`, `cc723c5` hoặc `096f206` chỉ cần `rollback.yml`, không đụng database.
+Quay từ bản đang chạy về `50ccef8`, `0bf1545`, `cc723c5` hoặc `096f206` không cần đụng database, chỉ cần `rollback.yml`. Lưu ý: bản cũ dùng Compose cũ, nên RustFS cũng lùi về 1.0.7 trên volume ảnh đã chạy 1.1.0; việc lùi này chưa thử. Quay lại xong thì kiểm ảnh mở được và tải ảnh mới được.
 
 Cách vào máy chủ, tài khoản dùng cho từng lệnh và tên database nằm ở repo private `portfolio-runbook`; ở đây dùng `<db>`.
 
