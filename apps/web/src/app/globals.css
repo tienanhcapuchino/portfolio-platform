@@ -725,11 +725,57 @@ a.button,
   margin-top: 1rem;
 }
 
-/* Under the role, on the home and CV pages: what the owner is open to. Not in the prototype. */
-.w-open {
-  margin-top: 0.15rem;
-  font-size: 0.875rem;
+/* Under the role, on the home and CV pages: what the owner is open to and where (lot 19). Not in the prototype. */
+.w-avail {
+  margin-top: 0.35rem;
+  font: 400 0.8125rem/1.4 var(--mono);
   color: var(--muted);
+  text-wrap: balance;
+}
+
+/*
+ * The text of the hero next to the portrait must not hang below it. In a column wide enough for the line (the longer
+ * language needs about 36rem beside the portrait), the portrait is as tall as the three lines. In a narrower one (a phone,
+ * a narrow two column window) the line would take two, so it gets the whole width under the portrait, name and role.
+ */
+.hz .hz-t {
+  container-type: inline-size;
+}
+@container (min-width: 36rem) {
+  /* One class more than the rule of the prototype it replaces (site-v7.css comes later in the cascade). */
+  html .hz .w-id .w-face,
+  html .hz .w-id .ph {
+    flex: none;
+    width: 4.75rem !important;
+    height: 4.75rem !important;
+  }
+}
+@container (max-width: 35.99rem) {
+  html .hz .w-id {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.9rem;
+    row-gap: 0;
+  }
+  .hz .w-id > div {
+    display: contents;
+  }
+  .hz .w-id > :is(img, .ph) {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+  .hz .w-name {
+    grid-column: 2;
+    align-self: end;
+  }
+  .hz .w-role {
+    grid-column: 2;
+    align-self: start;
+  }
+  .hz .w-avail {
+    grid-column: 1 / -1;
+    margin-top: 0.6rem;
+  }
 }
 
 /* A change of page that takes a while (V16.1): a thin bar at the bottom of the header. */

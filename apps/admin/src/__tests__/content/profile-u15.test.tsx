@@ -86,6 +86,46 @@ describe('the opening line and the hobbies of the profile (U15)', () => {
   });
 });
 
+describe('the availability line of the profile (lot 19)', () => {
+  const stored = {
+    heroRoleLine: loc('Back-end engineer', 'Kỹ sư back-end'),
+    availabilityLine: loc('Remote', 'Từ xa'),
+    cvNameLines: ['Sample', 'Person'],
+    routeMap: [],
+  };
+
+  it('edits each language and keeps the rest of the showcase', async () => {
+    const state = fakeContent({ profile: profile({ showcase: stored }) });
+    const user = userEvent.setup();
+    renderApp('/profile');
+
+    const field = await screen.findByTestId('profile-availability-input');
+    expect(field).toHaveValue('Remote');
+    expect(screen.getByTestId('profile-availability-input-count')).toHaveTextContent('6');
+    expect(field).toHaveAttribute('placeholder');
+    await user.click(screen.getByTestId('profile-tabs-vi'));
+    put(screen.getByTestId('profile-availability-input'), 'Hà Nội hoặc từ xa');
+    await user.click(screen.getByTestId('profile-save'));
+
+    await waitFor(() => expect(state.calls).toContain('update-profile'));
+    expect(state.bodies.at(-1)).toMatchObject({
+      showcase: { ...stored, availabilityLine: { en: 'Remote', vi: 'Hà Nội hoặc từ xa' } },
+    });
+  });
+
+  it('sends no showcase when there is none and the line stays empty', async () => {
+    const state = fakeContent();
+    const user = userEvent.setup();
+    renderApp('/profile');
+
+    put(await screen.findByTestId('profile-statement-input'), 'Hello');
+    await user.click(screen.getByTestId('profile-save'));
+
+    await waitFor(() => expect(state.calls).toContain('update-profile'));
+    expect(state.bodies.at(-1)).not.toHaveProperty('showcase');
+  });
+});
+
 describe('the kind of an experience (U15)', () => {
   it('offers Freelance next to Work and Education, and shows the kind of a saved one', async () => {
     fakeContent({ experiences: [experience(1, { kind: 'freelance' })] });

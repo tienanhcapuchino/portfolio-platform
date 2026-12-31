@@ -68,6 +68,9 @@ const cyl = (x, y, on, label) =>
   `<g data-on="${on}" class="sg-db"><path class="sg-box" d="M${x - 24} ${y - 20}v40c0 5 10.7 9 24 9s24-4 24-9v-40"/><ellipse class="sg-box" cx="${x}" cy="${y - 20}" rx="24" ry="8"/></g><text class="sg-t" x="${x}" y="${y + 50}" text-anchor="middle">${label}</text>`;
 const SVG = (cls, inner, label) =>
   `<svg class="stg ${cls}" viewBox="0 0 640 250" role="img" aria-label="${label}">${inner}</svg>`;
+/* A space between two lines of one text, so it is not read as one word; with no size, so neither line moves. */
+const GAP = '<tspan font-size="0"> </tspan>';
+
 /* ---------- systems renderer: named boxes, lines between them, one drawing for wide screens and one for phones ---------- */
 Object.assign(FI, {
   cam: '<rect x="2.5" y="7" width="13" height="10" rx="2"/><path d="M15.5 11l6-3.5v9l-6-3.5"/>',
@@ -327,7 +330,7 @@ const SCENES = {
         return `<g class="g-n" data-id="${id}" data-on="${h.on(id)}"><rect class="bg" x="${x - w / 2}" y="${top}" width="${w}" height="${ht}" rx="6"/>${sic(ic, x, top + 12, 0.8)}<text class="ti" x="${x}" y="${top + 32}" text-anchor="middle">${name}</text>${words(x, top)}</g>`;
       },
       two = (cls, x, top, a, b) =>
-        `<text class="su ${cls}" x="${x}" y="${top + 45}" text-anchor="middle"><tspan x="${x}">${a}</tspan><tspan x="${x}" dy="15">${b}</tspan></text>`,
+        `<text class="su ${cls}" x="${x}" y="${top + 45}" text-anchor="middle"><tspan x="${x}">${a}</tspan>${GAP}<tspan x="${x}" dy="15">${b}</tspan></text>`,
       /* a box whose words are too long for one line of the phone picture when they are spread */
       broken = (id, ic, name, p, [a, b]) =>
         p[2] < 100 && b
@@ -1084,7 +1087,10 @@ function cabinetArt() {
     tr('READY', 'SẴN SÀNG'),
     tr('CARD 0007', 'THẺ 0007'),
     tr('CHECKING', 'ĐANG KIỂM'),
-    tr('<tspan x="31" y="37">DOOR 03</tspan><tspan x="31" dy="14">OPEN</tspan>', 'MỞ CỬA 03'),
+    tr(
+      '<tspan x="31" y="37">DOOR 03</tspan><tspan font-size="0"> </tspan><tspan x="31" dy="14">OPEN</tspan>',
+      'MỞ CỬA 03',
+    ),
     tr('LOAN SAVED', 'ĐÃ GHI'),
   ];
   return `<svg viewBox="0 0 212 318"><defs><linearGradient id="lc-steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9d1d7"/><stop offset="0.5" stop-color="#b3bdc5"/><stop offset="1" stop-color="#8f9ba4"/></linearGradient></defs>

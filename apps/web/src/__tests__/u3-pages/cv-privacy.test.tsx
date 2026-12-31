@@ -28,6 +28,7 @@ const full: ProfilePage = {
     summary: L('I build systems.', 'Tôi xây hệ thống.'),
     links: [],
     avatar: null,
+    showcase: { availabilityLine: L('Full-time or freelance · Remote', 'Từ xa') },
   },
   experiences: [
     {
@@ -75,10 +76,19 @@ describe('CV page (FR4.1, FR5.1, FR6.1)', () => {
     expect(header?.querySelector('h1')).toHaveTextContent('Tien Anh');
     expect(screen.getByTestId('cv-role-line')).toHaveTextContent('Backend engineer');
     expect(header).toContainElement(screen.getByTestId('cv-page-download'));
-    expect(screen.getByTestId('cv-open-line').nextElementSibling).toHaveTextContent(
-      'Based in Bac Ninh, Vietnam. On site in Bac Ninh or Hanoi, or remote.',
+    expect(screen.getByTestId('availability-line').textContent).toBe(
+      'Full-time or freelance ·\u00a0Remote',
     );
     expect(page.querySelectorAll('h1')).toHaveLength(1);
+  });
+
+  it('prints no availability line when the profile has none', async () => {
+    content.getProfilePage.mockResolvedValue(
+      ok({ ...full, profile: { ...full.profile!, showcase: null } }),
+    );
+    await show(CvPage(params('en')));
+
+    expect(screen.queryByTestId('availability-line')).toBeNull();
   });
 
   it('keeps the experience, the education and the skills in one sheet, each under its heading', async () => {

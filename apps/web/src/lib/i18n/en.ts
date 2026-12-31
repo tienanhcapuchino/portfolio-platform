@@ -47,8 +47,6 @@ export const en = {
   'home.hero.github': 'GitHub',
   'home.hero.linkedin': 'LinkedIn',
   'home.hero.seeWork': 'See selected work',
-  'home.open': 'Open to full-time roles and freelance projects',
-  'home.basedIn': 'Based in Bac Ninh, Vietnam. On site in Bac Ninh or Hanoi, or remote.',
   'home.slip.number': 'No. {number}',
   'home.hero.portrait': 'Portrait of {name}',
   'home.wall.label':

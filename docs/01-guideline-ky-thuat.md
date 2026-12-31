@@ -196,7 +196,7 @@ Cả hai app UI có ba tầng test chạy trong workflow chạy tay `test.yml`, 
 | Accessibility | `@axe-core/playwright` | Lỗi a11y nghiêm trọng | Cùng E2E |
 | Visual regression | Playwright `toHaveScreenshot()` (`web-visual.spec.ts`, ADR-0046) | Các trang công khai và footer, sáng/tối, EN/VI, rộng 390 và 1440 | Cùng E2E |
 | Contract | Client sinh từ OpenAPI | Sinh lại client; `git diff` khác hoặc `tsc` lỗi là DTO lệch | PR (`ci.yml`) và `test.yml` |
-| Performance | Lighthouse CI | Không tụt ngưỡng (mục 14) | `test.yml`; bước này đang tắt tạm từ 25/12/2026 |
+| Performance | Lighthouse CI | Không tụt ngưỡng (mục 14) | `test.yml`, job `lighthouse` riêng; chưa chặn publish (ADR-0047) |
 
 **Nguyên tắc:** không chạy theo coverage 100%; E2E dùng dữ liệu seed cố định; form liên hệ trong test dùng Turnstile test key; admin E2E dùng tài khoản seed và `storageState` của Playwright; môi trường test không có Cloudflare Access.
 
@@ -533,7 +533,7 @@ flowchart TB
     end
     subgraph TEST["Chạy tay · test.yml"]
         tt["workflow_dispatch<br/>hoặc deploy.yml gọi"] --> tbe["Test backend<br/>xUnit · Testcontainers"] & tui["Test UI<br/>Vitest · MSW"] & tc["Contract<br/>OpenAPI diff"]
-        tbe & tui & tc --> img["Build 5 image + Trivy"] --> e2e["E2E Playwright<br/>axe · screenshot"] --> lh["Lighthouse CI (đang tắt)"] --> rep["Báo cáo artifact"]
+        tbe & tui & tc --> img["Build 5 image + Trivy"] --> e2e["E2E Playwright<br/>axe · screenshot"] --> lh["Lighthouse (job riêng)"] --> rep["Báo cáo artifact"]
     end
     subgraph DEP["Chạy tay · deploy.yml"]
         d0["Chọn ref · duyệt env"] --> d1["test.yml: build, quét,<br/>test (bỏ nếu skip_tests)"] --> d2["Đẩy đúng ảnh đó lên GHCR<br/>tag = SHA"] --> d3["release.sh<br/>SSH qua Access · migrator · up -d"] --> smoke{"Smoke test?"}
@@ -546,7 +546,7 @@ flowchart TB
 | --- | --- | --- |
 | `ci.yml` | Tự động: PR vào `main` | Path filter → `dotnet build`, `dotnet format`, `dotnet test` (đơn vị + tích hợp); `pnpm lint`, `typecheck`, Vitest web/admin; contract; quét secret. Required check: `ci-gate` |
 | `nightly.yml` | Hằng đêm (03:00 giờ Việt Nam) và chạy tay | Gọi `test.yml` trên đầu `main`, không publish |
-| `test.yml` | `workflow_dispatch` / `workflow_call` | `dotnet test`, Vitest, contract, build 5 image (web, admin, api, migrator, tools) + Trivy, Playwright E2E trên `docker-compose.e2e.yml`, artifact; đẩy ảnh khi được gọi với `publish`. Lighthouse đang tắt tạm |
+| `test.yml` | `workflow_dispatch` / `workflow_call` | `dotnet test`, Vitest, contract, build 5 image (web, admin, api, migrator, tools) + Trivy, Playwright E2E trên `docker-compose.e2e.yml`, artifact; đẩy ảnh khi được gọi với `publish`. Lighthouse ở job riêng (ADR-0047) |
 | `deploy.yml` | Chạy tay trên `main`, input `ref`, `mode`, `skip_tests` | Gọi `test.yml` (build và đẩy ảnh một lần) → job `release` ở Environment `production` chạy `release.sh`: migrate, up, smoke test, promote, prune; lỗi thì tự khôi phục |
 | `rollback.yml` | Chạy tay với SHA | `release.sh` pull và `up` lại bản cũ, không đụng database |
 | `codeql.yml` | Hằng tuần | CodeQL C# + TS |

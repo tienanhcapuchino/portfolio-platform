@@ -17,6 +17,7 @@ export function TextField({
   rows = 4,
   errors = [],
   hint,
+  placeholder,
   testId,
   disabled = false,
   type = 'text',
@@ -30,6 +31,7 @@ export function TextField({
   rows?: number;
   errors?: readonly string[];
   hint?: string;
+  placeholder?: string;
   testId: string;
   disabled?: boolean;
   type?: 'text' | 'month';
@@ -52,6 +54,7 @@ export function TextField({
     value,
     disabled,
     lang,
+    placeholder,
     'aria-invalid': invalid,
     'aria-describedby': describedBy,
     'data-testid': testId,

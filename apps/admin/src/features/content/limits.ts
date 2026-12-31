@@ -10,6 +10,7 @@ export const LIMITS = {
   profileHeadline: 200,
   profileSummary: 5_000,
   profileStatement: 200,
+  availabilityLine: 120,
   hobbyText: 140,
   hobbyCount: 6,
   caseTitle: 160,

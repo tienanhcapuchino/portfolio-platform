@@ -52,12 +52,31 @@ Invoke-TestCase 'the e2e stack has no tunnel, so the web hands the public api on
     Assert-True ($compose -notmatch 'PROXY_PUBLIC_API') 'the production stack must never proxy the public api'
 }
 
+Invoke-TestCase 'the browser of the e2e stack reaches the web by a name Chromium does not force to https' {
+    $web = Get-ServiceBlock $e2e 'web'
+    $url = [regex]::Match((Get-ServiceBlock $e2e 'e2e'), 'WEB_URL: http://([^:\s]+):3000').Groups[1].Value
+    Assert-True ($url -match '-') "a name with a hyphen is never a top level domain, got '$url'"
+    Assert-True ($web -match "aliases: \[$url\]") 'web must answer to that name'
+    Assert-True ($web -match "INTERNAL_HOSTS: [^\r\n]*\b$url\b") 'the specs call /internal/* by that name'
+}
+
 Invoke-TestCase 'Lighthouse measures seven pages of the public site' {
     $block = Get-ServiceBlock $compose 'lighthouse'
     $urls = [regex]::Matches($block, 'http://localhost:3000/[a-z/-]*')
     Assert-Equal 7 $urls.Count
     Assert-True ($block -match 'localhost:3000/vi/contact') 'the contact page is measured'
     Assert-True ($block -match 'projects/sample-full') 'a case study is measured'
+    Assert-True ($block -notmatch 'LIGHTHOUSE_(THEMES|MODES|RUNS)') 'one look, five runs: nothing narrows or multiplies the full run'
+    Assert-True ($block -notmatch '(?m)^\s+cpus:') 'the browser takes every CPU of its machine (ADR-0047)'
+}
+
+Invoke-TestCase 'the quick Lighthouse run is three pages and three runs, asked for by hand' {
+    $script = Get-Content -LiteralPath (Join-Path $root 'scripts' 'lighthouse.ps1') -Raw
+    Assert-True ($script -match '\[switch\]\$Quick') '-Quick is a switch'
+    $quick = [regex]::Match($script, "'LIGHTHOUSE_URLS=([^']+)'").Groups[1].Value -split ','
+    Assert-Equal 3 $quick.Count
+    Assert-True ($script -match 'LIGHTHOUSE_RUNS=3') 'three runs'
+    Assert-True ((Get-Content -LiteralPath (Join-Path $root '.github' 'workflows' 'test.yml') -Raw) -notmatch 'lighthouse\.ps1[^\r\n]*-Quick') 'CI always measures in full'
 }
 
 Invoke-TestCase 'Lighthouse starts the image store with the api, so both have the keys of the run' {

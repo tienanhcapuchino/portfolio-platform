@@ -81,7 +81,7 @@ PostgreSQL mặc định cho mọi user `CONNECT` vào database khác, nên các
 pwsh -File scripts/skeleton-check.ps1
 ```
 
-Chạy `verify.ps1`, build image, `up` (migrator, seq, api, web, admin), đặt retention Seq 7 ngày, smoke test (health, readiness, trang chủ "operational", tìm log theo `traceId` trong Seq, p95), phép thử cách ly và Lighthouse (làm nóng trang một lần, đo 3 lượt, trung vị của cả bốn hạng mục phải ≥ 95). Thêm `-SkipVerify` nếu vừa chạy `verify.ps1`. Stack tiếp tục chạy sau khi script xong.
+Chạy `verify.ps1`, build image, `up` (migrator, seq, api, web, admin), đặt retention Seq 7 ngày, smoke test (health, readiness, trang chủ "operational", tìm log theo `traceId` trong Seq, p95), phép thử cách ly và Lighthouse (mỗi trang một lượt làm nóng không tính rồi 5 lượt, trung vị của cả bốn hạng mục phải ≥ 95). Thêm `-SkipVerify` nếu vừa chạy `verify.ps1`. Stack tiếp tục chạy sau khi script xong.
 
 E2E (Playwright và axe, trên chính image đã build):
 
@@ -245,7 +245,7 @@ Từ u2-two-factor không còn đường đăng nhập chỉ bằng mật khẩu
 - **Tác dụng**: màn A7 `/branding` của admin lưu một bản ghi cài đặt giao diện (logo sáng/tối, favicon, theme của Public site và Admin, tên site, dòng bản quyền). Api đọc công khai ở `GET /api/public/branding?lang=` (không cần đăng nhập, có giới hạn tần suất `public-read`); web đọc nó bằng `fetch` với thẻ `branding` và `profile`, tối đa 1 giây, lỗi thì dùng mặc định; admin đọc nó cho thanh bên và trang đăng nhập (không gửi cookie, tối đa 1,5 giây). Lưu cài đặt làm mới thẻ `branding` của web qua `/internal/revalidate`.
 - **Không có biến môi trường, port, bí mật hay thay đổi tài nguyên mới.** `docker-compose.e2e.yml` không đổi. Migration chỉ thêm bảng `site_settings` và nới hai ràng buộc của `media_usages`, tương thích ngược.
   Log không bao giờ chứa tên site hay nội dung dòng bản quyền.
-- **Lighthouse và axe** chạy ma trận 5 theme × 2 chế độ (`workshop`, `safety`, `blueprint`, `verdigris`, `arc`; sáng và tối): bảy trang đo ở giao diện mặc định (`workshop`, sáng), trang chủ đo thêm ở chín cặp còn lại (16 lượt đo thay vì 7, mỗi lượt 5 lần chạy, nên bước Lighthouse của `test.yml` lâu hơn khoảng hai lần rưỡi). Stack e2e không có admin đã đăng nhập, nên `deploy/lighthouse/run.mjs` đặt theme bằng một proxy nhỏ đứng trước web, đổi `data-theme` ở thẻ `<html>`; chế độ tối dùng cờ Chromium `preferredColorScheme=1`. `pwsh -File scripts/lighthouse.ps1 -Themes blueprint -Modes dark` đo một phần khi phát triển (bước Lighthouse của `test.yml` đang tắt tạm từ 25/12/2026).
+- **Lighthouse** đo bảy trang ở giao diện mặc định, chế độ sáng, thẳng vào container web ([ADR-0047](../docs/adr/0047-lighthouse-measurement.md)): mỗi trang một lượt đầy đủ bỏ đi rồi 5 lượt tính. Trên CI nó chạy ở job `lighthouse` riêng của `test.yml` và chưa chặn publish; `summary.md` (artifact `lighthouse-summary`) ghi thêm `benchmarkIndex` và số từng lượt. `lighthouse.ps1 -Quick` (3 trang, 3 lượt) chỉ để tham khảo. Màu của các theme được kiểm ở `packages/design-tokens` và axe trong e2e.
 
 ## 2. GitHub: branch protection
 

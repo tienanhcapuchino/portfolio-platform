@@ -16,9 +16,12 @@ public sealed class CvDataReader(PortfolioDbContext db, ReadRetryPolicy retry, T
         retry.ExecuteReadAsync(
             async token =>
             {
-                var profile = await db.Profiles.AsNoTracking()
-                    .Select(item => new CvSourceProfile(item.FullName, item.Headline, item.Summary, item.Links))
+                var person = await db.Profiles.AsNoTracking()
+                    .Select(item => new { item.FullName, item.Headline, item.Summary, item.Links, item.Showcase })
                     .FirstOrDefaultAsync(token);
+                var profile = person is null
+                    ? null
+                    : new CvSourceProfile(person.FullName, person.Headline, person.Summary, person.Links, person.Showcase?.AvailabilityLine);
                 var experiences = await db.Experiences.AsNoTracking()
                     .OrderBy(item => item.DisplayOrder)
                     .ThenByDescending(item => item.StartMonth)
@@ -39,10 +42,27 @@ public sealed class CvDataReader(PortfolioDbContext db, ReadRetryPolicy retry, T
                     .Select(item => new CvSourceSkill(item.Name, item.Group))
                     .ToListAsync(token);
                 var now = timeProvider.GetUtcNow();
-                var projects = await db.Projects.AsNoTracking()
+                // The showcase is a jsonb column with a converter: the database cannot reach inside it, so the whole value
+                // is read and the field is taken in memory (a member of it named in the query came back null).
+                var projectRows = await db.Projects.AsNoTracking()
                     .Where(PublicVisibility.IsPublic<Project>(now))
                     .OrderByDescending(PublicVisibility.EffectivePublishedAt<Project>())
                     .ThenBy(item => item.Slug)
+                    .Select(item => new
+                    {
+                        item.Title,
+                        item.Summary,
+                        item.Body,
+                        item.Tags,
+                        item.DemoUrl,
+                        item.Place,
+                        item.StartMonth,
+                        item.EndMonth,
+                        item.Metrics,
+                        item.Showcase,
+                    })
+                    .ToListAsync(token);
+                var projects = projectRows
                     .Select(item => new CvSourceProject(
                         item.Title,
                         item.Summary,
@@ -53,8 +73,8 @@ public sealed class CvDataReader(PortfolioDbContext db, ReadRetryPolicy retry, T
                         item.StartMonth,
                         item.EndMonth,
                         item.Metrics,
-                        item.Showcase == null ? null : item.Showcase.HomeCaseOrder))
-                    .ToListAsync(token);
+                        item.Showcase?.HomeCaseOrder))
+                    .ToList();
                 return new CvSource(profile, experiences, skills, projects);
             },
             cancellationToken);

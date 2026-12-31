@@ -96,6 +96,7 @@ public static class CvContent
                 new ProfileLink(ProfileLinkKind.Linkedin, "LinkedIn", "https://www.linkedin.com/in/tienanh2709", 1),
                 new ProfileLink(ProfileLinkKind.Github, "GitHub", "https://github.com/tienanhcapuchino", 2),
             ],
+            Showcase = new ProfileShowcase { AvailabilityLine = T("Toàn thời gian hoặc freelance · Bắc Ninh, Hà Nội hoặc từ xa", "Full-time or freelance · Bac Ninh, Hanoi or remote") },
         });
 
     private static List<Experience> Experiences() =>

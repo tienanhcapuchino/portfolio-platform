@@ -69,6 +69,7 @@ public sealed class CvProjectOrderTests
     {
         var project = CvSamples.Project(body: new LocalizedText("- 1\n- 2\n- 3\n- 4", "- 1\n- 2\n- 3\n- 4")) with
         {
+            HomeCaseOrder = 1,
             Tags = [.. Enumerable.Range(0, 8).Reverse().Select(order => new Tag($"t{order}", order))],
         };
 
@@ -76,6 +77,47 @@ public sealed class CvProjectOrderTests
 
         Assert.Equal(["1", "2", "3"], shown.Highlights);
         Assert.Equal(["t0", "t1", "t2", "t3", "t4", "t5"], shown.Tags);
+    }
+
+    [Fact]
+    public void Only_the_cases_of_the_home_page_keep_their_points_and_link()
+    {
+        var projects = Build(
+            CvLanguage.En,
+            Named("other"),
+            Named("first", homeCaseOrder: 1),
+            Named("second", homeCaseOrder: 2),
+            Named("third", homeCaseOrder: 3));
+
+        Assert.All(projects.Take(3), item =>
+        {
+            Assert.NotEmpty(item.Highlights);
+            Assert.NotNull(item.Url);
+        });
+        var other = projects[3];
+        Assert.Empty(other.Highlights);
+        Assert.Null(other.Url);
+        Assert.Equal("Project summary", other.Summary);
+        Assert.Equal(["C#"], other.Tags);
+    }
+
+    [Fact]
+    public void Without_a_case_of_the_home_page_every_project_is_short() =>
+        Assert.Empty(Assert.Single(Build(CvLanguage.En, Named("only"))).Highlights);
+
+    [Fact]
+    public void The_availability_line_of_the_language_is_printed_and_changes_the_pdf()
+    {
+        var profile = CvSamples.Profile();
+        var without = CvSamples.Source(profile);
+        var with = CvSamples.Source(profile with { AvailabilityLine = new LocalizedText("Từ xa", "Remote") });
+
+        Assert.Null(CvSamples.Data(without).AvailabilityLine);
+        Assert.Equal("Remote", CvSamples.Data(with).AvailabilityLine);
+        Assert.Equal("Từ xa", CvSamples.Data(with, CvLanguage.Vi).AvailabilityLine);
+        Assert.NotEqual(
+            CvContentFingerprint.Compute(CvSamples.Data(without)),
+            CvContentFingerprint.Compute(CvSamples.Data(with)));
     }
 
     [Fact]

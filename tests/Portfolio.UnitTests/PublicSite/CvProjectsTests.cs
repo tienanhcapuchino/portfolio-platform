@@ -6,10 +6,13 @@ namespace Portfolio.UnitTests.PublicSite;
 /// <summary>The projects of a CV: which ones, what of them, and that they change the fingerprint.</summary>
 public sealed class CvProjectsTests
 {
+    /// <summary>A case of the home page: only those show their points and their link.</summary>
+    private static CvSourceProject Case(LocalizedText? body = null) => CvSamples.Project(body: body) with { HomeCaseOrder = 1 };
+
     [Fact]
     public void A_project_becomes_a_title_a_summary_bullets_tags_and_a_link()
     {
-        var data = CvSamples.Data(CvSamples.Source(CvSamples.Profile(), projects: [CvSamples.Project()]));
+        var data = CvSamples.Data(CvSamples.Source(CvSamples.Profile(), projects: [Case()]));
 
         var project = Assert.Single(data.ProjectList);
         Assert.Equal("Project", project.Title);
@@ -23,7 +26,7 @@ public sealed class CvProjectsTests
     public void A_body_without_a_list_gives_no_highlight_so_no_paragraph_is_printed_twice()
     {
         var body = new LocalizedText("## Bài toán\n\nMột đoạn văn.", "## Problem\n\nProject summary\n\nA paragraph.");
-        var data = CvSamples.Data(CvSamples.Source(CvSamples.Profile(), projects: [CvSamples.Project(body: body)]));
+        var data = CvSamples.Data(CvSamples.Source(CvSamples.Profile(), projects: [Case(body)]));
 
         Assert.Empty(Assert.Single(data.ProjectList).Highlights);
     }
@@ -32,7 +35,7 @@ public sealed class CvProjectsTests
     public void A_highlight_that_repeats_the_summary_is_left_out()
     {
         var body = new LocalizedText("- Việc", "- **Project summary**\n- Second task");
-        var data = CvSamples.Data(CvSamples.Source(CvSamples.Profile(), projects: [CvSamples.Project(body: body)]));
+        var data = CvSamples.Data(CvSamples.Source(CvSamples.Profile(), projects: [Case(body)]));
 
         Assert.Equal(["Second task"], Assert.Single(data.ProjectList).Highlights);
     }
@@ -64,11 +67,11 @@ public sealed class CvProjectsTests
     {
         var without = CvContentFingerprint.Compute(CvSamples.Data());
         var with = CvContentFingerprint.Compute(
-            CvSamples.Data(CvSamples.Source(CvSamples.Profile(), projects: [CvSamples.Project()])));
+            CvSamples.Data(CvSamples.Source(CvSamples.Profile(), projects: [Case()])));
         var edited = CvContentFingerprint.Compute(
             CvSamples.Data(CvSamples.Source(
                 CvSamples.Profile(),
-                projects: [CvSamples.Project(body: new LocalizedText("- Khác", "- Other"))])));
+                projects: [Case(new LocalizedText("- Khác", "- Other"))])));
 
         Assert.NotEqual(without, with);
         Assert.NotEqual(with, edited);

@@ -30,6 +30,7 @@ interface Form {
   headline: L;
   summary: L;
   statement: L;
+  availabilityLine: L;
   hobbies: HobbyRow[];
   links: LinkRow[];
   avatarMediaId: string | null;
@@ -41,6 +42,7 @@ function formOf(profile: ProfileDto): Form {
     headline: localizedOf(profile.headline),
     summary: localizedOf(profile.summary),
     statement: localizedOf(profile.statement),
+    availabilityLine: localizedOf(profile.showcase?.availabilityLine),
     hobbies: [...(profile.hobbies ?? [])]
       .sort((a, b) => Number(a.displayOrder) - Number(b.displayOrder))
       .map((hobby) => ({
@@ -60,7 +62,7 @@ function formOf(profile: ProfileDto): Form {
   };
 }
 
-const TEXTS = ['fullName', 'headline', 'summary', 'statement'] as const;
+const TEXTS = ['fullName', 'headline', 'summary', 'statement', 'availabilityLine'] as const;
 
 function fieldsOf(form: Form): Record<string, string> {
   const fields: Record<string, string> = {};
@@ -248,6 +250,15 @@ function ProfileEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
         displayOrder: index,
       })),
       avatarMediaId: form.avatarMediaId,
+      // The showcase is replaced as a whole: what is stored goes back with the line. Without either, nothing is sent.
+      ...(stored.showcase || form.availabilityLine.vi.trim() || form.availabilityLine.en.trim()
+        ? {
+            showcase: {
+              ...stored.showcase,
+              availabilityLine: localizedBody(form.availabilityLine),
+            },
+          }
+        : {}),
     };
     const result = await api.updateProfile(stored.version, request);
     switch (result.kind) {
@@ -383,6 +394,25 @@ function ProfileEditor({ config, initial }: { config: RuntimeConfig; initial: Pr
             testId="profile-summary-input"
             lang={lang}
           />
+          <fieldset className="flex flex-col gap-2" data-testid="profile-showcase">
+            <legend className="text-sm font-medium">{t('content.profile.showcase')}</legend>
+            <TextField
+              label={t('content.field.availabilityLine')}
+              value={form.availabilityLine[lang]}
+              onChange={(value) =>
+                change({ availabilityLine: { ...form.availabilityLine, [lang]: value } })
+              }
+              max={LIMITS.availabilityLine}
+              placeholder={
+                lang === 'en'
+                  ? 'Full-time or freelance · City or remote'
+                  : 'Toàn thời gian hoặc freelance · Thành phố hoặc từ xa'
+              }
+              errors={errorsOf('showcase.availabilityLine')}
+              testId="profile-availability-input"
+              lang={lang}
+            />
+          </fieldset>
         </div>
 
         <HobbiesEditor

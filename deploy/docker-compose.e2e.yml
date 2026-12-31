@@ -50,6 +50,13 @@ services:
       FEATURE_CONTACT: 'true'
       TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       PRODUCTION_CASE_STUDY_SLUG: sample-full
+      # The specs also call /internal/* by the name the browser uses (see the alias below).
+      INTERNAL_HOSTS: web,portfolio-web,localhost,127.0.0.1
+    # The browser cannot use the name "web": Chromium (Playwright 1.66) forces https on it and every page fails
+    # with ERR_SSL_PROTOCOL_ERROR. A name with a hyphen can never be a top level domain.
+    networks:
+      portfolio:
+        aliases: [portfolio-web]
 
   seq:
     environment:
@@ -63,7 +70,7 @@ services:
     profiles: [e2e]
     environment:
       CI: 'true'
-      WEB_URL: http://web:3000
+      WEB_URL: http://portfolio-web:3000
       ADMIN_URL: http://admin:8080
     volumes:
       - ../test-results/e2e:/repo/tests/e2e/test-results

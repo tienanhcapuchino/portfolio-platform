@@ -41,7 +41,8 @@ public sealed record CvData(
     IReadOnlyList<CvExperience> Work,
     IReadOnlyList<CvExperience> Education,
     IReadOnlyList<CvSkillGroup> SkillGroups,
-    IReadOnlyList<CvProject>? Projects = null)
+    IReadOnlyList<CvProject>? Projects = null,
+    string? AvailabilityLine = null)
 {
     /// <summary>Projects of the CV; empty when there are none.</summary>
     public IReadOnlyList<CvProject> ProjectList => Projects ?? [];

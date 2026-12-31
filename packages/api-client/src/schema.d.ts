@@ -1377,6 +1377,7 @@ export interface components {
         };
         ProfileShowcase: {
             heroRoleLine?: components["schemas"]["LocalizedText"];
+            availabilityLine?: components["schemas"]["LocalizedText"];
             cvNameLines?: string[];
             routeMap?: components["schemas"]["RouteBar"][];
         };

@@ -124,7 +124,7 @@ Invoke-TestCase 'the secrets of the deployment are read from the Environment and
 }
 
 Invoke-TestCase 'test.yml builds once and tests and publishes what it built' {
-    foreach ($job in @('prepare', 'verify', 'images', 'scan', 'stack', 'publish')) {
+    foreach ($job in @('prepare', 'verify', 'images', 'scan', 'stack', 'lighthouse', 'publish')) {
         Assert-True ($test -match "(?m)^  $($job):\s*$") "missing job $job"
     }
     Assert-True ($test -match 'actions/upload-artifact' -and $test -match 'actions/download-artifact') 'images travel as artifacts'
@@ -133,6 +133,19 @@ Invoke-TestCase 'test.yml builds once and tests and publishes what it built' {
     Assert-True ($test -match 'scripts/e2e\.ps1 -NoBuild' -and $test -match 'scripts/lighthouse\.ps1 -NoBuild') 'e2e and Lighthouse must not rebuild the images'
     Assert-True ($test -match 'cache-from: type=gha') 'Buildx uses the gha cache'
     Assert-True ($test -match 'verify\.ps1') 'the quality gate is scripts/verify.ps1'
+}
+
+Invoke-TestCase 'Lighthouse has a job of its own that does not stop the publish yet (ADR-0047)' {
+    $job = [regex]::Match($test, '(?ms)^  lighthouse:\r?\n.*?(?=^  \S)').Value
+    Assert-True ($job -match 'needs: \[prepare, images\]') 'it runs next to the stack job, on its own runner'
+    Assert-True ($job -match 'continue-on-error: true') 'its red must not fail the run until the speed is fixed'
+    Assert-True ($job -match 'scripts/lighthouse\.ps1 -NoBuild') 'it measures the images of the run'
+    Assert-True ($job -match '- \*stack-env' -and $test -match '- &stack-env') 'it makes the database and deploy/.env exactly as the stack job does'
+    Assert-True ($test -notmatch 'actions/stack-env') 'a local action would be missing in the checkout of an older commit'
+    Assert-True ($job -match '(?s)name: lighthouse-summary.*include-hidden-files: true') 'the summary lives in a hidden folder'
+    $stack = [regex]::Match($test, '(?ms)^  stack:\r?\n.*?(?=^  \S)').Value
+    Assert-True ($stack -notmatch '(?m)^\s*run: .*lighthouse\.ps1' -and $stack -match 'timeout-minutes: 45') 'the stack job no longer measures'
+    Assert-True ($test -notmatch '(?m)^    needs: \[[^\]]*\blighthouse\b') 'publish does not wait for it yet'
 }
 
 Invoke-TestCase 'the cloudflared installer checks a pinned checksum' {

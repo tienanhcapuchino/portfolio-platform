@@ -28,7 +28,7 @@ import { colourOf, solidPng } from '../support/png';
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(240_000);
 
-const WEB_URL = process.env.WEB_URL ?? 'http://web:3000';
+const WEB_URL = process.env.WEB_URL ?? 'http://portfolio-web:3000';
 const stamp = Date.now();
 const prefix = `e2e-brand-${stamp}`;
 const year = new Date().getUTCFullYear();

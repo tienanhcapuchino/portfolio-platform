@@ -60,6 +60,7 @@ public sealed class CvDataReaderTests(PostgresFixture postgres)
                 Summary = ContentDb.Both("Tóm tắt", "Summary"),
                 Headline = ContentDb.Both("Kỹ sư", "Engineer"),
                 Links = [new ProfileLink(ProfileLinkKind.Github, null, "https://github.com/example", 0)],
+                Showcase = new ProfileShowcase { AvailabilityLine = ContentDb.Both("Từ xa", "Remote") },
             }),
             Experience.Create(new ExperienceDraft(
                 ExperienceKind.Work, ContentDb.Both("Công ty B", "Company B"), ContentDb.Both("Kỹ sư", "Engineer"), new DateOnly(2021, 1, 1), 2)),
@@ -75,6 +76,7 @@ public sealed class CvDataReaderTests(PostgresFixture postgres)
 
         Assert.Equal("Nguyễn Văn A", source.Profile!.FullName.Vi);
         Assert.Equal("https://github.com/example", Assert.Single(source.Profile.Links).Url);
+        Assert.Equal("Remote", source.Profile.AvailabilityLine?.En);
         Assert.Equal(["Company A", "Company B"], source.Experiences.Select(item => item.Organization.En));
         Assert.Equal("Achievement", source.Experiences[0].Achievements.Single().En);
         Assert.Equal(["One", "Two"], source.Skills.Select(item => item.Name.En));
@@ -114,6 +116,39 @@ public sealed class CvDataReaderTests(PostgresFixture postgres)
         // Only education: no work entry, so no CV (PS14).
         Assert.Single(source.Experiences);
         Assert.False(CvAvailability.IsAvailable(source, CvLanguage.En));
+    }
+
+    [Fact]
+    public async Task The_cases_of_the_home_page_stored_in_the_database_lead_the_projects()
+    {
+        var db = await ContentDb.CreateAsync(postgres);
+        var now = DateTimeOffset.UtcNow;
+        ProjectDraft Draft(string slug, int? homeCaseOrder, int startYear) => new(slug, PublicationState.Published(now.AddDays(-1)))
+        {
+            Title = ContentDb.Both("Tiêu đề " + slug, "Title " + slug),
+            Body = ContentDb.Both("- Một", "- One"),
+            StartMonth = new DateOnly(startYear, 1, 1),
+            Showcase = new ProjectShowcase { HomeCaseOrder = homeCaseOrder },
+        };
+        await db.SaveAllAsync(
+            Profile.Create(new ProfileDraft(ContentDb.Both("Nguyễn Văn A", "Nguyen Van A"))
+            {
+                Summary = ContentDb.Both("Tóm tắt", "Summary"),
+            }),
+            Experience.Create(ContentDb.ExperienceDraft()),
+            Project.Create(Draft("newest", null, 2026)),
+            Project.Create(Draft("second", 2, 2021)),
+            Project.Create(Draft("first", 1, 2020)),
+            Project.Create(Draft("third", 3, 2022)));
+
+        var source = await NewReader(db).ReadAsync(CancellationToken.None);
+
+        Assert.Equal(
+            [1, 2, 3],
+            source.PublicProjects.Select(item => item.HomeCaseOrder).OfType<int>().Order());
+        Assert.Equal(
+            ["Title first", "Title second", "Title third", "Title newest"],
+            CvAvailability.Build(source, CvLanguage.En)!.ProjectList.Select(item => item.Title));
     }
 
     [Fact]

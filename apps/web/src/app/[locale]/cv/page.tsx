@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { AvailabilityLine } from '@/components/pages/AvailabilityLine';
 import { RoleRows, type RoleRowData } from '@/components/pages/RoleRows';
 import { ProtoIcon } from '@/components/ui/ProtoIcon';
 import { CvAction } from '@/components/pages/CvAction';
@@ -82,6 +83,7 @@ export default async function CvPage(props: LocaleParams) {
   const cv = availability?.kind === 'ok' ? availability.data : null;
   const fullName = pick(page.data.profile?.fullName, locale);
   const role = pick(page.data.profile?.headline, locale);
+  const availabilityLine = pick(page.data.profile?.showcase?.availabilityLine, locale);
 
   const nameLines = fullName ? fullName.trim().split(/\s+/) : [];
   const cut = Math.ceil(nameLines.length / 2);
@@ -111,10 +113,7 @@ export default async function CvPage(props: LocaleParams) {
                 {role}
               </p>
             ) : null}
-            <p className="w-open" data-testid="cv-open-line">
-              {t('home.open')}
-            </p>
-            <p className="w-open">{t('home.basedIn')}</p>
+            <AvailabilityLine text={availabilityLine} />
           </div>
           <CvAction locale={locale} availability={cv} testId="cv-page-download" />
         </header>

@@ -1,10 +1,12 @@
 import type { ProfilePage } from '@portfolio/api-client';
 import { render, screen } from '@testing-library/react';
+import { getImageProps } from 'next/image';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { CvAction } from '@/components/pages/CvAction';
 import { Hero } from '@/components/pages/HomeSections';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/' }));
+vi.mock('next/image', { spy: true });
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -33,13 +35,17 @@ const hero = (page: ProfilePage, locale: 'en' | 'vi' = 'en', siteName = 'Site Na
 
 describe('Hero with all the data (U15, AC7)', () => {
   it('shows the picture, the name, the role, the statement as the h1, the lead and the two actions', () => {
-    hero(profile());
+    hero(
+      profile({
+        showcase: { availabilityLine: L('Full-time or freelance · Remote', 'Từ xa') },
+      }),
+    );
 
     expect(screen.getByTestId('media-image')).toHaveAttribute('src', '/media/me.jpg');
     expect(screen.getByTestId('hero-name')).toHaveTextContent('Tien Anh');
-    expect(
-      screen.getByText('Based in Bac Ninh, Vietnam. On site in Bac Ninh or Hanoi, or remote.'),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('availability-line').textContent).toBe(
+      'Full-time or freelance ·\u00a0Remote',
+    );
     expect(screen.getByText('Backend engineer')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'I build back ends for real hardware.',
@@ -57,6 +63,14 @@ describe('Hero with all the data (U15, AC7)', () => {
       'Tôi xây back end cho phần cứng thật.',
     );
     expect(screen.getByTestId('hero-see-work')).toHaveTextContent('Xem dự án tiêu biểu');
+  });
+
+  it('keeps each availability separator with the word after it', () => {
+    hero(profile({ showcase: { availabilityLine: L('Full-time · Hanoi · Remote', null) } }));
+
+    expect(screen.getByTestId('availability-line').textContent).toBe(
+      'Full-time ·\u00a0Hanoi ·\u00a0Remote',
+    );
   });
 
   it('keeps the order: who, the h1, the lead, then the actions, and the board after the text', () => {
@@ -126,6 +140,12 @@ describe('Hero with data missing (FR6.1)', () => {
     expect(container.querySelector('.hero-role')).toBeNull();
     expect(container.querySelector('.hero-summary')).toBeNull();
     expect(container.querySelectorAll('p:empty')).toHaveLength(0);
+  });
+
+  it('prints no availability line when there is none in the language', () => {
+    hero(profile({ showcase: { availabilityLine: L('Remote', null) } }), 'vi');
+
+    expect(screen.queryByTestId('availability-line')).toBeNull();
   });
 
   it('shows an avatar without alternative text with the portrait of the name as its alt', () => {
@@ -224,12 +244,13 @@ it('offers density variants of the configured library portrait', () => {
   hero(profile({ avatar: { publicPath, alt: L('Image', 'Ảnh') } }));
   const image = screen.getByTestId('media-image');
   const candidates = image.getAttribute('srcset')?.split(', ') ?? [];
+  // Vitest runs Next's optimizer helper with its defaults instead of the bundled next.config.
+  expect(getImageProps).toHaveBeenCalledWith({ src: publicPath, alt: '', width: 80, height: 80 });
   expect(candidates).toHaveLength(2);
   for (const [index, candidate] of candidates.entries()) {
     const [path, density] = candidate.split(' ');
     const url = new URL(path!, 'https://fixture.test');
     expect(url.searchParams.get('url')).toBe(publicPath);
-    expect(url.searchParams.get('w')).toBe(String((index + 1) * 64));
     expect(density).toBe(index + 1 + 'x');
   }
 });

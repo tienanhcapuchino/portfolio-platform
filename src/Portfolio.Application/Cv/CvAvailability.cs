@@ -44,7 +44,8 @@ public static class CvAvailability
             work,
             Experiences(source, ExperienceKind.Education, language),
             SkillGroups(source, language),
-            Projects(source, language));
+            Projects(source, language),
+            profile.AvailabilityLine is { } availability ? Pick(availability, language) : null);
     }
 
     public static bool IsAvailable(CvSource source, CvLanguage language) => Build(source, language) is not null;
@@ -81,20 +82,24 @@ public static class CvAvailability
         var shown = source.PublicProjects
             .Where(item => Pick(item.Title, language) is not null && Pick(item.Body, language) is not null)
             .ToList();
-        foreach (var item in Ordered(shown))
+        foreach (var (item, index) in Ordered(shown).Select((item, index) => (item, index)))
         {
+            // Two pages: only a case of the home page (they lead the list) keeps its points and its link.
+            var isCase = index < FeaturedProjects && item.HomeCaseOrder is not null;
             var title = Pick(item.Title, language)!;
             var body = Pick(item.Body, language)!;
             var summary = Pick(item.Summary, language);
             result.Add(new CvProject(
                 title,
                 summary,
-                CvMarkdown.Bullets(body)
-                    .Where(line => !string.Equals(line, summary?.Trim(), StringComparison.OrdinalIgnoreCase))
-                    .Take(HighlightsPerProject)
-                    .ToList(),
+                isCase
+                    ? CvMarkdown.Bullets(body)
+                        .Where(line => !string.Equals(line, summary?.Trim(), StringComparison.OrdinalIgnoreCase))
+                        .Take(HighlightsPerProject)
+                        .ToList()
+                    : [],
                 item.Tags.OrderBy(tag => tag.DisplayOrder).Take(TagsPerProject).Select(tag => tag.Name).ToList(),
-                item.DemoUrl,
+                isCase ? item.DemoUrl : null,
                 Facts(item, language)));
         }
 

@@ -46,8 +46,6 @@ export const vi: Record<MessageKey, string> = {
   'home.hero.github': 'GitHub',
   'home.hero.linkedin': 'LinkedIn',
   'home.hero.seeWork': 'Xem dự án tiêu biểu',
-  'home.open': 'Nhận việc toàn thời gian và dự án riêng',
-  'home.basedIn': 'Ở Bắc Ninh. Làm tại Bắc Ninh, Hà Nội hoặc từ xa.',
   'home.slip.number': 'Số {number}',
   'home.hero.portrait': 'Ảnh chân dung {name}',
   'home.wall.label':

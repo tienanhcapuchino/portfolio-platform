@@ -6,6 +6,16 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ## [Unreleased]
 
+### Lot 19
+
+- The hero portrait uses 80 px and 160 px image variants. The availability separator stays with the following word when it wraps on Home and CV.
+
+- CV PDF: the three cases of the home page lead the projects again (their place was read as empty from the database), and only they keep their points and link.
+- Profile: the lines on being open to work and where are now one "availability line", edited in the admin and shown on the home page, the CV page and the PDF. **After a deploy it is empty until it is typed in the admin.**
+- Flow diagrams: a word drawn on two lines is read with a space; the picture is unchanged.
+- Dependencies: Microsoft packages 10.0.16, AWSSDK.S3 4.1.100.2, Markdig 1.8.0, Playwright 1.66.1 (the e2e browser now reaches the site as `portfolio-web`, as the new Chromium forces https on `web`); Dependabot groups the NuGet updates.
+- Lighthouse is on again in a job of its own (seven pages, one look, ADR-0047); it does not block a release yet.
+
 ### Added
 
 - Runbook for the first deploy with U15 (`docs/runbooks/deploy-public-site-v2.md`): planned downtime, backup, design mock, way back.

@@ -7944,6 +7944,9 @@
           "heroRoleLine": {
             "$ref": "#/components/schemas/LocalizedText"
           },
+          "availabilityLine": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
           "cvNameLines": {
             "type": "array",
             "items": {

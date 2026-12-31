@@ -18,6 +18,7 @@ public static class CvContentFingerprint
         Field(canonical, CvLanguages.Code(data.Language));
         Field(canonical, data.FullName);
         Field(canonical, data.Headline);
+        Field(canonical, data.AvailabilityLine);
         Field(canonical, data.Summary);
         Count(canonical, data.Links.Count);
         foreach (var link in data.Links)

@@ -11,6 +11,7 @@ const FIELD_LIMITS: Record<string, number> = {
   body: LIMITS.body,
   fullName: LIMITS.profileName,
   headline: LIMITS.profileHeadline,
+  'showcase.availabilityLine': LIMITS.availabilityLine,
   organization: LIMITS.organization,
   role: LIMITS.role,
   description: LIMITS.description,
