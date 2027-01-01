@@ -6,6 +6,10 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ## [Unreleased]
 
+### Dependency alerts
+
+- Security: pnpm overrides raise `js-yaml` to 4.3.3 and `minimatch` 11.x to 11.0.25 or later, closing four Dependabot alerts in transitive packages of the dev tools.
+
 ### Lot 20
 
 - The copyright year in the admin (sidebar, login page, preview) follows Vietnam time, as the public site does; it showed the old year until 07:00 on 1 January.
