@@ -17,6 +17,7 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 - Admin: the "featured order" box of a project is gone, as nothing read it (the stored value is kept); the box that places the three home cards says so.
 - Dependencies: @eslint/js 10.0.1, AWSSDK.S3 4.1.100.3, Microsoft.NET.Test.Sdk 18.13.0, Scalar.AspNetCore 3.6.0, Serilog.Formatting.Compact 3.1.0, System.Threading.RateLimiting 10.0.16. Dependabot no longer proposes a new major of the packages that follow .NET.
 - Operations: how to refresh the NuGet lock files of a red Dependabot pull request.
+- Dependencies merged after the lot: TypeScript 6.0.3, typescript-eslint 8.79.0, xunit.runner.visualstudio 4.0.2, and overrides that hold js-yaml and minimatch at patched versions.
 
 ### Lot 19
 

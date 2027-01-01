@@ -12,10 +12,11 @@ Quy tắc không đổi: không service nào publish port; không commit secret;
 | --- | --- |
 | `docker-compose.yml` | Stack `portfolio`; `cloudflared` thuộc profile `edge`; `db-isolation-check`, `smoke` (profile `checks`) và `lighthouse` chạy theo yêu cầu |
 | `docker-compose.e2e.yml` | Phần ghi đè cho E2E (Playwright chạy trong mạng Compose) |
+| `docker-compose.e2e-baselines.yml`, `docker-compose.load.yml` | Ghi đè để chụp lại ảnh chuẩn và để đo tải |
 | `*.Dockerfile` | Image `web`, `admin`, `api`, `migrator`, và image công cụ (`tools`, `lighthouse`, `e2e`) |
 | `.env.example`, `.env.cloudflared.example` | File mẫu, chỉ có giá trị giữ chỗ |
 | `admin/` | Cấu hình nginx và script ghi `/config.js` lúc container khởi động |
-| `smoke/`, `seq/`, `lighthouse/` | Script chạy trong container kiểm chứng |
+| `smoke/`, `seq/`, `lighthouse/`, `load/` | Script chạy trong container kiểm chứng |
 | `remote/release.sh` | Script `bash` chạy trên máy chủ production; `deploy.yml` và `rollback.yml` chép nó lên máy chủ mỗi lần chạy |
 
 ## 1. Chạy cục bộ trên Windows
@@ -33,7 +34,7 @@ Quy tắc không đổi: không service nào publish port; không commit secret;
 pwsh -File scripts/verify.ps1
 ```
 
-Gồm: cài package theo lock file, luật Compose, quét secret, build `-warnaserror`, kiểm hợp đồng API, test backend (Testcontainers), test script, lint, format, typecheck, test UI và coverage ≥ 80% cho từng phần backend, web, admin. Dừng ở lỗi đầu tiên.
+Gồm: cài package theo lock file, luật Compose, quét secret, build `-warnaserror`, kiểm hợp đồng API, test backend (Testcontainers), test script, lint, format, typecheck, test UI, coverage ≥ 80% cho từng phần backend, web, admin và giới hạn kích thước bundle. Một bước đỏ không làm dừng các bước khác; kết quả ở `.verify-tmp/verify/summary.md` (`-Only`, `-From`, `-Skip` để chạy lại một phần). Vòng nhanh chỉ trên file đổi: `pwsh -File scripts/quick.ps1`.
 
 Sau khi đổi API: `pwsh -File scripts/update-contract.ps1`, xem lại thay đổi trong `packages/api-client`.
 
@@ -158,7 +159,7 @@ Biến mới của `deploy/.env` (xem `.env.example`):
 | `UMAMI_WEBSITE_ID`, `UMAMI_SCRIPT_ORIGIN` | web | Bật Umami chỉ khi có cả hai; mặc định tắt. **Khi bật, sửa và đăng lại trang chính sách `privacy` trong admin**: bản seed nói "không dùng phân tích của bên thứ ba", câu đó không còn đúng. |
 | `PRODUCTION_CASE_STUDY_SLUG` | web | Slug case study "trang này là một hệ thống production". |
 | `STATUS_PAGE_URL` | web | Địa chỉ trang trạng thái công khai (chỉ https). Để trống thì trang chủ không hiện dòng uptime; có giá trị thì hiện link tới trang đó. |
-| `FEATURE_BLOG`, `FEATURE_CONTACT`, `FEATURE_RSS` | web (`FEATURE_CONTACT` cả api, xem 1.11) | Mặc định `false`; U7 và U8 bật. |
+| `FEATURE_BLOG`, `FEATURE_CONTACT`, `FEATURE_RSS` | web (`FEATURE_CONTACT` cả api, xem 1.11) | Mặc định `false`. `FEATURE_CONTACT` bật form liên hệ (U8, đã làm); blog và RSS chờ U7. |
 | `TURNSTILE_SITE_KEY` | web, admin, api | Khóa công khai. Trang liên hệ của web chỉ bật khi `FEATURE_CONTACT=true` **và** có khóa này (xem 1.11). |
 
 Tải CV đi thẳng từ trình duyệt tới api qua route tunnel hiện có `^/api/public/` (không có route `/cv.pdf` trong web). Stack e2e, Lighthouse và đo tải không có tunnel, nên `docker-compose.e2e.yml` đặt `PROXY_PUBLIC_API=1` cho web để nó chuyển `/api/public/*` sang api; production không đặt biến này. Route `/internal/revalidate` của web chỉ nhận từ mạng Compose (host nằm trong `INTERNAL_HOSTS`, không có header `CF-*`), mọi truy cập qua tunnel nhận 404.
@@ -171,7 +172,7 @@ Tải CV đi thẳng từ trình duyệt tới api qua route tunnel hiện có `
 pwsh -File scripts/measure-web.ps1
 ```
 
-Cùng vòng bảo vệ và cách dọn dẹp như `measure-read-latency.ps1`: 50 yêu cầu/giây trong 60 giây vào các trang song ngữ, p95 không quá 200 ms, chỉ 200, bộ nhớ đỉnh của web không quá 80% giới hạn, không khởi động lại. `scripts/check-bundle-size.ps1` (nằm trong `verify.ps1`) build web và yêu cầu JavaScript mỗi trang không quá 150 KB gzip.
+Cùng vòng bảo vệ và cách dọn dẹp như `measure-read-latency.ps1`: 50 yêu cầu/giây trong 60 giây vào các trang song ngữ, p95 không quá 200 ms, chỉ 200, bộ nhớ đỉnh của web không quá 80% giới hạn, không khởi động lại. `scripts/check-bundle-size.ps1` (nằm trong `verify.ps1`) build web và yêu cầu JavaScript mỗi trang web không quá 150 KB, admin không quá 250 KB (gzip).
 
 ### 1.8. Đăng nhập admin bằng mật khẩu (u1-password-login)
 
@@ -194,7 +195,7 @@ Từ u2-two-factor không còn đường đăng nhập chỉ bằng mật khẩu
 
 - **Quy tắc**: sai liên tiếp 5 lần (mật khẩu, kể cả email lạ; mã TOTP; mã khôi phục; mã xác nhận ở thiết lập 2FA) thì tài khoản bị khóa 60 phút, `423 account_locked` kèm `Retry-After`. Bộ đếm là một cho cả tài khoản, chỉ về 0 khi một phiên được cấp, và không giảm theo thời gian. Năm endpoint đăng nhập còn bị giới hạn 10 yêu cầu mỗi phút mỗi endpoint mỗi địa chỉ (`429 rate_limited`, chính sách `admin-login` trong `appsettings.json`).
 - **Cấu hình** (không phải bí mật, không cần đặt ở production): `AdminAuth__MaxFailedAttempts` (mặc định 5, từ 1 đến 20) và `AdminAuth__LockDuration` (mặc định `01:00:00`, từ 1 phút đến 24 giờ) chỉ được kiểm khi bật đăng nhập; giá trị sai làm api không khởi động. `docker-compose.e2e.yml` đặt `RateLimiting__Policies__admin-login__PermitLimit: '1000'` và `AdminAuth__LockDuration: '00:01:00'` cho E2E; `docker-compose.yml` production không đặt hai biến đó.
-- **Tra lại sự kiện bảo mật**: bảng `security_events` chỉ có `type` (`account_locked`, `admin_seeded`, `two_factor_reset`), `occurred_at` và `account_id`, không có email, địa chỉ hay bí mật:
+- **Tra lại sự kiện bảo mật**: bảng `security_events` chỉ có `type` (`account_locked`, `admin_seeded`, `two_factor_reset`), `occurred_at` và `account_id`, không có email, địa chỉ hay bí mật.
 
 ### 1.10. Xác minh bot Turnstile (u4-admin-shell)
 
