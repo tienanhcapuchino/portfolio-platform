@@ -8,3 +8,8 @@ allowBuilds:
   esbuild: true
   msw: false
   sharp: true
+
+# Transitive packages of dev tools (eslint, openapi-typescript): parents pin their versions, so Dependabot cannot raise them. Remove once the parents have.
+overrides:
+  'js-yaml@>=4.0.0 <4.3.3': '4.3.3'
+  'minimatch@>=11.0.0 <11.0.25': '^11.0.25'
