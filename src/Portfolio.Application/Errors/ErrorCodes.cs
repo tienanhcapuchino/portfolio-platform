@@ -43,12 +43,15 @@ public static class ErrorCodes
     public const string ProjectNotDeleted = "project_not_deleted";
     public const string StorageQuotaExceeded = "storage_quota_exceeded";
 
+    // Added by U12: a preview found the one PDF renderer busy.
+    public const string CvRendererBusy = "cv_renderer_busy";
+
     public static IReadOnlyList<string> All { get; } =
     [
         ValidationFailed, InvalidCredentials, AccountLocked, InvalidCode, SessionExpired, SlugTaken,
         VersionConflict, MediaInUse, UnsupportedMediaType, FileTooLarge, TurnstileFailed, RateLimited,
         CvUnavailable, ChecklistIncomplete, NotFound, InternalError, BadRequest, Unauthenticated,
         Forbidden, MethodNotAllowed, RequestTooLarge, UntrustedClient, VerificationUnavailable, StorageUnavailable,
-        ImageTooLargeToProcess, ProjectDeleted, StorageQuotaExceeded, ProjectNotDeleted,
+        ImageTooLargeToProcess, ProjectDeleted, StorageQuotaExceeded, ProjectNotDeleted, CvRendererBusy,
     ];
 }

@@ -42,8 +42,12 @@ public sealed record CvData(
     IReadOnlyList<CvExperience> Education,
     IReadOnlyList<CvSkillGroup> SkillGroups,
     IReadOnlyList<CvProject>? Projects = null,
-    string? AvailabilityLine = null)
+    string? AvailabilityLine = null,
+    CvLayout? Layout = null)
 {
+    /// <summary>How the CV is laid out; the default when none was given.</summary>
+    public CvLayout Settings => Layout ?? CvLayout.Default;
+
     /// <summary>Projects of the CV; empty when there are none.</summary>
     public IReadOnlyList<CvProject> ProjectList => Projects ?? [];
 }

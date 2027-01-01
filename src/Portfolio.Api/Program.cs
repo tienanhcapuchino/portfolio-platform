@@ -137,6 +137,8 @@ if (generatingDocument || adminAuth.Enabled)
     builder.Services.AddSingleton<IEndpointModule, ContentPreviewEndpoints>();
     // The branding settings of the owner (U11).
     builder.Services.AddSingleton<IEndpointModule, BrandingAdminEndpoints>();
+    builder.Services.AddSingleton<IEndpointModule, CvLayoutAdminEndpoints>();
+    builder.Services.AddSingleton<IEndpointModule, CvPaletteAdminEndpoints>();
 }
 
 var app = builder.Build();

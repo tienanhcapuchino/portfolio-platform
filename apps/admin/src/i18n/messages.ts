@@ -2,6 +2,7 @@
 // error code of the API; the text of an API error is never shown.
 
 import { brandingEn, brandingVi } from './brandingMessages';
+import { cvEn, cvVi } from './cvMessages';
 import { contentEn, contentVi } from './contentMessages';
 
 export type Lang = 'vi' | 'en';
@@ -240,6 +241,7 @@ export const vi = {
   'media.alt.failed': 'Không lưu được mô tả. Thử lại.',
   ...contentVi,
   ...brandingVi,
+  ...cvVi,
 } as const;
 
 export type MessageKey = keyof typeof vi;
@@ -481,6 +483,7 @@ export const en: Record<MessageKey, string> = {
   'media.alt.failed': 'Could not save the description. Try again.',
   ...contentEn,
   ...brandingEn,
+  ...cvEn,
 };
 
 export const dictionaries: Record<Lang, Record<MessageKey, string>> = { vi, en };

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using Portfolio.Domain.Content;
 
 namespace Portfolio.Application.Cv;
 
@@ -20,6 +21,7 @@ public static class CvContentFingerprint
         Field(canonical, data.Headline);
         Field(canonical, data.AvailabilityLine);
         Field(canonical, data.Summary);
+        Layout(canonical, data.Settings);
         Count(canonical, data.Links.Count);
         foreach (var link in data.Links)
         {
@@ -68,6 +70,31 @@ public static class CvContentFingerprint
         }
 
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical.ToString())));
+    }
+
+    private static void Layout(StringBuilder canonical, CvLayout layout)
+    {
+        Field(canonical, layout.Template.ToString());
+        Field(canonical, layout.Colors.Heading);
+        Field(canonical, layout.Colors.Body);
+        Field(canonical, layout.Colors.Secondary);
+        Field(canonical, layout.Colors.Link);
+        Field(canonical, layout.Colors.Divider);
+        Count(canonical, layout.Sections.Count);
+        foreach (var section in layout.Sections)
+        {
+            Field(canonical, section.Id.ToString());
+            Field(canonical, section.Visible ? "shown" : "hidden");
+        }
+
+        Field(canonical, layout.ProjectMode.ToString());
+        Count(canonical, layout.ProjectIds.Count);
+        foreach (var id in layout.ProjectIds)
+        {
+            Field(canonical, id.ToString());
+        }
+
+        Field(canonical, layout.IncludeFreelance ? "freelance" : "work");
     }
 
     private static void Experiences(StringBuilder canonical, IReadOnlyList<CvExperience> items)

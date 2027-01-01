@@ -18,7 +18,7 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -526,6 +526,99 @@ namespace Portfolio.Infrastructure.Persistence.Migrations
                         .HasFilter("read_at IS NULL");
 
                     b.ToTable("contact_messages", (string)null);
+                });
+
+            modelBuilder.Entity("Portfolio.Domain.Content.CvLayoutRecord", b =>
+                {
+                    b.Property<string>("Language")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("language");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Draft")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("draft");
+
+                    b.Property<string>("PreviousPublished")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("previous_published");
+
+                    b.Property<string>("Published")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("published");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<int>("PublishedVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("published_version");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Language")
+                        .HasName("pk_cv_layouts");
+
+                    b.ToTable("cv_layouts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cv_layouts_language", "language IN ('en', 'vi')");
+
+                            t.HasCheckConstraint("ck_cv_layouts_version", "version >= 1 AND published_version >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Portfolio.Domain.Content.CvPalette", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Colors")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("colors");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_cv_palettes");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("ix_cv_palettes_name");
+
+                    b.ToTable("cv_palettes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_cv_palettes_version", "version >= 1");
+                        });
                 });
 
             modelBuilder.Entity("Portfolio.Domain.Content.Experience", b =>

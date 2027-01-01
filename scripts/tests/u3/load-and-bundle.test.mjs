@@ -5,9 +5,11 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   ADMIN_BUDGET_BYTES,
+  ADMIN_PDF_BUDGET_BYTES,
   BUDGET_BYTES,
   entryChunks,
   findPages,
+  gzipSize,
   measure,
   measureViteDist,
   overBudget,
@@ -115,4 +117,25 @@ test('the admin budget counts every script of the Vite build and refuses an empt
     overBudget([{ route: 'admin', bytes: ADMIN_BUDGET_BYTES + 1 }], ADMIN_BUDGET_BYTES).length,
     1,
   );
+});
+
+// U12: PDF.js is loaded only by the CV preview, so it has a budget of its own; its worker is an .mjs file.
+test('the admin budget counts PDF.js apart, its worker included', () => {
+  const dist = mkdtempSync(join(tmpdir(), 'admin-pdf-'));
+  mkdirSync(join(dist, 'assets'));
+  writeFileSync(join(dist, 'assets', 'index-abc.js'), 'console.log(1);'.repeat(100));
+  writeFileSync(join(dist, 'assets', 'pdfjs-engine-abc.js'), 'console.log(2);');
+  writeFileSync(join(dist, 'assets', 'pdf.worker.min-abc.mjs'), 'console.log(3);');
+  writeFileSync(join(dist, 'assets', 'other-abc.mjs'), 'console.log(4);');
+
+  const [rest, pdf] = measureViteDist(dist);
+  const size = (name) => gzipSize(join(dist, 'assets', name));
+
+  assert.equal(rest.bytes, size('index-abc.js') + size('other-abc.mjs'));
+  assert.equal(pdf.bytes, size('pdfjs-engine-abc.js') + size('pdf.worker.min-abc.mjs'));
+  assert.equal(rest.budget, ADMIN_BUDGET_BYTES);
+  assert.equal(pdf.budget, ADMIN_PDF_BUDGET_BYTES);
+  assert.equal(ADMIN_PDF_BUDGET_BYTES, 550 * 1024);
+  assert.equal(overBudget([{ ...pdf, bytes: ADMIN_PDF_BUDGET_BYTES }]).length, 0);
+  assert.equal(overBudget([{ ...pdf, bytes: ADMIN_PDF_BUDGET_BYTES + 1 }]).length, 1);
 });

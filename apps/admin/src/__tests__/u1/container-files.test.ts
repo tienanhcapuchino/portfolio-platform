@@ -36,6 +36,16 @@ describe('nginx configuration', () => {
     expect(nginx).toContain(`add_header ${name} "${value}" always;`);
   });
 
+  // U12: the PDF.js worker of the CV preview. mime.types does not know .mjs, and with nosniff a browser refuses a
+  // module worker that is not sent as JavaScript.
+  it('sends the .mjs files of the build as JavaScript, in production and in the E2E stack', () => {
+    for (const file of [nginx, read('nginx.e2e.conf').replace(/\r\n/g, '\n')]) {
+      expect(file).toMatch(
+        /location ~ \^\/assets\/\.\+\\\.mjs\$ \{\s*types \{ application\/javascript mjs; \}\s*try_files \$uri =404;/,
+      );
+    }
+  });
+
   it('defines headers at server level only, so no location can drop them', () => {
     const locations = nginx.match(/^\s*location[^{\n]*\{[^}]*\}/gm) ?? [];
 

@@ -132,12 +132,12 @@ Clean Architecture rút gọn: `Domain` không phụ thuộc package nào, `Appl
 | CV | `GET /api/public/cv.pdf`, `cv/availability` |
 | Liên hệ | `POST /api/public/contact` (Turnstile, 3 lần/giờ/IP) |
 | Đăng nhập | `/api/admin/auth/*`: `login`, `2fa/*`, `logout`, `session` |
-| Quản trị | `/api/admin/`: `profile`, `experiences`, `skills`, `projects`, `pages`, `media`, `branding`, `messages`, `content/preview` |
+| Quản trị | `/api/admin/`: `profile`, `experiences`, `skills`, `projects`, `pages`, `media`, `branding`, `messages`, `content/preview`, `cv-layout/{en,vi}`, `cv-palettes` |
 | Hệ thống | `GET /health`, `/health/ready` |
 
 - **Đăng nhập:** tự viết, không dùng ASP.NET Core Identity: PBKDF2, TOTP, mã khôi phục, phiên phía server chỉ lưu hash, Turnstile ([deploy/README.md](../deploy/README.md) mục 1.8 đến 1.10).
 - **Lỗi:** trả ProblemDetails. IP người xem lấy từ `CF-Connecting-IP`, chỉ khi kết nối đến từ proxy tin cậy.
-- **Rate limit** (`appsettings.json`): đọc public 120/phút, tải CV 10/phút, đăng nhập 10/phút, xem trước 60/phút.
+- **Rate limit** (`appsettings.json`): đọc public 120/phút, tải CV 10/phút, đăng nhập 10/phút, xem trước nội dung 60/phút, xem trước CV 30/phút.
 - **OpenAPI:** sinh lúc build; đổi API thì chạy `scripts/update-contract.ps1` và commit `packages/api-client` trong cùng PR.
 
 ## 7. Database và lưu trữ
@@ -211,7 +211,7 @@ Action pin theo commit SHA; image được deploy theo digest.
 ## 14. SEO, performance và nội dung
 
 - SEO: metadata theo ngôn ngữ, `hreflang`, Open Graph, sitemap, robots.
-- Performance: Lighthouse ≥ 95 cho cả 4 hạng mục trên 7 trang; lần deploy 01/01/2027 đạt trung vị performance 99–100. `scripts/check-bundle-size.ps1` giới hạn JavaScript: trang web 150 KB, admin 250 KB (gzip).
+- Performance: Lighthouse ≥ 95 cho cả 4 hạng mục trên 7 trang; lần deploy 01/01/2027 đạt trung vị performance 99–100. `scripts/check-bundle-size.ps1` giới hạn JavaScript: trang web 150 KB, admin 250 KB và riêng PDF.js của màn Mẫu CV 550 KB (gzip, đếm cả `.mjs`).
 - Nội dung: mỗi case study nêu bối cảnh, kiến trúc, trade-off và kết quả đo được.
 
 ## 15. Roadmap

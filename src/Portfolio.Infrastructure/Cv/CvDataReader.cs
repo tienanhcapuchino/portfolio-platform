@@ -45,11 +45,13 @@ public sealed class CvDataReader(PortfolioDbContext db, ReadRetryPolicy retry, T
                 // The showcase is a jsonb column with a converter: the database cannot reach inside it, so the whole value
                 // is read and the field is taken in memory (a member of it named in the query came back null).
                 var projectRows = await db.Projects.AsNoTracking()
-                    .Where(PublicVisibility.IsPublic<Project>(now))
+                    .Where(PublicVisibility.IsPublicInAnyLanguage<Project>(now))
                     .OrderByDescending(PublicVisibility.EffectivePublishedAt<Project>())
                     .ThenBy(item => item.Slug)
                     .Select(item => new
                     {
+                        item.Id,
+                        item.Slug,
                         item.Title,
                         item.Summary,
                         item.Body,
@@ -60,6 +62,9 @@ public sealed class CvDataReader(PortfolioDbContext db, ReadRetryPolicy retry, T
                         item.EndMonth,
                         item.Metrics,
                         item.Showcase,
+                        // Whether each language is public, as on the site (BR2.8): an unpublished one keeps its text.
+                        ShownVi = item.Title.Vi != null && item.Body.Vi != null && (item.Publication.ViVisible == LanguageVisibility.Published || (item.Status == PublicationStatus.Scheduled && item.ScheduledAt <= now)),
+                        ShownEn = item.Title.En != null && item.Body.En != null && (item.Publication.EnVisible == LanguageVisibility.Published || (item.Status == PublicationStatus.Scheduled && item.ScheduledAt <= now)),
                     })
                     .ToListAsync(token);
                 var projects = projectRows
@@ -73,7 +78,11 @@ public sealed class CvDataReader(PortfolioDbContext db, ReadRetryPolicy retry, T
                         item.StartMonth,
                         item.EndMonth,
                         item.Metrics,
-                        item.Showcase?.HomeCaseOrder))
+                        item.Showcase?.HomeCaseOrder,
+                        item.ShownVi,
+                        item.ShownEn,
+                        item.Id,
+                        item.Slug))
                     .ToList();
                 return new CvSource(profile, experiences, skills, projects);
             },

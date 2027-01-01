@@ -50,6 +50,52 @@ public sealed class CvDataReaderTests(PostgresFixture postgres)
         Assert.Equal("c#", source.PublicProjects[0].Tags.Single().Name);
     }
 
+    [Theory]
+    [InlineData(ContentLanguage.En, CvLanguage.En, CvLanguage.Vi)]
+    [InlineData(ContentLanguage.Vi, CvLanguage.Vi, CvLanguage.En)]
+    public async Task A_project_unpublished_in_one_language_keeps_its_text_but_leaves_only_that_cv(
+        ContentLanguage unpublished, CvLanguage hidden, CvLanguage kept)
+    {
+        var db = await ContentDb.CreateAsync(postgres);
+        var project = Project.Create(new ProjectDraft("one-side", PublicationState.Published(DateTimeOffset.UtcNow.AddDays(-1)))
+        {
+            Title = ContentDb.Both("Tiêu đề", "Title"),
+            Body = ContentDb.Both("- Một", "- One"),
+        });
+        project.Unpublish([unpublished]);
+        await db.SaveAllAsync(
+            Profile.Create(new ProfileDraft(ContentDb.Both("Nguyễn Văn A", "Nguyen Van A"))
+            {
+                Summary = ContentDb.Both("Tóm tắt", "Summary"),
+            }),
+            Experience.Create(ContentDb.ExperienceDraft()),
+            project);
+
+        var source = await NewReader(db).ReadAsync(CancellationToken.None);
+
+        Assert.Empty(CvAvailability.Build(source, hidden)!.ProjectList);
+        Assert.Single(CvAvailability.Build(source, kept)!.ProjectList);
+    }
+
+    [Fact]
+    public async Task A_due_scheduled_project_is_read_in_both_languages_and_a_later_one_is_not()
+    {
+        var db = await ContentDb.CreateAsync(postgres);
+        var now = DateTimeOffset.UtcNow;
+        ProjectDraft Draft(string slug, DateTimeOffset at) => new(slug, PublicationState.Scheduled(at))
+        {
+            Title = ContentDb.Both("Tiêu đề " + slug, "Title " + slug),
+            Body = ContentDb.Both("- Một", "- One"),
+        };
+        await db.SaveAllAsync(Project.Create(Draft("due", now.AddMinutes(-1))), Project.Create(Draft("later", now.AddDays(1))));
+
+        var project = Assert.Single((await NewReader(db).ReadAsync(CancellationToken.None)).PublicProjects);
+
+        Assert.Equal("Title due", project.Title.En);
+        Assert.True(project.ShownVi);
+        Assert.True(project.ShownEn);
+    }
+
     [Fact]
     public async Task The_profile_links_experiences_and_skills_are_read_in_display_order()
     {

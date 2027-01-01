@@ -17,7 +17,7 @@ public static class CvAvailability
     private static readonly string[] TeamSizeLabels = ["Team size", "Quy mô nhóm", "Số người trong nhóm"];
 
     /// <summary>Null when the language cannot be made.</summary>
-    public static CvData? Build(CvSource source, CvLanguage language)
+    public static CvData? Build(CvSource source, CvLanguage language, CvLayout? layout = null)
     {
         ArgumentNullException.ThrowIfNull(source);
 
@@ -29,7 +29,8 @@ public static class CvAvailability
             return null;
         }
 
-        var work = Experiences(source, ExperienceKind.Work, language);
+        layout ??= CvLayout.Default;
+        var work = Experiences(source, language, ExperienceKind.Work);
         if (work.Count == 0)
         {
             return null;
@@ -41,19 +42,21 @@ public static class CvAvailability
             Pick(profile.Headline, language),
             summary,
             profile.Links.Select(link => new CvLink(link.Kind, link.Label, link.Url)).ToList(),
-            work,
-            Experiences(source, ExperienceKind.Education, language),
+            // Freelance joins work in the order of the admin, not by month.
+            layout.IncludeFreelance ? Experiences(source, language, ExperienceKind.Work, ExperienceKind.Freelance) : work,
+            Experiences(source, language, ExperienceKind.Education),
             SkillGroups(source, language),
-            Projects(source, language),
-            profile.AvailabilityLine is { } availability ? Pick(availability, language) : null);
+            Projects(source, language, layout),
+            profile.AvailabilityLine is { } availability ? Pick(availability, language) : null,
+            layout);
     }
 
     public static bool IsAvailable(CvSource source, CvLanguage language) => Build(source, language) is not null;
 
-    private static List<CvExperience> Experiences(CvSource source, ExperienceKind kind, CvLanguage language)
+    private static List<CvExperience> Experiences(CvSource source, CvLanguage language, params ExperienceKind[] kinds)
     {
         var result = new List<CvExperience>();
-        foreach (var item in source.Experiences.Where(experience => experience.Kind == kind))
+        foreach (var item in source.Experiences.Where(experience => kinds.Contains(experience.Kind)))
         {
             var organization = Pick(item.Organization, language);
             var role = Pick(item.Role, language);
@@ -75,17 +78,38 @@ public static class CvAvailability
         return result;
     }
 
-    private static List<CvProject> Projects(CvSource source, CvLanguage language)
+    /// <summary>
+    /// The projects the CV of a language lists: published in it with a title and a body in it, like on the public site
+    /// (BR2.1, BR2.8).
+    /// </summary>
+    public static IEnumerable<CvSourceProject> ListedProjects(CvSource source, CvLanguage language)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return source.PublicProjects.Where(item => (language == CvLanguage.Vi ? item.ShownVi : item.ShownEn)
+            && Pick(item.Title, language) is not null && Pick(item.Body, language) is not null);
+    }
+
+    private static List<CvProject> Projects(CvSource source, CvLanguage language, CvLayout layout)
     {
         var result = new List<CvProject>();
-        // A project needs a title and a body in the language, like on the public site (BR2.1).
-        var shown = source.PublicProjects
-            .Where(item => Pick(item.Title, language) is not null && Pick(item.Body, language) is not null)
-            .ToList();
-        foreach (var (item, index) in Ordered(shown).Select((item, index) => (item, index)))
+        var shown = ListedProjects(source, language).ToList();
+        var ordered = Ordered(shown);
+        // Two pages: only a case keeps its points and its link. A case is a chosen project, or else a case of the home page.
+        List<CvSourceProject> cases;
+        if (layout.ProjectMode == CvProjectMode.Manual)
         {
-            // Two pages: only a case of the home page (they lead the list) keeps its points and its link.
-            var isCase = index < FeaturedProjects && item.HomeCaseOrder is not null;
+            // A chosen project that is not public in the language is passed over; no other one stands in for it.
+            cases = layout.ProjectIds.SelectMany(id => ordered.Where(item => item.Id == id)).ToList();
+            ordered = [.. cases, .. ordered.Where(item => !layout.ProjectIds.Contains(item.Id))];
+        }
+        else
+        {
+            cases = ordered.Take(FeaturedProjects).Where(item => item.HomeCaseOrder is not null).ToList();
+        }
+
+        foreach (var item in ordered)
+        {
+            var isCase = cases.Any(chosen => ReferenceEquals(chosen, item));
             var title = Pick(item.Title, language)!;
             var body = Pick(item.Body, language)!;
             var summary = Pick(item.Summary, language);
