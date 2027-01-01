@@ -136,14 +136,6 @@ export function ProjectShowcaseFields({
           testId="project-picture-select"
         />
         <Choice
-          label={t('content.showcase.featuredOrder')}
-          value={showcase.featuredOrder}
-          options={plain(ORDERS_OF_THREE)}
-          none={none}
-          onChange={(featuredOrder) => set({ featuredOrder })}
-          testId="project-featured-order-select"
-        />
-        <Choice
           label={t('content.showcase.homeCaseOrder')}
           value={showcase.homeCaseOrder}
           options={plain(ORDERS_OF_THREE)}

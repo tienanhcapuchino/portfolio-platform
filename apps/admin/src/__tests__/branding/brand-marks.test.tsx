@@ -15,6 +15,7 @@ import {
   PUBLIC_BRANDING_TIMEOUT_MS,
   parsePublicBranding,
 } from '@/features/branding/publicBranding';
+import { ownerYear } from '@/lib/owner-year';
 
 let screenMedia: ReturnType<typeof installMedia> | null = null;
 
@@ -27,11 +28,27 @@ afterEach(() => {
   screenMedia?.uninstall();
   screenMedia = null;
   document.documentElement.removeAttribute('data-theme');
+  vi.useRealTimers();
 });
 
 const logo = image(1);
 
 describe('the sidebar (BR27.1)', () => {
+  it.each([
+    ['2026-12-31T16:30:00Z', 2026],
+    ['2026-12-31T17:30:00Z', 2027],
+  ])('writes the year of the owner, not the UTC one (%s)', async (now, year) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(now));
+    fakeMedia([]);
+    fakeBranding([], settings({ copyrightText: '© {year} {name}', siteName: 'Studio Anh' }));
+    renderApp('/');
+
+    expect(await screen.findByTestId('sidebar-copyright')).toHaveTextContent(
+      `© ${year} Studio Anh`,
+    );
+  });
+
   it('shows the logo and the copyright of the site, and puts the admin theme on the page', async () => {
     const library = [logo];
     fakeMedia(library);
@@ -51,7 +68,7 @@ describe('the sidebar (BR27.1)', () => {
     expect(brand).toHaveAttribute('alt', 'Studio Anh');
     expect(brand).toHaveAttribute('src', expect.stringContaining(logo.publicPath));
     expect(screen.getByTestId('sidebar-copyright')).toHaveTextContent(
-      `© ${new Date().getUTCFullYear()} Studio Anh`,
+      `© ${ownerYear()} Studio Anh`,
     );
     await waitFor(() =>
       expect(document.documentElement).toHaveAttribute('data-theme', 'verdigris'),
@@ -120,9 +137,7 @@ describe('the sign-in page (BR27.1)', () => {
     renderApp('/login');
 
     expect(await screen.findByTestId('login-brand-name')).toHaveTextContent('Studio Anh');
-    expect(screen.getByTestId('login-copyright')).toHaveTextContent(
-      `© ${new Date().getUTCFullYear()} Studio Anh`,
-    );
+    expect(screen.getByTestId('login-copyright')).toHaveTextContent(`© ${ownerYear()} Studio Anh`);
     // The colour set is put on the page by an effect after the name is drawn, so it is awaited like the sidebar's.
     await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'arc'));
   });

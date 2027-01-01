@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { PublicBranding, PublicImage } from '@portfolio/api-client';
+import { ownerYear } from '@/lib/owner-year';
 import { useTheme } from '@/theme/ThemeProvider';
 import { renderCopyright } from './brandingModel';
 import { useBranding } from './BrandingProvider';
@@ -64,7 +65,7 @@ function Copyright({ className, testId }: { className: string; testId: string })
   }
   return (
     <p className={className} data-testid={testId}>
-      {renderCopyright(branding.copyrightText, new Date().getUTCFullYear(), branding.siteName)}
+      {renderCopyright(branding.copyrightText, ownerYear(), branding.siteName)}
     </p>
   );
 }

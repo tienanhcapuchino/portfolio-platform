@@ -55,7 +55,7 @@ export function clearDraft(key: string): void {
 
 /** The draft of a key, or null when there is none, it is older than 7 days or it has the wrong shape. */
 export function readDraft(key: string, now: number = Date.now()): StoredDraft | null {
-  let text: string | null = null;
+  let text: string | null;
   try {
     text = storage()?.getItem(key) ?? null;
   } catch {

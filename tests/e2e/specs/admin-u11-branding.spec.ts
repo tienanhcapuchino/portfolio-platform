@@ -16,6 +16,7 @@ import {
   expectNoSeriousAccessibilityViolations,
   watchPolicyViolations,
 } from '../support/page-checks';
+import { ownerYear } from '../support/owner-year';
 import { colourOf, solidPng } from '../support/png';
 
 // u11-site-branding, admin: the screen A7 (appearance settings). The owner sets a logo, a favicon, the themes, the site
@@ -31,7 +32,7 @@ test.setTimeout(240_000);
 const WEB_URL = process.env.WEB_URL ?? 'http://portfolio-web:3000';
 const stamp = Date.now();
 const prefix = `e2e-brand-${stamp}`;
-const year = new Date().getUTCFullYear();
+const year = ownerYear();
 
 const logoName = `${prefix}-logo.png`;
 const faviconName = `${prefix}-favicon.png`;

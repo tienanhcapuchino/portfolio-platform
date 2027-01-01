@@ -4,6 +4,7 @@ import { HeroStage } from '@/components/home/HeroStage';
 import { FIRST_OUT, toolWallSvg } from '@/components/home/wall';
 import { AvailabilityLine } from '@/components/pages/AvailabilityLine';
 import { CvAction } from '@/components/pages/CvAction';
+import { Portrait } from '@/components/pages/Portrait';
 import { ProjectCover } from '@/components/pages/ProjectCover';
 import { SiteLink } from '@/components/ui/SiteLink';
 import { currentMonth } from '@/lib/current-month';
@@ -68,16 +69,12 @@ export function Hero({
     <div className="hz-t">
       <div className="w-id">
         {avatar ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            className="w-face"
+          <Portrait
+            key={avatar.publicPath}
             src={avatar.publicPath}
             srcSet={portraitSrcSet(avatar.publicPath)}
             alt={portraitAlt(pick(avatar.alt, locale), name) ?? t('home.hero.portrait', { name })}
-            // With its size given, the box is kept while the picture loads; without it the words of `alt` set the height.
-            width={128}
-            height={128}
-            data-testid="media-image"
+            initials={initialsOf(name)}
           />
         ) : (
           <span className="ph" aria-hidden="true" data-testid="media-placeholder">

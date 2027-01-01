@@ -67,7 +67,7 @@ async function main() {
     pending.push(
       (async () => {
         const begin = performance.now();
-        let status = 0;
+        let status;
         try {
           const response = await fetch(settings.target + path, {
             headers: { accept: 'text/html' },

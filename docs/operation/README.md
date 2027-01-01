@@ -44,6 +44,25 @@ flowchart LR
 - PR của Dependabot: chỉ merge khi CI xanh, gom vào lô deploy kế tiếp, không deploy riêng từng PR.
 - Image Playwright (`deploy/e2e.Dockerfile`, `deploy/lighthouse.Dockerfile`) và gói `@playwright/test` (`tests/e2e/package.json`) phải cùng version: Dependabot bỏ qua image, gói npm ra PR riêng, nâng tay cả hai trong một PR.
 
+### Sửa lock file Dependabot (PR NuGet đỏ NU1004)
+
+Dependabot không cập nhật dòng `CentralTransitive` trong `packages.lock.json`, nên restore `--locked-mode` của CI báo NU1004. Khi chủ dự án bảo "sửa lock file Dependabot", Claude Code làm một lượt cho **mọi** PR NuGet đang đỏ vì lỗi này.
+
+1. Liệt kê PR: `gh pr list --author app/dependabot`. Lấy các PR NuGet (nhánh `dependabot/nuget/...`), xem `gh pr checks <số>` và `gh run view <id> --log-failed`; chỉ làm PR có NU1004.
+2. `git fetch origin`.
+3. Với từng PR, tạo worktree ngoài repo, mỗi PR một thư mục: `git worktree add <thư mục> <nhánh dependabot>`. Dùng tên nhánh trơn, không có `origin/`, để git tạo nhánh theo dõi origin. Nếu nhánh đã có sẵn ở máy từ lần trước thì trong worktree chạy `git pull --ff-only` trước; lệnh này thất bại (Dependabot đã force-push) thì dừng và hỏi.
+4. Trong worktree chỉ chạy ba lệnh sau, lệnh sau chỉ chạy khi lệnh trước qua. Shell của Claude Code trở về repo chính sau mỗi lệnh, nên lệnh nào cũng gộp với `cd <thư mục> &&`:
+   - `dotnet restore --force-evaluate`
+   - `dotnet restore --locked-mode`
+   - `dotnet build`
+
+   Không chạy `quick.ps1` ở đây vì worktree không có `node_modules`; CI của PR kiểm phần còn lại.
+5. Kiểm diff chỉ có file `packages.lock.json` (có file khác, ví dụ trong `contracts/`, thì dừng và báo), rồi commit trong worktree: `chore: refresh NuGet lock files`, kèm dòng `Co-Authored-By`.
+6. Dừng, chờ chủ dự án bảo mới push. Push bằng `git push` trơn trong worktree: `cd <thư mục> && git push`. Không gọi `git push` riêng, vì sẽ push nhánh đang làm ở repo chính.
+7. Push xong thì `git worktree remove <thư mục>`, rồi `git branch -d <nhánh dependabot>`.
+
+Sau khi có commit của người, Dependabot không tự rebase PR đó nữa. Nhiều PR cùng đỏ thì merge từng PR một; PR còn lại bị xung đột lock file thì chủ dự án comment `@dependabot recreate` trên PR đó rồi làm lại quy trình.
+
 ## Việc vận hành chưa làm
 
 - Giám sát uptime từ bên ngoài và cảnh báo.

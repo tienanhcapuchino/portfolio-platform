@@ -6,6 +6,7 @@ import { renderApp } from '../support/render';
 import { server } from '../support/server';
 import { fakeMedia, image } from '../media/fakeMedia';
 import { BRANDING_URL, fakeBranding, refOf, settings } from './fakeBranding';
+import { ownerYear } from '@/lib/owner-year';
 
 let screenMedia: ReturnType<typeof installMedia> | null = null;
 
@@ -115,6 +116,23 @@ describe('opening the screen (BR26.1, BR26.4)', () => {
 });
 
 describe('editing and the preview (BR26.3)', () => {
+  it.each([
+    ['2026-12-31T16:30:00Z', 2026],
+    ['2026-12-31T17:30:00Z', 2027],
+  ])('previews the copyright with the year of the owner (%s)', async (now, year) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(now));
+      await openPage(settings({ siteName: 'Studio Anh', copyrightText: '© {year} {name}' }));
+
+      expect(screen.getByTestId('preview-public-copyright')).toHaveTextContent(
+        `© ${year} Studio Anh`,
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('marks the change as unsaved and draws it in the preview at once, with nothing sent', async () => {
     const { state, user } = await openPage();
 
@@ -124,7 +142,7 @@ describe('editing and the preview (BR26.3)', () => {
     expect(status()).toHaveTextContent('Unsaved changes');
     expect(screen.getByTestId('preview-public-name')).toHaveTextContent('Studio Anh');
     expect(screen.getByTestId('preview-public-copyright')).toHaveTextContent(
-      `© ${new Date().getUTCFullYear()} Studio Anh`,
+      `© ${ownerYear()} Studio Anh`,
     );
     expect(state.calls).toEqual(['get']);
   });

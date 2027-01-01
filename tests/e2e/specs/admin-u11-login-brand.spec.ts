@@ -5,6 +5,7 @@ import {
   expectNoSeriousAccessibilityViolations,
   watchPolicyViolations,
 } from '../support/page-checks';
+import { ownerYear } from '../support/owner-year';
 import { solidPng } from '../support/png';
 
 // u11-site-branding, the sign in page: the logo, the theme and the copyright of the site above and below the form, the
@@ -15,7 +16,7 @@ import { solidPng } from '../support/png';
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(240_000);
 
-const year = new Date().getUTCFullYear();
+const year = ownerYear();
 const siteName = 'E2E Login Brand';
 const LOGO_PATH = '/api/public/media/e2e-login-logo.png';
 const BRANDING_URL = /\/api\/public\/branding(\?|$)/;

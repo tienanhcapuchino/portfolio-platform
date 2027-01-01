@@ -23,6 +23,7 @@ import type { BrandLogo } from '@/components/layout/SiteNav';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { brandLogoOf, defaultBranding } from '@/lib/branding/model';
+import { currentMonth } from '@/lib/current-month';
 import { STATIC_TAGS, isKnownTag } from '@/lib/revalidation';
 import { siteNameOf } from '@/lib/page-data';
 
@@ -133,7 +134,22 @@ describe('the header of the public site (BR22.1, BR22.2, BR22.4, BR22.7)', () =>
 });
 
 describe('the footer of the public site (BR25.2, BR25.4)', () => {
-  const year = new Date().getUTCFullYear();
+  const year = currentMonth().year;
+
+  it.each([
+    ['2026-12-31T16:30:00Z', 2026],
+    ['2026-12-31T17:30:00Z', 2027],
+  ])('writes the year of the owner, not the UTC one (%s)', (now, expected) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date(now));
+      render(<SiteFooter locale="en" siteName="A" copyrightText="© {year} {name}" />);
+
+      expect(screen.getByTestId('footer-copyright')).toHaveTextContent(`© ${expected} A`);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it('shows the default copyright when none is saved', () => {
     render(<SiteFooter locale="en" siteName="Tien Anh" />);

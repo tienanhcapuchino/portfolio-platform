@@ -4,6 +4,7 @@ import type { MediaRef } from '@portfolio/api-client';
 import { themePalettes } from '@portfolio/design-tokens';
 import type { ThemeId } from '@portfolio/design-tokens';
 import { useI18n } from '@/i18n/I18nProvider';
+import { ownerYear } from '@/lib/owner-year';
 import { chooseLogo, clean, renderCopyright } from './brandingModel';
 import type { BrandingForm } from './brandingModel';
 
@@ -60,7 +61,7 @@ export function PreviewPane({
   const [mode, setMode] = useState<Mode>('light');
   const describeId = useId();
   const name = clean(form.siteName) ?? fallbackName ?? t('branding.preview.siteFallback');
-  const copyright = renderCopyright(form.copyrightText, new Date().getUTCFullYear(), name);
+  const copyright = renderCopyright(form.copyrightText, ownerYear(), name);
 
   const pick = (site: 'public' | 'admin'): MediaRef | null => {
     const logo = chooseLogo(form, site);

@@ -20,6 +20,7 @@ import PrivacyPage, { generateMetadata as privacyMetadata } from '@/app/[locale]
 import ProjectPage, {
   generateMetadata as projectMetadata,
 } from '@/app/[locale]/projects/[slug]/page';
+import { GET as sitemap } from '@/app/sitemap.xml/route';
 import { availableLocales } from '@/lib/content/localized';
 
 const L = (en: string | null, vi: string | null) => ({ en, vi });
@@ -134,6 +135,24 @@ describe('a policy page (BR2.4)', () => {
     expect(screen.getByTestId('language-notice')).toBeInTheDocument();
     expect(screen.queryByTestId('notice-other-language')).toBeNull();
     expect(metadata.robots).toEqual({ index: false, follow: false });
+  });
+
+  it('claims no other language in the metadata or the sitemap when only English is published', async () => {
+    content.getPage.mockResolvedValue(ok(page()));
+    content.getProjects.mockResolvedValue(ok([]));
+
+    const english = await privacyMetadata({ params: Promise.resolve({ locale: 'en' }) });
+    const vietnamese = await privacyMetadata({ params: Promise.resolve({ locale: 'vi' }) });
+    const xml = await (await sitemap()).text();
+
+    // One language: no alternate links at all, so no `vi` and no `x-default`.
+    expect(english.alternates?.languages).toBeUndefined();
+    expect(english.alternates?.canonical).toMatch(/\/privacy$/);
+    expect(vietnamese.robots).toEqual({ index: false, follow: false });
+    const addresses = [...xml.matchAll(/<url><loc>([^<]*\/privacy)<\/loc>(.*?)<\/url>/g)];
+    expect(addresses).toHaveLength(1);
+    expect(addresses[0]?.[1]).not.toMatch(/\/vi\/privacy$/);
+    expect(addresses[0]?.[2]).not.toContain('hreflang');
   });
 
   it('shows the text for the language that is published', async () => {
