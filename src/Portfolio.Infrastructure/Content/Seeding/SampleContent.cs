@@ -286,6 +286,8 @@ public static class SampleContent
                 new ProfileLink(ProfileLinkKind.Github, "GitHub", "https://github.com/example", 1),
                 new ProfileLink(ProfileLinkKind.Linkedin, null, "https://www.linkedin.com/in/example", 2),
             ],
+            // The long form of the line, so the screenshots of the hero and the CV show how it wraps.
+            Showcase = new ProfileShowcase { AvailabilityLine = new LocalizedText("Toàn thời gian hoặc freelance · Bắc Ninh, Hà Nội hoặc từ xa", "Full-time or freelance · Bac Ninh, Hanoi or remote") },
         });
 
     private static ProjectDraft Full(string slug, DateTimeOffset publishedAt, bool featured) =>

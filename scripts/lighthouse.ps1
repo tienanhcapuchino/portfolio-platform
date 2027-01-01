@@ -9,14 +9,13 @@
   is loaded before the measurement.
   -NoBuild (the tests workflow): the images of the stack were loaded from the build of the run and
   are used as they are; only the browser image of this test is built.
-  U11 (site branding): the seven pages are measured in the default look (workshop, light); the home
-  page is measured in the other nine pairs of the five themes (workshop, safety, blueprint, verdigris,
-  arc) and the two modes (light, dark). -Themes and -Modes (comma separated) measure a part of
-  the matrix while developing; the tests workflow always runs all of it.
+  One look is measured (ADR-0047): the default theme in light mode, straight from the web container. Each page is measured
+  once without counting it, then five times.
+  -Quick: three pages (/, /projects, one case study), three runs each, for a look while fixing. For reference only.
   After the run, .verify-tmp/lighthouse/summary.md has the scores of every page and, for the pages below the
   floor, the audits that pull them down (read it, do not copy the log).
 #>
-param([string]$EnvFile, [switch]$NoBuild, [string]$Themes = '', [string]$Modes = '')
+param([string]$EnvFile, [switch]$NoBuild, [switch]$Quick)
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib' 'compose.ps1')
@@ -31,21 +30,23 @@ $stackBuild = if ($NoBuild) { @() } else { @('--build') }
 $results = Join-Path (Get-RepoRoot) '.verify-tmp' 'lighthouse'
 $summary = Join-Path $results 'summary.md'
 New-Item -ItemType Directory -Force -Path $results | Out-Null
+# The browser image runs as its own user, who must be able to write the summary into the folder of the host.
+if ($IsLinux) { chmod 0777 $results }
+$quickVariables = @(if ($Quick) {
+        '-e', 'LIGHTHOUSE_URLS=http://localhost:3000/,http://localhost:3000/projects,http://localhost:3000/projects/sample-full', '-e', 'LIGHTHOUSE_RUNS=3'
+    })
 # A summary of an earlier run must never be read as the one of this run.
 Remove-Item -LiteralPath $summary -Force -ErrorAction SilentlyContinue
 $setSecret = Use-TestRevalidateSecret
 $setKey = Use-TestAdminEncryptionKey
 $setRustFs = Use-TestRustFsKeys
-$env:LIGHTHOUSE_THEMES = $Themes
-$env:LIGHTHOUSE_MODES = $Modes
 try {
     # rustfs with the api: both get the keys of this run, or every picture would answer 503.
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('up', '--detach') + $stackBuild + @('--wait', '--wait-timeout', '180', 'migrator', 'seq', 'rustfs', 'api', 'web'))
     Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('exec', '-T', 'api', 'dotnet', 'Portfolio.Api.dll', 'seed-sample'))
-    Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('--profile', 'lighthouse', 'run', '--rm', '--no-deps', '--build', '--volume', "${results}:/reports", '-e', 'LIGHTHOUSE_SUMMARY_DIR=/reports', 'lighthouse'))
+    Invoke-PortfolioCompose -EnvFile $EnvFile -Arguments ($files + @('--profile', 'lighthouse', 'run', '--rm', '--no-deps', '--build', '--volume', "${results}:/reports", '-e', 'LIGHTHOUSE_SUMMARY_DIR=/reports') + $quickVariables + @('lighthouse'))
 }
 finally {
-    Remove-Item Env:LIGHTHOUSE_THEMES, Env:LIGHTHOUSE_MODES -ErrorAction SilentlyContinue
     Clear-TestRevalidateSecret -Set $setSecret
     Clear-TestAdminEncryptionKey -Set $setKey
     Clear-TestRustFsKeys -Set $setRustFs

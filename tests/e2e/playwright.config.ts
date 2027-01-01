@@ -10,7 +10,7 @@ export default defineConfig({
   // json: read by scripts/lib/pw-summary.mjs, which writes test-results/e2e/summary.md for Claude Code.
   reporter: [['list'], ['json', { outputFile: './test-results/results.json' }]],
   use: {
-    baseURL: process.env.WEB_URL ?? 'http://web:3000',
+    baseURL: process.env.WEB_URL ?? 'http://portfolio-web:3000',
     trace: 'retain-on-failure',
   },
   // The admin specs share one account whose second factor the setup spec creates, and the api accepts each

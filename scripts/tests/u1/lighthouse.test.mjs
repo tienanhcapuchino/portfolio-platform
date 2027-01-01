@@ -1,27 +1,22 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { createServer, request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   categories,
-  DEFAULT_CELL,
   findShortfalls,
   FLOOR,
-  matrixFromEnv,
+  measureAll,
   measurePage,
   median,
   medianReport,
-  MODES,
-  pagesOfCell,
   RUNS,
-  startThemeProxy,
+  runsFromEnv,
   summaryMarkdown,
-  THEMES,
+  unsteadyMachine,
   urlsFromEnv,
   weakAudits,
-  withTheme,
   writeSummary,
 } from '../../../deploy/lighthouse/run.mjs';
 
@@ -67,39 +62,41 @@ test('a category one run could not score fails, and no run is an error', () => {
   assert.throws(() => median([]), /at least one value/);
 });
 
-test('warms the page up once, then measures it five times', async () => {
+test('measures the page once without counting it, then five times', async () => {
   const calls = [];
   const lines = [];
 
   const { reports, result } = await measurePage({
-    warmUp: async () => calls.push('warm up'),
     runOnce: (index) => {
-      calls.push(`run ${index}`);
-      return report({ performance: [0.91, 0.97, 0.96, 0.85, 0.95][index - 1] });
+      calls.push(index);
+      // The warm up is far below the floor: counted, it would not change the calls but the reports.
+      return report({ performance: [0.1, 0.91, 0.97, 0.96, 0.85, 0.95][index] });
     },
     log: (line) => lines.push(line),
   });
 
   assert.equal(RUNS, 5);
-  assert.deepEqual(calls, ['warm up', 'run 1', 'run 2', 'run 3', 'run 4', 'run 5']);
+  assert.deepEqual(calls, [0, 1, 2, 3, 4, 5]);
   assert.equal(reports.length, 5);
+  assert.ok(reports.every((one) => one.categories.performance.score > 0.1));
   assert.equal(result.categories.performance.score, 0.95);
+  assert.match(lines[0], /^warm up \(not counted\): performance=10 /);
   assert.match(lines.at(-1), /^median: performance=95 /);
 });
 
-test('measures nothing when the warm up fails', async () => {
+test('counts nothing when the warm up fails', async () => {
   let runs = 0;
 
   await assert.rejects(
     measurePage({
-      warmUp: async () => {
-        throw new Error('warming up answered 503');
+      runOnce: () => {
+        runs += 1;
+        throw new Error('lighthouse exited with 1');
       },
-      runOnce: () => (runs += 1),
     }),
-    /503/,
+    /exited with 1/,
   );
-  assert.equal(runs, 0);
+  assert.equal(runs, 1);
 });
 
 test('measures the pages of LIGHTHOUSE_URLS, or the one of LIGHTHOUSE_URL', () => {
@@ -111,120 +108,51 @@ test('measures the pages of LIGHTHOUSE_URLS, or the one of LIGHTHOUSE_URL', () =
   assert.deepEqual(urlsFromEnv({}), ['http://localhost:3000/']);
 });
 
-test('measures five themes in two modes unless the environment narrows it', () => {
-  assert.deepEqual(THEMES, ['workshop', 'safety', 'blueprint', 'verdigris', 'arc']);
-  assert.deepEqual(MODES, ['light', 'dark']);
-  assert.equal(matrixFromEnv({}).length, 10);
-  assert.equal(matrixFromEnv({ LIGHTHOUSE_THEMES: '', LIGHTHOUSE_MODES: '' }).length, 10);
-  assert.deepEqual(matrixFromEnv({ LIGHTHOUSE_THEMES: 'safety, arc', LIGHTHOUSE_MODES: 'dark' }), [
-    { theme: 'safety', mode: 'dark' },
-    { theme: 'arc', mode: 'dark' },
+test('measures the addresses of LIGHTHOUSE_URLS themselves, with no proxy, theme or mode', async () => {
+  const asked = [];
+  const pages = [];
+
+  await measureAll({
+    env: { LIGHTHOUSE_URLS: 'http://web:3000/,http://web:3000/cv', LIGHTHOUSE_RUNS: '1' },
+    pages,
+    runOnce: (url) => {
+      asked.push(url);
+      return report({});
+    },
+    log: () => {},
+  });
+
+  assert.deepEqual(asked, [
+    'http://web:3000/',
+    'http://web:3000/',
+    'http://web:3000/cv',
+    'http://web:3000/cv',
   ]);
-  assert.throws(() => matrixFromEnv({ LIGHTHOUSE_THEMES: 'neon' }), /neon/);
-  assert.throws(() => matrixFromEnv({ LIGHTHOUSE_MODES: 'sepia' }), /sepia/);
-});
-
-test('measures every page in the default look and the home page in the other nine pairs', () => {
-  const urls = ['http://a/', 'http://a/vi', 'http://a/cv'];
-  assert.deepEqual(pagesOfCell(DEFAULT_CELL, urls), urls);
-  assert.deepEqual(pagesOfCell({ theme: 'workshop', mode: 'dark' }, urls), ['http://a/']);
-  assert.deepEqual(pagesOfCell({ theme: 'blueprint', mode: 'light' }, urls), ['http://a/']);
-});
-
-test('puts the theme in the root element and nowhere else', () => {
-  const body = '<body data-theme="workshop"></body></html>';
-  assert.equal(
-    withTheme(`<html lang="en" data-theme="workshop" class="x">${body}`, 'verdigris'),
-    `<html lang="en" data-theme="verdigris" class="x">${body}`,
+  assert.deepEqual(
+    pages.map((page) => page.label),
+    ['http://web:3000/', 'http://web:3000/cv'],
   );
-  const bare = '<html lang="en"><body></body></html>';
-  assert.equal(withTheme(bare, 'verdigris'), bare);
-});
-
-test('answers the web pages with the theme put in and passes other files through', async () => {
-  const web = createServer((request, response) => {
-    if (request.url === '/app.js') {
-      response.setHeader('content-type', 'text/javascript');
-      response.end('data-theme="workshop"');
-      return;
-    }
-    response.setHeader('content-type', 'text/html; charset=utf-8');
-    response.end('<html data-theme="workshop"><body>page</body></html>');
-  });
-  await new Promise((done) => web.listen(0, '127.0.0.1', done));
-  const proxy = await startThemeProxy(`http://127.0.0.1:${web.address().port}`, 'safety');
-  try {
-    const page = await (await fetch(`${proxy.origin}/`)).text();
-    assert.equal(page, '<html data-theme="safety"><body>page</body></html>');
-    const script = await (await fetch(`${proxy.origin}/app.js`)).text();
-    assert.equal(script, 'data-theme="workshop"');
-  } finally {
-    await proxy.close();
-    await new Promise((done) => web.close(done));
+  const root = new URL('../../../', import.meta.url);
+  for (const file of [
+    'deploy/lighthouse/run.mjs',
+    'scripts/lighthouse.ps1',
+    'deploy/docker-compose.yml',
+  ]) {
+    const text = readFileSync(new URL(file, root), 'utf8');
+    assert.doesNotMatch(
+      text,
+      /LIGHTHOUSE_(THEMES|MODES)|preferredColorScheme|createServer|Proxy\(/,
+      file,
+    );
   }
 });
 
-test('forwards only paths of the measured site, never a full address or another host', async () => {
-  let asked = 0;
-  const server = () =>
-    createServer((request, response) => {
-      asked += 1;
-      response.end('<html></html>');
-    });
-  const web = server();
-  const other = server();
-  await new Promise((done) => web.listen(0, '127.0.0.1', done));
-  await new Promise((done) => other.listen(0, '127.0.0.1', done));
-  const proxy = await startThemeProxy(`http://127.0.0.1:${web.address().port}`, 'safety');
-  // `fetch` cannot send these request targets, `http.request` can.
-  const status = (path) =>
-    new Promise((done, fail) => {
-      const { hostname, port } = new URL(proxy.origin);
-      httpRequest({ hostname, port, path }, (response) => {
-        response.resume();
-        done(response.statusCode);
-      })
-        .on('error', fail)
-        .end();
-    });
-  try {
-    const away = `127.0.0.1:${other.address().port}`;
-    for (const path of [`http://${away}/`, `//${away}/`, `/\\${away}/`, '/\\']) {
-      assert.equal(await status(path), 400, path);
-    }
-    assert.equal(asked, 0);
-  } finally {
-    await proxy.close();
-    await new Promise((done) => web.close(done));
-    await new Promise((done) => other.close(done));
-  }
-});
-
-test('compresses text like the web does, and leaves images and plain requests alone', async () => {
-  const types = { '/': 'text/html; charset=utf-8', '/a.css': 'text/css', '/p.webp': 'image/webp' };
-  const web = createServer((request, response) => {
-    response.setHeader('content-type', types[request.url]);
-    response.end('<html data-theme="workshop">'.repeat(200));
-  });
-  await new Promise((done) => web.listen(0, '127.0.0.1', done));
-  const proxy = await startThemeProxy(`http://127.0.0.1:${web.address().port}`, 'safety');
-  const encoding = async (path, accepted) => {
-    const response = await fetch(`${proxy.origin}${path}`, {
-      headers: { 'accept-encoding': accepted },
-    });
-    // fetch unpacks the answer: a broken one would throw here.
-    assert.ok((await response.text()).startsWith('<html data-theme='));
-    return response.headers.get('content-encoding');
-  };
-  try {
-    assert.equal(await encoding('/', 'gzip, deflate, br'), 'gzip');
-    assert.equal(await encoding('/a.css', 'gzip'), 'gzip');
-    assert.equal(await encoding('/p.webp', 'gzip'), null);
-    assert.equal(await encoding('/', 'identity'), null);
-  } finally {
-    await proxy.close();
-    await new Promise((done) => web.close(done));
-  }
+test('takes five runs unless LIGHTHOUSE_RUNS says otherwise', () => {
+  assert.equal(runsFromEnv({}), 5);
+  assert.equal(runsFromEnv({ LIGHTHOUSE_RUNS: '' }), 5);
+  assert.equal(runsFromEnv({ LIGHTHOUSE_RUNS: '3' }), 3);
+  assert.throws(() => runsFromEnv({ LIGHTHOUSE_RUNS: '0' }), /positive/);
+  assert.throws(() => runsFromEnv({ LIGHTHOUSE_RUNS: 'many' }), /positive/);
 });
 
 const measured = (performance, audits = {}) => ({ ...report({ performance }), audits });
@@ -240,18 +168,57 @@ test('the summary gives the score of every page and what pulls the failed ones d
   const paint = { id: 'first-contentful-paint', score: 0.6, numericValue: 2600 };
   const text = summaryMarkdown(
     [
-      page('/ [workshop, light]', [measured(0.9, { css, paint, 'first-contentful-paint': paint })]),
-      page('/cv [workshop, light]', [measured(0.97, { css })]),
+      page('/', [measured(0.9, { css, paint, 'first-contentful-paint': paint })]),
+      page('/cv', [measured(0.97, { css })]),
     ],
     { finished: true },
   );
   assert.match(text, /^# lighthouse: FAILED/);
   assert.match(text, /1 of 2 pages below 95/);
-  assert.match(text, /\| \/ \[workshop, light\] \| \*\*90\*\* \| 100 \| 100 \| 100 \| 2600 /);
-  assert.match(text, /\| \/cv \[workshop, light\] \| 97 \|/);
+  assert.match(text, /\| \/ \| \*\*90\*\* \| 100 \| 100 \| 100 \| 2600 /);
+  assert.match(text, /\| \/cv \| 97 \|/);
   assert.match(text, /unused-css-rules.*Est savings of 160 KiB/);
   assert.match(text, /http:\/\/x\/site\.css \(160 KiB\)/);
   assert.equal(text.match(/unused-css-rules/g).length, 1, 'only the failed page has details');
+});
+
+const timed = (benchmarkIndex, performance, lcp, tbt) => ({
+  ...measured(performance, {
+    'largest-contentful-paint': { id: 'largest-contentful-paint', score: 1, numericValue: lcp },
+    'total-blocking-time': { id: 'total-blocking-time', score: 1, numericValue: tbt },
+  }),
+  environment: { benchmarkIndex },
+});
+
+test('the summary gives the benchmark index and the figures of every run', () => {
+  const text = summaryMarkdown(
+    [
+      page('/', [
+        timed(1000, 0.96, 2100, 40),
+        timed(1100, 0.99, 1900, 20),
+        timed(1200, 1, 1800, 10),
+      ]),
+    ],
+    { finished: true },
+  );
+
+  assert.match(text, /benchmarkIndex \(min–max\)/);
+  assert.match(text, /\| 1100 \(1000–1200\) \|/);
+  assert.match(text, /\| \/ \| 96, 99, 100 \| 2100, 1900, 1800 \| 40, 20, 10 \|/);
+  assert.doesNotMatch(text, /WARNING/);
+  assert.match(text, /Quick run/);
+});
+
+test('warns under the title when the machine was more than 25 % apart', () => {
+  const steady = [page('/', [timed(1000, 1, 1, 1), timed(1250, 1, 1, 1)])];
+  const unsteady = [page('/', [timed(1000, 1, 1, 1)]), page('/cv', [timed(1251, 1, 1, 1)])];
+
+  assert.equal(unsteadyMachine(steady), '');
+  assert.match(unsteadyMachine(unsteady), /not steady \(benchmarkIndex 1000–1251/);
+  assert.equal(
+    summaryMarkdown(unsteady, { finished: true }).split('\n')[2],
+    unsteadyMachine(unsteady),
+  );
 });
 
 test('the summary of a run that stopped never reads as passed', () => {

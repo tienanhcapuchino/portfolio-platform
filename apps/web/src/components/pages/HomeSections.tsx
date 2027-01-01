@@ -2,6 +2,7 @@ import type { CvAvailability, ProfilePage, ProjectSummary } from '@portfolio/api
 import { CaseFigure, isCaseFigure } from '@/components/home/CaseFigures';
 import { HeroStage } from '@/components/home/HeroStage';
 import { FIRST_OUT, toolWallSvg } from '@/components/home/wall';
+import { AvailabilityLine } from '@/components/pages/AvailabilityLine';
 import { CvAction } from '@/components/pages/CvAction';
 import { ProjectCover } from '@/components/pages/ProjectCover';
 import { SiteLink } from '@/components/ui/SiteLink';
@@ -60,6 +61,7 @@ export function Hero({
   const profile = page.profile;
   const name = pick(profile?.fullName, locale) ?? siteName;
   const role = pick(profile?.showcase?.heroRoleLine, locale) ?? pick(profile?.headline, locale);
+  const availabilityLine = pick(profile?.showcase?.availabilityLine, locale);
   const summary = pick(profile?.summary, locale);
   const avatar = profile?.avatar;
   const intro = (
@@ -87,8 +89,7 @@ export function Hero({
             {name}
           </p>
           {role ? <p className="w-role">{role}</p> : null}
-          <p className="w-open">{t('home.open')}</p>
-          <p className="w-open">{t('home.basedIn')}</p>
+          <AvailabilityLine text={availabilityLine} />
         </div>
       </div>
       <h1 className="hz-h" id="h-top" data-parity="hero-title">

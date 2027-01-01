@@ -1,8 +1,8 @@
 import { getImageProps } from 'next/image';
 
 const LIBRARY = '/api/public/media/';
-/** Just over the 60 px the portrait takes on the page; the optimizer has this width and its double. */
-const PORTRAIT_WIDTH = 64;
+/** Covers the 76 px hero portrait with 80 px and 160 px image candidates. */
+const PORTRAIT_WIDTH = 80;
 
 /** The name of a file of the media library: its id, always WebP (contract C16). */
 export function isLibraryFile(name: string): boolean {

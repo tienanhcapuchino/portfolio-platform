@@ -331,14 +331,12 @@ services:
         http://localhost:3000/cv,
         http://localhost:3000/contact,
         http://localhost:3000/vi/contact
-      # The matrix of themes and colour modes (u11-site-branding): empty means all five themes in both modes.
-      LIGHTHOUSE_THEMES: ${LIGHTHOUSE_THEMES:-}
-      LIGHTHOUSE_MODES: ${LIGHTHOUSE_MODES:-}
     network_mode: service:web
     restart: 'no'
-    shm_size: 256m
+    # Chrome dies when /dev/shm is small.
+    shm_size: 1g
     mem_limit: 1536m
-    cpus: 2
+    # No CPU limit on purpose (ADR-0047): a paused Chrome is what made the scores move.
     logging: *logging
 
 networks:

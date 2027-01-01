@@ -6,6 +6,11 @@ updates:
       interval: weekly
     commit-message:
       prefix: chore
+    groups:
+      # One pull request: packages that move together (Microsoft.*) must be raised together or the restore fails.
+      nuget-minor-patch:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
     ignore:
       # The project is on net10.0 (LTS): the tool moves with the runtime.
       - dependency-name: dotnet-ef

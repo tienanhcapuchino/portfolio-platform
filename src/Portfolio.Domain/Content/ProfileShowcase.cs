@@ -1,12 +1,13 @@
 namespace Portfolio.Domain.Content;
 
 /// <summary>
-/// What the redesigned public site (U15, v7) shows about the person besides the profile text: the role line of the hero, the two lines of
-/// the name on the CV and the bars of the route map on the home page. One JSON document of the profile.
+/// What the redesigned public site (U15, v7) shows about the person besides the profile text: the role line of the hero, the line that says what
+/// the person is open to and where, the two lines of the name on the CV and the bars of the route map on the home page. One JSON document of the profile.
 /// </summary>
 public sealed record ProfileShowcase
 {
     public const int RoleLineMaxLength = 120;
+    public const int AvailabilityLineMaxLength = 120;
     public const int NameLineMaxLength = 40;
     public const int MaxNameLines = 3;
     public const int MaxBars = 16;
@@ -14,6 +15,9 @@ public sealed record ProfileShowcase
     public const int MaxLane = 5;
 
     public LocalizedText HeroRoleLine { get; init; } = LocalizedText.Empty;
+
+    /// <summary>One plain line under the role (lot 19): what the person is open to and where. Empty prints nothing.</summary>
+    public LocalizedText AvailabilityLine { get; init; } = LocalizedText.Empty;
 
     /// <summary>The name broken into the lines of the CV head, for example "Nguyễn Hữu" and "Tiến Anh".</summary>
     public IReadOnlyList<string> CvNameLines { get; init; } = [];
@@ -23,6 +27,7 @@ public sealed record ProfileShowcase
     public ProfileShowcase Normalized() => this with
     {
         HeroRoleLine = HeroRoleLine ?? LocalizedText.Empty,
+        AvailabilityLine = AvailabilityLine ?? LocalizedText.Empty,
         CvNameLines = (CvNameLines ?? []).Where(line => line is not null).ToList(),
         RouteMap = (RouteMap ?? []).Where(bar => bar is not null).Select(bar => bar with { Label = bar.Label ?? LocalizedText.Empty }).ToList(),
     };
@@ -34,6 +39,7 @@ public sealed record ProfileShowcase
         return clean with
         {
             HeroRoleLine = Pick(clean.HeroRoleLine),
+            AvailabilityLine = Pick(clean.AvailabilityLine),
             RouteMap = clean.RouteMap.Select(bar => bar with { Label = Pick(bar.Label) }).ToList(),
         };
     }
@@ -47,6 +53,19 @@ public sealed record ProfileShowcase
         }
 
         ContentChecks.Length(issues, $"{field}.heroRoleLine", showcase.HeroRoleLine, RoleLineMaxLength);
+        var availability = showcase.AvailabilityLine;
+        ContentChecks.Length(issues, $"{field}.availabilityLine", availability, AvailabilityLineMaxLength);
+        // One line of plain text: a line break or another control character is refused.
+        if (availability?.Vi?.Any(char.IsControl) == true)
+        {
+            issues.Add(new ContentIssue($"{field}.availabilityLine", ContentIssue.Invalid, ContentLanguage.Vi));
+        }
+
+        if (availability?.En?.Any(char.IsControl) == true)
+        {
+            issues.Add(new ContentIssue($"{field}.availabilityLine", ContentIssue.Invalid, ContentLanguage.En));
+        }
+
         var lines = showcase.CvNameLines ?? [];
         if (lines.Count > MaxNameLines)
         {

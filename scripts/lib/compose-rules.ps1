@@ -16,7 +16,7 @@ $script:SecretVariables = @{
     RUSTFS_SECRET_KEY           = @('api', 'rustfs')
     TUNNEL_TOKEN                = @()
 }
-$script:PlainVariables = @('GHCR_OWNER', 'TAG', 'ASPNETCORE_ENVIRONMENT', 'SEQ_NO_AUTH', 'SITE_URL', 'SITE_NAME', 'UMAMI_WEBSITE_ID', 'UMAMI_SCRIPT_ORIGIN', 'PRODUCTION_CASE_STUDY_SLUG', 'STATUS_PAGE_URL', 'FEATURE_BLOG', 'FEATURE_CONTACT', 'FEATURE_RSS', 'ADMIN_AUTH_ENABLED', 'ADMIN_ALLOWED_ORIGIN', 'ADMIN_PASSWORD_ITERATIONS', 'ADMIN_SECURE_COOKIE', 'TURNSTILE_ENABLED', 'TURNSTILE_SITE_KEY', 'TURNSTILE_EXPECTED_HOSTNAME', 'CONTACT_TURNSTILE_HOSTNAME', 'MEDIA_BUCKET', 'MEDIA_MAX_CONCURRENT_PROCESSING', 'CSP_REPORT_URL', 'LIGHTHOUSE_THEMES', 'LIGHTHOUSE_MODES')
+$script:PlainVariables = @('GHCR_OWNER', 'TAG', 'ASPNETCORE_ENVIRONMENT', 'SEQ_NO_AUTH', 'SITE_URL', 'SITE_NAME', 'UMAMI_WEBSITE_ID', 'UMAMI_SCRIPT_ORIGIN', 'PRODUCTION_CASE_STUDY_SLUG', 'STATUS_PAGE_URL', 'FEATURE_BLOG', 'FEATURE_CONTACT', 'FEATURE_RSS', 'ADMIN_AUTH_ENABLED', 'ADMIN_ALLOWED_ORIGIN', 'ADMIN_PASSWORD_ITERATIONS', 'ADMIN_SECURE_COOKIE', 'TURNSTILE_ENABLED', 'TURNSTILE_SITE_KEY', 'TURNSTILE_EXPECTED_HOSTNAME', 'CONTACT_TURNSTILE_HOSTNAME', 'MEDIA_BUCKET', 'MEDIA_MAX_CONCURRENT_PROCESSING', 'CSP_REPORT_URL')
 # The three secret keys Cloudflare publishes for tests. Not secrets: the api accepts them only in the E2E environment.
 $script:PublishedTurnstileTestSecrets = @('1x0000000000000000000000000000000AA', '2x0000000000000000000000000000000AA', '3x0000000000000000000000000000000AA')
 $script:ReservedMemoryMb = 128      # kept free for Umami of a later Unit; 256 before u6-admin-content raised the api from 448m to 640m
@@ -126,7 +126,9 @@ function Test-ServiceOperation {
     param([string]$Name, [System.Collections.IDictionary]$Service)
 
     if (-not $Service['mem_limit']) { "service '$Name' has no memory limit" }
-    if (-not $Service['cpus']) { "service '$Name' has no CPU limit" }
+    # Lighthouse alone takes every CPU of its machine (ADR-0047): a CPU quota pauses Chrome inside a measurement. It runs on
+    # demand on a development machine or a CI runner, never on the VPS.
+    if (-not $Service['cpus']) { if ($Name -ne 'lighthouse') { "service '$Name' has no CPU limit" } }
     elseif ([double]$Service['cpus'] -gt $script:MaxCpus) { "service '$Name' may use more than $($script:MaxCpus) CPUs" }
 
     $logging = $Service['logging']

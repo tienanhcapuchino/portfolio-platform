@@ -7,7 +7,8 @@ public sealed record CvSourceProfile(
     LocalizedText FullName,
     LocalizedText Headline,
     LocalizedText Summary,
-    IReadOnlyList<ProfileLink> Links);
+    IReadOnlyList<ProfileLink> Links,
+    LocalizedText? AvailabilityLine = null);
 
 public sealed record CvSourceExperience(
     ExperienceKind Kind,

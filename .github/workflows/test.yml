@@ -7,7 +7,7 @@ name: test
 # ONCE and kept as artifacts of the run. Trivy, the end to end tests, axe, Lighthouse and the smoke
 # test all load exactly those artifacts. Only when every step passed, publish pushes those very
 # images to GHCR (tag = commit SHA) and returns their digests.
-# The Lighthouse step is off for now: see the comment at that step in the job "stack".
+# Lighthouse runs in its own job and, for now, does not stop the publish: see the comment at the job "lighthouse".
 #
 # run_tests=false (deploy.yml with skip_tests, hotfix only) skips the quality gate and the stack
 # tests; the build, the Trivy scan and the push stay.
@@ -163,15 +163,13 @@ jobs:
           format: table
 
   # The images that get deployed, with the browser inside the Compose network and PostgreSQL 17
-  # on the runner. Cloudflare Access does not exist here. Lighthouse and the smoke test use the
-  # same running stack.
+  # on the runner. Cloudflare Access does not exist here. The smoke test uses the same running stack.
   stack:
     needs: [prepare, images]
     if: ${{ inputs.run_tests }}
     runs-on: ubuntu-24.04
     # u3-lockout-limits: the three lockout specs wait about a minute each for the test lockout to end.
-    # u11-site-branding: the Lighthouse matrix of themes and modes adds about ten minutes (45 became 60).
-    timeout-minutes: 60
+    timeout-minutes: 45
     env:
       GHCR_OWNER: ${{ needs.prepare.outputs.owner }}
       TAG: ${{ needs.prepare.outputs.sha }}
@@ -190,13 +188,15 @@ jobs:
           set -euo pipefail
           for tar in "$RUNNER_TEMP"/images/image-*/*.tar; do docker load --input "$tar"; done
           docker image ls --filter "reference=ghcr.io/*/portfolio-platform-*"
+      # Shared with the lighthouse job (a YAML anchor, not a local action: a deploy of an older commit checks that commit out).
       # PostgreSQL 17 on the runner; the containers of the stack reach it through host.docker.internal.
       # The role is made as on the VPS (login only, no powerful attribute): the migrator and the
       # readiness check refuse a superuser, and the image makes POSTGRES_USER one. The two passwords and
       # the secret the api and the web share (compose needs it for every call; e2e.ps1 and lighthouse.ps1
       # only set their own while they run) are made here, masked in the log, and live only as long as
       # this job.
-      - name: Database and environment of the stack
+      - &stack-env
+        name: Database and environment of the stack
         shell: bash
         run: |
           set -euo pipefail
@@ -255,13 +255,6 @@ jobs:
           path: tests/e2e/specs/**/*-snapshots/*.png
           if-no-files-found: error
           retention-days: 14
-      # Seven pages in the default look, and the home page in the other nine pairs of the five themes and the two
-      # colour modes (u11-site-branding): 16 measurements of 5 runs each, so this step takes about 2.5 times as long.
-      # OFF FOR NOW (owner, 25 December 2026): the demo is deployed first. The container that measures has two CPUs and Docker
-      # pauses it in the middle of a run, so the performance score of one page moved between 83 and 96 (98 to 99 with four).
-      # To turn it on again, take the comment signs off the two lines below; the floor of 95 has not changed.
-      # - name: Lighthouse (every category at least 95, five themes in both modes)
-      #   run: pwsh -NoProfile -File scripts/lighthouse.ps1 -NoBuild
       - name: Smoke test and p95 of the health endpoint
         run: >-
           docker compose --project-name portfolio --env-file deploy/.env
@@ -279,6 +272,51 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7
+      - if: ${{ always() }}
+        name: Stop the stack (project portfolio only) and the database
+        run: |
+          docker compose --project-name portfolio --env-file deploy/.env --file deploy/docker-compose.yml --file deploy/docker-compose.e2e.yml down || true
+          docker rm --force ci-postgres || true
+
+  # Lighthouse has a runner of its own (ADR-0047): next to the end to end tests it fought for the same CPUs.
+  # Seven pages, default theme, light mode, every category at least 95, the median of five runs.
+  # Its red does not stop the publish yet (continue-on-error, and publish does not need it): the lot that fixes the
+  # speed of the slow pages takes both away.
+  lighthouse:
+    needs: [prepare, images]
+    if: ${{ inputs.run_tests }}
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 45
+    env:
+      GHCR_OWNER: ${{ needs.prepare.outputs.owner }}
+      TAG: ${{ needs.prepare.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: image-*
+          path: ${{ runner.temp }}/images
+      - name: Load the images of this run
+        shell: bash
+        run: |
+          set -euo pipefail
+          for tar in "$RUNNER_TEMP"/images/image-*/*.tar; do docker load --input "$tar"; done
+      - *stack-env
+      - name: Lighthouse (every category at least 95)
+        run: pwsh -NoProfile -File scripts/lighthouse.ps1 -NoBuild
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-summary
+          path: .verify-tmp/lighthouse/
+          # The folder starts with a dot: without this nothing of it is uploaded.
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
       - if: ${{ always() }}
         name: Stop the stack (project portfolio only) and the database
         run: |

@@ -59,6 +59,7 @@ public static class DesignMockReader
             Showcase = new ProfileShowcase
             {
                 HeroRoleLine = Text(profileElement, "heroRoleLine")!,
+                AvailabilityLine = Text(profileElement, "availabilityLine")!,
                 CvNameLines = profileElement.GetProperty("cvNameLines").EnumerateArray().Select(line => line.GetString()!).ToList(),
                 RouteMap = root.GetProperty("routeMap").EnumerateArray().Select(Bar).ToList(),
             },

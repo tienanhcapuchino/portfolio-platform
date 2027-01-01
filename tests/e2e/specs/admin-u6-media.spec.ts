@@ -16,7 +16,7 @@ const PNG_1X1 = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64',
 );
-const WEB_URL = process.env.WEB_URL ?? 'http://web:3000';
+const WEB_URL = process.env.WEB_URL ?? 'http://portfolio-web:3000';
 
 // `sample-vietnamese-only` of the seed: published, and the only one with this title (its page is `/vi/projects`).
 const SAMPLE_PROJECT = 'Dự án mẫu chỉ có tiếng Việt';

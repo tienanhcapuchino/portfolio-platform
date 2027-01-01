@@ -100,6 +100,7 @@ Source: [docs/u11-site-branding/inception/domain-design/decisions.md](../u11-sit
 | <a id="adr-0044"></a>ADR-0044 | Five public colour themes from prototype v7, fixed in code, only the theme id stored; no visitor picker ([record](0044-public-themes.md)). | The site matches the prototype and the admin shares the tokens. | Accepted |
 | <a id="adr-0045"></a>ADR-0045 | Flow simulation: fixed renderers in code, scenario as versioned JSON in `jsonb`, shared `packages/flow-sim` ([record](0045-flow-simulation.md)). | Owner edits the words in the admin; the drawing cannot drift between web and admin. | Accepted |
 | <a id="adr-0046"></a>ADR-0046 | Public pages are held by screenshots of the site itself (`web-visual.spec.ts`); the comparison with the prototype is removed ([record](0046-visual-snapshots.md)). | A new difference shows at once instead of drowning among old ones. | Accepted |
+| <a id="adr-0047"></a>ADR-0047 | Lighthouse measures seven pages in the default look, in a job of its own, with no CPU limit on the browser; it does not block the publish yet ([record](0047-lighthouse-measurement.md)). | A CPU quota and a theme proxy inside the measuring process made the scores move. | Accepted |
 
 ## Known gaps
 
