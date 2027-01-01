@@ -6,6 +6,14 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ## [Unreleased]
 
+### Lot 20
+
+- The copyright year in the admin (sidebar, login page, preview) follows Vietnam time, as the public site does; it showed the old year until 07:00 on 1 January.
+- The portrait of the home page has a way back: when the resized copy fails it asks for the original once, then shows the initials.
+- Admin: the "featured order" box of a project is gone, as nothing read it (the stored value is kept); the box that places the three home cards says so.
+- Dependencies: @eslint/js 10.0.1, AWSSDK.S3 4.1.100.3, Microsoft.NET.Test.Sdk 18.13.0, Scalar.AspNetCore 3.6.0, Serilog.Formatting.Compact 3.1.0, System.Threading.RateLimiting 10.0.16. Dependabot no longer proposes a new major of the packages that follow .NET.
+- Operations: how to refresh the NuGet lock files of a red Dependabot pull request.
+
 ### Lot 19
 
 - The hero portrait uses 80 px and 160 px image variants. The availability separator stays with the following word when it wraps on Home and CV.

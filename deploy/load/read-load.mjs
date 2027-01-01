@@ -38,7 +38,7 @@ let measuredEnd = null;
 async function fire(group, n, measured) {
   const started = performance.now();
   const sentAt = Date.now();
-  let status = 0;
+  let status;
   let bytes = 0;
   try {
     const response = await fetch(settings.target + group.path(n), {

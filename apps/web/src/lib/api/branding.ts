@@ -66,7 +66,7 @@ export async function getPublicBranding(
   const log = deps.log ?? logger();
   const now = deps.now ?? (() => Date.now());
 
-  let reason = 'error';
+  let reason: string;
   try {
     const response = await fetchImpl(`${baseUrl()}/api/public/branding?lang=${locale}`, {
       headers: { accept: 'application/json', ...contentVersionHeaders(BRANDING_TAGS) },

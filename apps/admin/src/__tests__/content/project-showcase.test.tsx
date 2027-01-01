@@ -46,6 +46,21 @@ describe('the home page and list part of a project', () => {
     });
   });
 
+  it('offers no box for the featured order, and saving keeps the stored one', async () => {
+    const state = fakeContent({ projects: [project(1, { showcase: stored })] });
+    const user = userEvent.setup();
+    renderApp(open);
+
+    await user.selectOptions(await screen.findByTestId('project-case-order-select'), '1');
+    expect(screen.queryByTestId('project-featured-order-select')).toBeNull();
+    await user.click(screen.getByTestId('project-save'));
+
+    await waitFor(() => expect(state.calls).toContain(`update-project ${uuid(101)}`));
+    expect(state.bodies.at(-1)).toMatchObject({
+      showcase: { featuredOrder: 2, homeCaseOrder: 1 },
+    });
+  });
+
   it('writes the short name in the language of the open tab', async () => {
     const state = fakeContent({ projects: [project(1, { showcase: stored })] });
     const user = userEvent.setup();
