@@ -35,7 +35,7 @@ The API follows a slim Clean Architecture: `Portfolio.Domain` has no package dep
 | Layer       | Technology                                                                         |
 | ----------- | ---------------------------------------------------------------------------------- |
 | Public site | Next.js, Tailwind, started from a Magic UI template ([notice](apps/web/NOTICE.md)) |
-| Admin       | Vite, React, shadcn/ui                                                             |
+| Admin       | Vite, React, React Router, Tailwind                                                             |
 | Back end    | .NET 10, EF Core, Npgsql, Serilog                                                  |
 | Data        | PostgreSQL 17, self-hosted object storage for media                                |
 | Delivery    | GitHub Actions, GHCR, Docker Compose, Cloudflare Tunnel and Access                 |
@@ -66,7 +66,7 @@ Known gaps, stated plainly:
 
 - Automated database backups, an external uptime monitor and metrics/tracing are designed ([ADR-0010](docs/adr/README.md), ADR-0011) but not built; logs are structured, but there is no alerting.
 - The PostgreSQL instance is shared with an unrelated service on the same VPS.
-- Pull requests run build, format, lint, type-check, secret scan and the unit, integration and UI tests; the slow stack tests (end to end, accessibility) run in a separate workflow before each deploy and every night. Lighthouse runs there as a job of its own; its red does not block a release yet.
+- Pull requests run build, format, lint, type-check, secret scan and the unit, integration and UI tests; the slow stack tests (end to end, accessibility) run in a separate workflow before each deploy and every night. Lighthouse runs there as a job of its own (median performance 99–100 on seven pages in the release of 1 January 2027); its red does not block a release yet.
 
 ## How this was built
 
@@ -108,7 +108,7 @@ Security: see [SECURITY.md](SECURITY.md).
 | -------------------------- | -------------------------------------------------------------------- |
 | `src/`                     | API: Domain, Application, Infrastructure, Api, DbTools               |
 | `apps/web/`, `apps/admin/` | Public site and admin console                                        |
-| `packages/`                | Shared design tokens and the generated API client                    |
+| `packages/`                | Design tokens, the generated API client and the flow simulation      |
 | `tests/`                   | Unit, integration (Testcontainers) and end-to-end (Playwright) tests |
 | `deploy/`, `scripts/`      | Dockerfiles, Compose, smoke and load checks, PowerShell tooling      |
 | `docs/`                    | Approved documents and the [decision log](docs/adr/README.md)        |

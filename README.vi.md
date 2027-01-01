@@ -4,7 +4,7 @@
 
 Website portfolio cá nhân của một kỹ sư back-end: CV và case study dự án, song ngữ Việt/Anh, kèm API .NET và trang admin. Bản thân hệ thống cũng là một case study (API, CI/CD, hạ tầng bảo mật, quan sát được). Mục tiêu và phạm vi: [docs/vision.md](docs/vision.md).
 
-## Trạng thái hiện tại (19/12/2026)
+## Trạng thái hiện tại (01/01/2027)
 
 Dự án đi theo quy trình AI-DLC bản gọn do chủ dự án thiết kế ([docs/workflow.vi.md](docs/workflow.vi.md)). **Site đang chạy production** tại `https://tienanh2709.id.vn` từ 08/12/2026 (Docker Compose project `portfolio` trên VPS dùng chung với Odoo, qua Cloudflare Tunnel); tổng quan vận hành: [docs/operation/README.md](docs/operation/README.md).
 
@@ -23,13 +23,16 @@ Dự án đi theo quy trình AI-DLC bản gọn do chủ dự án thiết kế (
 
 - **Giao diện site cấu hình từ admin** (`u11-site-branding`, đã deploy ngày 19/12/2026): màn "Cài đặt giao diện" cho logo, favicon, 5 theme (workshop, safety, blueprint, verdigris, arc; đổi tên từ U15, [ADR-0044](docs/adr/0044-public-themes.md)), tên site và dòng bản quyền song ngữ; Public site và Admin đọc cấu hình qua `GET /api/public/branding`; route 4 của tunnel `portfolio-admin` đã mở rộng thêm `public/branding` ([docs/u11-site-branding/](docs/u11-site-branding/), `deploy/README.md` mục 3.8).
 
-**Chưa có:** mẫu CV cấu hình được (`u12`), bot verify trang chủ (`u14`), blog (`u7`), kiểm tra trước ra mắt (`u10`), thống kê (`u9`), đổi mật khẩu admin (`u13`); `seed-cv` đã chạy trên production (chủ site xác nhận 15/12/2026).
+- **Public site làm lại lần hai** (`u15-public-site-v2`, deploy lần đầu 25/12/2026, đợt gần nhất 01/01/2027): giao diện "tường dụng cụ", trang chủ, dự án, mô phỏng luồng soạn trong admin, CV in, command palette; so ảnh chụp chính site ([ADR-0046](docs/adr/0046-visual-snapshots.md)).
+
+**Chưa có:** backup tự động, giám sát ngoài VPS, mẫu CV cấu hình được (`u12`), bot verify trang chủ (`u14`), blog (`u7`), kiểm tra trước ra mắt (`u10`), thống kê (`u9`), đổi mật khẩu admin (`u13`); `seed-cv` đã chạy trên production (chủ site xác nhận 15/12/2026).
 
 **Đợt sửa theo review (19/12/2026, nhánh `hotfix/portfolio-review`):** dọn repo public, README tiếng Anh, log ADR chung, CI chạy test trên PR, trường dự án trong admin, avatar và email, giao diện trang chủ; chi tiết và việc còn lại: [docs/hotfix-portfolio-review/](docs/hotfix-portfolio-review/README.md).
 
 **Còn nợ:**
 
-- Lighthouse trang `/projects` đang sát ngưỡng 95 (đo được 93–94 trên runner CI, trung vị 5 lượt) và từng làm đỏ `test.yml` ở một số lần chạy. Từ 30/12/2026 việc đo chạy ở job `lighthouse` riêng ([ADR-0047](docs/adr/0047-lighthouse-measurement.md)), chưa chặn publish cho tới khi sửa xong tốc độ; chưa có số đo mới.
+- Lighthouse chạy ở job `lighthouse` riêng ([ADR-0047](docs/adr/0047-lighthouse-measurement.md)) và chưa chặn publish. Lần deploy 01/01/2027 đạt trung vị performance 99–100 trên cả 7 trang (trước đó `/projects` đo được 93–94), nên bước tiếp theo là cho job này chặn publish trở lại.
+- U5: đo RAM RustFS khi có tải, thử ảnh 40 megapixel, sao lưu volume ảnh lên R2.
 - Ảnh admin dùng `nginx-unprivileged:mainline-alpine` (ghim digest) vì `stable-alpine` chưa có bản sửa nginx 1.30.7; `.trivyignore` không còn mục nào.
 
 ## Lộ trình
@@ -52,16 +55,17 @@ Mỗi bolt là một Unit, làm trên nhánh `unit/<tên>` và vào `main` qua P
 | 12   | U10 `u10-launch-readiness` | Kiểm tra trước khi ra mắt                                              | Chưa                                                                                                                                |
 | 13   | U9 `u9-analytics`          | Lượt tải CV và dashboard                                               | Chưa                                                                                                                                |
 | 14   | U13 `u13-change-password`  | Admin đổi mật khẩu (ưu tiên thấp, làm cuối)                            | Chưa                                                                                                                                |
+| –    | U15 `u15-public-site-v2`   | Thiết kế lại public site, mô phỏng luồng, CV in, command palette       | Xong, đã deploy (25/12/2026, đợt gần nhất 01/01/2027)                                                                               |
 
 ## Kiến trúc và stack
 
 | Tầng                    | Công nghệ                                                                                                                                                                 |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Public site             | Next.js, khởi từ template Magic UI Portfolio ([nguồn gốc](apps/web/NOTICE.md)), Tailwind                                                                                  |
-| Admin                   | Vite + React (shadcn/ui)                                                                                                                                                  |
+| Admin                   | Vite + React, React Router, Tailwind                                                                                                                                      |
 | Backend                 | .NET 10 Minimal API, Clean Architecture rút gọn, EF Core + Npgsql, Serilog → Seq                                                                                          |
 | Database                | PostgreSQL 17 trên host, database và user riêng cho portfolio                                                                                                             |
-| Media (U5, đã deploy)   | RustFS self-host, backup sang Cloudflare R2                                                                                                                               |
+| Media (U5, đã deploy)   | RustFS self-host (backup sang Cloudflare R2 chưa làm)                                                                                                                     |
 | Analytics (dự kiến, U9) | Umami self-hosted; lượt tải CV do API tự ghi                                                                                                                              |
 | Hạ tầng                 | Một VPS Ubuntu dùng chung, Docker Compose, Cloudflare Tunnel/Access                                                                                                       |
 | CI/CD                   | GitHub Actions + GHCR; `ci.yml` chạy build, lint và test đơn vị/tích hợp/UI trên mỗi PR; test stack đầy đủ chạy trước deploy và hằng đêm (`nightly.yml`); deploy chạy tay |
@@ -73,11 +77,11 @@ Ràng buộc: không dùng dịch vụ AWS; không publish port trong Compose; k
 | Đường dẫn                                         | Nội dung                                                                  |
 | ------------------------------------------------- | ------------------------------------------------------------------------- |
 | `apps/web/`, `apps/admin/`                        | Trang public và trang admin                                               |
-| `packages/design-tokens/`, `packages/api-client/` | Design token và client API dùng chung                                     |
+| `packages/`                                       | Design token, client API và mô phỏng luồng dùng chung                     |
 | `src/`                                            | `Portfolio.Api`, `.Application`, `.Domain`, `.Infrastructure`, `.DbTools` |
 | `tests/`                                          | Test đơn vị, tích hợp (Testcontainers), E2E (Playwright)                  |
-| `deploy/`                                         | Dockerfile, Compose, smoke, Seq, Lighthouse                               |
-| `scripts/`                                        | Verify, skeleton check, E2E, chuẩn bị database                            |
+| `deploy/`                                         | Dockerfile, Compose, script release, smoke, Seq, Lighthouse               |
+| `scripts/`                                        | Quick, verify, skeleton check, E2E, Lighthouse, chuẩn bị database         |
 | `docs/`                                           | Tài liệu dự án ([mục lục](docs/README.md), [log ADR](docs/adr/README.md)) |
 | `docs/work/`                                      | Mỗi tính năng một file việc: kế hoạch, quyết định, kết quả kiểm chứng     |
 
@@ -130,11 +134,11 @@ Bảo mật: xem [SECURITY.md](SECURITY.md).
 | Media (U5)                                              | [docs/u5-media/](docs/u5-media/)                                                                                                                        |
 | Quản lý nội dung trong admin (U6, đã deploy)            | [docs/u6-admin-content/](docs/u6-admin-content/)                                                                                                        |
 | Vận hành production (tổng quan)                         | [docs/operation/README.md](docs/operation/README.md), [deploy/README.md](deploy/README.md)                                                              |
-| Guideline kỹ thuật ban đầu                              | [01-guideline-ky-thuat.md](docs/01-guideline-ky-thuat.md)                                                                                               |
+| Guideline kỹ thuật (theo code hiện tại)                 | [01-guideline-ky-thuat.md](docs/01-guideline-ky-thuat.md)                                                                                               |
 | Quy trình làm việc                                      | [workflow.vi.md](docs/workflow.vi.md) (tiếng Anh: [workflow.md](docs/workflow.md))                                                                      |
 | Thứ tự và trạng thái các Unit                           | [roadmap.md](docs/roadmap.md)                                                                                                                           |
 
-Khi guideline ban đầu khác với tài liệu Inception hoặc Construction đã duyệt, lấy tài liệu đã duyệt.
+Các tài liệu Inception và Construction là bản đã duyệt tại thời điểm làm, không cập nhật theo code. Khi chúng khác với code thì code đúng; khi khác với một [ADR](docs/adr/README.md) mới hơn thì ADR đúng.
 
 ## Làm tiếp với Claude Code
 

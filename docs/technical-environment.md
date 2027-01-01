@@ -10,29 +10,29 @@
 ## Stack đã chốt
 | Tầng | Công nghệ |
 | --- | --- |
-| Public site | Next.js (fork `dillionverma/portfolio` – Magic UI, shadcn/ui, Tailwind), ISR + revalidateTag, output standalone |
-| Admin | Vite + React (fork `satnaing/shadcn-admin`), TanStack Router/Query, React Hook Form + Zod, client sinh từ OpenAPI, runtime config `/config.js`, nginx-unprivileged :8080 |
-| Backend | .NET 10 Minimal API, Clean Architecture rút gọn (Api/Application/Domain/Infrastructure), EF Core 10 + Npgsql, ASP.NET Core Identity (cookie + TOTP 2FA), FluentValidation, Serilog → Seq, HybridCache, Output Caching, Rate Limiting, QuestPDF, Scalar |
-| Database | PostgreSQL 17 **trên host** (đang phục vụ Odoo), database và user riêng cho portfolio (Guid v7, snake_case, soft delete posts/projects) |
-| Object storage | RustFS 1.1 (S3 API, `AWSSDK.S3` với ForcePathStyle, checksum WHEN_REQUIRED); backup rclone → Cloudflare R2 |
-| Analytics | Umami self-hosted (PostgreSQL), event tùy chỉnh, UTM |
-| Test | xUnit + Testcontainers; Vitest + RTL + MSW; Playwright (+ axe, screenshot); Lighthouse CI |
-| CI/CD | GitHub Actions + GHCR. `ci.yml` tự động cho PR (dotnet build, lint, typecheck). `test.yml`, `deploy.yml`, `rollback.yml` chạy tay. Deploy SSH qua Cloudflare Access |
+| Public site | Next.js 16 (khởi từ `dillionverma/portfolio`, đã thiết kế lại), Tailwind, cache theo tag + revalidateTag, output standalone |
+| Admin | Vite + React, React Router, Tailwind, component tự viết, client sinh từ OpenAPI, runtime config `/config.js`, nginx-unprivileged :8080 |
+| Backend | .NET 10 Minimal API, Clean Architecture rút gọn (Api/Application/Domain/Infrastructure), EF Core 10 + Npgsql, đăng nhập tự viết (cookie phiên + TOTP 2FA), Serilog → Seq, Rate Limiting, QuestPDF, Markdig, SkiaSharp, Scalar |
+| Database | PostgreSQL 17 **trên host** (đang phục vụ Odoo), database và user riêng cho portfolio (Guid v7, snake_case, soft delete) |
+| Object storage | RustFS 1.1 (S3 API, `AWSSDK.S3` với ForcePathStyle, checksum WHEN_REQUIRED); backup sang Cloudflare R2 chưa làm |
+| Analytics | Chưa làm (U9); dự kiến Umami self-hosted |
+| Test | xUnit + Testcontainers; Vitest + RTL + MSW; Playwright (+ axe, screenshot); Lighthouse (`scripts/lighthouse.ps1`) |
+| CI/CD | GitHub Actions + GHCR. `ci.yml` tự động cho PR (build, format, lint, typecheck, test, contract, quét secret). `test.yml`, `deploy.yml`, `rollback.yml` chạy tay; `nightly.yml` chạy hằng đêm. Deploy SSH qua Cloudflare Access |
 
 ## Hạ tầng
 - VPS Ubuntu 26.04 (`vpssieutoc`), **4 vCPU / 8 GB RAM**, Docker Compose tại `/opt/portfolio`, không service nào publish port.
 - PostgreSQL 17 dùng instance host (không container `postgres` riêng); container kết nối qua Docker bridge theo runbook Bước 5–6.
-- Cloudflare: DNS, Tunnel (`vps-portfolio`, đã chạy), Zero Trust Access (admin/stats/logs/storage), WAF, Turnstile, R2 (backup), Email Routing.
+- Cloudflare: DNS, Tunnel (`vps-portfolio`, đã chạy), Zero Trust Access (admin), WAF, Turnstile, Email Routing; R2 cho backup chưa làm.
 - UFW chỉ mở SSH (LIMIT). Trên VPS đã có Odoo (`odoo-school`) và site cũ qua Nginx host — không được làm ảnh hưởng.
 
 ## Hostname
-`tienanh2709.id.vn` (web, EN ở `/`, VI ở `/vi`; dùng từ bolt đầu), `portfolio-admin.tienanh2709.id.vn` (admin). Các hostname api, stats (umami), logs (seq), cdn (rustfs bucket media), storage (rustfs console) chốt ở Inception, dự kiến dạng `portfolio-<tên>.tienanh2709.id.vn`. (`yourname.dev` trong guideline chỉ là placeholder.)
+`tienanh2709.id.vn` (web, EN ở `/`, VI ở `/vi`; dùng từ bolt đầu), `portfolio-admin.tienanh2709.id.vn` (admin). Ảnh và API đi qua đường dẫn `/api/...`; RustFS không có hostname riêng. Route cụ thể ở repo private `portfolio-runbook`.
 
 ## Bảo vệ public site
 Cloudflare xác minh bot (Bot Fight Mode) + rate limit theo IP trên mọi trang public; tải CV PDF có rate limit; form liên hệ có Turnstile + rate limit.
 
 ## Bảo mật
-Hai lớp cho admin (Access + Identity 2FA); secrets ở GitHub Environments và `.env` quyền 600; Dependabot, CodeQL hằng tuần, Trivy; CSP/HSTS.
+Hai lớp cho admin (Access + Identity 2FA); secrets ở GitHub Environments và `.env` quyền 600; Dependabot, CodeQL (default setup của GitHub), Trivy; CSP/HSTS.
 
 ## Verification command
-`pwsh -File scripts/verify.ps1` (dotnet build -warnaserror, dotnet test, pnpm lint/typecheck/test).
+`pwsh -File scripts/verify.ps1` (build `-warnaserror`, format, lint, typecheck, test, coverage, contract, quét secret, kích thước bundle).

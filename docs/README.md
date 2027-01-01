@@ -1,10 +1,12 @@
 # Mục lục tài liệu
 
-Cập nhật 21/12/2026. Quy trình làm việc: [workflow.md](workflow.md) (tiếng Anh, cho người đọc ngoài) và [workflow.vi.md](workflow.vi.md). Thứ tự và trạng thái các Unit: [roadmap.md](roadmap.md). Mỗi tính năng từ 21/12/2026 có một file việc trong [work/](work/).
+Cập nhật 01/01/2027. Quy trình làm việc: [workflow.md](workflow.md) (tiếng Anh, cho người đọc ngoài) và [workflow.vi.md](workflow.vi.md). Thứ tự và trạng thái các Unit: [roadmap.md](roadmap.md). Mỗi tính năng từ 21/12/2026 có một file việc trong [work/](work/).
 
 Các thư mục theo giai đoạn và theo intent bên dưới là tài liệu đã duyệt của giai đoạn dùng AI-DLC đầy đủ (02–19/12/2026). Bản ghi gốc (`aidlc/`: câu hỏi, review, audit) đã lưu ở tag git `aidlc-archive-2026-12`.
 
 ## Tài liệu nền
+
+Tài liệu đang dùng, sửa theo code: [01-guideline-ky-thuat.md](01-guideline-ky-thuat.md), [technical-environment.md](technical-environment.md), [operation/README.md](operation/README.md), [../deploy/README.md](../deploy/README.md), [roadmap.md](roadmap.md). Các thư mục theo giai đoạn và intent là bản lưu, không cập nhật.
 
 - [vision.md](vision.md), [technical-environment.md](technical-environment.md): đầu vào của AI-DLC.
 - [hotfix-portfolio-review/README.md](hotfix-portfolio-review/README.md) (đợt sửa theo review 19/12/2026, làm ngoài AI-DLC), [adr/README.md](adr/README.md) (log ADR chung, tiếng Anh), [01-guideline-ky-thuat.md](01-guideline-ky-thuat.md), [03-quy-trinh-ai-dlc.md](03-quy-trinh-ai-dlc.md) (quy trình AI-DLC đầy đủ, đã lưu trữ).
