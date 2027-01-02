@@ -33,7 +33,11 @@ public sealed record CvSourceProject(
     DateOnly? StartMonth = null,
     DateOnly? EndMonth = null,
     IReadOnlyList<ProjectMetric>? Metrics = null,
-    int? HomeCaseOrder = null);
+    int? HomeCaseOrder = null,
+    bool ShownVi = true,
+    bool ShownEn = true,
+    Guid Id = default,
+    string Slug = "");
 
 /// <summary>Everything a CV of either language is made from, in display order (BR4.3).</summary>
 public sealed record CvSource(

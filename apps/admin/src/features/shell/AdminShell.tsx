@@ -114,7 +114,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
               />
             </aside>
           )}
-          <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 overflow-x-hidden p-4 sm:p-6">
+          {/* A screen marked `data-wide` (CV Studio: editor, PDF preview and colours side by side) gets more room. */}
+          <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 overflow-x-hidden p-4 has-data-wide:max-w-[96rem] sm:p-6">
             {children}
           </main>
         </div>

@@ -61,6 +61,29 @@ public sealed partial class CvPdfService : ICvPdfService
         }
     }
 
+    public async Task<CvPdfDocument?> TryRenderAsync(CvData data, TimeSpan gateWait, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        if (!await _gate.WaitAsync(gateWait, cancellationToken))
+        {
+            return null;
+        }
+
+        // Without the token: once started, the work must run to its end to give the gate back.
+        var work = Task.Run(() =>
+        {
+            try
+            {
+                return new CvPdfDocument(CvContentFingerprint.Compute(data), _renderer.Render(data), FileNameFor(data));
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        });
+        return await work.WaitAsync(_timeout, cancellationToken);
+    }
+
     /// <summary>A file name of lower case letters, digits and hyphens, without accents: <c>nguyen-tien-anh-cv-vi.pdf</c>.</summary>
     public static string FileNameFor(CvData data)
     {

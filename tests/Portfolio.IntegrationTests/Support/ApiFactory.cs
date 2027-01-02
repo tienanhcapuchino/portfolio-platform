@@ -41,6 +41,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     /// <summary>A replacement for the real bot check (it would call Cloudflare); null keeps the real one.</summary>
     public ITurnstileVerifier? TurnstileVerifier { get; set; }
 
+    /// <summary>Replacements of services of one test; null keeps the real ones.</summary>
+    public Action<IServiceCollection>? ReplaceServices { get; set; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(Environment);
@@ -83,6 +86,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
                 services.RemoveAll<ITurnstileVerifier>();
                 services.AddSingleton(TurnstileVerifier);
             }
+
+            ReplaceServices?.Invoke(services);
         });
     }
 

@@ -56,6 +56,29 @@ public sealed class CvProjectsTests
     }
 
     [Fact]
+    public void A_project_hidden_in_a_language_is_left_out_and_takes_no_case_place_there()
+    {
+        var source = CvSamples.Source(
+            CvSamples.Profile(),
+            projects:
+            [
+                CvSamples.Project(title: new LocalizedText("Ẩn EN", "Hidden EN")) with { HomeCaseOrder = 1, ShownEn = false },
+                CvSamples.Project(title: new LocalizedText("Ẩn VI", "Hidden VI")) with { ShownVi = false },
+                Case() with { HomeCaseOrder = 2 },
+                Case() with { HomeCaseOrder = 3 },
+                Case() with { HomeCaseOrder = 4 },
+            ]);
+
+        var en = CvSamples.Data(source, CvLanguage.En).ProjectList;
+        var vi = CvSamples.Data(source, CvLanguage.Vi).ProjectList;
+
+        Assert.DoesNotContain(en, item => item.Title == "Hidden EN");
+        Assert.DoesNotContain(vi, item => item.Title == "Ẩn VI");
+        Assert.All(en.Take(3), item => Assert.NotNull(item.Url));
+        Assert.Contains(vi, item => item.Title == "Ẩn EN");
+    }
+
+    [Fact]
     public void A_source_without_projects_gives_a_cv_without_projects()
     {
         Assert.Empty(CvSamples.Data().ProjectList);

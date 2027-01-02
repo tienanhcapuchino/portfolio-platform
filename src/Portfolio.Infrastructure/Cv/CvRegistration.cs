@@ -12,6 +12,10 @@ public static class CvRegistration
     public static IServiceCollection AddPortfolioCv(this IServiceCollection services)
     {
         services.AddScoped<ICvDataReader, CvDataReader>();
+        services.AddScoped<ICvLayoutRepository, CvLayoutRepository>();
+        services.AddScoped<CvLayoutService>();
+        services.AddScoped<ICvPaletteRepository, CvPaletteRepository>();
+        services.AddScoped<CvPaletteService>();
         services.AddSingleton<ICvPdfRenderer, QuestPdfCvRenderer>();
         services.AddSingleton<ICvPdfService>(provider => ActivatorUtilities.CreateInstance<CvPdfService>(provider));
         services.AddSingleton<ICvDownloadedHandler, LoggingCvDownloadedHandler>();

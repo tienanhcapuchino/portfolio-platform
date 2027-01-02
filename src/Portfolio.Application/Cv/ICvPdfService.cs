@@ -11,4 +11,10 @@ public sealed record CvPdfDocument(string Fingerprint, byte[] Content, string Fi
 public interface ICvPdfService
 {
     Task<CvPdfDocument> GetAsync(CvData data, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Makes a PDF that is not kept, for a preview; null when the renderer stays busy for <paramref name="gateWait"/>, so a
+    /// preview never queues behind the downloads.
+    /// </summary>
+    Task<CvPdfDocument?> TryRenderAsync(CvData data, TimeSpan gateWait, CancellationToken cancellationToken);
 }

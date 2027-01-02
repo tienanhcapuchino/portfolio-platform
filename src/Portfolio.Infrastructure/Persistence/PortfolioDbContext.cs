@@ -8,6 +8,7 @@ using Portfolio.Infrastructure.Admin;
 using Portfolio.Infrastructure.Branding;
 using Portfolio.Infrastructure.Contact;
 using Portfolio.Infrastructure.Content;
+using Portfolio.Infrastructure.Cv;
 using Portfolio.Infrastructure.Media;
 
 namespace Portfolio.Infrastructure.Persistence;
@@ -62,6 +63,10 @@ public class PortfolioDbContext : DbContext
 
     public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
 
+    public DbSet<CvLayoutRecord> CvLayouts => Set<CvLayoutRecord>();
+
+    public DbSet<CvPalette> CvPalettes => Set<CvPalette>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -70,6 +75,7 @@ public class PortfolioDbContext : DbContext
         modelBuilder.ApplyContactModel();
         modelBuilder.ApplyMediaModel();
         modelBuilder.ApplyBrandingModel();
+        modelBuilder.ApplyCvLayoutModel();
         modelBuilder.ApplyPortfolioConventions();
     }
 }

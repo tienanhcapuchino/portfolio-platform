@@ -116,5 +116,13 @@ export default defineConfig({
       dependencies: ['admin-branding-login'],
       use: { ...devices['Desktop Chrome'] },
     },
+    // u12-cv-studio: signs in with the same account and changes the public CV for a while, so it runs last; it publishes
+    // the default layout again at its end.
+    {
+      name: 'admin-cv-studio',
+      testMatch: /admin-u12-cv-studio\.spec\.ts/,
+      dependencies: ['web-branding', 'chromium'],
+      use: { ...devices['Desktop Chrome'] },
+    },
   ],
 });

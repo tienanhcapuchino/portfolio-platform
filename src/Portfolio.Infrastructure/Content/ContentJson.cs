@@ -30,17 +30,31 @@ internal static class ContentJson
                     list => Deserialize<T>(Serialize(list))));
 
     /// <summary>One optional document (the flow scenario of a project) as JSONB; no document is SQL NULL.</summary>
-    public static void IsJsonDocument<T>(this PropertyBuilder<T?> property)
+    /// <remarks>With <paramref name="unreadable"/>, a stored document that cannot be read is that value instead of an error.</remarks>
+    public static void IsJsonDocument<T>(this PropertyBuilder<T?> property, T? unreadable = null)
         where T : class =>
         property
             .HasColumnType("jsonb")
             .HasConversion(
                 value => value == null ? null : JsonSerializer.Serialize(value, Options),
-                json => json == null ? null : JsonSerializer.Deserialize<T>(json, Options),
+                json => json == null ? null : Read(json, unreadable),
                 new ValueComparer<T?>(
                     (left, right) => JsonSerializer.Serialize(left, Options) == JsonSerializer.Serialize(right, Options),
                     value => JsonSerializer.Serialize(value, Options).GetHashCode(StringComparison.Ordinal),
                     value => value == null ? null : JsonSerializer.Deserialize<T>(JsonSerializer.Serialize(value, Options), Options)));
+
+    private static T? Read<T>(string json, T? unreadable)
+        where T : class
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<T>(json, Options);
+        }
+        catch (JsonException) when (unreadable is not null)
+        {
+            return unreadable;
+        }
+    }
 
     private static string Serialize<T>(IReadOnlyList<T> list) => JsonSerializer.Serialize(list, Options);
 

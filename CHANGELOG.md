@@ -6,6 +6,15 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ## [Unreleased]
 
+### U12 CV Studio
+
+- API for the layout of the CV PDF, per language: draft, preview, publish and one step back (`/api/admin/cv-layout/{lang}`), with a Professional template beside Classic, colours, the order of the sections, chosen projects and freelance (ADR-0048). The public PDF does not change until a layout is published.
+- Admin: a "CV layout" screen (CV Studio): template, order and visibility of the sections, freelance, chosen cases, colour sets and the five colours of each language, a PDF.js preview of the real PDF, draft kept across reloads, publish with a summary and restore of the one before.
+- Colour sets of the CV (`/api/admin/cv-palettes`): two of the templates in code, the owner's own in the database (two to start with).
+- One migration, `AddCvLayouts`: new tables `cv_layouts` and `cv_palettes`.
+- Admin nginx serves `.mjs` files as JavaScript (the PDF.js worker); the admin bundle budget counts PDF.js apart (550 KB gzip) and `.mjs` files.
+- Fix: the CV PDF lists a project only in the languages it is published in; one unpublished in a language but still holding its text was printed there.
+
 ### Dependency alerts
 
 - Security: pnpm overrides raise `js-yaml` to 4.3.3 and `minimatch` 11.x to 11.0.25 or later, closing four Dependabot alerts in transitive packages of the dev tools.

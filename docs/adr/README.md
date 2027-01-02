@@ -26,7 +26,7 @@ Source: [docs/inception/domain-design/decisions.md](../inception/domain-design/d
 | ADR-0010 | Keep database backups for 7 days; deleted contact messages can persist in backups for up to 7 more days. | Deleted personal data disappears quickly, with only 7 restore points. | Accepted (backups not yet implemented) |
 | ADR-0011 | Backup failures are detected with an external heartbeat monitor. | Catches both a failed job and a dead VPS; adds a dependency on an external service. | Accepted (not yet implemented) |
 | ADR-0012 | Privacy policy covers the contact form, cookieless analytics and Cloudflare/Turnstile; no cookie banner. | No banner, but the policy must be revisited if tracking is ever added. | Accepted |
-| ADR-0013 | The CV PDF is generated from the same data as the CV page; a download emits an event to Analytics. | Page and PDF cannot drift; PDF generation costs CPU on the shared VPS. | Accepted |
+| ADR-0013 | The CV PDF is generated from the same data as the CV page; a download emits an event to Analytics. | Page and PDF cannot drift; PDF generation costs CPU on the shared VPS. | Amended by ADR-0048 |
 
 ## Admin login and shell (intent `261209-admin-auth-shell`)
 
@@ -101,6 +101,7 @@ Source: [docs/u11-site-branding/inception/domain-design/decisions.md](../u11-sit
 | <a id="adr-0045"></a>ADR-0045 | Flow simulation: fixed renderers in code, scenario as versioned JSON in `jsonb`, shared `packages/flow-sim` ([record](0045-flow-simulation.md)). | Owner edits the words in the admin; the drawing cannot drift between web and admin. | Accepted |
 | <a id="adr-0046"></a>ADR-0046 | Public pages are held by screenshots of the site itself (`web-visual.spec.ts`); the comparison with the prototype is removed ([record](0046-visual-snapshots.md)). | A new difference shows at once instead of drowning among old ones. | Accepted |
 | <a id="adr-0047"></a>ADR-0047 | Lighthouse measures seven pages in the default look, in a job of its own, with no CPU limit on the browser; it does not block the publish yet ([record](0047-lighthouse-measurement.md)). | A CPU quota and a theme proxy inside the measuring process made the scores move. | Accepted |
+| <a id="adr-0048"></a>ADR-0048 | The owner configures the CV PDF (two templates in code, colours, sections, chosen projects, freelance); preview with PDF.js and a bundle budget of its own ([record](0048-cv-layout.md)). | The PDF may differ from the CV page in sections and order. Amends ADR-0013. | Accepted |
 
 ## Known gaps
 

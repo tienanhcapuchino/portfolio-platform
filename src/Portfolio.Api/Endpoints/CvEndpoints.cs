@@ -40,6 +40,7 @@ public sealed class CvEndpoints : IEndpointModule
     private static async Task<IResult> DownloadAsync(
         HttpContext http,
         ICvDataReader reader,
+        ICvLayoutRepository layouts,
         ICvPdfService service,
         ICvDownloadedPublisher publisher,
         TimeProvider clock)
@@ -51,7 +52,8 @@ public sealed class CvEndpoints : IEndpointModule
         }
 
         // The same rule as the availability flag decides whether there is a CV (PS36).
-        var data = CvAvailability.Build(await reader.ReadAsync(http.RequestAborted), language);
+        var source = await reader.ReadAsync(http.RequestAborted);
+        var data = CvAvailability.Build(source, language, await layouts.GetPublishedAsync(language, http.RequestAborted));
         if (data is null)
         {
             return new Problem(StatusCodes.Status404NotFound, ErrorCodes.CvUnavailable);

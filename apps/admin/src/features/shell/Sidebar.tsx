@@ -17,6 +17,7 @@ export const SIDEBAR_ITEMS: readonly { key: MessageKey; to?: string }[] = [
   { key: 'nav.blog' },
   { key: 'nav.media', to: '/media' },
   { key: 'nav.branding', to: '/branding' },
+  { key: 'nav.cvStudio', to: '/cv-studio' },
   { key: 'nav.messages', to: '/messages' },
   { key: 'nav.launchCheck' },
 ];

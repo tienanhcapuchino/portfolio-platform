@@ -27,9 +27,10 @@ public sealed class ContentSchemaTests(PostgresFixture postgres)
         // The six content tables, plus the two tables the admin login migration (u1-password-login) adds and the
         // three of the second factor (u2-two-factor: pending_logins, recovery_codes, totp_credentials) and the security trail
         // (u3-lockout-limits: security_events) and the contact messages (u1-contact-api: contact_messages) and the
-        // media library (u5-media: media, media_usages) and the settings of the look of the site (u11-site-branding: site_settings).
+        // media library (u5-media: media, media_usages) and the settings of the look of the site (u11-site-branding: site_settings)
+        // and the CV arrangement with its colour sets (u12-cv-studio: cv_layouts, cv_palettes).
         Assert.Equal(
-            "__ef_migrations_history,admin_account,admin_session,contact_messages,experiences,media,media_usages,pending_logins,posts,profile,projects,"
+            "__ef_migrations_history,admin_account,admin_session,contact_messages,cv_layouts,cv_palettes,experiences,media,media_usages,pending_logins,posts,profile,projects,"
             + "recovery_codes,security_events,site_pages,site_settings,skills,totp_credentials",
             tables);
         // Compared as sets: the order of a database sort depends on its collation, which is not the point of this test.

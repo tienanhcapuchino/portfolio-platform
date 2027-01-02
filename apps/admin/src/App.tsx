@@ -15,6 +15,7 @@ import { ProjectListPage } from '@/features/content/ProjectListPage';
 import { SitePageEditorPage } from '@/features/content/SitePageEditorPage';
 import { SitePageListPage } from '@/features/content/SitePageListPage';
 import { SkillListPage } from '@/features/content/SkillListPage';
+import { CvStudioPage } from '@/features/cv-studio/CvStudioPage';
 import { MediaPage } from '@/features/media/MediaPage';
 import { MessagesScreen } from '@/features/messages/MessagesScreen';
 import { AdminShell } from '@/features/shell/AdminShell';
@@ -64,6 +65,7 @@ export function App({ config, api }: { config: RuntimeConfig | null; api?: AuthA
                     <Route path="/messages/:id?" element={<MessagesScreen />} />
                     <Route path="/media" element={<MediaPage config={config} />} />
                     <Route path="/branding" element={<BrandingSettingsPage config={config} />} />
+                    <Route path="/cv-studio" element={<CvStudioPage config={config} />} />
                     <Route path="/projects" element={<ProjectListPage config={config} />} />
                     <Route path="/projects/:id" element={<ProjectEditorPage config={config} />} />
                     <Route path="/pages" element={<SitePageListPage config={config} />} />

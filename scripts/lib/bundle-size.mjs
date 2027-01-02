@@ -9,6 +9,7 @@ import { gzipSync } from 'node:zlib';
 export const BUDGET_BYTES = 150 * 1024;
 // The admin is one Vite single page: everything its `index.html` and its chunks load counts.
 export const ADMIN_BUDGET_BYTES = 250 * 1024;
+export const ADMIN_PDF_BUDGET_BYTES = 550 * 1024;
 
 /** The chunk lists of one page, from its `page_client-reference-manifest.js`. */
 export function entryChunks(manifestSource) {
@@ -64,21 +65,36 @@ export function measure(nextDirectory) {
   return results.sort((a, b) => b.bytes - a.bytes);
 }
 
-/** Gzip size of every JavaScript file of a Vite build (`dist/assets`), as one single figure. */
+// PDF.js of the CV preview (U12) is loaded only by that screen: its chunk and its worker have a budget of their own.
+const isPdfJs = (name) => name.startsWith('pdfjs-') || name.startsWith('pdf.worker');
+
+/** Gzip size of the JavaScript of a Vite build (`dist/assets`): everything but PDF.js, then PDF.js when there is any. */
 export function measureViteDist(distDirectory) {
   const assets = join(distDirectory, 'assets');
   const files = existsSync(assets)
-    ? readdirSync(assets).filter((name) => name.endsWith('.js'))
+    ? readdirSync(assets).filter((name) => /\.m?js$/.test(name))
     : [];
   if (files.length === 0) {
     throw new Error(`no JavaScript file in ${assets}`);
   }
-  const bytes = files.reduce((sum, name) => sum + gzipSize(join(assets, name)), 0);
-  return [{ route: 'admin (all chunks)', bytes }];
+  const total = (names) => names.reduce((sum, name) => sum + gzipSize(join(assets, name)), 0);
+  const results = [
+    {
+      route: 'admin (all chunks)',
+      bytes: total(files.filter((name) => !isPdfJs(name))),
+      budget: ADMIN_BUDGET_BYTES,
+    },
+  ];
+  const pdf = files.filter(isPdfJs);
+  if (pdf.length > 0) {
+    results.push({ route: 'admin (PDF.js)', bytes: total(pdf), budget: ADMIN_PDF_BUDGET_BYTES });
+  }
+  return results;
 }
 
+/** The results over their own budget, or over `budget` when they name none. */
 export function overBudget(results, budget = BUDGET_BYTES) {
-  return results.filter((result) => result.bytes > budget);
+  return results.filter((result) => result.bytes > (result.budget ?? budget));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -99,11 +115,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for (const result of adminResults) {
       console.log(`${(result.bytes / 1024).toFixed(1).padStart(7)} KB  ${result.route}`);
     }
-    if (overBudget(adminResults, ADMIN_BUDGET_BYTES).length > 0) {
-      console.error(`the admin is over the budget of ${ADMIN_BUDGET_BYTES / 1024} KB`);
+    const over = overBudget(adminResults);
+    if (over.length > 0) {
+      for (const result of over) {
+        console.error(`${result.route} is over the budget of ${result.budget / 1024} KB`);
+      }
       process.exit(1);
     }
-    console.log(`the admin is within ${ADMIN_BUDGET_BYTES / 1024} KB`);
+    console.log('the admin is within its budgets');
     process.exit(0);
   }
   const results = measure(directory);
