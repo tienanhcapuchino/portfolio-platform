@@ -1,0 +1,152 @@
+# The restore drill on a development machine (FR11.3, docs/runbooks/restore.md), run by scripts/restore-drill.ps1.
+# A stack of its own: project, network and volumes are not the ones of development or production, nothing publishes a
+# port, and everything, with the restored data, is removed when the drill ends.
+name: portfolio-drill
+# It holds to the same rules as every Compose file of the repository (scripts/checks/compose-rules.ps1): limits, log
+# rotation, restart policies, and secrets only under the names and in the services that may have them. The restore runs
+# in a service named "backup": it is that image, with that service's limits, as "release.sh restore-*" runs it.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+x-health: &health
+  interval: 30s
+  timeout: 5s
+  retries: 5
+  start_period: 120s
+  start_interval: 2s
+
+services:
+  # As on the server: the application logs in as "portfolio", which owns its database and is no superuser (the
+  # migrator and the readiness check refuse one). init-loaddb.sql makes it.
+  db:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: drilladmin
+      # Reachable only from inside the drill network, and the data is thrown away.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - ./load/init-loaddb.sql:/docker-entrypoint-initdb.d/init-loaddb.sql:ro
+    restart: unless-stopped
+    healthcheck:
+      # Over TCP: the temporary server of the first initialisation only listens on a socket.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, portfolio, -d, portfolio]
+      <<: *health
+    mem_limit: 512m
+    cpus: 1
+    logging: *logging
+
+  rustfs:
+    image: rustfs/rustfs:1.1.0@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?run scripts/restore-drill.ps1}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?run scripts/restore-drill.ps1}
+      RUSTFS_CONSOLE_ENABLE: 'false'
+    volumes:
+      - mediadata:/data
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:9000/health']
+      <<: *health
+    mem_limit: 192m
+    cpus: 1
+    logging: *logging
+
+  # deploy/backup/restore.sh, the same as "release.sh restore-db | restore-media" runs on the server.
+  backup:
+    image: portfolio-drill-backup:local
+    build:
+      context: ..
+      dockerfile: deploy/backup.Dockerfile
+    profiles: [tool]
+    entrypoint: [/opt/backup/restore.sh]
+    environment:
+      PORTFOLIO_CONNECTION_STRING: ${PORTFOLIO_CONNECTION_STRING:?run scripts/restore-drill.ps1}
+      RESTIC_REPOSITORY: ${BACKUP_REPOSITORY:-}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:-}
+      AWS_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      AWS_DEFAULT_REGION: auto
+      RESTORE_READ_ONLY: '1'
+      BACKUP_RUSTFS_IMAGE: rustfs/rustfs:1.1.0@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    volumes:
+      - type: volume
+        source: mediadata
+        target: /restore
+      # Only used with -LocalRepository.
+      - ${DRILL_REPOSITORY_DIR:?run scripts/restore-drill.ps1}:/repo:ro
+    restart: 'no'
+    mem_limit: 256m
+    cpus: 0.5
+    logging: *logging
+
+  migrator:
+    image: portfolio-drill-migrator:local
+    build:
+      context: ..
+      dockerfile: deploy/migrator.Dockerfile
+    environment:
+      ConnectionStrings__Portfolio: ${PORTFOLIO_CONNECTION_STRING}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+    mem_limit: 256m
+    cpus: 1
+    logging: *logging
+
+  api:
+    image: portfolio-drill-api:local
+    build:
+      context: ..
+      dockerfile: deploy/api.Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Portfolio: ${PORTFOLIO_CONNECTION_STRING}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET:?run scripts/restore-drill.ps1}
+      Media__Endpoint: http://rustfs:9000
+      Media__Bucket: ${MEDIA_BUCKET:-portfolio-media}
+      Media__AccessKey: ${RUSTFS_ACCESS_KEY}
+      Media__SecretKey: ${RUSTFS_SECRET_KEY}
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/health/ready']
+      <<: *health
+    mem_limit: 640m
+    cpus: 2
+    logging: *logging
+
+  web:
+    image: portfolio-drill-web:local
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    environment:
+      API_INTERNAL_URL: http://api:8080
+      SITE_URL: http://web:3000
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET}
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:3000/api/health']
+      <<: *health
+    mem_limit: 448m
+    cpus: 1.5
+    logging: *logging
+
+networks:
+  default:
+    name: portfolio-drill
+
+volumes:
+  mediadata:
+    name: portfolio-drill_mediadata

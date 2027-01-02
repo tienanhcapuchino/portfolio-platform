@@ -42,9 +42,9 @@ ADR: [0049](../adr/0049-backup-implementation.md). Thực hiện ADR-0010 và AD
 - [x] AC4 Profile tắt: deploy chạy như hôm nay. Profile bật mà thiếu biến: preflight dừng trước migrate, nêu tên biến, không in giá trị.
 - [x] AC5 Rollback về SHA trước khi có backup vẫn chạy được.
 - [x] AC6 `release.sh backup-init | backup-now | backup-list | restore-db <id> | restore-media <id>` chỉ đụng database portfolio và volume `portfolio_mediadata`.
-- [ ] AC7 `backup-check.yml` đỏ khi snapshot `db` cũ hơn 26 giờ, số dòng lệch manifest, `restic check` media lỗi hoặc snapshot media rỗng.
-- [ ] AC8 `/api/health/ready` trả 200 khi api sẵn sàng, 503 khi không (kể cả quá 3 giây), chỉ tên check và kết quả, `no-store`.
-- [ ] AC9 `external-probe.yml` đỏ khi domain còn dưới 30 ngày hoặc chứng chỉ của một trong hai host còn dưới 14 ngày.
+- [x] AC7 `backup-check.yml` đỏ khi snapshot `db` cũ hơn 26 giờ, số dòng lệch manifest, `restic check` media lỗi hoặc snapshot media rỗng.
+- [x] AC8 `/api/health/ready` trả 200 khi api sẵn sàng, 503 khi không (kể cả quá 3 giây), chỉ tên check và kết quả, `no-store`.
+- [x] AC9 `external-probe.yml` đỏ khi domain còn dưới 30 ngày hoặc chứng chỉ của một trong hai host còn dưới 14 ngày.
 - [x] AC10 Có runbook khôi phục lên VPS mới (ô ghi thời gian) và `restore-drill.ps1` không đụng volume của stack dev.
 
 ## Thiết kế
@@ -86,9 +86,9 @@ Mỗi bước đụng hạ tầng hoặc secret chạy `/review` trước khi gi
 - [x] **B0** Duyệt file này và ADR-0049; thêm dòng 0049 vào `docs/adr/README.md`.
 - [x] **B1** Image, script, service (AC1–AC4) · `deploy/backup.Dockerfile`, `deploy/backup/{backup.sh,disk.sh,crontab}`, `docker-compose.yml`, `compose-rules.ps1`, `.env.example`, `deploy/README.md`, `test.yml`, `release.ps1`, `prune-ghcr.ps1` · test: `scripts/tests/backup.tests.ps1` (mới; `pg_dump`, `psql`, `restic`, `curl` giả; thêm vào `verify.ps1`), sửa `u1-repo-rules.tests.ps1`.
 - [x] **B2** `release.sh` (AC4, AC6; AC5 đã làm trong B1; preflight kiểm cả dạng chuỗi kết nối: `Host=…;Port=…;Database=…;Username=…;Password=…`, không ngoặc) · test trong `deployment-pipeline.tests.ps1`: rollback với release không có `backup`, preflight thiếu biến, lệnh restore chỉ đụng đúng project.
-- [ ] **B3** `.github/workflows/backup-check.yml`, `scripts/backup/check-restore.ps1` (AC7) · test: hàm so manifest. Environment `backup-check` chỉ cho nhánh `main`, lịch `0 21 * * 6` (CN 04:00 VN).
-- [ ] **B4** `apps/web/src/app/api/health/ready/route.ts` (AC8) và `.github/workflows/external-probe.yml` + script (AC9) · test: vitest cho 200, 503, timeout, không lộ thêm trường.
-- [ ] **B5** (AC10) `docs/runbooks/restore.md`, `scripts/restore-drill.ps1`, `deploy/docker-compose.drill.yml`; cập nhật `docs/operation/README.md`, guideline §13, `roadmap.md`, `technical-environment.md`, Known gaps, trạng thái ADR-0010/0011, CHANGELOG.
+- [x] **B3** `.github/workflows/backup-check.yml`, `scripts/backup/check-restore.ps1` (AC7) · test: hàm so manifest. Environment `backup-check` chỉ cho nhánh `main`, lịch `0 22 * * 6` (CN 05:00 VN; chủ dự án đổi từ 04:00 ngày 02/01), log chỉ in tên bảng và đúng/lệch, không in số dòng (chủ dự án quyết ngày 02/01).
+- [x] **B4** `apps/web/src/app/api/health/ready/route.ts` (AC8) và `.github/workflows/external-probe.yml` + script (AC9) · test: vitest cho 200, 503, timeout, không lộ thêm trường.
+- [x] **B5** (AC10) `docs/runbooks/restore.md`, `scripts/restore-drill.ps1`, `deploy/docker-compose.drill.yml`; cập nhật `docs/operation/README.md`, guideline §13, `roadmap.md`, `technical-environment.md`, Known gaps, trạng thái ADR-0010/0011, CHANGELOG.
 
 Gộp một lô deploy: B1, B2, B4. B3 và B5 không chạy trên VPS nên có thể sau.
 
@@ -128,13 +128,43 @@ Chưa kiểm được: upload lên R2 thật, và quét Trivy của image (CI l�
 | Ghi chú: phiên bản RustFS, lock restic, chú thích sau `COMPOSE_PROFILES` | cảnh báo khi lệch bản; `restic unlock` trước khi kiểm; bỏ chú thích |
 | Ghi chú: mật khẩu và mã khôi phục cũ sống lại sau restore database | đưa vào runbook B5 |
 
-Chưa kiểm được: `release.sh` với Docker Compose thật (`run --name --volume` trên volume đang gắn ro, `up` chạy lại migrator). Lượt diễn tập B5 phải kiểm.
+Chưa kiểm được: `release.sh` với Docker Compose thật (`run --name --volume` trên volume đang gắn ro, `up` chạy lại migrator). Drill không gọi `release.sh`, nên kiểm tay trên máy chủ sau deploy (`docs/runbooks/restore.md`).
+
+**B4, 02/01, agent reviewer.** Không có lỗi phải sửa (endpoint không lộ gì, không gây tải quá mức, probe không có đường xanh giả). Đã sửa: timeout cho TLS handshake; in nguồn của ngày hết hạn domain; cache tính bằng đồng hồ đơn điệu; test giữ bước chạy probe.
+
+**B3, 02/01, agent reviewer.** Không có lỗi phải sửa.
+
+| Phát hiện | Xử lý |
+| --- | --- |
+| Đếm cả thư mục là file ảnh | `restic ls --json`, chỉ đếm file trong bucket |
+| Lỗi restic có thể in account id và bucket ra log công khai | che host và bucket trước khi in |
+| Job quá giờ không ping `/fail` | `failure() \|\| cancelled()` |
+| Thiếu ca lỗi | thêm không có snapshot, media cũ, manifest thiếu `rows` |
+| Đêm backup hỏng vẫn đạt nếu check chạy đúng giờ (bản đêm trước mới 25,5 giờ) | chủ dự án đồng ý 02/01: dời sang CN 05:00 VN; có test giữ |
+| Log công khai in số dòng mọi bảng | chủ dự án quyết 02/01: chỉ tên bảng và đúng/lệch; có test giữ |
+
+**B5, 02/01, agent reviewer.**
+
+| Phát hiện | Xử lý |
+| --- | --- |
+| Drill tạo role superuser, migrator từ chối: drill chắc chắn đỏ | dùng `init-loaddb.sql` như stack đo tải |
+| Lệnh dọn in ra khi `-Keep` có thể xóa volume của stack dev | thêm `-Remove`, in đúng lệnh đó |
+| Runbook nói drill kiểm `/fail` và `release.sh` | tách thành hai bước tay |
+| `rustfs` không healthcheck; Compose đọc `deploy/.env`; `down` lỗi vẫn báo đạt; runbook thiếu cảnh báo bản sắp hết hạn và nơi tìm SHA | đã sửa |
+
+Chạy thật trên Docker Desktop, 02/01 (dữ liệu mẫu, repo restic cục bộ, không dùng R2): `seed-design-mock` + `seed-admin`, `backup.sh`, rồi `restore-drill.ps1 -LocalRepository` đạt (trang chủ, một dự án, một ảnh đều 200; RustFS khóa khác vẫn đọc được ảnh; không còn container hay volume). Lần chạy này lộ thêm `migrator` khởi động trước database, đã sửa. Chưa kiểm: R2 thật, Better Stack, `release.sh` trên máy chủ, `backup-check.yml` trên runner.
+
+**Review thay đổi log và lịch, 02/01.** Phải sửa: lỗi khôi phục làm PostgreSQL ghi nội dung dòng vào log container, runner có thể in ra công khai. Đã tái hiện bằng Docker (2 dòng lộ), sửa bằng `log_min_messages` và `log_min_error_statement` = `PANIC` trước khi restore (0 dòng), có test giữ. Thêm assert bảng lệch không in `ok`. Log còn in id, tuổi snapshot và số file media (không phải số dòng).
+
+**Verify lần 1 của B3–B5, 02/01:** đỏ một bước, `compose rules` chưa biết `docker-compose.drill.yml`. Sửa file diễn tập theo đúng luật Compose (không thêm ngoại lệ), đăng ký vào `checks/compose-rules.ps1`, phân loại biến `DRILL_REPOSITORY_DIR`; service khôi phục đổi tên `backup` và dùng giới hạn của production. Drill thật chạy lại đạt.
+
+**Verify lần 2, 02/01 14:39:** chủ dự án chạy `verify.ps1 -Only 'compose rules'`: xanh. Các bước khác đã xanh ở lần 1.
 
 ## Việc của bạn (ngoài repo)
 
 Thêm khối biến backup vào `deploy/.env.example` (Claude bị chặn sửa file `.env*`; tên biến ở `deploy/README.md` 1.15). Trước deploy: bucket R2 và 2 token; Better Stack (2 monitor, heartbeat `backup`, `backup-check`, `disk`); `RESTIC_PASSWORD` vào trình quản lý mật khẩu; biến trong `.env` VPS và `COMPOSE_PROFILES=edge,backup`; dòng `pg_hba` `/32` cho 172.30.0.15 nếu đang cho theo từng IP (`deploy/README.md` 1.3); Environment `backup-check` và biến repo `DOMAIN_EXPIRES_ON`; Cloudflare Notification "Tunnel health".
 
-Sau deploy: `backup-init`, `backup-now`, chạy `backup-check.yml`, `restore-drill.ps1` (thử cả `/fail`), `STATUS_PAGE_URL`, sửa trang Privacy cả hai ngôn ngữ, xóa hai bản sao tay cũ trên VPS khi diễn tập xanh.
+Sau deploy: `backup-init`, `backup-now`, chạy `backup-check.yml`, `restore-drill.ps1`, thử tay `<heartbeat>/fail`, thử tay `release.sh restore-db` và `restore-media` trên máy chủ, `STATUS_PAGE_URL`, sửa trang Privacy cả hai ngôn ngữ, xóa hai bản sao tay cũ trên VPS khi diễn tập xanh.
 
 ## Cần bạn chạy
 

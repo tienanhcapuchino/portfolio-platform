@@ -20,6 +20,12 @@ id="${2:-}"
 [[ "$mode" =~ ^(check-db|db|check-media|media)$ ]] || { log 'usage: restore.sh check-db|db|check-media|media <id>'; exit 2; }
 [[ "$id" =~ ^(latest|[0-9a-f]{8,64})$ ]] || { log 'the snapshot id must be "latest" or an id of backup-list'; exit 2; }
 
+# The restore drill reads the repository with a key that cannot write: no lock file, no unlock.
+read_only="${RESTORE_READ_ONLY:-}"
+restic() {
+  if [[ -n "$read_only" ]]; then command restic "$@" --no-lock; else command restic "$@"; fi
+}
+
 # A file of the dump snapshot, on stdout. backup.sh uploads /tmp/dump, so the paths are fixed.
 snapshot_file() { restic dump --host portfolio --tag db "$id" "/tmp/dump/$1"; }
 
@@ -69,7 +75,7 @@ warn_other_rustfs() {
 }
 
 # A backup container stopped in the middle of "forget" leaves a lock. This removes stale locks only.
-[[ "$mode" != check-* ]] || restic unlock --quiet
+[[ "$mode" != check-* || -n "$read_only" ]] || restic unlock --quiet
 
 case "$mode" in
   check-db)

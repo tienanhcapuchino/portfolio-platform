@@ -12,7 +12,7 @@ ADR-0010 (giữ 7 ngày) và ADR-0011 (heartbeat ngoài) đã chấp nhận như
 2. Một container `backup` thường trực trong Compose (profile `backup`) với **supercronic**: backup 02:30 giờ VN, kiểm đĩa mỗi giờ. Trần RAM của stack tăng từ 2560 lên 2816 MB.
 3. Giữ mọi bản trong 7 ngày (`restic forget --keep-within 7d`), không dùng `--keep-daily 7` vì bản chạy tay sẽ làm mất bản đêm cùng ngày. Database: `pg_dump -Fc` bằng role `portfolio`, kèm manifest số dòng lấy cùng snapshot. Ảnh: chụp cấp file volume RustFS, khôi phục với đúng phiên bản RustFS ghi trong manifest.
 4. Giám sát: **Better Stack** (uptime và heartbeat), báo email. Script chỉ gọi `URL` khi xong và `URL/fail` khi lỗi.
-5. Kiểm backup hằng tuần trên GitHub Actions bằng token chỉ đọc.
+5. Kiểm backup hằng tuần trên GitHub Actions bằng token chỉ đọc, Chủ nhật 05:00 giờ VN (bản của đêm trước đã quá 26 giờ, nên đêm backup hỏng không đạt nhờ bản cũ). Log Actions công khai: về database chỉ in tên bảng và đúng hay lệch, không in số dòng; PostgreSQL tạm không ghi log (lỗi COPY chứa nội dung dòng).
 6. `.env` không đi cùng backup: khóa và dữ liệu ở hai nơi.
 
 ## Phương án đã loại

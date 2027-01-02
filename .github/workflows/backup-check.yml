@@ -1,0 +1,68 @@
+name: backup-check
+
+# FR11.2, ADR-0049. Every week: the newest backup is read from R2 with a read only token, restored into a throw-away
+# PostgreSQL of this run and compared with its manifest; a part of the media files is read back. The heartbeat gets
+# the result. The Environment "backup-check" holds the secrets, has no reviewer and allows the branch main only.
+#
+# 22:00 UTC on Saturday is 05:00 on Sunday in Viet Nam, late enough that the backup of the night before (19:30 UTC) is
+# more than 26 hours old: a night that failed does not pass on yesterday's snapshot. GitHub switches off the schedule of a public repository after
+# 60 days without a commit; the heartbeat then stops and reports it.
+on:
+  schedule:
+    - cron: '0 22 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: backup-check
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+        env:
+          # No port is mapped: the database is only reached with "docker exec" and dies with the run.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The same release and checksum as deploy/backup.Dockerfile.
+      - name: Install restic
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL -o restic.bz2 https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_linux_amd64.bz2
+          echo "0ccd9fa7885074a24603b051e01bf9bd8b5e45d6a1791e9d9887e9e9372107f7  restic.bz2" | sha256sum -c -
+          bunzip2 restic.bz2
+          chmod 0755 restic
+      - name: Restore and compare
+        env:
+          RESTIC_REPOSITORY: ${{ secrets.BACKUP_REPOSITORY }}
+          RESTIC_PASSWORD: ${{ secrets.RESTIC_PASSWORD }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_KEY }}
+          AWS_DEFAULT_REGION: auto
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: pwsh -NoProfile -File scripts/backup/check-restore.ps1 -Container "$POSTGRES_CONTAINER" -Restic "$RUNNER_TEMP/restic"
+      - name: Report success
+        if: success()
+        env:
+          BACKUP_CHECK_PING_URL: ${{ secrets.BACKUP_CHECK_PING_URL }}
+        run: curl -fsS -m 20 --retry 3 -o /dev/null "$BACKUP_CHECK_PING_URL"
+      - name: Report failure
+        if: failure() || cancelled()
+        env:
+          BACKUP_CHECK_PING_URL: ${{ secrets.BACKUP_CHECK_PING_URL }}
+        run: curl -fsS -m 20 --retry 3 -o /dev/null "$BACKUP_CHECK_PING_URL/fail"

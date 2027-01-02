@@ -316,6 +316,133 @@ Invoke-TestCase 'restore.sh refuses another mode or an id that is not one' {
     }
 }
 
+# --- The restore drill (FR11.3) -------------------------------------------------------------------
+
+Invoke-TestCase 'with RESTORE_READ_ONLY a restore never writes to the repository, so a read only key is enough' {
+    foreach ($mode in 'check-db', 'db', 'check-media', 'media') {
+        $run = Invoke-Backup -Script 'restore.sh' -Arguments $mode, 'latest' -Set @{ RESTORE_READ_ONLY = '1' }
+        Assert-Equal -Expected 0 -Actual $run.Code -Because "$mode : $($run.Output)"
+        Assert-Equal -Expected 0 -Actual @($run.Calls | Where-Object { $_ -like 'restic unlock*' }).Count -Because $mode
+        $restic = @($run.Calls | Where-Object { $_ -like 'restic *' })
+        Assert-Equal -Expected 0 -Actual @($restic | Where-Object { $_ -notmatch ' --no-lock$' }).Count -Because "$mode : $($restic -join ' | ')"
+    }
+}
+
+$drillFile = Join-Path $deploy 'docker-compose.drill.yml'
+
+Invoke-TestCase 'the drill stack shares nothing with the development or production stack' {
+    $model = Get-ComposeModel -Files $drillFile
+    Assert-Equal -Expected 'portfolio-drill' -Actual $model['name']
+    $text = (ConvertTo-Json -InputObject $model -Depth 20 -Compress)
+    Assert-True ($text -notmatch 'portfolio_mediadata|portfolio_seqdata|host-gateway|host\.docker\.internal|"ports"') $text
+    foreach ($network in $model['networks'].Values) { Assert-True ($network['name'] -like 'portfolio-drill*') 'its own network' }
+    foreach ($volume in $model['volumes'].Values) { Assert-True ($volume['name'] -like 'portfolio-drill*') 'its own volumes' }
+    foreach ($entry in $model['services'].GetEnumerator()) {
+        Assert-True (-not $entry.Value.Contains('ports')) "$($entry.Key) publishes a port"
+        $fixed = @($entry.Value['networks'].Values | Where-Object { $_ -and $_['ipv4_address'] })
+        Assert-Equal -Expected 0 -Actual $fixed.Count -Because "$($entry.Key) has a fixed address"
+    }
+    $real = (Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml'))['services']
+    Assert-Equal -Expected $real['rustfs']['image'] -Actual $model['services']['rustfs']['image'] -Because 'the rustfs that wrote the files'
+    Assert-Equal -Expected '1' -Actual "$($model['services']['backup']['environment']['RESTORE_READ_ONLY'])"
+    Assert-Equal -Expected 'service_healthy' -Actual $model['services']['migrator']['depends_on']['db']['condition'] -Because 'not before the database answers'
+    Assert-True ($model['services']['db']['environment']['POSTGRES_USER'] -ne 'portfolio') 'the migrator refuses a superuser'
+    Assert-True (($model['services']['db']['volumes'] | ConvertTo-Json -Depth 5) -match 'init-loaddb\.sql') 'the role of the application, without rights'
+    Assert-Equal -Expected ($real['rustfs']['healthcheck']['test'] -join ' ') -Actual ($model['services']['rustfs']['healthcheck']['test'] -join ' ')
+}
+
+Invoke-TestCase 'the drill file satisfies every rule of the repository, and the check of the Compose files runs it' {
+    $violations = @(Test-ComposeModel -Model (Get-ComposeModel -Files $drillFile))
+    Assert-Equal -Expected 0 -Actual $violations.Count -Because ($violations -join ' | ')
+    $check = Get-Content -LiteralPath (Join-Path $root 'scripts' 'checks' 'compose-rules.ps1') -Raw
+    Assert-True ($check -match 'docker-compose\.drill\.yml') 'registered'
+}
+
+Invoke-TestCase 'the drill gives back the variables of the shell it borrows' {
+    $text = Get-Content -LiteralPath (Join-Path $root 'scripts' 'restore-drill.ps1') -Raw
+    Assert-True ($text -match '(?s)function Restore-DrillVariables.*\$previous') 'PORTFOLIO_CONNECTION_STRING and the others may be set already'
+}
+
+Invoke-TestCase 'restore-drill.ps1 removes only the drill project and prints no secret' {
+    $text = Get-Content -LiteralPath (Join-Path $root 'scripts' 'restore-drill.ps1') -Raw
+    Assert-True ($text -match "'--project-name', 'portfolio-drill'") 'every compose call is bound to the drill project'
+    Assert-True ($text -notmatch "'--project-name', 'portfolio'") 'never the real project'
+    Assert-True ($text -match "'down', '--volumes'") 'the restored data does not stay on the machine'
+    Assert-True ($text -notmatch 'Write-Host[^\n]*\$env:(RESTIC_PASSWORD|BACKUP_S3|BACKUP_REPOSITORY|DRILL_)') 'no value is printed'
+}
+
+# The drill runs here against a fake docker on PATH: the order of its steps and its cleaning up.
+function Invoke-DrillScript {
+    param([string]$FailMatch = '', [switch]$Keep, [switch]$Remove)
+    $dir = Join-Path $work "drill-$([guid]::NewGuid())"
+    New-Item -ItemType Directory -Force -Path (Join-Path $dir 'bin'), (Join-Path $dir 'repo') | Out-Null
+    Set-Content -LiteralPath (Join-Path $dir 'bin' 'docker.ps1') -Value @'
+Add-Content -LiteralPath $env:FAKE_LOG -Value "$args"
+$line = "$args"
+if ($env:FAKE_FAIL -and $line -like "*$($env:FAKE_FAIL)*") { exit 1 }
+if ($line -like '*api/public/projects*') { '[{"id":"1","slug":"first-case"}]' }
+if ($line -like '*SELECT id FROM media*') { '0b9d6f0a-0000-0000-0000-000000000001' }
+exit 0
+'@
+    $path = $env:PATH
+    try {
+        $env:PATH = (Join-Path $dir 'bin') + [System.IO.Path]::PathSeparator + $path
+        $env:FAKE_LOG = Join-Path $dir 'calls.txt'
+        $env:FAKE_FAIL = $FailMatch
+        $env:RESTIC_PASSWORD = 'marker-restic-drill'
+        $arguments = @('-NoProfile', '-File', (Join-Path $root 'scripts' 'restore-drill.ps1'), '-LocalRepository', (Join-Path $dir 'repo'))
+        if ($Keep) { $arguments += '-Keep' }
+        if ($Remove) { $arguments = @('-NoProfile', '-File', (Join-Path $root 'scripts' 'restore-drill.ps1'), '-Remove') }
+        $output = & (Get-Process -Id $PID).Path @arguments 2>&1
+        [pscustomobject]@{ Code = $LASTEXITCODE; Output = ($output -join "`n"); Calls = @(Get-Content -LiteralPath $env:FAKE_LOG) }
+    }
+    finally {
+        $env:PATH = $path
+        foreach ($name in 'FAKE_LOG', 'FAKE_FAIL', 'RESTIC_PASSWORD') { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
+    }
+}
+
+Invoke-TestCase 'the drill restores into its own stack, opens three addresses, times itself and removes everything' {
+    $run = Invoke-DrillScript
+    Assert-Equal -Expected 0 -Actual $run.Code -Because $run.Output
+    Assert-Equal -Expected 0 -Actual @($run.Calls | Where-Object { $_ -notlike 'compose --project-name portfolio-drill *' }).Count -Because ($run.Calls -join ' | ')
+    $order = 'down --volumes', 'build', 'check-db latest', 'check-media latest', '-T backup db latest', '-T backup media latest',
+        'up --detach --wait rustfs api web', 'http://127.0.0.1:3000/$', 'projects/first-case', '00000001.webp', 'down --volumes'
+    $at = -1
+    foreach ($pattern in $order) {
+        $next = -1
+        for ($i = $at + 1; $i -lt $run.Calls.Count; $i++) { if ($run.Calls[$i] -match $pattern) { $next = $i; break } }
+        Assert-True ($next -gt $at) "no '$pattern' after position $at : $($run.Calls -join ' | ')"
+        $at = $next
+    }
+    Assert-True ($run.Output -match 'Total: .* The drill passed\.') $run.Output
+    Assert-True (-not $run.Output.Contains('marker-restic-drill')) $run.Output
+}
+
+Invoke-TestCase 'a drill that fails says so and still removes the restored data; -Keep leaves it and says how to remove it' {
+    $run = Invoke-DrillScript -FailMatch 'backup media'
+    Assert-True ($run.Code -ne 0) $run.Output
+    Assert-True ($run.Output -match 'THE DRILL FAILED') $run.Output
+    Assert-True ($run.Calls[-1] -match 'down --volumes') ($run.Calls -join ' | ')
+    $kept = Invoke-DrillScript -Keep
+    Assert-Equal -Expected 1 -Actual @($kept.Calls | Where-Object { $_ -match 'down --volumes' }).Count -Because 'only the leftover of before'
+    Assert-True ($kept.Output -match 'restore-drill\.ps1 -Remove') $kept.Output
+    # Without the compose file of the drill, "down --volumes" run in deploy/ would take the volumes of development.
+    Assert-True ($kept.Output -notmatch 'docker compose') $kept.Output
+}
+
+Invoke-TestCase '-Remove takes the kept drill away with its own compose file, and every call leaves deploy/.env unread' {
+    $run = Invoke-DrillScript -Remove
+    Assert-Equal -Expected 0 -Actual $run.Code -Because $run.Output
+    Assert-Equal -Expected 1 -Actual $run.Calls.Count -Because ($run.Calls -join ' | ')
+    Assert-True ($run.Calls[0] -match '^compose --project-name portfolio-drill .*--env-file \S+ --file \S*docker-compose\.drill\.yml --profile tool down --volumes') $run.Calls[0]
+}
+
+Invoke-TestCase 'restored data that could not be removed makes the drill fail' {
+    $run = Invoke-DrillScript -FailMatch 'down --volumes'
+    Assert-True ($run.Code -ne 0) $run.Output
+}
+
 # --- disk.sh and start.sh ------------------------------------------------------------------------
 
 Invoke-TestCase 'the disk check pings when under the limit and /fail when over it (default 85)' {
@@ -394,7 +521,8 @@ Invoke-TestCase 'the backup service is optional, closed, bounded and reads the m
     Assert-True ([bool]$media[0]['volume']['nocopy']) 'nothing of the image may be copied into the media volume'
     # The base image declares a volume for a database it never runs here; a tmpfs keeps Docker from creating one.
     Assert-True ([bool](@($backup['tmpfs']) -match '^/var/lib/postgresql/data')) 'the volume of the base image must be a tmpfs'
-    Assert-Equal -Expected $services['rustfs']['image'] -Actual $backup['environment']['BACKUP_RUSTFS_IMAGE'] -Because 'the manifest names the rustfs version that wrote the files'
+    $real = (Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml'))['services']
+    Assert-Equal -Expected $real['rustfs']['image'] -Actual $backup['environment']['BACKUP_RUSTFS_IMAGE'] -Because 'the manifest names the rustfs version that wrote the files'
 }
 
 Invoke-TestCase 'the backup secrets reach the backup service only' {
