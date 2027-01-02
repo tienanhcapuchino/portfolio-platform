@@ -14,7 +14,7 @@ variable GITHUB_REPOSITORY_OWNER. Package names: portfolio-platform-<image>.
 param(
     [int] $Keep = 2,
     [switch] $DryRun,
-    [string[]] $Images = @('api', 'web', 'admin', 'migrator', 'tools')
+    [string[]] $Images = @('api', 'web', 'admin', 'migrator', 'tools', 'backup')
 )
 
 $ErrorActionPreference = 'Stop'

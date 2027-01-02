@@ -23,8 +23,8 @@ Source: [docs/inception/domain-design/decisions.md](../inception/domain-design/d
 | ADR-0007 | Allow publishing with one language, with a warning; the launch checklist still requires both. | Fast to publish, but pages may exist with a missing translation for a while. | Accepted |
 | ADR-0008 | Slugs are unique per content type and include items in the trash. | Restore always succeeds and public URLs are never reassigned; a deleted item keeps its slug. | Accepted |
 | ADR-0009 | Deleting an image that is in use is blocked. Media owns usage tracking; Content registers and unregisters usages. | No broken images; the owner must detach an image before deleting it. | Accepted |
-| ADR-0010 | Keep database backups for 7 days; deleted contact messages can persist in backups for up to 7 more days. | Deleted personal data disappears quickly, with only 7 restore points. | Accepted (backups not yet implemented) |
-| ADR-0011 | Backup failures are detected with an external heartbeat monitor. | Catches both a failed job and a dead VPS; adds a dependency on an external service. | Accepted (not yet implemented) |
+| ADR-0010 | Keep database backups for 7 days; deleted contact messages can persist in backups for up to 7 more days. | Deleted personal data disappears quickly, with only 7 restore points. | Accepted (implemented by ADR-0049, not yet deployed) |
+| ADR-0011 | Backup failures are detected with an external heartbeat monitor. | Catches both a failed job and a dead VPS; adds a dependency on an external service. | Accepted (implemented by ADR-0049, not yet deployed) |
 | ADR-0012 | Privacy policy covers the contact form, cookieless analytics and Cloudflare/Turnstile; no cookie banner. | No banner, but the policy must be revisited if tracking is ever added. | Accepted |
 | ADR-0013 | The CV PDF is generated from the same data as the CV page; a download emits an event to Analytics. | Page and PDF cannot drift; PDF generation costs CPU on the shared VPS. | Amended by ADR-0048 |
 
@@ -102,9 +102,10 @@ Source: [docs/u11-site-branding/inception/domain-design/decisions.md](../u11-sit
 | <a id="adr-0046"></a>ADR-0046 | Public pages are held by screenshots of the site itself (`web-visual.spec.ts`); the comparison with the prototype is removed ([record](0046-visual-snapshots.md)). | A new difference shows at once instead of drowning among old ones. | Accepted |
 | <a id="adr-0047"></a>ADR-0047 | Lighthouse measures seven pages in the default look, in a job of its own, with no CPU limit on the browser; it does not block the publish yet ([record](0047-lighthouse-measurement.md)). | A CPU quota and a theme proxy inside the measuring process made the scores move. | Accepted |
 | <a id="adr-0048"></a>ADR-0048 | The owner configures the CV PDF (two templates in code, colours, sections, chosen projects, freelance); preview with PDF.js and a bundle budget of its own ([record](0048-cv-layout.md)). | The PDF may differ from the CV page in sections and order. Amends ADR-0013. | Accepted |
+| <a id="adr-0049"></a>ADR-0049 | restic to Cloudflare R2 from a `backup` container run by supercronic, Better Stack heartbeat and uptime, weekly restore check ([record](0049-backup-implementation.md)). | One more image and a stack limit of 2816 MB. Carries out ADR-0010 and ADR-0011. | Accepted |
 
 ## Known gaps
 
-- ADR-0010 and ADR-0011 describe nightly backups and a heartbeat that are **not yet implemented**. They are accepted decisions, not running features.
+- ADR-0010 and ADR-0011 (nightly backups and a heartbeat) are implemented by ADR-0049 but **not yet deployed**: until the owner sets up R2 and the monitoring service, no backup runs in production.
 - U5's alt-text rule (ADR-0030) overrides a line of `docs/inception/domain-design/components.md` for that unit; that file was not edited.
 - The Vietnamese source files keep their original local numbering. When you cite a decision, use the global ID on this page.

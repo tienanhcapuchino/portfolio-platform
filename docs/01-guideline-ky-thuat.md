@@ -206,7 +206,8 @@ Action pin theo commit SHA; image được deploy theo digest.
 ## 13. Monitoring, logging, backup
 
 - **Đã có:** log có cấu trúc gửi Seq kèm `traceId`; log container `json-file` (10 MB × 3); healthcheck.
-- **Chưa có:** giám sát uptime ngoài VPS, cảnh báo, metrics/trace, backup database và media tự động, diễn tập khôi phục (ADR-0010, ADR-0011).
+- **Đã có code, chưa deploy (ADR-0049):** backup database và media hằng đêm lên R2 (restic, giữ 7 ngày), heartbeat, kiểm đĩa mỗi giờ; `backup-check.yml` khôi phục thử hằng tuần; `external-probe.yml` kiểm hạn domain và TLS; `/api/health/ready` cho uptime monitor; [runbook khôi phục](runbooks/restore.md).
+- **Chưa có:** metrics/trace; lần diễn tập khôi phục đầu tiên.
 
 ## 14. SEO, performance và nội dung
 

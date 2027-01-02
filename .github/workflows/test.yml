@@ -70,6 +70,7 @@ jobs:
     outputs:
       sha: ${{ steps.commit.outputs.sha }}
       owner: ${{ steps.commit.outputs.owner }}
+      images: ${{ steps.commit.outputs.images }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -81,6 +82,10 @@ jobs:
           set -euo pipefail
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          # deploy.yml runs this workflow for older commits too: a commit from before the backup has no such image.
+          images='["web","admin","api","migrator","tools"]'
+          if [[ -f deploy/backup.Dockerfile ]]; then images="${images%]},\"backup\"]"; fi
+          echo "images=$(jq -c . <<<"$images")" >> "$GITHUB_OUTPUT"
 
   verify:
     needs: prepare
@@ -109,7 +114,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        image: [web, admin, api, migrator, tools]
+        image: ${{ fromJSON(needs.prepare.outputs.images) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -140,7 +145,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [web, admin, api, migrator, tools]
+        image: ${{ fromJSON(needs.prepare.outputs.images) }}
     steps:
       # The accepted findings (.trivyignore) live in the repository.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -349,10 +354,11 @@ jobs:
         env:
           OWNER: ${{ needs.prepare.outputs.owner }}
           SHA: ${{ needs.prepare.outputs.sha }}
+          IMAGES: ${{ needs.prepare.outputs.images }}
         run: |
           set -euo pipefail
           digests='{}'
-          for name in web admin api migrator tools; do
+          for name in $(jq -r '.[]' <<<"$IMAGES"); do
             docker load --input "$RUNNER_TEMP/images/image-$name/$name.tar"
             ref="ghcr.io/$OWNER/$IMAGE_PREFIX-$name:$SHA"
             docker push "$ref"

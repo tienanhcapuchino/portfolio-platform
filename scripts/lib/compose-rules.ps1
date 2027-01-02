@@ -1,11 +1,11 @@
 # Rules every Compose file of the repository must satisfy. Works on the model printed by
 # "docker compose config --format json --no-interpolate", read as hashtables.
 
-$script:HostPathServices = @('api', 'migrator', 'db-isolation-check')
+$script:HostPathServices = @('api', 'migrator', 'db-isolation-check', 'backup')
 $script:LongRunningWithHealthCheck = @('api', 'web', 'admin', 'seq', 'rustfs')
 $script:OnDemandProfiles = @('checks', 'lighthouse', 'e2e', 'load')
 $script:SecretVariables = @{
-    PORTFOLIO_CONNECTION_STRING = @('api', 'migrator', 'db-isolation-check')
+    PORTFOLIO_CONNECTION_STRING = @('api', 'migrator', 'db-isolation-check', 'backup')
     SEQ_INGEST_API_KEY          = @('api', 'migrator', 'web')
     REVALIDATE_SECRET           = @('api', 'web')
     ADMIN_ENCRYPTION_KEY        = @('api')
@@ -15,12 +15,17 @@ $script:SecretVariables = @{
     RUSTFS_ACCESS_KEY           = @('api', 'rustfs')
     RUSTFS_SECRET_KEY           = @('api', 'rustfs')
     TUNNEL_TOKEN                = @()
+    RESTIC_PASSWORD             = @('backup')
+    BACKUP_S3_ACCESS_KEY        = @('backup')
+    BACKUP_S3_SECRET_KEY        = @('backup')
+    BACKUP_PING_URL             = @('backup')
+    DISK_PING_URL               = @('backup')
 }
-$script:PlainVariables = @('GHCR_OWNER', 'TAG', 'ASPNETCORE_ENVIRONMENT', 'SEQ_NO_AUTH', 'SITE_URL', 'SITE_NAME', 'UMAMI_WEBSITE_ID', 'UMAMI_SCRIPT_ORIGIN', 'PRODUCTION_CASE_STUDY_SLUG', 'STATUS_PAGE_URL', 'FEATURE_BLOG', 'FEATURE_CONTACT', 'FEATURE_RSS', 'ADMIN_AUTH_ENABLED', 'ADMIN_ALLOWED_ORIGIN', 'ADMIN_PASSWORD_ITERATIONS', 'ADMIN_SECURE_COOKIE', 'TURNSTILE_ENABLED', 'TURNSTILE_SITE_KEY', 'TURNSTILE_EXPECTED_HOSTNAME', 'CONTACT_TURNSTILE_HOSTNAME', 'MEDIA_BUCKET', 'MEDIA_MAX_CONCURRENT_PROCESSING', 'CSP_REPORT_URL')
+$script:PlainVariables = @('GHCR_OWNER', 'TAG', 'ASPNETCORE_ENVIRONMENT', 'SEQ_NO_AUTH', 'SITE_URL', 'SITE_NAME', 'UMAMI_WEBSITE_ID', 'UMAMI_SCRIPT_ORIGIN', 'PRODUCTION_CASE_STUDY_SLUG', 'STATUS_PAGE_URL', 'FEATURE_BLOG', 'FEATURE_CONTACT', 'FEATURE_RSS', 'ADMIN_AUTH_ENABLED', 'ADMIN_ALLOWED_ORIGIN', 'ADMIN_PASSWORD_ITERATIONS', 'ADMIN_SECURE_COOKIE', 'TURNSTILE_ENABLED', 'TURNSTILE_SITE_KEY', 'TURNSTILE_EXPECTED_HOSTNAME', 'CONTACT_TURNSTILE_HOSTNAME', 'MEDIA_BUCKET', 'MEDIA_MAX_CONCURRENT_PROCESSING', 'CSP_REPORT_URL', 'BACKUP_REPOSITORY', 'BACKUP_DISK_MAX_PERCENT', 'DRILL_REPOSITORY_DIR')
 # The three secret keys Cloudflare publishes for tests. Not secrets: the api accepts them only in the E2E environment.
 $script:PublishedTurnstileTestSecrets = @('1x0000000000000000000000000000000AA', '2x0000000000000000000000000000000AA', '3x0000000000000000000000000000000AA')
 $script:ReservedMemoryMb = 128      # kept free for Umami of a later Unit; 256 before u6-admin-content raised the api from 448m to 640m
-$script:StackMemoryLimitMb = 2560   # 2.5 GB
+$script:StackMemoryLimitMb = 2816   # 2.75 GB; 2560 before the backup container of ADR-0049 (256m, idle it uses a few MB)
 $script:MaxCpus = 2
 
 function ConvertTo-Megabytes {

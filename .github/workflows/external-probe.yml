@@ -1,0 +1,27 @@
+name: external-probe
+
+# ADR-0049. Every week, from outside the server: fails (GitHub then writes to the owner) when the domain has less than
+# 30 days left, or the certificate of the site or of the admin less than 14. Uptime and heartbeats are watched by the
+# monitoring service, not here. GitHub switches off the schedule of a public repository after 60 days without a commit;
+# the heartbeat of backup-check reports that.
+#
+# 01:00 UTC on Monday is 08:00 in Viet Nam.
+on:
+  schedule:
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          DOMAIN_EXPIRES_ON: ${{ vars.DOMAIN_EXPIRES_ON }}
+        run: pwsh -NoProfile -File scripts/probe/external-probe.ps1

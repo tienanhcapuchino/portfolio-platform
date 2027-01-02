@@ -63,8 +63,28 @@ Dependabot không cập nhật dòng `CentralTransitive` trong `packages.lock.js
 
 Sau khi có commit của người, Dependabot không tự rebase PR đó nữa. Nhiều PR cùng đỏ thì merge từng PR một; PR còn lại bị xung đột lock file thì chủ dự án comment `@dependabot recreate` trên PR đó rồi làm lại quy trình.
 
+## Backup và giám sát
+
+Code đã có, **chưa bật ở production** ([ADR-0049](../adr/0049-backup-implementation.md)). Cách hoạt động của container `backup` và các biến: [deploy/README.md](../../deploy/README.md) 1.15. Khôi phục: [runbook](../runbooks/restore.md).
+
+| Cái gì | Do đâu | Báo khi |
+| --- | --- | --- |
+| Site sống | Uptime monitor (Better Stack) gọi trang chủ, 5 phút | 2 lần lỗi liên tiếp |
+| API và database sống | Monitor gọi `/api/health/ready` | như trên |
+| Backup hằng đêm | Heartbeat `backup`: chu kỳ 1 ngày, ân hạn 2 giờ | job lỗi hoặc VPS chết |
+| Đĩa | Heartbeat `disk`: 1 giờ, ân hạn 30 phút | quá 85% |
+| Khôi phục thử | `backup-check.yml` (Chủ nhật 05:00 VN); heartbeat 7 ngày, ân hạn 1 ngày | restore lỗi hoặc lệch số dòng |
+| Hạn domain và TLS | `external-probe.yml` (thứ Hai 08:00 VN) | domain dưới 30 ngày, chứng chỉ dưới 14 ngày |
+| Tunnel | Cloudflare Notifications "Tunnel health" | tunnel mất kết nối |
+
+Cấu hình trên GitHub, do chủ dự án đặt:
+
+- Environment `backup-check`: không có người duyệt, **chỉ cho nhánh `main`**, gồm secret `BACKUP_REPOSITORY`, `RESTIC_PASSWORD`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`, `BACKUP_CHECK_PING_URL`. Hai khóa S3 ở đây là token **chỉ đọc**, khác token ghi trên VPS dù cùng tên.
+- Biến repo `DOMAIN_EXPIRES_ON` (`yyyy-MM-dd`), dùng khi RDAP không trả ngày.
+
+Log của `backup-check` là công khai: về database chỉ có tên bảng và đúng hay lệch, không có số dòng; log của PostgreSQL tạm bị tắt trước khi khôi phục. GitHub tắt lịch workflow của repo public sau 60 ngày không có commit; heartbeat `backup-check` quá hạn sẽ báo. Rollback `web` về bản trước `/api/health/ready` làm monitor readiness đỏ.
+
 ## Việc vận hành chưa làm
 
-- Giám sát uptime từ bên ngoài và cảnh báo.
-- Sao lưu cơ sở dữ liệu tự động ra ngoài VPS, kèm diễn tập khôi phục.
+- Bật backup và giám sát đã có code (mục "Backup và giám sát"), rồi diễn tập khôi phục lần đầu.
 - Metrics và trace phân tán (hiện chỉ có log có cấu trúc).

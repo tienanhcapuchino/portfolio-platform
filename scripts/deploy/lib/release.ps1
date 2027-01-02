@@ -2,7 +2,7 @@
 # main, and building the release.env that travels to the VPS. Kept apart so they can be tested.
 . (Join-Path $PSScriptRoot '..' '..' 'lib' 'common.ps1')
 
-$script:ImageNames = @('web', 'admin', 'api', 'migrator', 'tools')
+$script:ImageNames = @('web', 'admin', 'api', 'migrator', 'tools', 'backup')
 
 function Test-FullSha {
     param([AllowNull()][string]$Value)

@@ -13,7 +13,8 @@ Quy tắc không đổi: không service nào publish port; không commit secret;
 | `docker-compose.yml` | Stack `portfolio`; `cloudflared` thuộc profile `edge`; `db-isolation-check`, `smoke` (profile `checks`) và `lighthouse` chạy theo yêu cầu |
 | `docker-compose.e2e.yml` | Phần ghi đè cho E2E (Playwright chạy trong mạng Compose) |
 | `docker-compose.e2e-baselines.yml`, `docker-compose.load.yml` | Ghi đè để chụp lại ảnh chuẩn và để đo tải |
-| `*.Dockerfile` | Image `web`, `admin`, `api`, `migrator`, và image công cụ (`tools`, `lighthouse`, `e2e`) |
+| `*.Dockerfile` | Image `web`, `admin`, `api`, `migrator`, `backup`, và image công cụ (`tools`, `lighthouse`, `e2e`) |
+| `backup/` | Script của service `backup` (profile `backup`): backup, kiểm đĩa, khôi phục (mục 1.15) |
 | `.env.example`, `.env.cloudflared.example` | File mẫu, chỉ có giá trị giữ chỗ |
 | `admin/` | Cấu hình nginx và script ghi `/config.js` lúc container khởi động |
 | `smoke/`, `seq/`, `lighthouse/`, `load/` | Script chạy trong container kiểm chứng |
@@ -247,6 +248,47 @@ Từ u2-two-factor không còn đường đăng nhập chỉ bằng mật khẩu
 - **Không có biến môi trường, port, bí mật hay thay đổi tài nguyên mới.** `docker-compose.e2e.yml` không đổi. Migration chỉ thêm bảng `site_settings` và nới hai ràng buộc của `media_usages`, tương thích ngược.
   Log không bao giờ chứa tên site hay nội dung dòng bản quyền.
 - **Lighthouse** đo bảy trang ở giao diện mặc định, chế độ sáng, thẳng vào container web ([ADR-0047](../docs/adr/0047-lighthouse-measurement.md)): mỗi trang một lượt đầy đủ bỏ đi rồi 5 lượt tính. Trên CI nó chạy ở job `lighthouse` riêng của `test.yml` và chưa chặn publish; `summary.md` (artifact `lighthouse-summary`) ghi thêm `benchmarkIndex` và số từng lượt. `lighthouse.ps1 -Quick` (3 trang, 3 lượt) chỉ để tham khảo. Màu của các theme được kiểm ở `packages/design-tokens` và axe trong e2e.
+
+### 1.15. Backup ra ngoài VPS (ADR-0049)
+
+Service `backup` chạy thường trực khi `COMPOSE_PROFILES` trong `shared/.env` có `backup` (`edge,backup`); không có thì deploy như cũ. Địa chỉ 172.30.0.15, không publish port, đọc volume ảnh ở chế độ chỉ đọc.
+
+- **02:30 giờ VN mỗi đêm**: `pg_dump` database portfolio, `manifest.json` (số dòng từng bảng lấy cùng snapshot với dump), đẩy dump (tag `db`) và ảnh (tag `media`) bằng restic lên R2, giữ mọi bản trong 7 ngày, `restic check`, kiểm đĩa, gọi heartbeat.
+- **Mỗi giờ**: kiểm đĩa; quá `BACKUP_DISK_MAX_PERCENT` thì gọi `DISK_PING_URL/fail`.
+- Thiếu biến thì container dừng và log nêu tên biến còn thiếu.
+
+| Biến trong `shared/.env` | Bí mật | Ghi chú |
+| --- | --- | --- |
+| `BACKUP_REPOSITORY` | không | `s3:https://<account-id>.r2.cloudflarestorage.com/<bucket>`, bucket không public |
+| `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY` | có | Token R2 **Object Read & Write** chỉ cho bucket backup |
+| `RESTIC_PASSWORD` | có | Ngẫu nhiên, từ 32 ký tự. Cất thêm trong trình quản lý mật khẩu; mất là không đọc lại được backup |
+| `BACKUP_PING_URL` | có | Heartbeat chu kỳ 1 ngày, ân hạn 2 giờ |
+| `DISK_PING_URL` | có | Heartbeat chu kỳ 1 giờ; để trống thì không gọi |
+| `BACKUP_DISK_MAX_PERCENT` | không | Mặc định 85 |
+
+`.env` không đi cùng backup: khóa và dữ liệu ở hai nơi (mục 1.8).
+
+**PostgreSQL**: nếu `pg_hba.conf` của máy chủ cho phép từng địa chỉ container thì thêm một dòng `host portfolio portfolio 172.30.0.15/32 scram-sha-256` đặt trên các dòng `reject`, theo đúng các bước của mục 1.3 (sao lưu file, kiểm `pg_hba_file_rules`, `pg_reload_conf()`).
+
+**Lệnh trên máy chủ** (`/opt/portfolio/bin/release.sh`, user `deploy`, chạy tay trên release đang chạy):
+
+| Lệnh | Việc |
+| --- | --- |
+| `backup-init` | Một lần duy nhất: tạo repo restic trong bucket |
+| `backup-now` | Chạy một lượt backup ngay |
+| `backup-list` | Liệt kê snapshot (tag `db` và `media`) |
+| `restore-db <id>` | Dừng web, admin, api; thay toàn bộ bảng của database portfolio bằng snapshot `db` trong một transaction; xóa phiên đăng nhập; chạy lại site và smoke |
+| `restore-media <id>` | Như trên với volume `portfolio_mediadata` và snapshot `media`; dừng cả rustfs |
+
+`<id>` lấy từ `backup-list` hoặc `latest`. Hai lệnh restore hỏi gõ chữ `restore`. Nên chạy `backup-now` trước để giữ trạng thái hiện tại. Snapshot không đọc được thì site không bị dừng. Nếu lệnh bị ngắt giữa chừng (Ctrl+C, mất SSH), script tự bật lại site và ghi vào `/opt/portfolio/restore.log`; khi đó kiểm dữ liệu rồi chạy restore lại. Trong lúc restore, deploy và rollback bị từ chối ở bước `migrate`/`up`. Khôi phục ảnh cần đúng phiên bản RustFS ghi trong `manifest.json` (lệnh `restore-db` in ra khi kiểm). Khi `COMPOSE_PROFILES` có `backup`, preflight dừng nếu thiếu biến.
+
+**Giới hạn cần biết**
+
+- Backup từ chối chạy khi volume ảnh không có file nào hoặc bảng `admin_account` trống (máy mới hoặc khôi phục dở): không đẩy, không dọn, báo `/fail`.
+- Rollback về release trước khi có backup: còn `backup` trong `COMPOSE_PROFILES` thì container backup cũ được giữ để vẫn có backup; bỏ profile thì bị gỡ.
+- Container backup không khởi động được thì deploy vẫn tiếp tục, chỉ in cảnh báo.
+
+**Lần deploy đầu có image `backup`**: package GHCR mới mặc định private, máy chủ không kéo được. Chạy `deploy.yml` với mode `prepare`, đổi package `portfolio-platform-backup` sang public, rồi mới chạy mode `deploy`.
 
 ## 2. GitHub: branch protection
 

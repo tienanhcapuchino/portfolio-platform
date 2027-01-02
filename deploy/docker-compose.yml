@@ -266,6 +266,53 @@ services:
     cpus: 0.25
     logging: *logging
 
+  # ADR-0049: the nightly backup of the database and the media volume, and the hourly disk check. Only with the profile
+  # "backup" (COMPOSE_PROFILES=edge,backup on the VPS); deploy/README.md 1.15 lists the variables.
+  backup:
+    image: ghcr.io/${GHCR_OWNER:-local}/portfolio-platform-backup:${TAG:-local}
+    build:
+      context: ..
+      dockerfile: deploy/backup.Dockerfile
+    profiles: [backup]
+    environment:
+      PORTFOLIO_CONNECTION_STRING: ${PORTFOLIO_CONNECTION_STRING:?set PORTFOLIO_CONNECTION_STRING}
+      # restic reads these names; AWS_* is the naming of the S3 protocol, the store is Cloudflare R2.
+      RESTIC_REPOSITORY: ${BACKUP_REPOSITORY:-}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:-}
+      AWS_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      AWS_DEFAULT_REGION: auto
+      BACKUP_PING_URL: ${BACKUP_PING_URL:-}
+      DISK_PING_URL: ${DISK_PING_URL:-}
+      BACKUP_DISK_MAX_PERCENT: ${BACKUP_DISK_MAX_PERCENT:-85}
+      # Written into the manifest of every backup: a restore needs the rustfs that wrote the files.
+      BACKUP_RELEASE: ${TAG:-local}
+      BACKUP_RUSTFS_IMAGE: rustfs/rustfs:1.1.0@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
+      GOMEMLIMIT: 160MiB
+    extra_hosts: *host-database
+    volumes:
+      # nocopy: Docker would copy the folders /media of the image into an empty volume, owned by root, and rustfs
+      # could not write to it (a new server, just before a restore).
+      - type: volume
+        source: mediadata
+        target: /media
+        read_only: true
+        volume:
+          nocopy: true
+    networks:
+      portfolio:
+        ipv4_address: 172.30.0.15
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      # The dump and the cache of restic; counted in mem_limit.
+      - /tmp:size=64m,mode=1777
+      # The base image declares a volume here for a database this container never runs.
+      - /var/lib/postgresql/data:size=1m
+    mem_limit: 256m
+    cpus: 0.5
+    logging: *logging
+
   # --- On demand services: started only with "run", never part of the running stack. ---
 
   db-isolation-check:
