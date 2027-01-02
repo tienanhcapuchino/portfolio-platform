@@ -21,16 +21,25 @@
 #   release.sh reset-admin-2fa   by hand: remove the two factor of the admin account and end its sessions
 #                                (the account has lost its app and its recovery codes, or the key)
 #
+# The backup (ADR-0049), by hand, on the release that is current:
+#   release.sh backup-init       once: create the restic repository in the bucket
+#   release.sh backup-now        run one backup now
+#   release.sh backup-list       list the snapshots (tag db and tag media)
+#   release.sh restore-db <id>   stop the site, replace the portfolio database with that "db" snapshot, start again
+#   release.sh restore-media <id>  the same for the volume portfolio_mediadata and a "media" snapshot
+#                                <id> is an id of backup-list or "latest"; both ask for the word "restore"
+#
 # Everything is bound to the Compose project "portfolio": no command touches another container,
 # volume or network, and nothing prunes without a filter. Nothing here edits Nginx, PostgreSQL or
 # anything that belongs to odoo-school.
 #
-# PORTFOLIO_ROOT and DOCKER can be overridden (tests only).
+# PORTFOLIO_ROOT, DOCKER and FLOCK can be overridden (tests only).
 set -euo pipefail
 umask 022
 
 ROOT="${PORTFOLIO_ROOT:-/opt/portfolio}"
 DOCKER="${DOCKER:-docker}"
+FLOCK="${FLOCK:-flock}"
 PROJECT='portfolio'
 KEEP_RELEASES=3
 IMAGE_NAMES=(web admin api migrator tools)
@@ -69,6 +78,15 @@ release_tag() {
   tag="$(sed -n 's/^TAG=//p' "$(release_dir "$1")/release.env" | head -n 1)"
   [[ "$tag" == "$1" ]] || die "release.env of $1 carries TAG='$tag'"
   printf '%s' "$tag"
+}
+
+# ADR-0049: the image and the service "backup" are optional, because rollback.yml runs this script for releases from
+# before them. A release has them when its compose file names the service.
+has_backup() { grep -q '^  backup:' "$(release_dir "$1")/docker-compose.yml" 2>/dev/null; }
+
+release_images() {
+  printf '%s ' "${IMAGE_NAMES[@]}"
+  if has_backup "$1"; then printf 'backup'; fi
 }
 
 compose() {
@@ -122,7 +140,7 @@ cmd_receive() {
 cmd_pull() {
   load_release "$SHA"
   local name var ref
-  for name in "${IMAGE_NAMES[@]}"; do
+  for name in $(release_images "$SHA"); do
     var="IMAGE_${name^^}"
     ref="${!var:-}"
     [[ "$ref" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]] || die "release.env has no valid digest for $var"
@@ -153,6 +171,7 @@ cmd_preflight() {
   (( free_kb > 3 * 1024 * 1024 )) || die "less than 3 GB free under $ROOT"
   warn_missing_admin_key "$env_file"
   check_turnstile_keys "$env_file"
+  check_backup_settings
   log 'preflight passed'
 }
 
@@ -169,6 +188,28 @@ clean_env_value() {
     value="${value:1:${#value}-2}"
   fi
   printf '%s' "$value"
+}
+
+# ADR-0049: with the backup profile on, the backup container stops at start without its settings. Say which names are
+# missing before migrate and up; a value is never printed. Also used before a restore.
+require_backup_settings() {
+  local env_file="$ROOT/shared/.env" name connection key
+  local -a missing=()
+  for name in BACKUP_REPOSITORY BACKUP_S3_ACCESS_KEY BACKUP_S3_SECRET_KEY RESTIC_PASSWORD BACKUP_PING_URL; do
+    [[ -n "$(clean_env_value "$env_file" "$name")" ]] || missing+=("$name")
+  done
+  (( ${#missing[@]} == 0 )) || die "set ${missing[*]} in shared/.env (deploy/README.md 1.15)"
+  # The scripts of the backup split the connection string themselves: exact key names, no quotes around a value.
+  connection=";$(clean_env_value "$env_file" PORTFOLIO_CONNECTION_STRING);"
+  for key in host database username password; do
+    [[ "${connection,,}" == *";$key="[!\;\'\"]* ]] ||
+      die 'PORTFOLIO_CONNECTION_STRING must read Host=...;Database=...;Username=...;Password=... without quotes for the backup'
+  done
+}
+
+check_backup_settings() {
+  has_backup "$SHA" && backup_profile_on || return 0
+  require_backup_settings
 }
 
 # u4-admin-shell: with the admin login on, the api does not start in production without the keys of the bot check
@@ -208,14 +249,51 @@ warn_missing_admin_key() {
   fi
 }
 
+# A restore stops the site and writes into its data: until it ends, nothing else may start the site or migrate.
+restore_locked=0
+lock_against_restore() {
+  (( restore_locked )) && return 0
+  exec 8>"$ROOT/restore.lock"
+  "$FLOCK" -n 8 || die 'a restore is running; wait until it ends'
+  restore_locked=1
+}
+
 cmd_migrate() {
   load_release "$SHA"
+  lock_against_restore
   compose run --rm --no-deps -T migrator
+}
+
+# The backup runs only when COMPOSE_PROFILES of shared/.env names "backup". Naming a service of a profile to "up"
+# would start it without the profile, so it is named only then, and removed when the profile was switched off.
+backup_profile_on() {
+  local profiles
+  profiles="$(clean_env_value "$ROOT/shared/.env" COMPOSE_PROFILES)"
+  # Compose ignores " # comment" after a value.
+  profiles="${profiles%%[[:space:]]#*}"
+  [[ ",${profiles//[[:space:]]/}," == *',backup,'* ]]
 }
 
 cmd_up() {
   load_release "$SHA"
+  lock_against_restore
   compose up --detach --wait --wait-timeout 240 --pull never migrator seq rustfs api web admin cloudflared
+  # The backup is started on its own, after the site: when it does not start, the deployment and the way back go on
+  # and the missing heartbeat raises the alarm.
+  if has_backup "$SHA"; then
+    if backup_profile_on; then
+      compose up --detach --no-deps --pull never backup ||
+        printf '[release] WARNING: the backup service did not start (docker logs %s-backup-1)\n' "$PROJECT" >&2
+    else
+      compose --profile backup rm --stop --force backup
+    fi
+  elif ! backup_profile_on; then
+    # Rolled back past the backup with the profile off: its container must not stay. With the profile on it is kept,
+    # so that the nights go on being backed up.
+    if "$DOCKER" container inspect "$PROJECT-backup-1" >/dev/null 2>&1; then
+      "$DOCKER" rm --force "$PROJECT-backup-1" >/dev/null
+    fi
+  fi
 }
 
 cmd_seq_init() {
@@ -306,7 +384,7 @@ cmd_prune() {
   if [[ -n "$cur" && -f "$(release_dir "$cur")/release.env" ]]; then
     kept_refs+="$(
       load_release "$cur"
-      for name in "${IMAGE_NAMES[@]}"; do
+      for name in $(release_images "$cur"); do
         var="IMAGE_${name^^}"
         printf '%s %s ' "$(image_ref "$name")" "${!var:-}"
       done
@@ -340,7 +418,7 @@ cmd_prune() {
   if [[ -n "$cur" && -f "$(release_dir "$cur")/release.env" ]]; then
     (
       load_release "$cur"
-      for name in "${IMAGE_NAMES[@]}"; do
+      for name in $(release_images "$cur"); do
         "$DOCKER" image inspect "$(image_ref "$name")" >/dev/null 2>&1 ||
           die "the image of $name for the current release $cur is gone"
       done
@@ -426,6 +504,99 @@ cmd_reset_admin_2fa() {
   return "$code"
 }
 
+# The backup commands work on the release that runs.
+use_current_backup_release() {
+  SHA="$(current_sha)"
+  [[ -n "$SHA" ]] || die 'no release is current'
+  has_backup "$SHA" || die "the current release $SHA has no backup service"
+  load_release "$SHA"
+}
+
+# Runs a command in the running backup container; its exit code is the exit code of this one.
+backup_exec() {
+  local container="${PROJECT}-backup-1" code=0
+  use_current_backup_release
+  "$DOCKER" container inspect "$container" >/dev/null 2>&1 ||
+    die "the container $container is not running (COMPOSE_PROFILES of shared/.env must name backup, then deploy)"
+  "$DOCKER" exec "$container" "$@" || code=$?
+  return "$code"
+}
+
+# restore.sh in a one-off container of the backup service; the first arguments go to "compose run".
+restore_run() {
+  local -a options=()
+  while [[ "$1" == --* ]]; do
+    options+=("$1" "$2")
+    shift 2
+  done
+  compose --profile backup run --rm --no-deps -T --name "$PROJECT-restore" ${options[@]+"${options[@]}"} \
+    --entrypoint /opt/backup/restore.sh backup "$@"
+}
+
+# The script ends while the site is stopped (a failed "stop", Ctrl+C, a lost SSH session): stop the one-off
+# container, which may still be writing, then start the site. The terminal may be gone, so the rest goes to a log.
+site_stopped=0
+restore_interrupted() {
+  (( site_stopped )) || return 0
+  site_stopped=0
+  trap '' HUP INT TERM PIPE
+  set +e
+  printf '[release] the restore was interrupted; starting the site again (%s/restore.log)\n' "$ROOT" >&2
+  exec >>"$ROOT/restore.log" 2>&1
+  log "$(date -u +%Y-%m-%dT%H:%M:%SZ) restore interrupted; check the data before trusting it"
+  "$DOCKER" rm --force "$PROJECT-restore" >/dev/null 2>&1
+  ( set -e; cmd_up )
+}
+
+# restore-db and restore-media. The snapshot is checked while the site still runs. The backup container is stopped
+# first: the one-off container takes its address. Whatever happens after the site stopped, it is started again.
+cmd_restore_data() {
+  local what="$1" id="$2" answer='' code=0 started=0 noun=database
+  [[ "$what" == media ]] && noun=media
+  local -a stop=(web admin api) mount=()
+  [[ "$id" =~ ^(latest|[0-9a-f]{8,64})$ ]] || die 'the snapshot id must be "latest" or an id of backup-list'
+  use_current_backup_release
+  require_backup_settings
+  lock_against_restore
+  if [[ "$what" == media ]]; then
+    stop+=(rustfs)
+    mount=(--volume portfolio_mediadata:/restore)
+  fi
+
+  printf 'This replaces the %s of the site with the snapshot "%s"; what changed since is lost.\n' "$noun" "$id" >&2
+  printf 'Run "release.sh backup-now" first to keep the current state. Type "restore" to go on: ' >&2
+  IFS= read -r answer || true
+  [[ "${answer%$'\r'}" == 'restore' ]] || die 'nothing was changed'
+
+  compose --profile backup stop backup
+  if ! restore_run "check-$what" "$id"; then
+    if backup_profile_on; then
+      compose up --detach --no-deps --pull never backup || log 'the backup service did not start again'
+    fi
+    die "the snapshot $id cannot be restored; the site was not touched"
+  fi
+
+  trap restore_interrupted EXIT
+  trap 'exit 130' HUP INT TERM
+  site_stopped=1
+  compose stop "${stop[@]}"
+  restore_run ${mount[@]+"${mount[@]}"} "$what" "$id" || code=$?
+  # The result first: starting the site can fail on its own, and the two must not be confused.
+  if (( code == 0 )); then
+    log "the $noun was restored from $id"
+  else
+    printf '[release] ERROR: the restore failed (exit %s), check the %s\n' "$code" "$noun" >&2
+  fi
+  set +e
+  ( set -e; cmd_up )
+  started=$?
+  set -e
+  site_stopped=0
+  (( started == 0 )) || die 'the site did not start after the restore (docker compose ps; release.sh up <sha>)'
+  cmd_smoke || die 'the site started but the smoke test failed'
+  return "$(( code == 0 ? 0 : 1 ))"
+}
+
 main() {
   local command="${1:-}"
   case "$command" in
@@ -460,6 +631,18 @@ main() {
     reset-admin-2fa)
       (( $# == 1 )) || die 'reset-admin-2fa takes no argument'
       cmd_reset_admin_2fa
+      ;;
+    backup-init | backup-now | backup-list)
+      (( $# == 1 )) || die "$command takes no argument"
+      case "$command" in
+        backup-init) backup_exec restic init ;;
+        backup-now) backup_exec /opt/backup/backup.sh ;;
+        backup-list) backup_exec restic snapshots --host portfolio ;;
+      esac
+      ;;
+    restore-db | restore-media)
+      (( $# == 2 )) || die "$command takes one argument: a snapshot id of backup-list, or latest"
+      cmd_restore_data "${command#restore-}" "$2"
       ;;
     *) die "unknown command '$command' (see the header of this file)" ;;
   esac

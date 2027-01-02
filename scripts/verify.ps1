@@ -73,6 +73,7 @@ $steps = [ordered]@{
             Invoke-Check 'tests/u2-content-api.tests.ps1'
             Invoke-Check 'tests/u3-public-site.tests.ps1'
             Invoke-Check 'tests/deployment-pipeline.tests.ps1'
+            Invoke-Check 'tests/backup.tests.ps1'
         }
     }
     # One package at a time and at most four workers: web and admin side by side, each with a worker per core, starve each other

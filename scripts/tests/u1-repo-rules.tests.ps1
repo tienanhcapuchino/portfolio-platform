@@ -48,7 +48,7 @@ foreach ($expected in @(
         "'unbounded' has no CPU limit",
         "'unbounded' does not limit its log files",
         "'unbounded' needs restart",
-        'over 2560 MB')) {
+        'over 2816 MB')) {
     Invoke-TestCase "compose rules report: $expected" {
         Assert-Contains -Items $violating -Pattern $expected
     }
@@ -136,11 +136,11 @@ Invoke-TestCase 'a published Cloudflare test secret is allowed only in the api o
     Assert-Contains -Items @(Test-ServiceVariables -Name 'api' -Service $almost) -Pattern 'literal value in the secret setting Turnstile__SecretKey'
 }
 
-Invoke-TestCase 'exactly three services have a path to the host and the addresses are fixed' {
+Invoke-TestCase 'exactly four services have a path to the host and the addresses are fixed' {
     $model = Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml')
     $withHost = @($model.services.Keys | Where-Object { $model.services[$_]['extra_hosts'] } | Sort-Object)
-    Assert-Equal -Expected 'api,db-isolation-check,migrator' -Actual ($withHost -join ',')
-    foreach ($pair in @{ cloudflared = '10'; api = '11'; migrator = '12'; 'db-isolation-check' = '13' }.GetEnumerator()) {
+    Assert-Equal -Expected 'api,backup,db-isolation-check,migrator' -Actual ($withHost -join ',')
+    foreach ($pair in @{ cloudflared = '10'; api = '11'; migrator = '12'; 'db-isolation-check' = '13'; backup = '15' }.GetEnumerator()) {
         Assert-Equal -Expected "172.30.0.$($pair.Value)" -Actual $model.services[$pair.Key].networks.portfolio.ipv4_address
     }
     Assert-Equal -Expected '172.30.0.10' -Actual $model.services.api.environment.ClientAddress__TrustedProxies
@@ -271,7 +271,7 @@ Invoke-TestCase 'every image is labelled and every base image is pinned by diges
 }
 
 Invoke-TestCase 'the application images do not run as root' {
-    foreach ($name in @('api', 'migrator', 'web', 'admin', 'tools', 'lighthouse')) {
+    foreach ($name in @('api', 'migrator', 'web', 'admin', 'tools', 'lighthouse', 'backup')) {
         $users = @([regex]::Matches((Get-Content -LiteralPath (Join-Path $deploy "$name.Dockerfile") -Raw), '(?m)^USER\s+(\S+)'))
         Assert-True ($users.Count -gt 0) "$name.Dockerfile sets no user"
         Assert-True ($users[-1].Groups[1].Value -notin @('root', '0')) "$name.Dockerfile ends as root"
@@ -428,7 +428,7 @@ Invoke-TestCase 'the image store keys are secrets that reach only rustfs and the
     Assert-Contains -Items @(Test-ServiceVariables -Name 'web' -Service $leaky['web']) -Pattern 'must not receive the secret RUSTFS_SECRET_KEY'
     Assert-Equal -Expected 128 -Actual $script:ReservedMemoryMb -Because 'the reserve shrinks to 128 MB once the api has 640m (u6-admin-content)'
     Assert-Equal -Expected '640m' -Actual $services['api']['mem_limit'] -Because 'u6-admin-content raised the api limit (Markdown rendering and previews)'
-    Assert-Equal -Expected 2560 -Actual ($script:StackMemoryLimitMb) -Because 'the ceiling of the stack is not lowered or raised to let a step pass'
+    Assert-Equal -Expected 2816 -Actual ($script:StackMemoryLimitMb) -Because 'the ceiling of the stack is not lowered or raised to let a step pass'
     Assert-Equal -Expected @() -Actual @(Test-ComposeModel -Model (Get-ComposeModel -Files (Join-Path $deploy 'docker-compose.yml'))) -Because 'the real stack satisfies every rule'
 }
 

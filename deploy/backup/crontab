@@ -1,0 +1,4 @@
+# Read by supercronic, in UTC (TZ of the image).
+# 19:30 UTC is 02:30 in Vietnam: after the deletion of old contact messages (18:00 UTC), before nightly.yml.
+30 19 * * * /opt/backup/backup.sh
+0 * * * * /opt/backup/disk.sh

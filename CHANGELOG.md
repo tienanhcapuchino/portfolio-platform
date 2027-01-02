@@ -6,6 +6,13 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ## [Unreleased]
 
+### Backup and monitoring
+
+- A `backup` container (Compose profile `backup`, off until it is set up) dumps the database and the media volume every night, encrypts them with restic, uploads them to Cloudflare R2, keeps 7 days and reports to a heartbeat; it checks the disk every hour (ADR-0049, carries out ADR-0010 and ADR-0011).
+- The memory ceiling of the stack goes from 2560 MB to 2816 MB.
+- `release.sh` gains `backup-init`, `backup-now`, `backup-list`, `restore-db` and `restore-media`; with the backup profile on, the preflight stops on a missing setting.
+- `release.sh` treats the `backup` image as optional, so a rollback to a release from before it still works.
+
 ### U12 CV Studio
 
 - API for the layout of the CV PDF, per language: draft, preview, publish and one step back (`/api/admin/cv-layout/{lang}`), with a Professional template beside Classic, colours, the order of the sections, chosen projects and freelance (ADR-0048). The public PDF does not change until a layout is published.

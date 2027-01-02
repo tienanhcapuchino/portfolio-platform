@@ -163,7 +163,7 @@ $owner = 'tienanhcapuchino'
 function New-ImageMap {
     param([string]$Owner = $owner, [string]$Digest = ('b' * 64))
     $map = @{}
-    foreach ($name in @('web', 'admin', 'api', 'migrator', 'tools')) {
+    foreach ($name in @('web', 'admin', 'api', 'migrator', 'tools', 'backup')) {
         $map[$name] = "ghcr.io/$Owner/portfolio-platform-$name@sha256:$Digest"
     }
     $map
@@ -261,6 +261,9 @@ $shimScript = @'
 #!/usr/bin/env bash
 # Fake docker: records the call; answers the few questions the release script asks.
 printf '%s\n' "$*" >>"$SHIM_LOG"
+[[ -n "${SHIM_FAIL_MATCH:-}" && "$*" == *"$SHIM_FAIL_MATCH"* ]] && exit 1
+# What a lost SSH session does to the script while this command runs.
+[[ -n "${SHIM_KILL_MATCH:-}" && "$*" == *"$SHIM_KILL_MATCH"* ]] && kill -TERM "$PPID"
 case "$1 $2" in
   'image ls') [[ -f "$SHIM_IMAGES" ]] && cat "$SHIM_IMAGES"; exit 0 ;;
   'image inspect')
@@ -278,6 +281,11 @@ exit 0
 '@
 [System.IO.File]::WriteAllText((Join-Path $shim 'docker'), ($shimScript -replace "`r", ''), [System.Text.UTF8Encoding]::new($false))
 if (-not $IsWindows) { chmod +x (Join-Path $shim 'docker') }
+
+# Git Bash has no flock; the server does.
+[System.IO.File]::WriteAllText((Join-Path $shim 'flock'), "#!/usr/bin/env bash`n[[ -n `"`${SHIM_LOCKED:-}`" ]] && exit 1`nexit 0`n", [System.Text.UTF8Encoding]::new($false))
+if (-not $IsWindows) { chmod +x (Join-Path $shim 'flock') }
+$env:FLOCK = ConvertTo-BashPath (Join-Path $shim 'flock')
 
 function New-Server {
     param([Parameter(Mandatory)][string]$Name)
@@ -774,6 +782,76 @@ Invoke-TestCase 'every compose call is bound to the project portfolio and never 
     Assert-Contains -Items $calls -Pattern ' --profile checks run --rm --no-deps -T smoke$'
 }
 
+# --- ADR-0049: the backup service is optional -----------------------------------------------------
+
+function New-BackupRelease {
+    param($Server, [string]$Sha, [string]$Profiles = '')
+    New-FakeRelease $Server $Sha
+    Write-LfFile -Path (Join-Path $Server.Dir 'releases' $Sha 'docker-compose.yml') -Lines @('name: portfolio', 'services:', '  backup:', '    profiles: [backup]')
+    Write-LfFile -Path (Join-Path $Server.Dir 'shared' '.env') -Lines @("COMPOSE_PROFILES=$Profiles")
+}
+
+Invoke-TestCase 'a release from before the backup pulls and starts without it, even with the profile on (rollback)' {
+    $server = New-Server 'backup-old'
+    New-FakeRelease $server $sha
+    Write-LfFile -Path (Join-Path $server.Dir 'shared' '.env') -Lines @('COMPOSE_PROFILES=edge,backup')
+    foreach ($step in 'pull', 'up') {
+        $result = Invoke-Release $server @($step, $sha)
+        Assert-Equal -Expected 0 -Actual $result.Code -Because "$step : $($result.Output)"
+    }
+    Assert-Equal -Expected 0 -Actual @(Get-DockerCalls $server | Where-Object { $_ -match 'backup@sha256| backup( |$)' }).Count
+}
+
+Invoke-TestCase 'a release with the backup service pulls its image, and up starts it only with the profile' {
+    $on = New-Server 'backup-on'
+    New-BackupRelease $on $sha -Profiles 'edge,backup'
+    Assert-Equal -Expected 0 -Actual (Invoke-Release $on @('pull', $sha)).Code
+    Assert-Contains -Items (Get-DockerCalls $on) -Pattern "^pull --quiet ghcr\.io/$owner/portfolio-platform-backup@sha256:"
+    $result = Invoke-Release $on @('up', $sha)
+    Assert-Equal -Expected 0 -Actual $result.Code -Because $result.Output
+    $calls = Get-DockerCalls $on
+    # Apart from the site: a backup that does not start must not fail the deployment or the way back.
+    Assert-Contains -Items $calls -Pattern ' --pull never migrator seq rustfs api web admin cloudflared$'
+    Assert-Contains -Items $calls -Pattern ' up --detach --no-deps --pull never backup$'
+
+    $off = New-Server 'backup-off'
+    New-BackupRelease $off $sha -Profiles 'edge'
+    $result = Invoke-Release $off @('up', $sha)
+    Assert-Equal -Expected 0 -Actual $result.Code -Because $result.Output
+    $calls = Get-DockerCalls $off
+    Assert-Contains -Items $calls -Pattern ' --pull never migrator seq rustfs api web admin cloudflared$'
+    Assert-Contains -Items $calls -Pattern ' --profile backup rm --stop --force backup$'
+}
+
+Invoke-TestCase 'a backup that does not start is a warning, not a failed deployment' {
+    $server = New-Server 'backup-broken'
+    New-BackupRelease $server $sha -Profiles 'edge,backup'
+    $env:SHIM_FAIL_MATCH = 'pull never backup'
+    try { $result = Invoke-Release $server @('up', $sha) } finally { Remove-Item Env:SHIM_FAIL_MATCH }
+    Assert-Equal -Expected 0 -Actual $result.Code -Because $result.Output
+    Assert-True ($result.Output -match 'WARNING.*backup') $result.Output
+}
+
+Invoke-TestCase 'rolling back past the backup removes its container only when the profile is off' {
+    foreach ($case in @{ Profiles = 'edge'; Removed = 1 }, @{ Profiles = 'edge,backup'; Removed = 0 }) {
+        $server = New-Server "backup-rollback-$($case.Removed)"
+        New-FakeRelease $server $sha
+        Write-LfFile -Path (Join-Path $server.Dir 'shared' '.env') -Lines @("COMPOSE_PROFILES=$($case.Profiles)")
+        Assert-Equal -Expected 0 -Actual (Invoke-Release $server @('up', $sha)).Code
+        Assert-Equal -Expected $case.Removed -Actual @(Get-DockerCalls $server | Where-Object { $_ -eq 'rm --force portfolio-backup-1' }).Count -Because $case.Profiles
+    }
+}
+
+Invoke-TestCase 'prune keeps the backup image of the current release' {
+    $server = New-Server 'backup-prune'
+    New-BackupRelease $server $sha
+    Assert-Equal -Expected 0 -Actual (Invoke-Release $server @('promote', $sha)).Code
+    Write-LfFile -Path $server.Images -Lines @("ghcr.io/$owner/portfolio-platform-backup`:$sha ghcr.io/$owner/portfolio-platform-backup@sha256:$('b' * 64)")
+    $result = Invoke-Release $server @('prune')
+    Assert-Equal -Expected 0 -Actual $result.Code -Because $result.Output
+    Assert-Equal -Expected 0 -Actual @(Get-DockerCalls $server | Where-Object { $_ -like 'image rm *' }).Count
+}
+
 Invoke-TestCase 'restore brings current back, or stops the stack when nothing was ever promoted' {
     $first = New-Server 'restore-first'
     New-FakeRelease $first $sha
@@ -850,5 +928,232 @@ Invoke-TestCase 'prune fails loudly when the image of a kept release is gone' {
     Assert-True ($result.Output -match 'is gone')
 }
 
+# --- ADR-0049: backup and restore by hand, and the preflight of the backup ------------------------
+
+function New-CurrentBackupServer {
+    param([string]$Name, [string]$Profiles = 'edge,backup')
+    $server = New-Server $Name
+    New-BackupRelease $server $sha -Profiles $Profiles
+    Set-Content -LiteralPath (Join-Path $server.Dir 'current') -Value $sha
+    Write-LfFile -Path (Join-Path $server.Dir 'shared' '.env') -Lines @("COMPOSE_PROFILES=$Profiles",
+        'PORTFOLIO_CONNECTION_STRING=Host=db;Database=portfolio;Username=portfolio;Password=x', 'BACKUP_REPOSITORY=s3:https://a.example/b',
+        'BACKUP_S3_ACCESS_KEY=a', 'BACKUP_S3_SECRET_KEY=b', 'RESTIC_PASSWORD=c', 'BACKUP_PING_URL=https://p.example/x')
+    $server
+}
+
+function Invoke-Restore {
+    param($Server, [string[]]$Arguments, [string]$Answer = 'restore', [string]$FailMatch = '')
+    $env:PORTFOLIO_ROOT = ConvertTo-BashPath $Server.Dir
+    $env:DOCKER = ConvertTo-BashPath (Join-Path $shim 'docker')
+    $env:SHIM_LOG = ConvertTo-BashPath $Server.Log
+    if ($FailMatch) { $env:SHIM_FAIL_MATCH = $FailMatch }
+    try {
+        $output = $Answer | & $bash (ConvertTo-BashPath $releaseScript) @Arguments 2>&1
+        [pscustomobject]@{ Code = $LASTEXITCODE; Output = ($output -join "`n") }
+    }
+    finally {
+        foreach ($name in 'PORTFOLIO_ROOT', 'DOCKER', 'SHIM_LOG', 'SHIM_FAIL_MATCH') { Remove-Item "Env:$name" -ErrorAction SilentlyContinue }
+    }
+}
+
+# The calls as one line each, without the project arguments of compose.
+function Get-Steps {
+    param($Server)
+    @(Get-DockerCalls $Server | ForEach-Object { $_ -replace '^compose --project-name portfolio --env-file \S+ --file \S+ ', 'compose ' })
+}
+
+function Assert-InOrder {
+    param([string[]]$Steps, [string[]]$Patterns)
+    $index = -1
+    foreach ($pattern in $Patterns) {
+        $next = -1
+        for ($i = $index + 1; $i -lt $Steps.Count; $i++) { if ($Steps[$i] -match $pattern) { $next = $i; break } }
+        Assert-True ($next -ge 0) "no call '$pattern' after position $index. Calls: $($Steps -join ' | ')"
+        $index = $next
+    }
+}
+
+Invoke-TestCase 'a restore that is cut off or cannot stop the site still starts it again' {
+    $killed = New-CurrentBackupServer 'restore-killed'
+    $env:SHIM_KILL_MATCH = 'backup db latest'
+    try { $result = Invoke-Restore $killed @('restore-db', 'latest') } finally { Remove-Item Env:SHIM_KILL_MATCH }
+    Assert-True ($result.Code -ne 0) $result.Output
+    $log = Get-Content -LiteralPath (Join-Path $killed.Dir 'restore.log') -Raw -ErrorAction SilentlyContinue
+    Assert-InOrder -Steps (Get-Steps $killed) -Patterns @(' backup db latest$', '^rm --force portfolio-restore$', ' up --detach --wait ')
+    Assert-True ("$log".Length -gt 0) 'what happened after the interruption is kept in restore.log'
+
+    $stuck = New-CurrentBackupServer 'restore-stop-fails'
+    $result = Invoke-Restore $stuck @('restore-db', 'latest') -FailMatch 'stop web admin api'
+    Assert-True ($result.Code -ne 0) $result.Output
+    Assert-InOrder -Steps (Get-Steps $stuck) -Patterns @(' stop web admin api$', ' up --detach --wait ')
+    Assert-Equal -Expected 0 -Actual @(Get-Steps $stuck | Where-Object { $_ -match ' backup db latest$' }).Count -Because 'nothing is restored beside a running site'
+}
+
+Invoke-TestCase 'while a restore runs, a second one, a migration and an up are refused' {
+    $server = New-CurrentBackupServer 'restore-locked'
+    $env:SHIM_LOCKED = '1'
+    try {
+        foreach ($arguments in @('restore-db', 'latest'), @('up', $sha), @('migrate', $sha)) {
+            $result = Invoke-Restore $server $arguments
+            Assert-Equal -Expected 1 -Actual $result.Code -Because "$($arguments -join ' '): $($result.Output)"
+            Assert-True ($result.Output -match 'restore is running') $result.Output
+        }
+    }
+    finally { Remove-Item Env:SHIM_LOCKED }
+    Assert-Equal -Expected 0 -Actual @(Get-DockerCalls $server).Count
+}
+
+Invoke-TestCase 'a restore tells its result even when the site does not come back' {
+    $server = New-CurrentBackupServer 'restore-up-fails'
+    $result = Invoke-Restore $server @('restore-db', 'latest') -FailMatch 'migrator seq rustfs'
+    Assert-Equal -Expected 1 -Actual $result.Code
+    Assert-True ($result.Output -match 'the database was restored') $result.Output
+    Assert-True ($result.Output -match 'did not start') $result.Output
+}
+
+Invoke-TestCase 'an inline comment after COMPOSE_PROFILES does not switch the backup off' {
+    $server = New-Server 'profile-comment'
+    New-BackupRelease $server $sha -Profiles 'edge,backup # nightly'
+    Assert-Equal -Expected 0 -Actual (Invoke-Release $server @('up', $sha)).Code
+    Assert-Contains -Items (Get-DockerCalls $server) -Pattern ' up --detach --no-deps --pull never backup$'
+}
+
+Invoke-TestCase 'backup-init, backup-now and backup-list run inside the backup container and pass the exit code on' {
+    $expected = @{
+        'backup-init' = '^exec portfolio-backup-1 restic init$'
+        'backup-now'  = '^exec portfolio-backup-1 /opt/backup/backup\.sh$'
+        'backup-list' = '^exec portfolio-backup-1 restic snapshots --host portfolio$'
+    }
+    foreach ($pair in $expected.GetEnumerator()) {
+        $server = New-CurrentBackupServer "run-$($pair.Key)"
+        $result = Invoke-Release $server @($pair.Key)
+        Assert-Equal -Expected 0 -Actual $result.Code -Because $result.Output
+        Assert-Contains -Items (Get-Steps $server) -Pattern $pair.Value
+        $env:SHIM_EXEC_EXIT = '7'
+        try { $failed = Invoke-Release $server @($pair.Key) } finally { Remove-Item Env:SHIM_EXEC_EXIT }
+        Assert-Equal -Expected 7 -Actual $failed.Code -Because $pair.Key
+        Assert-Equal -Expected 1 -Actual (Invoke-Release $server @($pair.Key, 'extra')).Code -Because 'no argument'
+    }
+}
+
+Invoke-TestCase 'the backup commands stop with a clear message without a backup container or a release that has it' {
+    $server = New-CurrentBackupServer 'no-container'
+    $result = Invoke-Restore $server @('backup-now') -FailMatch 'container inspect'
+    Assert-Equal -Expected 1 -Actual $result.Code
+    Assert-True ($result.Output -match 'COMPOSE_PROFILES') $result.Output
+
+    $old = New-Server 'no-service'
+    New-FakeRelease $old $sha
+    Set-Content -LiteralPath (Join-Path $old.Dir 'current') -Value $sha
+    foreach ($command in @('backup-now'), @('restore-db', 'latest')) {
+        $result = Invoke-Restore $old $command
+        Assert-Equal -Expected 1 -Actual $result.Code
+        Assert-True ($result.Output -match 'has no backup service') $result.Output
+    }
+    Assert-Equal -Expected 0 -Actual @(Get-DockerCalls $old).Count
+}
+
+Invoke-TestCase 'restore-db checks the snapshot, stops the site, restores, brings the site back and smoke tests it' {
+    $server = New-CurrentBackupServer 'restore-db'
+    $result = Invoke-Restore $server @('restore-db', '0123abcd')
+    Assert-Equal -Expected 0 -Actual $result.Code -Because $result.Output
+    $run = 'compose --profile backup run --rm --no-deps -T --name portfolio-restore --entrypoint /opt/backup/restore\.sh backup'
+    Assert-InOrder -Steps (Get-Steps $server) -Patterns @(
+        '^compose --profile backup stop backup$', "^$run check-db 0123abcd$", '^compose stop web admin api$',
+        "^$run db 0123abcd$", ' up --detach --wait .* migrator seq rustfs api web admin cloudflared$',
+        ' up --detach --no-deps --pull never backup$', ' run --rm --no-deps -T smoke$')
+}
+
+Invoke-TestCase 'restore-media stops rustfs too and mounts the media volume for writing in that one run only' {
+    $server = New-CurrentBackupServer 'restore-media'
+    $result = Invoke-Restore $server @('restore-media', 'latest')
+    Assert-Equal -Expected 0 -Actual $result.Code -Because $result.Output
+    Assert-InOrder -Steps (Get-Steps $server) -Patterns @(
+        '^compose --profile backup stop backup$', ' backup check-media latest$', '^compose stop web admin api rustfs$',
+        '^compose --profile backup run --rm --no-deps -T --name portfolio-restore --volume portfolio_mediadata:/restore --entrypoint /opt/backup/restore\.sh backup media latest$',
+        ' up --detach --wait ', ' run --rm --no-deps -T smoke$')
+}
+
+Invoke-TestCase 'a restore does nothing without the word "restore", with a bad id or with an argument too many' {
+    $server = New-CurrentBackupServer 'restore-refused'
+    foreach ($case in @(
+            @{ Arguments = @('restore-db', '0123abcd'); Answer = 'yes' }
+            @{ Arguments = @('restore-media', '0123abcd'); Answer = '' }
+            @{ Arguments = @('restore-db', '0123abcd; rm -rf /'); Answer = 'restore' }
+            @{ Arguments = @('restore-db', '--help'); Answer = 'restore' }
+            @{ Arguments = @('restore-db'); Answer = 'restore' }
+            @{ Arguments = @('restore-db', 'latest', 'extra'); Answer = 'restore' })) {
+        $result = Invoke-Restore $server $case.Arguments -Answer $case.Answer
+        Assert-Equal -Expected 1 -Actual $result.Code -Because "$($case.Arguments -join ' '): $($result.Output)"
+    }
+    Assert-Equal -Expected 0 -Actual @(Get-DockerCalls $server).Count
+}
+
+Invoke-TestCase 'a snapshot that cannot be read leaves the site running; a restore that fails brings it back and fails' {
+    $check = New-CurrentBackupServer 'restore-check-fails'
+    $result = Invoke-Restore $check @('restore-db', 'latest') -FailMatch 'backup check-db'
+    Assert-Equal -Expected 1 -Actual $result.Code -Because $result.Output
+    $steps = Get-Steps $check
+    Assert-Equal -Expected 0 -Actual @($steps | Where-Object { $_ -match '^compose stop | migrator seq rustfs ' }).Count -Because 'the site is not touched'
+    Assert-Contains -Items $steps -Pattern ' up --detach --no-deps --pull never backup$'
+
+    $broken = New-CurrentBackupServer 'restore-fails'
+    $result = Invoke-Restore $broken @('restore-db', 'latest') -FailMatch 'backup db latest'
+    Assert-Equal -Expected 1 -Actual $result.Code -Because $result.Output
+    Assert-InOrder -Steps (Get-Steps $broken) -Patterns @(' backup db latest$', ' up --detach --wait ', ' run --rm --no-deps -T smoke$')
+    Assert-True ($result.Output -match 'the restore failed') $result.Output
+}
+
+function Write-BackupEnv {
+    param($Server, [hashtable]$Change = @{})
+    $values = [ordered]@{
+        COMPOSE_PROFILES            = 'edge,backup'
+        PORTFOLIO_CONNECTION_STRING = 'Host=host.docker.internal;Port=5432;Database=portfolio;Username=portfolio;Password=marker-db-pass'
+        BACKUP_REPOSITORY           = 's3:https://account.example/bucket'
+        BACKUP_S3_ACCESS_KEY        = 'marker-access'
+        BACKUP_S3_SECRET_KEY        = 'marker-secret'
+        RESTIC_PASSWORD             = 'marker-restic'
+        BACKUP_PING_URL             = 'https://ping.example/marker-ping'
+    }
+    foreach ($entry in $Change.GetEnumerator()) { $values[$entry.Key] = $entry.Value }
+    Remove-Item -LiteralPath (Join-Path $Server.Dir 'shared' '.env') -Force -ErrorAction SilentlyContinue
+    Write-EnvFile $Server @($values.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) | Out-Null
+    Set-Content -LiteralPath (Join-Path $Server.Dir 'shared' '.env.cloudflared') -Value 'TUNNEL_TOKEN=x'
+}
+
+if ($canMode) { Invoke-TestCase 'preflight with the backup profile names every missing variable and prints no value' {
+    $server = New-Server 'preflight-backup'
+    New-BackupRelease $server $sha
+    Write-BackupEnv $server
+    $ok = Invoke-ReleaseCommand $server @('preflight', $sha)
+    Assert-Equal -Expected 0 -Actual $ok.Code -Because $ok.Output
+
+    foreach ($name in 'BACKUP_REPOSITORY', 'BACKUP_S3_ACCESS_KEY', 'BACKUP_S3_SECRET_KEY', 'RESTIC_PASSWORD', 'BACKUP_PING_URL') {
+        Write-BackupEnv $server @{ $name = '' }
+        $result = Invoke-ReleaseCommand $server @('preflight', $sha)
+        Assert-Equal -Expected 1 -Actual $result.Code -Because $name
+        Assert-True ($result.Output.Contains($name)) "the message must name $name : $($result.Output)"
+        Assert-True ($result.Output -notmatch 'marker-') "a value was printed: $($result.Output)"
+    }
+
+    foreach ($connection in 'Server=x;Database=portfolio;User Id=portfolio;Password=marker-db-pass',
+        "Host=x;Database=portfolio;Username=portfolio;Password='marker-db-pass'",
+        'Host=x;Database=portfolio;Username=portfolio') {
+        Write-BackupEnv $server @{ PORTFOLIO_CONNECTION_STRING = $connection }
+        $result = Invoke-ReleaseCommand $server @('preflight', $sha)
+        Assert-Equal -Expected 1 -Actual $result.Code -Because $result.Output
+        Assert-True ($result.Output -match 'PORTFOLIO_CONNECTION_STRING') $result.Output
+        Assert-True ($result.Output -notmatch 'marker-') "a value was printed: $($result.Output)"
+    }
+
+    Write-BackupEnv $server @{ COMPOSE_PROFILES = 'edge'; RESTIC_PASSWORD = '' }
+    Assert-Equal -Expected 0 -Actual (Invoke-ReleaseCommand $server @('preflight', $sha)).Code -Because 'the profile is off'
+    $old = New-Server 'preflight-no-backup'
+    New-FakeRelease $old $sha
+    Write-BackupEnv $old @{ RESTIC_PASSWORD = '' }
+    Assert-Equal -Expected 0 -Actual (Invoke-ReleaseCommand $old @('preflight', $sha)).Code -Because 'a release from before the backup'
+} }
+
+Remove-Item Env:FLOCK -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 exit (Complete-TestRun)

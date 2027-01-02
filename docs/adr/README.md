@@ -102,6 +102,7 @@ Source: [docs/u11-site-branding/inception/domain-design/decisions.md](../u11-sit
 | <a id="adr-0046"></a>ADR-0046 | Public pages are held by screenshots of the site itself (`web-visual.spec.ts`); the comparison with the prototype is removed ([record](0046-visual-snapshots.md)). | A new difference shows at once instead of drowning among old ones. | Accepted |
 | <a id="adr-0047"></a>ADR-0047 | Lighthouse measures seven pages in the default look, in a job of its own, with no CPU limit on the browser; it does not block the publish yet ([record](0047-lighthouse-measurement.md)). | A CPU quota and a theme proxy inside the measuring process made the scores move. | Accepted |
 | <a id="adr-0048"></a>ADR-0048 | The owner configures the CV PDF (two templates in code, colours, sections, chosen projects, freelance); preview with PDF.js and a bundle budget of its own ([record](0048-cv-layout.md)). | The PDF may differ from the CV page in sections and order. Amends ADR-0013. | Accepted |
+| <a id="adr-0049"></a>ADR-0049 | restic to Cloudflare R2 from a `backup` container run by supercronic, Better Stack heartbeat and uptime, weekly restore check ([record](0049-backup-implementation.md)). | One more image and a stack limit of 2816 MB. Carries out ADR-0010 and ADR-0011. | Accepted |
 
 ## Known gaps
 
