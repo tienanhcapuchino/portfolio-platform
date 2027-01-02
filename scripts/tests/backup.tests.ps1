@@ -358,6 +358,16 @@ Invoke-TestCase 'the drill file satisfies every rule of the repository, and the 
     Assert-True ($check -match 'docker-compose\.drill\.yml') 'registered'
 }
 
+# The compose check reads files with --no-interpolate. The Linux runner then counts the colon of "${NAME:?message}"
+# as a separator of the short mount form ("too many colons"); Docker Desktop on Windows does not.
+Invoke-TestCase 'no mount of a Compose file uses the short form around a variable with a default or a message' {
+    $short = foreach ($file in Get-ChildItem -LiteralPath (Join-Path $root 'deploy') -Filter '*compose*.y*ml') {
+        Get-Content -LiteralPath $file.FullName | Where-Object { $_ -match '^\s*-\s+["'']?\$\{[A-Za-z_]+:?[?\-][^}]*\}[^:]*:/' } |
+            ForEach-Object { "$($file.Name): $($_.Trim())" }
+    }
+    Assert-Equal -Expected 0 -Actual @($short).Count -Because (@($short) -join ' | ')
+}
+
 Invoke-TestCase 'the drill gives back the variables of the shell it borrows' {
     $text = Get-Content -LiteralPath (Join-Path $root 'scripts' 'restore-drill.ps1') -Raw
     Assert-True ($text -match '(?s)function Restore-DrillVariables.*\$previous') 'PORTFOLIO_CONNECTION_STRING and the others may be set already'

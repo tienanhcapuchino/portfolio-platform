@@ -81,7 +81,11 @@ services:
         source: mediadata
         target: /restore
       # Only used with -LocalRepository.
-      - ${DRILL_REPOSITORY_DIR:?run scripts/restore-drill.ps1}:/repo:ro
+      # Long form: the short one cannot be read with --no-interpolate on Linux (too many colons).
+      - type: bind
+        source: ${DRILL_REPOSITORY_DIR:?run scripts/restore-drill.ps1}
+        target: /repo
+        read_only: true
     restart: 'no'
     mem_limit: 256m
     cpus: 0.5

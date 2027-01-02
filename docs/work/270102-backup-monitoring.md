@@ -160,6 +160,8 @@ Chạy thật trên Docker Desktop, 02/01 (dữ liệu mẫu, repo restic cục 
 
 **Verify lần 2, 02/01 14:39:** chủ dự án chạy `verify.ps1 -Only 'compose rules'`: xanh. Các bước khác đã xanh ở lần 1.
 
+**CI PR #106, 02/01:** `guard` đỏ vì Compose trên Linux không đọc được mount dạng ngắn quanh `${DRILL_REPOSITORY_DIR:?...}` khi `--no-interpolate`. Đổi sang dạng dài (vẫn bind chỉ đọc), thêm test. Review: không có lỗi phải sửa hay nên sửa; phần Linux chờ CI xác nhận. GitGuardian báo `backup.tests.ps1:182` (commit `ec372a5`): đó là biểu thức kiểm tra `PGPASSWORD=set`, không phải bí mật; chủ dự án đánh dấu false positive.
+
 ## Việc của bạn (ngoài repo)
 
 Thêm khối biến backup vào `deploy/.env.example` (Claude bị chặn sửa file `.env*`; tên biến ở `deploy/README.md` 1.15). Trước deploy: bucket R2 và 2 token; Better Stack (2 monitor, heartbeat `backup`, `backup-check`, `disk`); `RESTIC_PASSWORD` vào trình quản lý mật khẩu; biến trong `.env` VPS và `COMPOSE_PROFILES=edge,backup`; dòng `pg_hba` `/32` cho 172.30.0.15 nếu đang cho theo từng IP (`deploy/README.md` 1.3); Environment `backup-check` và biến repo `DOMAIN_EXPIRES_ON`; Cloudflare Notification "Tunnel health".
