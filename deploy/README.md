@@ -236,7 +236,7 @@ Từ u2-two-factor không còn đường đăng nhập chỉ bằng mật khẩu
 ### 1.13. Nội dung quản trị (u6-admin-content)
 
 - **Tác dụng**: admin soạn dự án, trang chính sách, hồ sơ, kinh nghiệm và kỹ năng bằng hai ngôn ngữ; xuất bản và gỡ **theo từng ngôn ngữ**; trang công khai chỉ hiện ngôn ngữ đã xuất bản. Markdown có ba thành phần (note, warning, figure), xem trước chạy qua `POST /api/admin/content/preview` rồi hiện trong `iframe sandbox`. Thân của các endpoint ghi nội dung và xem trước tối đa 1 MiB (các endpoint khác của nhóm admin vẫn 4 KB).
-- **Bộ nhớ**: `api` tăng `mem_limit` từ 448m lên **640m** (Markdig và tối đa 5 bản xem trước đồng thời). Tổng `mem_limit` của stack vẫn bị chặn ở 2560 MB; để không nâng trần, `ReservedMemoryMb` trong `scripts/lib/compose-rules.ps1` giảm từ 256 xuống 128 (phần dành cho Umami của Unit sau; Unit đó phải tính lại ngân sách).
+- **Bộ nhớ**: `api` tăng `mem_limit` từ 448m lên **640m** (Markdig và tối đa 5 bản xem trước đồng thời). Tổng `mem_limit` của stack lúc đó vẫn bị chặn ở 2560 MB (nay 2816 MB, ADR-0049); để không nâng trần, `ReservedMemoryMb` trong `scripts/lib/compose-rules.ps1` giảm từ 256 xuống 128 (phần dành cho Umami của Unit sau; Unit đó phải tính lại ngân sách).
 - **Dữ liệu và rollback**: migration chỉ thêm cột và chỉ mục, nên image của SHA trước vẫn chạy trên schema mới. **Cảnh báo**: image cũ không biết cột trạng thái theo ngôn ngữ; sau rollback, một mục đã xuất bản ở một ngôn ngữ có thể hiện ra ở cả hai (làm lộ bản nháp của ngôn ngữ còn lại) cho đến khi API mới đồng bộ lại lúc khởi động. Trước khi rollback, kiểm các mục đang là nháp ở một ngôn ngữ; nếu có, gỡ xuất bản chúng hoặc chấp nhận rủi ro có chủ đích.
 - **Mục đang xuất bản thiếu tóm tắt**: dự án đã xuất bản mà chưa có tóm tắt ở một ngôn ngữ phải được bổ sung trước khi lưu lần đầu bằng giao diện mới (tóm tắt tối đa 300 ký tự).
 - **Smoke test** (`deploy/smoke/smoke.mjs`) kiểm thêm: `GET /api/public/projects` trả mảng mà mỗi mục có `availableLanguages` (chỉ `en` hoặc `vi`). Api cũ sau rollback không có trường này nên smoke báo lỗi: đó là dấu hiệu cần biết, không phải lỗi của smoke.
@@ -289,6 +289,13 @@ Service `backup` chạy thường trực khi `COMPOSE_PROFILES` trong `shared/.e
 - Container backup không khởi động được thì deploy vẫn tiếp tục, chỉ in cảnh báo.
 
 **Lần deploy đầu có image `backup`**: package GHCR mới mặc định private, máy chủ không kéo được. Chạy `deploy.yml` với mode `prepare`, đổi package `portfolio-platform-backup` sang public, rồi mới chạy mode `deploy`.
+
+### 1.16. Mẫu CV (u12-cv-studio)
+
+- **Tác dụng**: màn `/cv-studio` của admin cấu hình bố cục CV PDF theo từng ngôn ngữ: mẫu Classic hoặc Professional, thứ tự và bật tắt mục, dự án, freelance, năm màu và bộ màu; xem trước PDF thật, nháp rồi publish, khôi phục một bước ([ADR-0048](../docs/adr/0048-cv-layout.md)). API: `/api/admin/cv-layout/{lang}` và `/api/admin/cv-palettes`; xem trước giới hạn 30 lần/phút.
+- **Không có biến môi trường, port, bí mật hay thay đổi tài nguyên mới.**
+- **Dữ liệu và rollback**: migration `AddCvLayouts` chỉ thêm bảng `cv_layouts` và `cv_palettes`, nên image của SHA trước vẫn chạy. Chưa publish thì PDF công khai giữ mẫu Classic như trước. Sau rollback, image cũ bỏ qua hai bảng nên PDF trở về dạng cũ dù đã publish bố cục.
+- **Nginx admin** trả `.mjs` (worker của PDF.js) dạng JavaScript; màn xem trước trắng thì kiểm header của file đó.
 
 ## 2. GitHub: branch protection
 

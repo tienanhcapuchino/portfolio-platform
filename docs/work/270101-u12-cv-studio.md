@@ -1,6 +1,6 @@
 # U12 CV Studio (cỡ L, 01/01/2027)
 
-Nhánh: `feat/u12a-cv-composition` · Unit: U12 · Trạng thái: chờ ship (verify và e2e xanh)
+Nhánh: `feat/u12a-cv-composition` · Unit: U12 · Trạng thái: đã merge (PR #105, 02/01), chờ deploy
 
 ## Mục tiêu
 
@@ -204,7 +204,7 @@ Khác prototype: tablet và desktop chia cột theo bề rộng khung admin; "đ
 
 ## Cần bạn chạy
 
-Đã chạy xong (bảng dưới). Còn lại: duyệt và merge PR, deploy, rồi publish layout trong admin khi muốn đổi PDF công khai.
+Đã chạy xong (bảng dưới). Còn lại: deploy, rồi publish layout trong admin khi muốn đổi PDF công khai.
 
 ## Kết quả bạn gửi
 
@@ -217,4 +217,4 @@ Khác prototype: tablet và desktop chia cột theo bề rộng khung admin; "đ
 
 ## Ship
 
-PR: · Deploy: · Smoke: tải PDF EN và VI qua trang CV và Ctrl+K.
+PR: [#105](https://github.com/tienanhcapuchino/portfolio-platform/pull/105), merge 02/01 · Deploy: chưa · Smoke: tải PDF EN và VI qua trang CV và Ctrl+K.

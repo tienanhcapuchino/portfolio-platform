@@ -4,7 +4,7 @@
 
 Website portfolio cá nhân của một kỹ sư back-end: CV và case study dự án, song ngữ Việt/Anh, kèm API .NET và trang admin. Bản thân hệ thống cũng là một case study (API, CI/CD, hạ tầng bảo mật, quan sát được). Mục tiêu và phạm vi: [docs/vision.md](docs/vision.md).
 
-## Trạng thái hiện tại (01/01/2027)
+## Trạng thái hiện tại (02/01/2027)
 
 Dự án đi theo quy trình AI-DLC bản gọn do chủ dự án thiết kế ([docs/workflow.vi.md](docs/workflow.vi.md)). **Site đang chạy production** tại `https://tienanh2709.id.vn` từ 08/12/2026 (Docker Compose project `portfolio` trên VPS dùng chung với Odoo, qua Cloudflare Tunnel); tổng quan vận hành: [docs/operation/README.md](docs/operation/README.md).
 
@@ -25,14 +25,20 @@ Dự án đi theo quy trình AI-DLC bản gọn do chủ dự án thiết kế (
 
 - **Public site làm lại lần hai** (`u15-public-site-v2`, deploy lần đầu 25/12/2026, đợt gần nhất 01/01/2027): giao diện "tường dụng cụ", trang chủ, dự án, mô phỏng luồng soạn trong admin, CV in, command palette; so ảnh chụp chính site ([ADR-0046](docs/adr/0046-visual-snapshots.md)).
 
-**Chưa có:** backup tự động, giám sát ngoài VPS, mẫu CV cấu hình được (`u12`), bot verify trang chủ (`u14`), blog (`u7`), kiểm tra trước ra mắt (`u10`), thống kê (`u9`), đổi mật khẩu admin (`u13`); `seed-cv` đã chạy trên production (chủ site xác nhận 15/12/2026).
+**Đã merge, chưa deploy (02/01/2027):**
+
+- **CV Studio** (`u12-cv-studio`): chủ site chọn mẫu, mục, dự án và màu của CV PDF trong admin, xem trước PDF thật rồi publish ([ADR-0048](docs/adr/0048-cv-layout.md)).
+- **Backup và giám sát từ ngoài**: backup đêm database và ảnh lên Cloudflare R2, khôi phục thử hằng tuần, kiểm hạn domain và TLS, [runbook khôi phục](docs/runbooks/restore.md) ([ADR-0049](docs/adr/0049-backup-implementation.md)). Chưa bật vì còn cấu hình ngoài repo.
+
+**Chưa có:** bot verify trang chủ (`u14`), blog (`u7`), kiểm tra trước ra mắt (`u10`), thống kê (`u9`), đổi mật khẩu admin (`u13`); `seed-cv` đã chạy trên production (chủ site xác nhận 15/12/2026).
 
 **Đợt sửa theo review (19/12/2026, nhánh `hotfix/portfolio-review`):** dọn repo public, README tiếng Anh, log ADR chung, CI chạy test trên PR, trường dự án trong admin, avatar và email, giao diện trang chủ; chi tiết và việc còn lại: [docs/hotfix-portfolio-review/](docs/hotfix-portfolio-review/README.md).
 
 **Còn nợ:**
 
 - Lighthouse chạy ở job `lighthouse` riêng ([ADR-0047](docs/adr/0047-lighthouse-measurement.md)) và chưa chặn publish. Lần deploy 01/01/2027 đạt trung vị performance 99–100 trên cả 7 trang (trước đó `/projects` đo được 93–94), nên bước tiếp theo là cho job này chặn publish trở lại.
-- U5: đo RAM RustFS khi có tải, thử ảnh 40 megapixel, sao lưu volume ảnh lên R2.
+- U5: đo RAM RustFS khi có tải, thử ảnh 40 megapixel.
+- Bật backup và giám sát đã có code, rồi diễn tập khôi phục lần đầu trên dữ liệu thật.
 - Ảnh admin dùng `nginx-unprivileged:mainline-alpine` (ghim digest) vì `stable-alpine` chưa có bản sửa nginx 1.30.7; `.trivyignore` không còn mục nào.
 
 ## Lộ trình
@@ -49,7 +55,7 @@ Mỗi bolt là một Unit, làm trên nhánh `unit/<tên>` và vào `main` qua P
 | 6    | U5 `u5-media`              | Tải và phục vụ ảnh                                                     | Xong, đã deploy (13/12/2026)                                                                                                        |
 | 7    | U6 `u6-admin-content`      | Quản lý nội dung trong admin                                           | Xong, đã deploy (14/12/2026); bản vá lỗi hiển thị trạng thái đã deploy (15/12/2026)                                                 |
 | 8    | U11 `u11-site-branding`    | Logo, favicon, theme, tên site và bản quyền song ngữ cấu hình từ admin | Xong, đã deploy (19/12/2026)                                                                                                        |
-| 9    | U12 `u12-cv-template`      | Cấu hình mẫu CV                                                        | Chưa                                                                                                                                |
+| 9    | U12 `u12-cv-studio`        | Cấu hình mẫu CV                                                        | Đã merge (02/01/2027), chưa deploy                                                                                                  |
 | 10   | U14 `u14-home-bot-verify`  | Cloudflare bot verify khi vào trang chủ                                | Chưa                                                                                                                                |
 | 11   | U7 `u7-blog`               | Blog song ngữ                                                          | Chưa                                                                                                                                |
 | 12   | U10 `u10-launch-readiness` | Kiểm tra trước khi ra mắt                                              | Chưa                                                                                                                                |
@@ -65,10 +71,10 @@ Mỗi bolt là một Unit, làm trên nhánh `unit/<tên>` và vào `main` qua P
 | Admin                   | Vite + React, React Router, Tailwind                                                                                                                                      |
 | Backend                 | .NET 10 Minimal API, Clean Architecture rút gọn, EF Core + Npgsql, Serilog → Seq                                                                                          |
 | Database                | PostgreSQL 17 trên host, database và user riêng cho portfolio                                                                                                             |
-| Media (U5, đã deploy)   | RustFS self-host (backup sang Cloudflare R2 chưa làm)                                                                                                                     |
+| Media (U5, đã deploy)   | RustFS self-host (backup sang Cloudflare R2 đã có code, chưa bật)                                                                                                                     |
 | Analytics (dự kiến, U9) | Umami self-hosted; lượt tải CV do API tự ghi                                                                                                                              |
 | Hạ tầng                 | Một VPS Ubuntu dùng chung, Docker Compose, Cloudflare Tunnel/Access                                                                                                       |
-| CI/CD                   | GitHub Actions + GHCR; `ci.yml` chạy build, lint và test đơn vị/tích hợp/UI trên mỗi PR; test stack đầy đủ chạy trước deploy và hằng đêm (`nightly.yml`); deploy chạy tay |
+| CI/CD                   | GitHub Actions + GHCR; `ci.yml` chạy build, lint và test đơn vị/tích hợp/UI trên mỗi PR; test stack đầy đủ chạy trước deploy và hằng đêm (`nightly.yml`); kiểm backup và hạn domain hằng tuần; deploy chạy tay |
 
 Ràng buộc: không dùng dịch vụ AWS; không publish port trong Compose; không commit secret; mọi thao tác trên VPS không được ảnh hưởng Odoo `odoo-school`. Đầy đủ: [docs/technical-environment.md](docs/technical-environment.md) và [các ADR](docs/adr/README.md).
 

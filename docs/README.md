@@ -1,6 +1,6 @@
 # Mục lục tài liệu
 
-Cập nhật 01/01/2027. Quy trình làm việc: [workflow.md](workflow.md) (tiếng Anh, cho người đọc ngoài) và [workflow.vi.md](workflow.vi.md). Thứ tự và trạng thái các Unit: [roadmap.md](roadmap.md). Mỗi tính năng từ 21/12/2026 có một file việc trong [work/](work/).
+Cập nhật 02/01/2027. Quy trình làm việc: [workflow.md](workflow.md) (tiếng Anh, cho người đọc ngoài) và [workflow.vi.md](workflow.vi.md). Thứ tự và trạng thái các Unit: [roadmap.md](roadmap.md). Mỗi tính năng từ 21/12/2026 có một file việc trong [work/](work/).
 
 Các thư mục theo giai đoạn và theo intent bên dưới là tài liệu đã duyệt của giai đoạn dùng AI-DLC đầy đủ (02–19/12/2026). Bản ghi gốc (`aidlc/`: câu hỏi, review, audit) đã lưu ở tag git `aidlc-archive-2026-12`.
 
@@ -17,7 +17,7 @@ Bảng dưới ghi trạng thái tới 19/12/2026 của bảy công việc (inte
 
 | Intent | Trạng thái | Tài liệu |
 | --- | --- | --- |
-| `261202-portfolio-platform` (chương trình gốc, 14 Unit: U11–U14 thêm 15/12/2026) | Đang chạy: U1–U5 và U8 xong, đã deploy; U6 đã deploy (14/12), bản vá lỗi hiển thị trạng thái đã deploy (15/12); U11 đã deploy (19/12); U12, U14, U7, U10, U9, U13 chưa làm. Operation: ba stage đầu (Deployment Pipeline, Environment Provisioning, Deployment Execution) đã duyệt, bốn stage sau chưa làm | `ideation/`, `inception/`, `construction/`, `operation/`, `verification/` |
+| `261202-portfolio-platform` (chương trình gốc, 14 Unit: U11–U14 thêm 15/12/2026) | Đang chạy: U1–U5 và U8 xong, đã deploy; U6 đã deploy (14/12), bản vá lỗi hiển thị trạng thái đã deploy (15/12); U11 đã deploy (19/12); U12 đã merge (02/01/2027), chưa deploy; U14, U7, U10, U9, U13 chưa làm. Operation: ba stage đầu (Deployment Pipeline, Environment Provisioning, Deployment Execution) đã duyệt, bốn stage sau chưa làm | `ideation/`, `inception/`, `construction/`, `operation/`, `verification/` |
 | `261207-public-site-redesign` | Hoàn tất, đã deploy (nằm trong bản deploy 08/12/2026) | [public-site-redesign/](public-site-redesign/) |
 | `261209-admin-auth-shell` (thay Unit U4 gốc, tách bốn Unit con) | Hoàn tất, đã deploy (10–11/12/2026); các stage Operation bỏ qua vì deploy đã làm | [admin-auth-shell/](admin-auth-shell/) |
 | `261211-contact-form` (U8, ba Unit con) | Hoàn tất, đã deploy (11/12/2026); các stage từ CI Pipeline trở đi đánh dấu bỏ qua | [contact-form/](contact-form/) |
@@ -35,7 +35,7 @@ Bảng dưới ghi trạng thái tới 19/12/2026 của bảy công việc (inte
 | 6 | U5 `u5-media` | Xong, đã deploy (13/12): ảnh tải lên và ảnh bìa dự án chạy trên production; còn đo RAM RustFS, thử OOM 40 megapixel và sao lưu volume ảnh lên R2 |
 | 7 | U6 `u6-admin-content` | Xong, đã deploy (14/12); bản vá lỗi hiển thị trạng thái (enum chữ thường) đã deploy (15/12) |
 | 8 | U11 `u11-site-branding` | Xong, đã deploy (19/12): logo, favicon, 5 theme, tên site và bản quyền song ngữ cấu hình từ admin cho Public site và Admin |
-| 9 | U12 `u12-cv-template` | Chưa (thêm 15/12: cấu hình mẫu CV) |
+| 9 | U12 `u12-cv-studio` | Đã merge 02/01/2027, chưa deploy ([kế hoạch](work/270101-u12-cv-studio.md)) |
 | 10 | U14 `u14-home-bot-verify` | Chưa (thêm 15/12: Cloudflare bot verify khi vào trang chủ) |
 | 11 | U7 `u7-blog` | Chưa |
 | 12 | U10 `u10-launch-readiness` | Chưa |

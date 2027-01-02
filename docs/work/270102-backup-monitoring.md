@@ -1,6 +1,6 @@
 # Backup ra ngoài VPS và giám sát từ ngoài (cỡ L, 02/01/2027)
 
-Nhánh: `feat/ops-backup-monitoring` · Unit: – · Trạng thái: build
+Nhánh: `feat/ops-backup-monitoring` · Unit: – · Trạng thái: đã merge (PR #106, 02/01), chờ cấu hình ngoài repo và deploy
 
 ADR: [0049](../adr/0049-backup-implementation.md). Thực hiện ADR-0010 và ADR-0011.
 
@@ -191,4 +191,4 @@ pwsh -File scripts/verify.ps1
 
 ## Ship
 
-PR: · Deploy: · Smoke:
+PR: [#106](https://github.com/tienanhcapuchino/portfolio-platform/pull/106), merge 02/01 · Deploy: chưa · Smoke:

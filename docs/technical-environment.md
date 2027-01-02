@@ -11,13 +11,13 @@
 | Tầng | Công nghệ |
 | --- | --- |
 | Public site | Next.js 16 (khởi từ `dillionverma/portfolio`, đã thiết kế lại), Tailwind, cache theo tag + revalidateTag, output standalone |
-| Admin | Vite + React, React Router, Tailwind, component tự viết, client sinh từ OpenAPI, runtime config `/config.js`, nginx-unprivileged :8080 |
+| Admin | Vite + React, React Router, Tailwind, component tự viết, PDF.js (xem trước CV, U12), client sinh từ OpenAPI, runtime config `/config.js`, nginx-unprivileged :8080 |
 | Backend | .NET 10 Minimal API, Clean Architecture rút gọn (Api/Application/Domain/Infrastructure), EF Core 10 + Npgsql, đăng nhập tự viết (cookie phiên + TOTP 2FA), Serilog → Seq, Rate Limiting, QuestPDF, Markdig, SkiaSharp, Scalar |
 | Database | PostgreSQL 17 **trên host** (đang phục vụ Odoo), database và user riêng cho portfolio (Guid v7, snake_case, soft delete) |
 | Object storage | RustFS 1.1 (S3 API, `AWSSDK.S3` với ForcePathStyle, checksum WHEN_REQUIRED); backup sang Cloudflare R2 bằng restic đã có code, chưa deploy (ADR-0049) |
 | Analytics | Chưa làm (U9); dự kiến Umami self-hosted |
 | Test | xUnit + Testcontainers; Vitest + RTL + MSW; Playwright (+ axe, screenshot); Lighthouse (`scripts/lighthouse.ps1`) |
-| CI/CD | GitHub Actions + GHCR. `ci.yml` tự động cho PR (build, format, lint, typecheck, test, contract, quét secret). `test.yml`, `deploy.yml`, `rollback.yml` chạy tay; `nightly.yml` chạy hằng đêm. Deploy SSH qua Cloudflare Access |
+| CI/CD | GitHub Actions + GHCR. `ci.yml` tự động cho PR (build, format, lint, typecheck, test, contract, quét secret). `test.yml`, `deploy.yml`, `rollback.yml` chạy tay; `nightly.yml` chạy hằng đêm, `backup-check.yml` và `external-probe.yml` chạy hằng tuần (ADR-0049). Deploy SSH qua Cloudflare Access |
 
 ## Hạ tầng
 - VPS Ubuntu 26.04 (`vpssieutoc`), **4 vCPU / 8 GB RAM**, Docker Compose tại `/opt/portfolio`, không service nào publish port.
