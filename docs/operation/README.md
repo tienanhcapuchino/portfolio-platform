@@ -33,6 +33,7 @@ flowchart LR
 | Kiểm sau deploy  | Smoke test `/health/ready` và trang chủ; lỗi thì tự khôi phục                                                                                                                                                                                          |
 | Rollback         | Workflow `rollback.yml` với SHA cũ còn lưu trên server                                                                                                                                                                                                 |
 | Test hằng đêm    | Workflow `nightly.yml` gọi `test.yml` trên đầu `main` lúc 03:00 giờ Việt Nam, không publish                                                                                                                                                            |
+| Bố cục CV (U12)  | Deploy không đổi PDF công khai; PDF chỉ đổi khi publish ở màn Mẫu CV, quay lại bằng "khôi phục bản trước" ([deploy/README.md](../../deploy/README.md) 1.16)  |
 | Dọn image        | Workflow `prune-packages.yml` (chạy tay)                                                                                                                                                                                                               |
 
 ## Bảo mật vận hành
@@ -82,9 +83,10 @@ Cấu hình trên GitHub, do chủ dự án đặt:
 - Environment `backup-check`: không có người duyệt, **chỉ cho nhánh `main`**, gồm secret `BACKUP_REPOSITORY`, `RESTIC_PASSWORD`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY`, `BACKUP_CHECK_PING_URL`. Hai khóa S3 ở đây là token **chỉ đọc**, khác token ghi trên VPS dù cùng tên.
 - Biến repo `DOMAIN_EXPIRES_ON` (`yyyy-MM-dd`), dùng khi RDAP không trả ngày.
 
-Log của `backup-check` là công khai: về database chỉ có tên bảng và đúng hay lệch, không có số dòng; log của PostgreSQL tạm bị tắt trước khi khôi phục. GitHub tắt lịch workflow của repo public sau 60 ngày không có commit; heartbeat `backup-check` quá hạn sẽ báo. Rollback `web` về bản trước `/api/health/ready` làm monitor readiness đỏ.
+Log của `backup-check` là công khai: về database chỉ có tên bảng và đúng hay lệch, không có số dòng; log của PostgreSQL tạm bị tắt trước khi khôi phục. Hai workflow hằng tuần chạy theo lịch ngay khi có trên `main`: trước khi cấu hình xong các mục trên, `backup-check` sẽ đỏ. GitHub tắt lịch workflow của repo public sau 60 ngày không có commit; heartbeat `backup-check` quá hạn sẽ báo. Rollback `web` về bản trước `/api/health/ready` làm monitor readiness đỏ.
 
 ## Việc vận hành chưa làm
 
+- Deploy phần đã merge: U12 CV Studio (migration `AddCvLayouts`, chỉ thêm bảng) và backup, giám sát (ADR-0049). Sau deploy, smoke tải PDF EN và VI qua trang CV và Ctrl+K.
 - Bật backup và giám sát đã có code (mục "Backup và giám sát"), rồi diễn tập khôi phục lần đầu.
 - Metrics và trace phân tán (hiện chỉ có log có cấu trúc).

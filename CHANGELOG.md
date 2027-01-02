@@ -6,6 +6,10 @@ The project went to production on 2026-12-08 and was deployed Unit by Unit. Vers
 
 ## [Unreleased]
 
+### Documentation
+
+- READMEs, roadmap, technical guideline, operations and deploy guides brought in line with `main`: the CV Studio and the backup and monitoring work are merged and not deployed.
+
 ### Backup and monitoring
 
 - A `backup` container (Compose profile `backup`, off until it is set up) dumps the database and the media volume every night, encrypts them with restic, uploads them to Cloudflare R2, keeps 7 days and reports to a heartbeat; it checks the disk every hour (ADR-0049, carries out ADR-0010 and ADR-0011).

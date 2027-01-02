@@ -6,10 +6,10 @@ The source of [tienanh2709.id.vn](https://tienanh2709.id.vn): a bilingual (Engli
 
 ## What it is
 
-- A public site (CV, projects, policy pages, contact form) rendered on the server, with a CV PDF generated from the same data as the CV page.
-- An admin console behind Cloudflare Access and its own login (password, TOTP, recovery codes, lockout) to edit profile, experience, skills, projects, media, site branding and read contact messages.
+- A public site (CV, projects, policy pages, contact form) rendered on the server, with a CV PDF generated from the same data as the CV page; the owner can give the PDF its own layout.
+- An admin console behind Cloudflare Access and its own login (password, TOTP, recovery codes, lockout) to edit profile, experience, skills, projects, media, site branding, lay out the CV PDF (template, sections, colours, live preview) and read contact messages.
 - A .NET 10 API that serves both, with an OpenAPI contract and a generated TypeScript client.
-- Running in production since 08/12/2026 on a single shared VPS.
+- Running in production since 08/12/2026 on a single shared VPS. The CV layout screen and the off-server backup are merged and not deployed yet.
 
 ## Architecture
 
@@ -59,12 +59,12 @@ This is a one-person showcase, deliberately built with more engineering than a p
 If this were a product with a small team, I would cut or defer:
 
 - the self-hosted log server and object store, in favour of managed services;
-- the six-workflow pipeline, down to one build, test and deploy workflow with environment protection;
+- the eight-workflow pipeline, down to one build, test and deploy workflow with environment protection;
 - the modular split into eight logical components, down to fewer modules until a second team needs a boundary.
 
 Known gaps, stated plainly:
 
-- Automated database backups, an external uptime monitor and metrics/tracing are designed ([ADR-0010](docs/adr/README.md), ADR-0011) but not built; logs are structured, but there is no alerting.
+- Off-server backups with a weekly restore check and probes from outside are built ([ADR-0049](docs/adr/0049-backup-implementation.md), carrying out ADR-0010 and ADR-0011) but not switched on yet, so production has no automated backup or alerting today. Metrics and tracing are not built.
 - The PostgreSQL instance is shared with an unrelated service on the same VPS.
 - Pull requests run build, format, lint, type-check, secret scan and the unit, integration and UI tests; the slow stack tests (end to end, accessibility) run in a separate workflow before each deploy and every night. Lighthouse runs there as a job of its own (median performance 99–100 on seven pages in the release of 1 January 2027); its red does not block a release yet.
 
